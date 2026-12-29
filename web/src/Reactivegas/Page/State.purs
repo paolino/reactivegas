@@ -21,6 +21,7 @@ module Reactivegas.Page.State
   , forgetSent
   , fresh
   , goTo
+  , partKey
   , heard
   , inView
   , input
@@ -274,6 +275,8 @@ type Overdrawn = { from :: String, amount :: Number, held :: Number }
 data Action
   = Start
   | Type String String
+  -- | Write these in their fields
+  | Fill (Array (Tuple String String))
   | CreateIdentity
   -- | Go on with a new identity kept only here
   | OnlyHere
@@ -307,6 +310,7 @@ data Action
   | GoTo Part
   -- | Open one thing of the part in view, alone on the screen
   | Open Part.Thing
+
   -- | Back to what it was opened from
   | Outward
   -- | Do this, and if it was done show this thing
@@ -482,11 +486,21 @@ openHelp at = do
           still <- H.gets _.help
           when (still == Just at) (liftEffect (Browser.toSection (Manual.section at)))
 
+-- | Where the buyer writes what a member's part came to.
+partKey :: String -> String -> String
+partKey purchase member = "part-" <> purchase <> "-" <> member
+
+ofClosing :: String -> Boolean
+ofClosing key = isJust (String.stripPrefix (String.Pattern "part-") key)
+
 goTo :: forall o m. MonadAff m => Part -> Part.Thing -> Handler o m
 goTo part thing = do
   before <- H.get
   -- what was written there is not left in the page
-  when (before.part /= part || before.thing /= thing) forgetPasswords
+  when (before.part /= part || before.thing /= thing) do
+    forgetPasswords
+    -- nor are the figures of a closing: it starts with none, however one comes
+    H.modify_ \s -> s { inputs = Object.filterKeys (not <<< ofClosing) s.inputs }
   H.modify_ _ { part = part, thing = thing }
   liftEffect (Browser.toTop (if before.part == part then opened before.thing else "") (opened thing))
   where

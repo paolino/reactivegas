@@ -206,12 +206,14 @@ act = case _ of
     -- a page that shows nothing of a new group has read nothing of it either
     when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
+  Fill written -> H.modify_ \s -> s { inputs = Array.foldl (\kept (Tuple key value) -> Object.insert key value kept) s.inputs written }
   FileChosen -> pure unit
   Notice thorough -> notice thorough
   Hush -> pure unit
   -- of the lines in You one leads out of the group's page
   Open [ "help" ] -> openHelp "index"
   Open thing -> H.gets _.part >>= \part -> goTo part thing
+
   Outward -> H.get >>= \st -> goTo st.part (Part.outer st.thing)
   OpenHelp at -> openHelp at
   FollowHelp which -> liftEffect which >>= \at -> when (at /= "") (openHelp at)

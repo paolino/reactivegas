@@ -138,6 +138,7 @@ theorem the_last_day_is_never_sooner {event : BuyingEvent} (r : Reached auth w)
               ∧ b'.closes = some closes) := by
   intro b' hb'
   cases event with
+  | settle _ _ => cases h
   | money e =>
     refine Or.inl ?_
     simp only [fold] at h

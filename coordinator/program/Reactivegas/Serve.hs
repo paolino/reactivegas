@@ -22,7 +22,7 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Access (defaultLimits, newAccess)
-import KelGroups.Kel.Store (closeMemberKels, hostedNow, openMemberKels)
+import KelGroups.Kel.Store (closeMemberKels, hostedNow, openMemberKels, withRules)
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
 import Network.Wai (FilePart (FilePart), Middleware, mapResponseHeaders, pathInfo, requestMethod)
@@ -30,6 +30,7 @@ import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssM
 import Network.Wai.Handler.Warp qualified as Warp
 import Network.Wai.Internal (Response (ResponseFile))
 import Network.Wai.Middleware.Gzip (GzipFiles (GzipIgnore, GzipPreCompressed), defaultGzipSettings, gzip, gzipFiles)
+import Reactivegas.Buying (judgeOf)
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
 import Reactivegas.Limits (aDay, allowance, largest, noneWritten, upTo)
@@ -104,7 +105,7 @@ serve port listen db web contact written given = do
                     <> ": "
                     <> ioeGetErrorString e
     access <- newAccess defaultLimits (`elem` names) clock
-    bracket (openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
+    bracket (withRules (isJust . judgeOf) <$> openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db milliseconds access kels $ \copies -> do
             asked <- onlyFounders contact allowed kels
             door <- openDoor allowed pin

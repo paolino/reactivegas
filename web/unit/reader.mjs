@@ -28,6 +28,8 @@ const rows = [
   new RegExp(`^${me}$`), // a member's line
   new RegExp(`^${me}: [-0-9.,]+ €( returned| restituiti)?$`), // a pledge, or a share
   new RegExp(`^${me}: [-0-9.,]+ € \\((pledged|impegnati) [-0-9.,]+ €\\)$`), // what somebody ordered
+  new RegExp(`^${me}: [-0-9.,]+ € (of|su) [-0-9.,]+ € (pledged|impegnati), [-0-9.,]+ € (back|restituiti)$`), // what a part came to
+  new RegExp(`^${me}, (pledged|impegnati) [-0-9.,]+ €$`), // where the buyer writes what a part came to
   new RegExp(`^${me}: [-0-9.,]+ €, (waiting to be accepted|in attesa di essere accettato)$`),
 ];
 
@@ -36,7 +38,7 @@ const change = (t, member) => ({ t: "group", mutation: just({ t, member: member 
 const because = (why, who) => ({ why, who: just(who) });
 // each said of the reader, and of somebody else
 const either = [reader, bruno];
-const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], othersDecide: n === 0, moot });
+const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], othersDecide: n === 0, moot, noElection: n === 8 });
 const proposals = [
   change("remove", reader), change("remove", bruno), change("revoke", reader), change("revoke", bruno),
   change("grant", reader), change("grant", carla), change("elect", reader), change("elect", carla),
@@ -50,14 +52,16 @@ const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "withdr
     either.map((who) => ({ change: change("remove", who), proposer: who, pointless, why, who: just(who) }))));
 
 const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], strangers: [] });
-const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused"].map((w) => moved(w, undefined, who))
+const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused", "restBack"].map((w) => moved(w, undefined, who))
   .concat([undefined, "vote", "left", "removed", "notAdmin"].map((why) => moved("cancelled", why, who)))
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
   .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))))
   // what the common fund took of those who were members no more
   .concat([[reader], [bruno], [bruno, carla], [reader, bruno]].map((strangers) => ({ ...moved("pledgeRefused", undefined, bruno), strangers })));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+// closed when somebody had left: what was not spent of theirs went to the fund
+over.push({ ...over[0], shares: [{ member: bruno, amount: 100, toFund: true }], pledged: { [bruno]: 150 } });
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
@@ -220,6 +224,13 @@ const many = {
   money: { ...view.money, accounts: { ...view.money.accounts, ...Object.fromEntries(members.map((m) => [m, 100])) } },
 };
 const pledging = { ...view, supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, ordersPledge: just(true) })) } };
+const closingBy = {
+  ...view,
+  rules: { config: { ...config, rules: just(3) } },
+  supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, closes: just(1e12) })) },
+  // and one of the reader's that can be closed
+  money: { ...view.money, purchases: view.money.purchases.concat([{ ...purchase("cheese", reader, { [reader]: 100, [bruno]: 100 }, {}), permitted: true }]) },
+};
 const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
 
 // The reader's other identity is in every place the reader was: the one in use
@@ -241,6 +252,7 @@ const worlds = [
   { name: "the group", view, departures, names },
   { name: "more than five members", view: many, departures, names },
   { name: "ordering pledges", view: pledging, departures, names },
+  { name: "the rules by which a pledge is the most", view: closingBy, departures, names },
   { name: "a common fund below zero", view: owing, departures, names },
   { name: "two identities", view: twice, departures: moved2(departures), names: { ...names, [reader]: "me", [other]: "me" },
     holds: (t) => word.test(t) && t !== "me", row: other.slice(0, 10) },
@@ -276,7 +288,7 @@ for (const code of ["en", "it"]) {
         loaded: just(loaded),
         part: Purchases.value,
         words,
-        inputs: { "cash-member": bruno, "between-from": bruno, share: "1" },
+        inputs: { "cash-member": bruno, "between-from": bruno, share: "1", [`part-cheese-${reader}`]: "1", [`part-cheese-${bruno}`]: "1" },
         overdrawn: just({ from: bruno, amount: 200, held: 100 }),
       };
       const texts = [], stills = [], answers = [];
@@ -284,7 +296,7 @@ for (const code of ["en", "it"]) {
       for (const still of stills)
         for (const after of later) {
           const then = world.name === "two identities" ? moved2(after) : after;
-          const said = still({ ...then, movedTo });
+          const said = still({ ...then, rules: world.view.rules, movedTo });
           if (said instanceof Just) texts.push(said.value0(words));
         }
       for (const answer of answers) texts.push(answer(words));

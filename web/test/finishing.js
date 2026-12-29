@@ -6,15 +6,13 @@ async (page, past, loader, sweeping, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { fromProducer, openIt, card, again, idle, person, create, ask, join, close, somebody } = people(browser, url, T, problems);
+  const { settled, fromProducer, openIt, card, again, idle, person, create, ask, join, close, somebody } = people(browser, url, T, problems);
   const press = async (w, where, name) => {
     await where.getByRole("button", { name, exact: true }).first().click();
     await idle(w);
   };
   const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
-  // what is paid is part of the button and of the answer
-  const paying = new RegExp("^" + T.purchase.pay(""));
-  const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
+
     const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
   const fund = (w) => card(w, T.fund.title).locator(".big").innerText();
@@ -177,7 +175,7 @@ async (page, past, loader, sweeping, people, T) => {
     same(await w.p.getByText(T.done.requestCopied).count(), 0, "said copied, clipboard " + how);
   }
 
-  // the buyer corrects a pledge already accepted, as with `purchase change --member`
+  // only its member changes a pledge already accepted, and the buyer accepts it again
   const gina = await person("gina"), hugo = await person("hugo");
   await groupOf(gina, hugo);
   const deposit = async (amount) => {
@@ -201,15 +199,17 @@ async (page, past, loader, sweeping, people, T) => {
   await deposit("50");
   await open("rice");
   await pledge("rice", "20");
-  await card(gina, "rice").locator("summary").click();
-  await card(gina, "rice").getByRole("textbox", { name: T.purchase.newAmount }).fill("15");
-  await press(gina, card(gina, "rice"), T.purchase.changeThis);
-  await said(gina, somebody((who) => T.done.pledgeChanged(T.amount(1500))(who)));
+  same(await card(gina, "rice").getByRole("button", { name: T.purchase.changeThis }).count(), 0, "the buyer can change an accepted pledge");
+  await again(hugo);
+  // the page says what happens then
+  await card(hugo, "rice").getByText(T.purchase.acceptedAgain("|").split("|")[0]).waitFor();
+  await hugo.p.locator("input[name=change-rice]").fill("15");
+  await press(hugo, card(hugo, "rice"), T.purchase.changeMine);
+  await said(hugo, T.done.yoursChanged(T.amount(1500)));
   await again(hugo);
   same(await balance(hugo), T.amount(3500), "hugo after the pledge was changed");
-  same(await card(hugo, "rice").getByRole("button", { name: T.purchase.changeThis }).count(), 0, "a member changes an accepted pledge");
-  // and the page says who can
-  await card(hugo, "rice").getByText(T.purchase.onlyBuyer("|").split("|")[0]).waitFor();
+  await again(gina);
+  await press(gina, card(gina, "rice"), T.purchase.accept);
 
   // after a no the vote can be asked again, as on the command line, and the
   // purchase it passes can be paid
@@ -223,8 +223,20 @@ async (page, past, loader, sweeping, people, T) => {
   await beans().getByText(T.purchase.voting).waitFor();
   await press(gina, beans(), T.vote.yes);
   await beans().getByText(T.purchase.votedYes).waitFor();
-  await press(gina, beans(), paying);
-  await said(gina, paid);
+  // it came to less than was pledged: the rest is on hugo's account at once
+  await press(gina, beans(), T.purchase.toClose);
+  same(await gina.p.locator(`input[name="part-beans-${hugo.id}"]`).inputValue(), "", "what was spent is written already");
+  await press(gina, beans(), T.purchase.closeNow);
+  await gina.p.getByRole("alert").getByText(T.problem.figureMissing("|").split("|")[0]).waitFor();
+  await gina.p.locator(`input[name="part-beans-${hugo.id}"]`).fill("5.01");
+  await press(gina, beans(), T.purchase.closeNow);
+  await gina.p.getByRole("alert").getByText(T.refusals.moreThanPledged).waitFor();
+  await gina.p.locator(`input[name="part-beans-${hugo.id}"]`).fill("3.40");
+  await beans().getByText(T.purchase.spentSoFar(T.amount(340))(T.amount(160))).waitFor();
+  await press(gina, beans(), T.purchase.closeNow);
+  await said(gina, settled(340, 160));
+  await again(hugo);
+  same(await balance(hugo), T.amount(3160), "hugo after the purchase came to less");
 
   check(problems.length === 0, JSON.stringify(problems));
   await close();

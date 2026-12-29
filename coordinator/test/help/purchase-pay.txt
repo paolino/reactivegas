@@ -1,6 +1,6 @@
-Usage: reactivegas purchase pay PURCHASE
+Usage: reactivegas purchase pay PURCHASE [MEMBER=AMOUNT [MEMBER=AMOUNT] | --as-pledged]
 
-Pay the supplier after a yes vote (who opened it)
+Pay the supplier after a yes vote, and give back what was not spent (who opened it)
 
 Available settings:
   Show this help text
@@ -9,5 +9,15 @@ Available settings:
   The purchase's name
   argument: PURCHASE
 
+  What the part of a member came to, as bruno=13.40; 0 when nothing came for them
+  argument: MEMBER=AMOUNT
+
+  What the part of a member came to, as bruno=13.40; 0 when nothing came for them
+  argument: MEMBER=AMOUNT
+
+  Everything came as it was pledged for: each part is the whole pledge
+  switch: --as-pledged
+
 Examples:
-  reactivegas purchase pay oil
+  reactivegas purchase pay oil bruno=13.40 carla=20
+  reactivegas purchase pay oil --as-pledged

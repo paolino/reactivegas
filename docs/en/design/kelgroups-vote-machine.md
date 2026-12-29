@@ -14,7 +14,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`bc97c49f5b425edd09e3f818d5494b307689b1c9`, directory
+  revision (`c0b75ddb5afd691ca43c95ca92d8444591041ea4`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,
@@ -190,6 +190,12 @@ flowchart LR
   shows nothing and signs nothing until it is updated: it never shows other
   accounts (`lean:KelGroups.Versions.nobody_is_shown_otherwise`,
   `lean:KelGroups.Versions.without_the_rules_nothing_is_signed`; laws).
+- A version that the application has not is neither proposed nor approved
+  (`lean:KelGroups.Versions.offers`, `lean:KelGroups.Versions.admitted_is_offered`,
+  law): in force, it would leave the group with accounts that nobody can read. So a
+  group that was founded always has rules that the application has, and its next
+  action finds them (`lean:KelGroups.AlwaysRead.always_has_its_rules`,
+  `lean:KelGroups.AlwaysRead.next_action_has_its_rules`; laws).
 - A member's program can say up to which version it is ready. The admins read who
   has not said so before they vote (`lean:KelGroups.Versions.notReady`). It is
   only information: it moves nothing
@@ -204,8 +210,10 @@ group keeps them through any number of changes
 `lean:Reactivegas.Buying.books_add_up_through_versions`; laws), and the change
 itself moves no money (`lean:Reactivegas.Buying.baseHook_configured`, law).
 
-The program has one version of the money rules today; the choice between versions
-is in the model and not in the program yet.
+The program has two versions of the money rules, 2 and 3. A new group starts with the
+newest. One that is there already goes on with its own until its admins adopt the
+newer; what the newer changes is told in
+[the money rules](state-machine.md#a-pledge-is-the-most-a-member-pays).
 
 **What happens to a group.** One action can bring several things, in order
 (`lean:KelGroups.BaseChange`): admins or members going silent and waits ending

@@ -82,12 +82,12 @@ anna purchase accept oil carla
 
 echo '--- assent'
 anna purchase ask oil
-refused noAuthorization anna purchase pay oil
+refused noAuthorization anna purchase pay oil --as-pledged
 anna purchase vote oil yes
 bruno purchase vote oil yes
 
 echo '--- purchase'
-anna purchase pay oil
+anna purchase pay oil bruno=18.50 carla=30
 
 echo '--- refund'
 anna purchase open wine --from mill --until 2099-12-31
@@ -98,4 +98,6 @@ anna purchase cancel wine
 shown=$(carla group show)
 echo "$shown"
 echo "$shown" | grep -q 'me .*70\.50'
+# what was not spent of a pledge came back
+bruno group show | grep -q 'me .*31\.50'
 echo 'A stranger went from election to refund.'

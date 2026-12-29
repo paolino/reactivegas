@@ -17,6 +17,7 @@ module Reactivegas.Report (
     purchaseHistory,
     AboutMember (..),
     aboutMember,
+    noElection,
     notOpen,
     vouched,
 ) where
@@ -49,7 +50,7 @@ import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionsStall, lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
@@ -69,7 +70,7 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
-    listed = Listing.Reading reader name (viewOf g) supply m fixed
+    listed = Listing.Reading reader name (viewOf g) supply m fixed (rulesVersion (config g) >= 3)
     Movements.History{fixed} = Movements.history seen
     them = spoken reader name
     elected x
@@ -203,6 +204,8 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
                , let (about, x) = pointless why'
                ]
             <> fst (afterwards reader name g m mutation)
+            -- who approves these periods reads what whoever proposed them read
+            <> [noElection | Configure c <- [mutation], electionsStall c]
             <> waitsFor p
     -- whose approval it can still get, as the rules say; what takes effect
     -- with time waits for nobody's
@@ -259,11 +262,14 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
                         <> " unless someone silent signs"
 
 rules :: Config -> [Text]
-rules Config{silence, wait, threshold} =
+rules Config{silence, wait, threshold, rulesVersion} =
     [ "a purchase needs " <> part threshold <> " of the admins who are active or have already voted on it"
     , "an admin is silent after " <> whole silence <> " without signing"
     , "a decision that passes only because someone is silent waits " <> whole wait <> " from the first signature after the silence"
     ]
+        <> [ "a pledge is the most a member pays, and what is not spent goes back to them (money rules " <> T.pack (show rulesVersion) <> ")"
+           | rulesVersion >= 3
+           ]
   where
     part = \case
         MoreThan a b -> "more than " <> fraction a b
@@ -394,6 +400,10 @@ afterwards reader name g m = \case
             | not (null pledges)
             ]
 
+-- | Said of periods that leave no time to approve an election.
+noElection :: Text
+noElection = "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+
 -- | A proposed change as a phrase, to the reader.
 describe :: Text -> (Text -> Text) -> Mutation -> Text
 describe reader name = \case
@@ -404,7 +414,7 @@ describe reader name = \case
         | otherwise -> "end the admin role of " <> name x
     Elect x -> "choose " <> spoken reader name x <> " as the new admin"
     Configure c -> "change the rules (" <> T.intercalate "; " (rules c) <> ")"
-    MoveTo there _ -> "move the group to " <> addressText there
+    MoveTo there key -> "move the group to " <> addressText there <> ", whose server signs with the key " <> serverKeyText key
     Accept key -> "accept the key this server signs with, " <> serverKeyText key
 
 -- | A number of seconds in the largest units that fit.
@@ -465,6 +475,8 @@ accountHistory reader name day k h = case rows of
             | theirs -> pledgesGone <> " to " <> p <> " changed" <> by' " by " <> notHere
         PledgeRefused p
             | theirs -> pledgesGone <> " back: refused for " <> p <> by' " by " <> notHere
+        RestBack p
+            | theirs -> "not spent on " <> p <> notHere
         PurchaseCancelled p why
             | theirs -> pledgesGone <> " back: " <> p <> " was cancelled" <> cancelled why <> notHere
         Deposited -> "deposit" <> recorded
@@ -475,6 +487,7 @@ accountHistory reader name day k h = case rows of
         Pledged p -> "pledge to " <> p
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
+        RestBack p -> "not spent on " <> p
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
         CashTaken x lost
             | x == reader -> "the group's cash you held, as you " <> goneYou lost
@@ -517,7 +530,7 @@ purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over 
   where
     -- a name can be used again once its purchase is over
     times = [1 + genericLength (filter ((== overPurchase o) . overPurchase) (take n (over h))) | (n, o) <- zip [0 ..] (over h)]
-    purchase (Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund}, time) =
+    purchase (Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund}, time) =
         (overPurchase <> ", " <> ended <> " on " <> day overAt)
             : [ "  " <> name u <> " " <> money v <> returned u
               | Pledge u v <- shares
@@ -535,7 +548,15 @@ purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over 
             BuyerGone NotAdminAnyMore -> "cancelled when " <> them boughtBy <> " stopped being an admin,"
         was = if boughtBy == reader then " were" else " was"
         returned u
-            | outcome == Movements.Paid = ""
+            | outcome == Movements.Paid =
+                mconcat
+                    [ " of " <> money most <> " pledged, " <> money (most - v) <> (if u `elem` toFund then " to the common fund" else " back")
+                    | Pledge x most <- hadPledged
+                    , x == u
+                    , Pledge y v <- shares
+                    , y == u
+                    , v < most
+                    ]
             | u `elem` toFund = ", to the common fund"
             | otherwise = ", returned"
     them = spoken reader name

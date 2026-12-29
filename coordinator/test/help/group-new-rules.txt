@@ -1,0 +1,10 @@
+Usage: reactivegas group new-rules 
+
+Propose that the group takes the newest rules for its money (admins vote)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas group new-rules

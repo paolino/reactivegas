@@ -26,6 +26,7 @@
   told,
   decides,
   typing,
+  adopting,
   returning,
   closing,
   quicker,
@@ -80,6 +81,7 @@ let
     const told = eval(fs.readFileSync("${told}", "utf8"));
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
+    const adopting = eval(fs.readFileSync("${adopting}", "utf8"));
     const returning = eval(fs.readFileSync("${returning}", "utf8"));
     const closing = eval(fs.readFileSync("${closing}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
@@ -301,6 +303,7 @@ let
             inviting: async () => inviting(await at(open), people, words),
             helping: async () => helping(await at(open), people, words),
             talking: async () => talking(await at(open), people, words),
+            adopting: async () => adopting(await at(open), people, words),
             changing: async () => changing(await at(open), past, cli, people, words),
             supply: async () => supply(await at(open), people, words, process.env.SHOTS),
             naming: async () => naming(await at(open), people, words),
@@ -327,7 +330,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "naming", "firststeps", "arriving", "late", "parts", "talking", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "adopting", "naming", "firststeps", "arriving", "late", "parts", "talking", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the

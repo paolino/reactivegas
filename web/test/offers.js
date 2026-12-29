@@ -14,9 +14,14 @@ async (page, loader, sweeping, people, T) => {
     await idle(w);
   };
   const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
-  // what is paid is part of the button and of the answer
-  const paying = new RegExp("^" + T.purchase.pay(""));
-  const paid = new RegExp("^" + T.done.paid("\n").split("\n")[0]);
+  // what is paid is part of the answer
+  const paying = T.purchase.toClose;
+  const paid = new RegExp("^" + T.done.closed("\n")("").split("\n")[0]);
+  // everything came as pledged: what is left is to press the last button
+  const ready = async (w, name) => {
+    await press(w, name, paying);
+    await press(w, name, T.purchase.allAsPledged);
+  };
   const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -44,7 +49,7 @@ async (page, loader, sweeping, people, T) => {
   const send = async (w, payload) => {
     const { events, seen } = await signed(w, [payload]);
     check(seen.ok, "refused: " + seen.detail);
-    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "4" }, body: JSON.stringify(events[0]) });
+    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "5" }, body: JSON.stringify(events[0]) });
     check(answer.ok, "not recorded: " + (await answer.text()));
   };
   // The button is there exactly when the rules would take what it sends
@@ -140,7 +145,7 @@ async (page, loader, sweeping, people, T) => {
 
     // while a pledge waits, the buyer can neither cancel nor pay
     const fail = app({ t: "failPurchase", purchase: "rice" });
-    const pay = [app({ t: "grantPermission", purchase: "rice" }), app({ t: "closePurchase", purchase: "rice" })];
+    const pay = [app({ t: "grantPermission", purchase: "rice" }), app({ t: "settle", purchase: "rice", spent: [ada, cy].map((w) => ({ member: w.id, amount: 500 })) })];
     check(!(await offered(ada, "rice", T.purchase.cancel, fail)), "cancel with a pledge waiting");
     await says(ada, "rice", T.missing.cancelWaiting, "why it cannot be cancelled");
 
@@ -168,7 +173,8 @@ async (page, loader, sweeping, people, T) => {
     await press(ada, "rice", T.purchase.accept);
     check(await offered(ada, "rice", paying, ...pay), "pay with nothing waiting");
     await pledge(bo, "rice", "5");
-    same(await posts(ada, () => button(ada, "rice", paying).click()), 0, "actions sent with a pledge waiting");
+    await ready(ada, "rice");
+    same(await posts(ada, () => button(ada, "rice", T.purchase.closeNow).click()), 0, "actions sent with a pledge waiting");
     await ada.p.getByRole("alert").getByText(T.problem.nothingSent("")).waitFor();
     await says(ada, "rice", waiting, "why nothing was sent");
     await press(ada, "rice", T.purchase.refuse);
@@ -228,7 +234,8 @@ async (page, loader, sweeping, people, T) => {
     await press(bo, T.account.outside, T.group.readAgain);
     const readBefore = T.lost.before("\u0000").split("\u0000")[0];
     same(await card(bo, T.account.outside).getByText(readBefore).count(), 0, "told of lost actions after leaving");
-    same(await posts(ada, () => button(ada, "rice", paying).click()), 0, "actions sent with the fund negative");
+    await ready(ada, "rice");
+    same(await posts(ada, () => button(ada, "rice", T.purchase.closeNow).click()), 0, "actions sent with the fund negative");
     await ada.p.getByRole("alert").getByText(T.problem.nothingSent("")).waitFor();
     check(!(await offered(ada, "rice", paying, ...pay)), "pay with the fund negative");
     await says(ada, "rice", negative, "why it cannot be paid");
@@ -325,12 +332,13 @@ async (page, loader, sweeping, people, T) => {
     // press Pay, and let something else be signed while the given step is on its way
     const payWhile = async (name, step, meanwhile) => {
       let sent = 0;
+      await ready(pia, name);
       await pia.p.route(url + "/actions", async (route) => {
         sent++;
         if (sent === step) await meanwhile();
         await route.continue();
       });
-      await button(pia, name, paying).click();
+      await button(pia, name, T.purchase.closeNow).click();
       await pia.p.getByRole("alert").or(pia.p.getByRole("status").getByText(paid)).waitFor();
       await idle(pia);
       await pia.p.unroute(url + "/actions");
@@ -349,7 +357,8 @@ async (page, loader, sweeping, people, T) => {
     await pia.p.getByRole("alert").getByText(T.problem.notPaid("")).waitFor();
     await says(pia, "jam", waiting, "why the supplier was not paid");
     await press(pia, "jam", T.purchase.refuse);
-    await press(pia, "jam", paying);
+    await ready(pia, "jam");
+    await press(pia, "jam", T.purchase.closeNow);
     await said(pia, paid);
 
     // leaving says what else goes with it, also to an admin who holds nothing
@@ -370,7 +379,8 @@ async (page, loader, sweeping, people, T) => {
     await again(pia);
     await press(pia, "figs", T.vote.yes);
     await again(quin);
-    await press(quin, "figs", paying);
+    await ready(quin, "figs");
+    await press(quin, "figs", T.purchase.closeNow);
     await press(quin, T.group.leaveTitle, T.group.leave);
     await says(quin, T.group.leaveTitle, T.group.leavingOwed(T.amount(500)), "what becomes of what the group owes");
   };

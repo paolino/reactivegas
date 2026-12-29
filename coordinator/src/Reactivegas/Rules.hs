@@ -12,6 +12,7 @@ module Reactivegas.Rules (
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRefusal (..), AppRules (..))
+
 import Reactivegas.Buying (Buying, Refusal (..), nothingYet)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Json (decodeEvent, refusalName)
@@ -26,18 +27,19 @@ import Reactivegas.Money qualified as Money
 import Reactivegas.Sentences (Own (NotAnEvent), ownName, sentenceFor)
 import Reactivegas.SupplyJson (decodeBuyingEvent, supplyRefusalName)
 
-{- | The rules of a group: everything follows each change to the members, and an
-event the rules refuse counts for nothing.
+{- | The rules of a group, by the version that judges its events: everything
+follows each change to the members, and an event the rules refuse counts for
+nothing.
 -}
-buyingRules :: AppRules Buying
-buyingRules =
+buyingRules :: Buying.Judge -> AppRules Buying
+buyingRules judge =
     AppRules
         { appStart = nothingYet
         , appChange = Buying.applyChange
         , appJudge = \time threshold view signer payload b ->
             case decodeBuyingEvent payload of
                 Left err -> Left (AppRefusal (ownName NotAnEvent) (T.pack err))
-                Right event -> case Buying.applyEvent time threshold view signer event b of
+                Right event -> case judge time threshold view signer event b of
                     Left r -> Left (refusal (named signer event r))
                     Right b' -> Right b'
         }
@@ -53,6 +55,12 @@ buyingRules =
         OrdersClosed -> "ordersClosed"
         DayPassed -> "dayPassed"
         DayNotLater -> "dayNotLater"
+        OnlyTheirOwn -> "onlyTheirOwn"
+        SamePledge -> "samePledge"
+        FiguresMissing -> "figuresMissing"
+        MoreThanPledged -> "moreThanPledged"
+        NoFiguresYet -> "noFiguresYet"
+        NoMoreTaken -> "noMoreTaken"
 
 -- | The money rules alone, which are compared with the histories of the model.
 moneyRules :: AppRules Money

@@ -375,21 +375,25 @@ async (page, people, T, folder) => {
   await again(carla);
   await open(carla, S.yourOrder);
   await shows(carla, title, S.refusedBy(short(anna)));
-  // and an accepted one can be taken out by whoever opened the purchase
+  // an accepted one is touched by nobody but who ordered
   await line(anna, S.overview);
-  await unfold(anna, title, short(bruno));
-  await seen(anna, "an accepted order to take out");
-  // meanwhile Bruno has written another quantity, and not pressed yet
+  check((await card(anna, title).locator("button", { hasText: S.takeOut(T.amount(1222)) }).count()) === 0, "an accepted order can be taken out");
+  // Bruno orders more, and writes yet another quantity without pressing
   await again(bruno);
   await open(bruno, S.yourOrder);
   await type(bruno, of(`take ${title}`, "1204"), "9");
-  await shows(bruno, title, S.total(T.amount(1326)));
-  await press(anna, title, S.takeOut(T.amount(1222)));
-  await said(anna, S.tookOut(short(bruno))(T.amount(1222)));
-  // what the button said was over an order that is not there: nothing is signed
   await press(bruno, title, S.orderAndChange(T.amount(1326)));
+  await said(bruno, S.orderedPledged(T.amount(1326)));
+  await type(bruno, of(`take ${title}`, "1204"), "10");
+  await shows(bruno, title, S.total(T.amount(1430)));
+  await again(anna);
+  await open(anna);
+  await theirs(bruno, T.purchase.refuse).click();
+  await said(anna, T.done.pledgeRefused(T.amount(1326))(short(bruno)));
+  // what the button said was over an order that is not there: nothing is signed
+  await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await alert(bruno, T.changed.yourOrderNow);
-  await shows(bruno, title, S.takenOutBy(short(anna)));
+  await shows(bruno, title, S.refusedBy(short(anna)));
   await type(bruno, of(`take ${title}`, "1204"), "9");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
   await press(bruno, title, S.orderAndPledge(T.amount(1326)));
@@ -425,14 +429,31 @@ async (page, people, T, folder) => {
   await open(anna);
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
-  await press(anna, title, T.purchase.pay(T.amount(1326)));
+  await press(anna, title, T.purchase.toClose);
+  await press(anna, title, T.purchase.allAsPledged);
+  await press(anna, title, T.purchase.closeNow);
   await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
   await again(anna);
   await open(anna);
   await press(anna, title, T.purchase.accept);
   await said(anna, T.done.pledgeAccepted(T.amount(1430))(short(bruno)));
-  await press(anna, title, T.purchase.pay(T.amount(1430)));
-  await said(anna, T.done.paid(T.amount(1430)));
+  // one packet was missing: what it costs is not paid, and goes back
+  await press(anna, title, T.purchase.toClose);
+  await seen(anna, "closing, with nothing written");
+  // it starts with nothing written also when the browser goes back and forward
+  const part = anna.p.locator(`[name=${JSON.stringify(`part-${title}-${bruno.id}`)}]:visible`);
+  await press(anna, title, T.purchase.allAsPledged);
+  check((await part.inputValue()) !== "", "the button writes nothing");
+  await anna.p.goBack();
+  await shows(anna, title, T.purchase.toClose);
+  await anna.p.goForward();
+  await part.waitFor();
+  check((await part.inputValue()) === "", "an old figure is written when the closing is opened again");
+  await type(anna, `part-${title}-${bruno.id}`, "13");
+  await shows(anna, title, T.purchase.spentSoFar(T.amount(1300))(T.amount(130)));
+  await seen(anna, "closing, with what the part came to");
+  await press(anna, title, T.purchase.closeNow);
+  await said(anna, T.done.closed(T.amount(1300))(T.amount(130)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
   // when the goods arrive, who takes what is there for everybody
   await line(anna, T.past.overTitle);

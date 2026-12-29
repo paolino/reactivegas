@@ -109,13 +109,14 @@ A row marked *admins* has buttons that only admins see.
 | order, where there is an offer | **Purchases** | in the purchase, **Your order**, how much you want of each thing, then **Order and pledge** |
 | take part in a purchase | **Purchases** | where there is no offer, in the purchase, **Your pledge**, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
-| take an accepted order out, as the buyer | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
-| change an accepted pledge where there is no offer, as the buyer | **Purchases** | in the purchase, **Who pledged**, the line of the pledge, write a **New amount** and **Change this pledge** |
+| take an accepted order out, as the buyer, with the older money rules | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
+| change your pledge, also when it is accepted, where there is no offer | **Purchases** | in the purchase, **Your pledge**, another amount, then **Change my pledge (0 withdraws it)**; the buyer accepts it again |
 | ask or answer something about a purchase | **Purchases** | in the purchase, **Questions and answers**, then **Write it** |
 | put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |
 | vote (*admins*) | **Purchases** | **Vote yes** or **Vote no** |
 | ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
-| pay the supplier, as the buyer | **Purchases** | **Pay the supplier**, after a yes: the button says how much |
+| pay the supplier, as the buyer | **Purchases** | **Pay, and write what each part came to**, after a yes: what was spent for each member, then **Pay, and give back the rest** |
+| take the newer rules for purchases (*admins*) | **Group** | under **Rules**, **There are newer rules for purchases**, then **Propose the newer rules** |
 | give up a purchase | **Purchases** | in the purchase, **Stop this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
 | give to the common fund, from your account | **Money** | under **Common fund**, an amount and **Give to the common fund** |
 | share part of the common fund among all members (*admins*) | **Money** | an amount in **Return to each member**, **Ask the admins to vote**, then **Vote yes**, then **Return it now** |
@@ -143,7 +144,7 @@ To take something back:
 | change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
 | leave a request you joined | the request | **I do not want it any more** |
 | take back a request you made | the request | **Take the request back** |
-| withdraw a pledge still waiting, where there is no offer | the purchase | 0, then **Change my pledge (0 withdraws it)** |
+| withdraw a pledge, where there is no offer | the purchase | 0, then **Change my pledge (0 withdraws it)** |
 | remove your order, and have its money back | the purchase | empty every quantity, then **Take my order away** |
 | open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
 

@@ -158,13 +158,15 @@ Then the admins vote. With two admins, more than half is both:
 $ reactivegas --home anna purchase ask oil
 $ reactivegas --home anna purchase vote oil yes
 $ reactivegas --home bruno purchase vote oil yes
-$ reactivegas --home anna purchase pay oil
+$ reactivegas --home anna purchase pay oil bruno=18.50 carla=30
 ```
 
 `purchase take-back oil` takes back a vote you asked for, while it is open: it then
 decides nothing, and the admins can be asked again.
 
-The purchase is paid from the buyer's cash. Anna then takes over the cash Bruno
+The figures say what each part came to: of the 20 € Bruno pledged, 1.50 € goes back to
+their account at once. With `--as-pledged` in place of the figures everything was spent. The
+purchase is paid from the buyer's cash. Anna then takes over the cash Bruno
 holds:
 
 ```console
@@ -327,7 +329,9 @@ The program works out the sum and pledges it with the order: it is refused when 
 account does not hold it. Ordering again replaces your order, with the difference, and
 `--none` takes it away and gives its money back. Whoever opened the purchase accepts or
 refuses each order with `purchase accept` and `purchase refuse`, accepts it again when it
-changed, and takes an accepted one out with `purchase change spring-order 0 --member NAME`.
+changed, and says at the end that a missing one came to nothing (`purchase pay spring-order
+NAME=0`): its money goes back. Under the older money rules the buyer takes an accepted one
+out with `purchase change spring-order 0 --member NAME`.
 Their own order, or pledge, is accepted as they sign it.
 `purchase orders` lists what each member wants, then what to ask the producer for, which is
 what was accepted and what costs nothing, and names who is left out. The buyer takes no

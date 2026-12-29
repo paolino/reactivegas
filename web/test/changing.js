@@ -191,7 +191,21 @@ async (page, past, cli, people, T) => {
     await choose(await form(anna), T.settings.needs, T.settings.moreThanHalf);
     await offered(anna, false);
   });
+  // periods that leave no time for an election: whoever is asked to approve
+  // them reads it too, not only whoever chose them
+  await choose(await form(anna), T.settings.silence, T.day(7));
+  await choose(await form(anna), T.settings.wait, T.day(7));
+  await press(anna, rules, T.rules.propose);
+  await said(anna, T.done.proposed);
+  await must("whoever approves periods without an election is not told", async () => {
+    await follow(bruno, link);
+    await shows(bruno, T.proposals.title, T.settings.electionNever);
+  });
+  await press(anna, T.proposals.title, T.supply.withdraw);
+  await idle(anna);
+
   await choose(await form(anna), T.settings.needs, T.settings.twoThirds);
+  await choose(await form(anna), T.settings.wait, T.day(3));
   await choose(await form(anna), T.settings.silence, T.day(30));
   await press(anna, rules, T.rules.propose);
   await said(anna, T.done.proposed);

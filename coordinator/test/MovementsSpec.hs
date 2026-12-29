@@ -3,7 +3,7 @@
 module MovementsSpec (spec) where
 
 import Data.List (sortOn)
-import Data.Maybe (fromJust)
+import Data.Maybe (fromJust, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRules (..))
@@ -136,6 +136,25 @@ spec = describe "what moved the money" $ do
         [(buyOrders b, outcome o) | o <- over (historyOf bruno (signs anna (FailPurchase "oil") fewer)), Just b <- [wasOf o]]
             `shouldBe` [([(idOf bruno, [Supply.Line "bread" 1])], Cancelled ByBuyer)]
 
+    it "says who takes what by what was pledged, not by what it came to" $ do
+        let past spent =
+                Over
+                    { overPurchase = "oil"
+                    , boughtBy = idOf anna
+                    , shares = [Pledge (idOf bruno) spent]
+                    , hadPledged = [Pledge (idOf bruno) 200]
+                    , overAt = 0
+                    , overBy = Nothing
+                    , outcome = Paid
+                    , toFund = []
+                    , wasOf = listToMaybe (Supply.buys (supply ordered))
+                    , wasFixed = []
+                    }
+            ordered = right (sees anna (arranges bruno (Supply.PlaceOrder "oil" [Supply.Line "bread" 2]) offered))
+        map (received (supply ordered) . past) [200, 130, 1] `shouldBe` replicate 3 [idOf bruno]
+        -- nothing came for him
+        received (supply ordered) (past 0) `shouldBe` []
+
     it "tells an order as the pledge it is" $ do
         let orders n = arranges bruno (Supply.PlaceOrder "oil" [Supply.Line "bread" n | n > 0])
             took w = [(cause m, a, b) | m <- movements (historyOf anna w), a : _ <- [[amount l | l <- entries m]], b <- [movedBy m]]
@@ -192,7 +211,7 @@ spec = describe "what moved the money" $ do
 
     it "has nothing for what did not count" $ do
         let honest = signs anna (Deposit (idOf bruno) 700) together
-            anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ _ money' -> Right money'}
+            anything = (fromJust (version buyingProgram 2)){appJudge = \_ _ _ _ _ money' -> Right money'}
             altered = cheats bruno buyingProgram{version = const (Just anything)} honest
         length (notCounted (right (sees anna altered))) `shouldBe` 1
         movements (historyOf anna altered) `shouldBe` movements (historyOf anna honest)

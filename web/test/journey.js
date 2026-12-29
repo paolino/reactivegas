@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
+  const { settle, settled, card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -113,8 +113,8 @@ async (page, people, T) => {
   await again(carla);
   await press(carla, "oil", T.vote.yes);
   await again(anna);
-  await press(anna, "oil", new RegExp("^" + T.purchase.pay("")));
-  await said(anna, T.done.paid(T.amount(5000)));
+  await settle(anna, "oil");
+  await said(anna, settled(5000));
 
   // refund
   await again(bruno);

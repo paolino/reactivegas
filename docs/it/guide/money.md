@@ -6,7 +6,7 @@ quanti sono di chi.
 | Si chiama | Che cos'è | Dove lo vedi |
 | --- | --- | --- |
 | **i tuoi soldi** | quello che puoi usare adesso: quanto hai dato, meno quanto hai speso e quanto hai impegnato | in cima alla pagina, e in **Soldi** |
-| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. Se l'acquisto viene annullato, tornano indietro | nell'acquisto |
+| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#regole-piu-nuove-per-gli-acquisti) si paga intero | nell'acquisto |
 | i **contanti del gruppo** | quello che un responsabile ha in mano per gli altri | in **Soldi** |
 | la **cassa comune** | quello che è del gruppo intero, e di nessun membro | in **Soldi** |
 

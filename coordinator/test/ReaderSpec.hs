@@ -149,16 +149,17 @@ past =
             | x <- either'
             , who <- [[], [x], [reader, bruno]]
             , cause' <-
-                [Deposited, Withdrawn, Donated, Shared, Pledged "wine", PledgeChanged "wine", PledgeRefused "wine"]
+                [Deposited, Withdrawn, Donated, Shared, Pledged "wine", PledgeChanged "wine", PledgeRefused "wine", RestBack "wine"]
                     <> map (PurchaseCancelled "wine") (ByBuyer : ByVote : map BuyerGone lost)
                     <> map (CashTaken x) lost
                     <> map (AccountToFund x) lost
             ]
         , over =
-            [ Over "oil" x [Pledge x 100] 0 (Just x) outcome' toTheFund Nothing []
+            [ Over "oil" x [Pledge x 100] [Pledge x most] 0 (Just x) outcome' toTheFund Nothing []
             | x <- either'
             , toTheFund <- [[], [x]]
             , outcome' <- Paid : map Cancelled (ByBuyer : ByVote : map BuyerGone lost)
+            , most <- [100, 150]
             ]
         , fixed = []
         , replayed = noMoney

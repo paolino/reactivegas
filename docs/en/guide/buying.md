@@ -92,14 +92,16 @@ arrive** can be said, changed or taken back at any time. A purchase opened befor
 were these days has none, until its buyer adds them in the same two places.
 
 The buyer sees, beside **Accept** and **Refuse**, what each order is of. Refusing one
-gives its money back. An order already accepted can be taken out too: press its line, then
-**Take the order out**, which gives the money back too. Either way whoever had ordered is
-told, and can order again. Nothing is paid while an order waits to be accepted, or when one
+gives its money back; whoever had ordered is told, and can order again. An order already
+accepted stays, and if what it is of does not arrive the buyer writes 0 for it when
+closing the purchase, so that all its money goes back. In a group with the older money
+rules the buyer can take it out instead: press its line, then **Take the order out**. Nothing is paid while an order waits to be accepted, or when one
 changes while you are about to pay: the page then asks you to read them again.
 
 A purchase by an offer opened before version 2.0.0-alpha.7 goes on as it was opened:
-there the order and the pledge are signed apart, and the page says when they differ and
-what to press.
+there the order and the pledge are signed apart. With the older money rules the page says
+when they differ and what to press; with the newer ones each member changes their own
+pledge, and the buyer writes what was spent when closing.
 
 Under a producer, an offer or a request any member can **Say something about it**, and
 on the **Notice board** in **Group** can **Write to everybody**. What is said stays
@@ -164,3 +166,32 @@ A payment already made stays made. If a payment stopped
 half way and the admins then say no, the buyer can still finish it, and any admin
 can still cancel the purchase.
 
+## Closing a purchase: what was not spent goes back
+
+A piece of cheese never weighs exactly one kilogram, and nobody knows what it costs
+before it is cut. So **a pledge is the most you pay**. Pledge 15.00 €, and no cheese that
+costs more is bought for you. If it costs 13.40 €, the other 1.60 € comes back to your
+account when the purchase is closed.
+
+Only you change your pledge, up or down, until the last day to order. The buyer cannot
+touch it. When you change one that was accepted, the buyer has to accept it again, and
+nothing is paid until then.
+
+When the goods are there, the buyer opens the purchase and presses **Pay, and write what
+each part came to**. There is one field for each member with a pledge, all empty:
+
+- write what was spent for that member, never more than their pledge;
+- write 0 if nothing came for them;
+- if everything came as pledged, one button writes all the full amounts.
+
+Under the fields the page says how much is spent and how much goes back. **Pay, and give
+back the rest** does both in one step: the spent part leaves the cash the buyer holds, and
+the rest goes to each member's account. In their history everybody reads both figures, what
+they pledged and what was spent.
+
+It is the same in every purchase, also by an offer: when a box is missing, or the
+transport costs less, the members do not pay for it.
+
+This is so in groups started with these rules, and in those that have
+[taken the newer rules](decisions.md#newer-rules-for-purchases). In the others the buyer
+can still change an accepted pledge, and the whole of every pledge is paid.

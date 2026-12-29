@@ -49,6 +49,7 @@ module Reactivegas.Money (
     applyChange,
     applyEvent,
     hold,
+    comeBack,
     openedBefore,
 ) where
 
@@ -494,6 +495,16 @@ hold view u c v s = do
                     col{accepted = others (accepted col), pending = others (pending col)}
                     : rest
             }
+
+{- | What was pledged and not spent: it is in the buyer's cash still, and on the
+members' accounts again (Lean @Buying.returned@).
+-}
+comeBack :: GroupView -> Text -> [Pledge] -> Money -> Money
+comeBack view buyer left s =
+    s
+        { accounts = refundAll (toPayees view left) (accounts s)
+        , cashBoxes = bump buyer (sum (map pledgeAmount left)) (cashBoxes s)
+        }
 
 -- --------------------------------------------------------
 -- Votes that decide money

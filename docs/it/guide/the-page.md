@@ -113,13 +113,14 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo ordine**, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
 | partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, **Il tuo impegno**, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
-| togliere un ordine già accettato, da referente | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
-| cambiare un impegno già accettato dove non c'è un'offerta, da referente | **Acquisti** | nell'acquisto, **Chi si è impegnato**, la riga dell'impegno, scrivi la **Nuova cifra** e **Cambia questo impegno** |
+| togliere un ordine già accettato, da referente, con le regole più vecchie | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
+| cambiare il tuo impegno, anche se è già accettato, dove non c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo impegno**, un'altra cifra, poi **Cambia il mio impegno (0 lo ritira)**; il referente lo accetta di nuovo |
 | chiedere o rispondere qualcosa su un acquisto | **Acquisti** | nell'acquisto, **Domande e risposte**, poi **Scrivilo** |
 | mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
 | votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
-| pagare il fornitore, da referente | **Acquisti** | **Paga il fornitore**, dopo un sì: il pulsante dice quanto |
+| pagare il fornitore, da referente | **Acquisti** | **Paga, e scrivi quanto è costata ogni parte**, dopo un sì: quanto si è speso per ogni membro, poi **Paga, e restituisci il resto** |
+| prendere le regole più nuove per gli acquisti (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per gli acquisti**, poi **Proponi le regole nuove** |
 | rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune, dal tuo conto | **Soldi** | sotto **Cassa comune**, una cifra e **Dai alla cassa comune** |
 | dividere parte della cassa comune fra tutti (*responsabili*) | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
@@ -146,7 +147,7 @@ Per tornare indietro:
 | cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
-| ritirare un impegno ancora in attesa, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
+| ritirare un impegno, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
 | togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
 | riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 

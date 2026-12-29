@@ -17,17 +17,23 @@ module Reactivegas.Buying (
     Event (..),
     Refusal (..),
     applyChange,
+    Judge,
+    judgeOf,
+    newestRules,
     applyEvent,
+    applyWithRest,
 ) where
 
 import Control.Monad (guard, unless, when)
 import Data.Bifunctor (first)
+import Data.List (find, sort)
 import Data.Maybe (isJust)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (..))
 import KelGroups.GroupView (GroupView, isMember)
 import KelGroups.Vote.Types (Threshold)
-import Reactivegas.Money (Money, Pledge (pledgeMember), Purchase (accepted), PurchaseId, noMoney, purchaseId, purchases)
+import Numeric.Natural (Natural)
+import Reactivegas.Money (Money, Pledge (..), Purchase (accepted, pending), PurchaseId, noMoney, purchaseId, purchases)
 import Reactivegas.Money qualified as Money
 import Reactivegas.Supply (Buy (buyBuyer, buyCloses), Name, Supply, noSupply)
 import Reactivegas.Supply qualified as Supply
@@ -53,6 +59,10 @@ data Event
       OpenFrom PurchaseId Name (Maybe Name) (Maybe Name) (Maybe Integer) (Maybe Text)
     | -- | The buyer moves the last day later, or says one where there was none
       CloseOn PurchaseId Integer
+    | {- | The buyer closes a purchase and says what the part of each came to.
+      Only the rules where a pledge is the most a member pays know it
+      -}
+      Settle PurchaseId [(Text, Integer)]
     | {- | The same as earlier programs wrote it: the buyer accepts their own
       pledge too, and by an offer orders pledge, or are signed apart from the
       pledges as it was at first. Read in groups that have it, never written,
@@ -76,13 +86,85 @@ data Refusal
       DayPassed
     | -- | The last day only moves later
       DayNotLater
+    | -- | What is pledged is changed only by whoever pledged it
+      OnlyTheirOwn
+    | -- | The pledge is already that
+      SamePledge
+    | -- | It takes a figure for each accepted pledge, and for nobody else
+      FiguresMissing
+    | -- | A part came to more than was pledged for it
+      MoreThanPledged
+    | -- | These rules close a purchase without figures
+      NoFiguresYet
+    | -- | Earlier programs wrote this, and these rules do not take it
+      NoMoreTaken
     deriving stock (Eq, Ord, Show)
 
-{- | What one member's event does, signed at this time, or why it is refused
-(Lean @fold@).
+{- | The third version, where a pledge is the most a member pays (Lean
+@foldMost@): only the member changes a pledge, which then waits for the buyer
+again, and closing a purchase says what the part of each came to. The rest goes
+back to them.
 -}
-applyEvent ::
-    Integer -> Threshold -> GroupView -> Text -> Event -> Buying -> Either Refusal Buying
+applyWithRest :: Judge
+applyWithRest time threshold view signer event b = case event of
+    OfMoney (Money.CorrectPledge u c v) -> do
+        unless (signer == u) (Left OnlyTheirOwn)
+        when (maybe False (<= time) (buyCloses =<< Supply.buyOf c (supply b))) (Left OrdersClosed)
+        when (isJust (boundOffer c b)) (Left OrderInstead)
+        col <- purchase c
+        let had = sum [pledgeAmount p | p <- accepted col <> pending col, pledgeMember p == u]
+        when (v < 0) (Left (MoneyRefused Money.AmountNegative))
+        when (v == had) (Left SamePledge)
+        m <- first MoneyRefused (Money.hold view u c v (money b))
+        pure b{money = m}
+    OfMoney (Money.ClosePurchase _) -> Left FiguresMissing
+    -- what earlier programs wrote and the model never had: an opening that lets
+    -- orders and pledges part, one without a last day, a gift out of cash
+    OpenBefore{} -> Left NoMoreTaken
+    OpenFrom _ _ _ _ Nothing _ -> Left NoMoreTaken
+    OfMoney (Money.DonateCash _) -> Left NoMoreTaken
+    Settle c spent -> do
+        closed <- applyEvent time threshold view signer (OfMoney (Money.ClosePurchase c)) b
+        pledged <- accepted <$> purchase c
+        unless (sort (map fst spent) == sort (map pledgeMember pledged)) (Left FiguresMissing)
+        when (any ((< 0) . snd) spent) (Left (MoneyRefused Money.AmountNegative))
+        left <- traverse (rest spent) pledged
+        pure closed{money = Money.comeBack view signer left (money closed)}
+    _ -> applyEvent time threshold view signer event b
+  where
+    purchase c =
+        maybe (Left (MoneyRefused Money.NoSuchPurchase)) Right (find ((== c) . purchaseId) (purchases (money b)))
+    rest spent (Pledge u v) = case lookup u spent of
+        Just s | s <= v -> Right (Pledge u (v - s))
+        Just _ -> Left MoreThanPledged
+        Nothing -> Left FiguresMissing
+
+-- | The offer of a purchase where ordering pledges.
+boundOffer :: PurchaseId -> Buying -> Maybe Supply.Offer
+boundOffer c b = do
+    buy <- Supply.buyOf c (supply b)
+    guard (Supply.buyBound buy)
+    (`Supply.offerNamed` supply b) =<< Supply.buyOffer buy
+
+-- | What one member's event does, signed at this time, or why it is refused.
+type Judge = Integer -> Threshold -> GroupView -> Text -> Event -> Buying -> Either Refusal Buying
+
+{- | The versions of the rules this program has. A group is on the one its admins
+adopted, and what was signed before stays judged by the one of its time. The
+first was tried out before any release: nothing is read of a group made with it.
+-}
+judgeOf :: Natural -> Maybe Judge
+judgeOf = \case
+    2 -> Just applyEvent
+    3 -> Just applyWithRest
+    _ -> Nothing
+
+-- | The version that new groups are made with.
+newestRules :: Natural
+newestRules = 3
+
+-- | The rules of the second version (Lean @fold@).
+applyEvent :: Judge
 applyEvent time threshold view signer event b = case event of
     OfMoney (Money.OpenPurchase _) -> Left NoProducerNamed
     OfMoney e -> do
@@ -115,6 +197,7 @@ applyEvent time threshold view signer event b = case event of
         when (closes <= time) (Left DayPassed)
         when (maybe False (>= closes) (lastDay c)) (Left DayNotLater)
         pure b{supply = Supply.onBuy c (\q -> q{buyCloses = Just closes}) (supply b)}
+    Settle _ _ -> Left NoFiguresYet
   where
     open as c producer offer request pledging closes arrives = do
         first SupplyRefused (Supply.canOpen producer offer request (supply b))
@@ -129,11 +212,7 @@ applyEvent time threshold view signer event b = case event of
         Money.CorrectPledge u c _ -> tooLate c && signer == u
         Money.RefusePledge u c -> tooLate c && signer == u
         _ -> False
-    -- the offer of a purchase where ordering pledges
-    boundTo c = do
-        buy <- Supply.buyOf c (supply b)
-        guard (Supply.buyBound buy)
-        (`Supply.offerNamed` supply b) =<< Supply.buyOffer buy
+    boundTo c = boundOffer c b
     orderOf c = lookup signer . Supply.buyOrders =<< Supply.buyOf c (supply b)
     -- there an order goes with its money, and no money comes without an order
     goesWith = \case

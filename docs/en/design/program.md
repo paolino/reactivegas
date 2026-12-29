@@ -164,7 +164,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/bc97c49f5b425edd09e3f818d5494b307689b1c9/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/c0b75ddb5afd691ca43c95ca92d8444591041ea4/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -403,7 +403,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/bc97c49f5b425edd09e3f818d5494b307689b1c9/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/c0b75ddb5afd691ca43c95ca92d8444591041ea4/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the

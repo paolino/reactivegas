@@ -22,15 +22,18 @@ module Reactivegas.Movements (
     Lost (..),
     history,
     historyFrom,
+    received,
 ) where
 
 import Data.List (find, foldl')
 import Data.Map.Strict qualified as Map
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import KelGroups.App (Change (..), Happening (Happening, change))
 import KelGroups.Group (Roster (members), groupRoster)
 import KelGroups.GroupView (isMember)
 import KelGroups.Vote.Types (Ballot (..))
+import Reactivegas.Asked (askedOf, covered)
 import Reactivegas.Money (
     Event (..),
     Money (accounts, purchases),
@@ -71,6 +74,8 @@ data Cause
     | Pledged PurchaseId
     | PledgeChanged PurchaseId
     | PledgeRefused PurchaseId
+    | -- | What was pledged and not spent, when the purchase was closed
+      RestBack PurchaseId
     | PurchaseCancelled PurchaseId CancelledBy
     | -- | The cash box of an admin who is gone comes out of the common fund
       CashTaken Text Lost
@@ -109,6 +114,8 @@ data Over = Over
     , boughtBy :: Text
     , shares :: [Pledge]
     -- ^ What each one paid, or got back when it was cancelled
+    , hadPledged :: [Pledge]
+    -- ^ What each one had pledged
     , overAt :: Integer
     , overBy :: Maybe Text
     , outcome :: Outcome
@@ -195,6 +202,11 @@ historyFrom steps =
             Arranged _ _ -> sofar
             Dated{} -> sofar
             Signed _ -> sofar
+            Closed who c spent ->
+                let was = find ((== c) . purchaseId) (purchases earlier)
+                    gone = filter (`notElem` members (groupRoster group)) (maybe [] pledgers was)
+                    back = moves at (Just who) (RestBack c) gone earlier after sofar
+                 in (maybe id (paid at who gone spent) was back){replayed = after}
 
     pledgedIn c who p = purchaseId p == c && who `elem` pledgers p
     holds c who p = purchaseId p == c && any ((== who) . pledgeMember) (accepted p)
@@ -333,6 +345,31 @@ ended :: Integer -> Maybe Text -> Outcome -> [Text] -> Purchase -> History -> Hi
 ended at who how orphans Purchase{purchaseId, referente, accepted, pending} sofar =
     sofar
         { over =
-            Over purchaseId referente (reverse accepted <> reverse pending) at who how orphans Nothing []
+            Over purchaseId referente all' all' at who how orphans Nothing []
                 : over sofar
         }
+  where
+    all' = reverse accepted <> reverse pending
+
+{- | Whose order of an offer was asked of the producer and came: their pledge
+covered it, whatever was spent of it, and their part did not come to nothing.
+-}
+received :: Supply -> Over -> [Text]
+received supply Over{shares, hadPledged, wasOf, wasFixed} =
+    [who | who <- maybe [] askedFor wasOf, who `notElem` nothingCame]
+  where
+    askedFor b = maybe [] (\offer -> covered (askedOf wasFixed offer b hadPledged)) ((`Supply.offerNamed` supply) =<< Supply.buyOffer b)
+    nothingCame =
+        [ who
+        | Pledge who most <- hadPledged
+        , most > 0
+        , Pledge u 0 <- shares
+        , u == who
+        ]
+
+-- | A purchase closed with what the part of each came to.
+paid :: Integer -> Text -> [Text] -> [(Text, Integer)] -> Purchase -> History -> History
+paid at who orphans spent purchase sofar =
+    done{over = [o{shares = [Pledge u (fromMaybe v (lookup u spent)) | Pledge u v <- shares o]} | o <- take 1 (over done)] <> drop 1 (over done)}
+  where
+    done = ended at (Just who) Paid orphans purchase sofar

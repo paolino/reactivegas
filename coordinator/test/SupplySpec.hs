@@ -21,7 +21,7 @@ import Data.Text qualified as T
 import KelGroups.App (Change (..), Happening (..))
 import KelGroups.GroupView (GroupView, groupView)
 import KelGroups.Vote.Types (Ballot (..), Threshold)
-import Reactivegas.Buying (Buying (..), Event (..), Refusal (..), applyChange, applyEvent, nothingYet)
+import Reactivegas.Buying (Buying (..), Event (..), Refusal (..), applyChange, applyEvent, applyWithRest, nothingYet)
 import Reactivegas.Money qualified as Money
 import Reactivegas.Supply (Event (..))
 import Reactivegas.Supply hiding (Event (..), Refusal (..))
@@ -318,6 +318,79 @@ spec = describe "what the group buys, and from whom" $ do
             arrive "anna" Nothing (run bread) `shouldBe` Left (SupplyRefused Supply.SameArrival)
             arrive "dora" (Just "2027-01-31") (run bread) `shouldBe` Left (SupplyRefused Supply.SignerNotBuyer)
 
+    describe "a pledge that is the most a member pays" $ do
+        let by judge t who e = judge t half everyone who e
+            new = by applyWithRest 1000
+            money' who = new who . OfMoney
+            has who b = Money.balance who (Money.accounts (money b))
+            held who b = Money.balance who (Money.cashBoxes (money b))
+            pledged =
+                listed
+                    <> [ money' "anna" (Money.Deposit "bruno" 5000)
+                       , money' "anna" (Money.Deposit "carla" 5000)
+                       , new "anna" (OpenFrom "cheese" "mill" Nothing Nothing (Just 2000) Nothing)
+                       , money' "bruno" (Money.MakePledge "bruno" "cheese" 1500)
+                       , money' "carla" (Money.MakePledge "carla" "cheese" 2000)
+                       , money' "anna" (Money.AcceptPledge "bruno" "cheese")
+                       , money' "anna" (Money.AcceptPledge "carla" "cheese")
+                       ]
+            voted =
+                [ money' "anna" (Money.AskBound "q" (Money.ClosePermission "cheese"))
+                , money' "anna" (Money.CastBallot "q" Assent)
+                , money' "anna" (Money.GrantPermission "cheese")
+                ]
+            ready = run (pledged <> voted)
+            close spent = by applyWithRest 5000 "anna" (Settle "cheese" spent)
+            change t who v = by applyWithRest t who (OfMoney (Money.CorrectPledge "bruno" "cheese" v))
+
+        it "gives back what was not spent when the purchase is closed" $ do
+            let after = close [("bruno", 1340), ("carla", 2000)] ready
+            fmap (\b -> (has "bruno" b, has "carla" b, held "anna" b)) after `shouldBe` Right (3660, 3000, 6660)
+            fmap (Money.purchases . money) after `shouldBe` Right []
+            fmap (Money.conserved . money) after `shouldBe` Right True
+            -- nothing came for carla
+            fmap (\b -> (has "carla" b, held "anna" b)) (close [("carla", 0), ("bruno", 1500)] ready) `shouldBe` Right (5000, 8500)
+
+        it "takes a figure for each, none above the pledge and none below zero" $ do
+            close [("bruno", 1501), ("carla", 2000)] ready `shouldBe` Left MoreThanPledged
+            close [("bruno", -1), ("carla", 2000)] ready `shouldBe` Left (MoneyRefused Money.AmountNegative)
+            for_ [[], [("bruno", 1340)], [("bruno", 1340), ("bruno", 1340)], [("bruno", 1), ("carla", 1), ("anna", 0)]] $ \spent ->
+                close spent ready `shouldBe` Left FiguresMissing
+            new "anna" (OfMoney (Money.ClosePurchase "cheese")) ready `shouldBe` Left FiguresMissing
+            close [("bruno", 1), ("carla", 1)] (run pledged) `shouldBe` Left (MoneyRefused Money.PurchaseNotPermitted)
+
+        it "gives to the common fund the rest of who has left" $ do
+            let without' = groupView (filter (/= "bruno") people) ["anna"] people
+                after = applyWithRest 5000 half without' "anna" (Settle "cheese" [("bruno", 1340), ("carla", 2000)]) ready
+            fmap (\b -> Money.commonFund (money b)) after `shouldBe` Right 160
+
+        it "is changed only by the member, and waits for the buyer again" $ do
+            for_ [1400, 1600, 0] $ \v -> change 1000 "anna" v ready `shouldBe` Left OnlyTheirOwn
+            change 1000 "bruno" 1500 ready `shouldBe` Left SamePledge
+            change 1000 "bruno" 6000 ready `shouldBe` Left (MoneyRefused Money.BalanceTooLow)
+            change 2000 "bruno" 1600 ready `shouldBe` Left OrdersClosed
+            let raised = change 1000 "bruno" 1600 ready
+            fmap (has "bruno") raised `shouldBe` Right 3400
+            (raised >>= close [("bruno", 1600), ("carla", 2000)]) `shouldBe` Left (MoneyRefused Money.PledgesPending)
+            -- the vote stays as it was
+            (raised >>= money' "anna" (Money.AcceptPledge "bruno" "cheese") >>= close [("bruno", 1590), ("carla", 2000)])
+                `shouldSatisfy` isRight
+            fmap (has "bruno") (change 1000 "bruno" 0 ready) `shouldBe` Right 5000
+
+        it "takes no more what earlier programs wrote and the model never had" $ do
+            for_
+                [ OpenBefore "old" "mill" Nothing Nothing True
+                , OpenFrom "old" "mill" Nothing Nothing Nothing Nothing
+                , OfMoney (Money.DonateCash 500)
+                ]
+                $ \e -> do
+                    new "anna" e ready `shouldBe` Left NoMoreTaken
+                    by applyEvent 1000 "anna" e ready `shouldSatisfy` isRight
+
+        it "is not there under the rules of before" $ do
+            by applyEvent 1000 "anna" (Settle "cheese" [("bruno", 1340), ("carla", 2000)]) ready `shouldBe` Left NoFiguresYet
+            by applyEvent 1000 "anna" (OfMoney (Money.ClosePurchase "cheese")) ready `shouldSatisfy` isRight
+
     describe "a price" $
         it "is to the nearest cent, a half up" $
             property $ \(NonNegative p) (Positive per) (NonNegative tax) (NonNegative q) ->
@@ -408,6 +481,7 @@ genEvent =
             closes <- perhaps amount
             OpenFrom <$> word <*> word <*> perhaps word <*> perhaps word <*> pure closes <*> maybe (pure Nothing) (const (perhaps (pure "2026-02-03"))) closes
         , CloseOn <$> word <*> amount
+        , Settle <$> word <*> listOf ((,) <$> word <*> amount)
         , do
             offer <- perhaps word
             -- orders pledge only where there is an offer

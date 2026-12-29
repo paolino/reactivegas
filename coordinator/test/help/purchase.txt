@@ -17,7 +17,7 @@ Available commands:
   ask           Ask the admins to vote on the purchase (admins)                                        
   vote          Vote on a purchase (admins)                                                            
   take-back     Take back the vote you asked for, while it is open                                     
-  pay           Pay the supplier after a yes vote (who opened it)                                      
+  pay           Pay the supplier after a yes vote, and give back what was not spent (who opened it)    
   cancel        Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
   history       The purchases that are over, latest first                                              
   order         Order from the offer: the money is pledged with it                                     
@@ -41,6 +41,7 @@ Examples:
   reactivegas purchase ask oil
   reactivegas purchase vote oil yes
   reactivegas purchase take-back oil
-  reactivegas purchase pay oil
+  reactivegas purchase pay oil bruno=13.40 carla=20
+  reactivegas purchase pay oil --as-pledged
   reactivegas purchase cancel oil
   reactivegas purchase history

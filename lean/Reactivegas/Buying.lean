@@ -46,6 +46,10 @@ inductive BuyingEvent where
   /-- The buyer moves the last day of a purchase later, also once it has passed; or
   says one where there was none. -/
   | closeOn (purchase : CollId) (closes : Nat)
+  /-- The buyer closes a purchase and says what each member's part came to. Known to
+  the rules where a pledge is the most a member pays (`Reactivegas.Settling`); the
+  rules of this module refuse it. -/
+  | settle (purchase : CollId) (spent : List (Key × Int))
 deriving DecidableEq, Repr
 
 def opensPurchase : AppEvent → Bool
@@ -181,6 +185,7 @@ def fold (auth : BackdonateAuth) :
         if canCloseOn time view w.supply signer c closes then .ok
           { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }
         else .error StepError.rejected
+    | .settle _ _ => .error StepError.rejected
 
 def departed : KelGroups.BaseChange → Option Key
   | .memberRemoved key => some key
@@ -223,6 +228,7 @@ theorem fold_money {auth : BackdonateAuth} {time : Nat}
     | .openFrom c _ _ _ _ _ =>
         appFold auth threshold signer view w.money (.openPurchase c) = .ok w'.money
     | .supply _ | .closeOn _ _ => w'.money = w.money
+    | .settle _ _ => False
     | .order c lines => ∃ b offer col rest,
         w.supply.buy? c = some b ∧ b.offer.bind w.supply.offer? = some offer
           ∧ pullCollection c w.money.collections = some (col, rest)
@@ -231,6 +237,7 @@ theorem fold_money {auth : BackdonateAuth} {time : Nat}
                 (pledgedBy signer col - Supply.orderCost offer lines)
               collections := repledged col signer (Supply.orderCost offer lines) :: rest } := by
   cases event with
+  | settle _ _ => cases h
   | money e =>
     simp only [fold] at h
     split at h

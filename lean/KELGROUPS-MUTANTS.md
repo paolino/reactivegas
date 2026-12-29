@@ -23,18 +23,32 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 540 | 2967 |
-| EXCLUDED (generated) | 393 | 2234 |
+| DISCOVERED theorem constants | 565 | 3082 |
+| EXCLUDED (generated) | 406 | 2314 |
 | HELPER | 4 | 13 |
-| REQUIRED (authored − HELPER) | 143 | 720 |
-| KILLED | 94 | 490 |
-| OPEN | 49 | 230 |
+| REQUIRED (authored − HELPER) | 155 | 755 |
+| KILLED | 101 | 514 |
+| OPEN | 54 | 241 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 94 / 143 here, 490 / 720 over the whole ledger.
+KILLED / REQUIRED: 101 / 155 here, 514 / 755 over the whole ledger.
 
 ## Theorems
+
+### `GroupContract.AlwaysRead`
+
+| theorem | class | evidence |
+|---|---|---|
+| `KelGroups.AlwaysRead.Asked.later` | OPEN | attempted `always-read-asked-one-late`. unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** Carries `Asked` from a group to a later one along the relation `Later`, which it takes as given: every proposal of the later group is one of the earlier with the same change. No shipped definition is unfolded in it. That the group's own steps are `Later` is what the step theorems state, and the mutants of the versions are killed there. |
+| `KelGroups.AlwaysRead.InForce.later` | KILLED | killed by `always-read-asked-one-late`, `always-read-in-force-one-late` |
+| `KelGroups.AlwaysRead.always_has_its_rules` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.AlwaysRead.direct_asked` (killed by `versions-has-everything`), `KelGroups.AlwaysRead.step_reads` (killed by `versions-ignore-time`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`) and 2 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.AlwaysRead.direct_asked` | KILLED | killed by `always-read-asked-one-late`, `versions-has-everything`, `versions-proposed-unknown` |
+| `KelGroups.AlwaysRead.landed_asked` | OPEN | attempted `always-read-asked-one-late`. unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** When a group comes to another server, `landed` clears the deadline of each proposal and drops those about the place itself, the moves and the acceptances of a server's key, and touches no other change, so whatever holds of every proposal's change still holds. No mutant here edits `landed`: it is a definition of kelgroups, and this record holds none of that file. |
+| `KelGroups.AlwaysRead.later_of_judge` | OPEN | attempted `always-read-asked-one-late`, `always-read-in-force-one-late`. masked: its proof uses `KelGroups.AlwaysRead.InForce.later` (killed by `always-read-asked-one-late`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.AlwaysRead.next_action_has_its_rules` | KILLED | killed by `versions-ignore-time`, `versions-time-runs-on-the-way` |
+| `KelGroups.AlwaysRead.reads` | OPEN | attempted `always-read-asked-one-late`, `always-read-in-force-one-late`, `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.AlwaysRead.InForce.later` (killed by `always-read-asked-one-late`), `KelGroups.AlwaysRead.direct_asked` (killed by `always-read-asked-one-late`), `KelGroups.AlwaysRead.step_reads` (killed by `always-read-in-force-one-late`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`) and 3 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.AlwaysRead.step_reads` | KILLED | killed by `always-read-in-force-one-late`, `versions-ignore-time`, `versions-time-runs-on-the-way` |
 
 ### `GroupContract.Invariants`
 
@@ -132,19 +146,22 @@ KILLED / REQUIRED: 94 / 143 here, 490 / 720 over the whole ledger.
 | theorem | class | evidence |
 |---|---|---|
 | `KelGroups.Versions.Extends.at_` | OPEN | attempted `versions-ignore-time`, `versions-time-runs-on-the-way`. unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** `Extends` says as its fields that the two programs share the name, the identity and the clock; the proof rewrites with those fields, so an edit of `at_` moves both sides together. That a step by an older version is the same step in the newer program is stated by `KelGroups.Versions.older_step_is_the_same`, which is killed. |
+| `KelGroups.Versions.Extends.has` | KILLED | killed by `versions-has-everything` |
+| `KelGroups.Versions.Extends.offers` | KILLED | killed by `versions-proposed-unknown` |
 | `KelGroups.Versions.Extends.under` | OPEN | attempted `versions-under-another-start`. unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** `Extends` says as its fields that the two programs share the name, the identity, the clock and the start; the proof rewrites with those fields, so an edit of `under` moves both sides together. That a step by an older version is the same step in the newer program is stated by `KelGroups.Versions.older_step_is_the_same`, which is killed. |
-| `KelGroups.Versions.Reached.appended` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Versions.Reached.before` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Versions.Reached.stepped` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.Reached.appended` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.Reached.before` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.Reached.stepped` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.admitted_is_offered` | KILLED | killed by `versions-offers-not-asked` |
 | `KelGroups.Versions.at_eq` | KILLED | killed by `groupOf-replays-backwards`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start` |
-| `KelGroups.Versions.kept_through_every_version` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.kept_through_every_version` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Versions.nobody_is_shown_otherwise` | OPEN | attempted `groupOf-replays-backwards`, `reading-counts-nothing`, `reading-shows-refused-as-counted`, `reading-stops-on-refused`, `versions-program-one-late`, `versions-shows-a-part`, `versions-under-another-start`. masked: its proof uses `KelGroups.readers_agree` (killed by `reading-stops-on-refused`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Versions.older_step_is_the_same` | KILLED | killed by `versions-admit-changes-nothing` |
-| `KelGroups.Versions.only_one_version` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Versions.past_does_not_move` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.older_step_is_the_same` (killed by `versions-admit-changes-nothing`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
-| `KelGroups.Versions.same_actions_same_state` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-ignore-time`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.older_step_is_the_same` | KILLED | killed by `versions-admit-changes-nothing`, `versions-offers-not-asked` |
+| `KelGroups.Versions.only_one_version` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.past_does_not_move` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.Extends.has` (killed by `versions-has-everything`), `KelGroups.Versions.Extends.offers` (killed by `versions-proposed-unknown`), `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.older_step_is_the_same` (killed by `versions-admit-changes-nothing`) and 1 more; Lean admits a killed theorem, so the error stays in that theorem's own declaration |
+| `KelGroups.Versions.same_actions_same_state` | OPEN | attempted `applyEvent-app-clears-members`, `groupOf-replays-backwards`, `guard-app-fold-refusal`, `guard-production-integrated`, `interpret-accepted-not-counted`, `versions-admit-changes-nothing`, `versions-has-everything`, `versions-ignore-time`, `versions-offers-not-asked`, `versions-proposed-unknown`, `versions-time-runs-on-the-way`, `versions-under-another-start`. masked: its proof uses `KelGroups.Versions.admitted_is_offered` (killed by `versions-offers-not-asked`), `KelGroups.Versions.step_is_of_one_version` (killed by `versions-admit-changes-nothing`), `KelGroups.admitAction_eq_some` (killed by `guard-production-integrated`), `KelGroups.interpret_chain` (killed by `applyEvent-app-clears-members`); Lean admits a killed theorem, so the error stays in that theorem's own declaration |
 | `KelGroups.Versions.shown_is_the_history` | KILLED | killed by `groupOf-replays-backwards`, `reading-stops-on-refused`, `versions-ignore-time`, `versions-program-one-late`, `versions-shows-a-part`, `versions-time-runs-on-the-way`, `versions-under-another-start` |
-| `KelGroups.Versions.step_is_of_one_version` | KILLED | killed by `versions-admit-changes-nothing` |
+| `KelGroups.Versions.step_is_of_one_version` | KILLED | killed by `versions-admit-changes-nothing`, `versions-offers-not-asked` |
 | `KelGroups.Versions.stepsFrom_is_shared` | OPEN | attempted `groupOf-replays-backwards`, `versions-under-another-start`. unconstrained: under none of its 2 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses **Intended:** The times of a history are read without its rules: both sides are the same function of the same list, whatever two versions are named, so an edit of `stepsFrom` moves both sides together. Which version judges each step is stated by `KelGroups.Versions.step_is_of_one_version`, which is killed. |
 | `KelGroups.Versions.who_has_the_rules_is_shown` | KILLED | killed by `versions-program-one-late`, `versions-shows-a-part` |
 
@@ -304,17 +321,22 @@ emits it, so there is no guard to mutate.
 | `groupOf-replays-backwards` | `KelGroups.groupOf` |  | `chain` → `chain.reverse` | GroupContract.Integration:102 | 50 |
 | `counted-only-present` | `KelGroups.Vote.counted` |  | `(view.presentKeys.contains key || hasVoted key question)` → `view.presentKeys.contains key` | GroupContract.Vote.State:92 | 4 |
 | `silent-group-decides` | `KelGroups.Vote.verdictOf` |  | `allSilent view` → `false` | GroupContract.Vote.State:116 | 2 |
-| `versions-ignore-time` | `KelGroups.Versions.at_` |  | `(replay V.idOf V.skew before).judgedOn action` → `replay V.idOf V.skew before` | GroupContract.Versions:68 | 3 |
-| `versions-time-runs-on-the-way` | `KelGroups.Versions.at_` |  | `(replay V.idOf V.skew before).judgedOn action).config.rules` → `Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules` | GroupContract.Versions:68 | 3 |
-| `versions-admit-changes-nothing` | `KelGroups.Versions.admit` |  | `admitAction (V.under r) hosted now gs action` → `(admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)` | GroupContract.Versions:81 | 2 |
+| `versions-ignore-time` | `KelGroups.Versions.at_` |  | `(replay V.idOf V.skew before).judgedOn action` → `replay V.idOf V.skew before` | GroupContract.Versions:68 | 5 |
+| `versions-time-runs-on-the-way` | `KelGroups.Versions.at_` |  | `(replay V.idOf V.skew before).judgedOn action).config.rules` → `Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules` | GroupContract.Versions:68 | 5 |
+| `versions-admit-changes-nothing` | `KelGroups.Versions.admit` |  | `admitAction (V.under r) hosted now gs action` → `(admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)` | GroupContract.Versions:99 | 2 |
 | `versions-under-another-start` | `KelGroups.Versions.under` |  | `` → ` + 1` | GroupContract.Versions:55 | 3 |
-| `versions-program-one-late` | `KelGroups.Versions.program` |  | `v` → `(v + 1)` | GroupContract.Versions:219 | 2 |
-| `versions-shows-a-part` | `KelGroups.Versions.shows` |  | `chain` → `(chain.drop 1)` | GroupContract.Versions:227 | 2 |
+| `versions-program-one-late` | `KelGroups.Versions.program` |  | `v` → `(v + 1)` | GroupContract.Versions:272 | 2 |
+| `versions-shows-a-part` | `KelGroups.Versions.shows` |  | `chain` → `(chain.drop 1)` | GroupContract.Versions:280 | 2 |
 | `signs-without-the-rules` | `KelGroups.Versions.signs` |  | `&&` → `||` | GroupContract.Ready:37 | 2 |
 | `word-of-anybody` | `KelGroups.Versions.upTo` |  | `who` → `action.signer` | GroupContract.Ready:74 | 1 |
 | `first-word-stands` | `KelGroups.Versions.upTo` |  | `(words.read data).or last` → `last.or (words.read data)` | GroupContract.Ready:74 | 1 |
 | `ready-when-older` | `KelGroups.Versions.notReady` |  | `v ≤ ·` → `· ≤ v` | GroupContract.Ready:80 | 1 |
 | `onward-strictly` | `KelGroups.NeverBack.Onward` |  | `≤` → `<` | GroupContract.NeverBack:18 | 12 |
+| `versions-proposed-unknown` | `KelGroups.Versions.offers` |  | `m => V.has m` → `_ => true` | GroupContract.Versions:86 | 2 |
+| `versions-has-everything` | `KelGroups.Versions.has` |  | `c => (V.rules c.rules).isSome` → `_ => true` | GroupContract.Versions:77 | 2 |
+| `versions-offers-not-asked` | `KelGroups.Versions.admit` |  | `` → `|| true ` | GroupContract.Versions:97 | 3 |
+| `always-read-in-force-one-late` | `KelGroups.AlwaysRead.InForce` |  | `g.config.rules` → `(g.config.rules + 1)` | GroupContract.AlwaysRead:26 | 2 |
+| `always-read-asked-one-late` | `KelGroups.AlwaysRead.Asked` |  | `c.rules` → `(c.rules + 1)` | GroupContract.AlwaysRead:23 | 2 |
 
 ## Limits
 
@@ -354,12 +376,14 @@ What a row here does not establish.
 
 Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem` command, produced it: the environment records no source declaration range of its own for it (equation, injectivity, sizeOf, auxiliary-proof and simp lemmas), or it is a structure projection (a `Prop` field of a structure); every other theorem constant is AUTHORED.
 
-<details><summary>393 identities</summary>
+<details><summary>406 identities</summary>
 
 - `Except.toBool.match_1.eq_1@GroupContract.Reading`
 - `Except.toBool.match_1.eq_2@GroupContract.Reading`
 - `Except.toOption.eq_1`
 - `Except.toOption.eq_2`
+- `KelGroups.AlwaysRead.Asked.eq_1`
+- `KelGroups.AlwaysRead.InForce.eq_1`
 - `KelGroups.Asked.mk.inj`
 - `KelGroups.Asked.mk.injEq`
 - `KelGroups.Asked.mk.sizeOf_spec`
@@ -421,6 +445,7 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Versions.Extends.idOf`
 - `KelGroups.Versions.Extends.initial`
 - `KelGroups.Versions.Extends.name`
+- `KelGroups.Versions.Extends.offers._simp_1_2`
 - `KelGroups.Versions.Extends.rules`
 - `KelGroups.Versions.Extends.skew`
 - `KelGroups.Versions.Reached.before._proof_1_2`
@@ -431,16 +456,26 @@ Rule: a theorem constant is EXCLUDED exactly when the elaborator, not a `theorem
 - `KelGroups.Versions.Words.noEvent`
 - `KelGroups.Versions.admit.eq_1`
 - `KelGroups.Versions.at_.eq_1`
+- `KelGroups.Versions.at_.match_1.eq_1@GroupContract.AlwaysRead`
 - `KelGroups.Versions.at_.match_1.eq_1@GroupContract.NeverBack`
 - `KelGroups.Versions.at_.match_1.eq_1@GroupContract.Versions`
+- `KelGroups.Versions.at_.match_1.eq_2@GroupContract.AlwaysRead`
 - `KelGroups.Versions.at_.match_1.eq_2@GroupContract.NeverBack`
 - `KelGroups.Versions.at_.match_1.eq_2@GroupContract.Versions`
+- `KelGroups.Versions.has.eq_1`
+- `KelGroups.Versions.has.eq_2`
+- `KelGroups.Versions.has.match_1.eq_1@GroupContract.Versions`
+- `KelGroups.Versions.has.match_1.eq_2@GroupContract.Versions`
 - `KelGroups.Versions.mk.inj`
 - `KelGroups.Versions.mk.injEq`
 - `KelGroups.Versions.mk.sizeOf_spec`
 - `KelGroups.Versions.notReady.eq_1`
 - `KelGroups.Versions.not_ready_is_who_did_not_say._simp_1_2`
 - `KelGroups.Versions.nothing.eq_1`
+- `KelGroups.Versions.offers.eq_1`
+- `KelGroups.Versions.offers.match_1.eq_1@GroupContract.Versions`
+- `KelGroups.Versions.offers.match_1.eq_2@GroupContract.Versions`
+- `KelGroups.Versions.offers.match_1.eq_3@GroupContract.Versions`
 - `KelGroups.Versions.program.eq_1`
 - `KelGroups.Versions.shows.eq_1`
 - `KelGroups.Versions.signs.eq_1`

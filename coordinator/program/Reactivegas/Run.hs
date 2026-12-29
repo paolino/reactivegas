@@ -61,7 +61,7 @@ import KelGroups.Group (
 import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix)
 import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
-import KelGroups.Reading qualified as Reading (Unwritten (Refused))
+import KelGroups.Reading qualified as Reading (Unwritten (AsksForRules, Refused))
 import KelGroups.Said (Answer (Last), Said)
 import KelGroups.Said qualified as Said (holds)
 import KelGroups.ServerKey (serverKey, serverKeyText)
@@ -105,7 +105,7 @@ import Reactivegas.Options (
     Command (..),
     ContactCommand (..),
     FounderCommand (..),
-    GroupCommand (AcceptServer, ChangeRules, ChooseAdmin, Come, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
+    GroupCommand (AcceptServer, AdoptRules, ChangeRules, ChooseAdmin, Come, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
     MoneyCommand (MoneyHistory),
@@ -117,12 +117,13 @@ import Reactivegas.Options (
     RequestCommand (..),
     Rules (..),
     ShareCommand (..),
+    Spent (..),
     Whose (Fund, Of, Own),
  )
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, noElection, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
@@ -301,7 +302,7 @@ pick h several@(_ : _ : _) = do
                     <> " then goes to the common fund: \
                        \first record it as given back, with reactivegas money withdraw, and then as received on the one that \
                        \stays, with reactivegas money deposit. Money in a pledge is not on the account: before that, \
-                       \wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back. \
+                       \wait until its purchases are paid or cancelled, or have the pledges there brought to zero. \
                        \Then: reactivegas group remove IDENTIFIER"
             pure (Just m, Nothing)
         [] ->
@@ -1406,6 +1407,7 @@ send a tried time seen payload = do
         Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.stoppedBy stopped)))
         Reading.Unwritten (Reading.Refused AppRefusal{refusalClass, refusalDetail}) -> told (Refused refusalClass refusalDetail)
         Reading.Unwritten (NoCopyFor who) -> "There is no key to give to " <> T.intercalate ", " who <> "."
+        Reading.Unwritten (Reading.AsksForRules v) -> told (Refused "rulesNotHere" (T.pack (show v)))
         Reading.OutOfPlace -> "This group is there already."
 
 -- | A name the user gave, or the first letters of an identifier.
@@ -1589,6 +1591,16 @@ inGroup folder h = \case
         after <- proposal False (pure . Group.Configure . wanted)
         -- Alone, they are in force at once; otherwise they wait
         for_ after $ \seen -> sayElectionTime (Group.config (latest seen) == wanted seen) rules
+    AdoptRules ->
+        void . proposal False $ \seen -> do
+            let now = Group.config (latest seen)
+            when (Group.rulesVersion now >= Buying.newestRules) $
+                stop "The group is on the newest rules this program has."
+            T.putStrLn "With the newer rules a pledge is the most a member pays:"
+            T.putStrLn "  only whoever pledged changes their pledge, up or down, and the buyer accepts it again;"
+            T.putStrLn "  whoever closes a purchase says what each part came to, and the rest goes back to each member."
+            T.putStrLn "What was done until then stays as it is. There is no way back to the rules of before."
+            pure (Group.Configure now{Group.rulesVersion = Buying.newestRules})
     Options.Approve which yes -> do
         (_, a) <- current h
         before <- see a
@@ -1596,6 +1608,13 @@ inGroup folder h = \case
         let g = standing before
         when (Group.mayApprove (my a) g chosen' && brings a before g chosen') $
             forewarn yes a before (Group.mutation chosen') ("Not approved.", "Approve it?")
+        case Group.mutation chosen' of
+            Group.Configure c
+                | Group.mayApprove (my a) g chosen'
+                , electionsStall c -> do
+                    T.putStrLn noElection
+                    sureOf yes "Not approved." "Approve it?"
+            _ -> pure ()
         seen <- sign a $ \seen -> do
             p <- pick seen which
             when (othersDecide (identity (held (me a))) (latest seen) p) $
@@ -2164,12 +2183,12 @@ sayElectionTime :: Bool -> Rules -> IO ()
 sayElectionTime inForce rules
     | not (Group.configValid Group.clockSkew chosenRules) = pure ()
     | electionsStall chosenRules =
-        T.putStrLn "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+        T.putStrLn noElection
     | otherwise =
         when inForce . T.putStrLn $
             "If every admin goes silent, members have " <> time <> " to approve an election."
   where
-    chosenRules = settings Reading.moneyVersion rules
+    chosenRules = settings Buying.newestRules rules
     -- the periods are longer than what the clocks may differ by, so this
     -- can be under a minute only when a time is given in seconds
     time = case spans (electionTime (Group.silence chosenRules) (Group.wait chosenRules)) of
@@ -2266,7 +2285,7 @@ create folder h0 rules = do
         Left (Refused "notAMember" _) -> do
             moment <- now
             key <- fetchServerKey to >>= believed . pure
-            (digest, answer) <- send a [] moment Nothing (Genesis (settings Reading.moneyVersion rules) key)
+            (digest, answer) <- send a [] moment Nothing (Genesis (settings Buying.newestRules rules) key)
             confirmed a digest answer >>= \case
                 Right _ -> pure ()
                 Left (Refused "notAllowed" detail) ->
@@ -2591,10 +2610,27 @@ inPurchase h a = \case
         (_, on, _) <- signedOn a $ \seen -> do
             u <- maybe (pure own) (pledger h seen p) who
             stillOpen a h seen p
-            buyerOnly a h seen p u
+            unless (withRest seen) (buyerOnly a h seen p u)
+            when (withRest seen && u /= own) $
+                stop ("Only " <> called (heard seen h) u <> " changes their pledge. What was not spent goes back to them when you pay.")
             pure (App (encodeEvent (CorrectPledge u p v)))
-        T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
         u <- maybe (pure own) (pledger h on p) who
+        T.putStrLn $
+            "The pledge to "
+                <> p
+                <> " is now "
+                <> euros v
+                <> "."
+                <> mconcat
+                    [ " " <> (if own == referente c then "You have" else called (heard on h) (referente c) <> " has") <> " to accept it again."
+                    | c <- purchases (money on)
+                    , purchaseId c == p
+                    , withRest on
+                    , v > 0
+                    , -- the buyer's own waits only in what an earlier program opened
+                    u /= referente c || ownWaits c
+                    , u `elem` map pledgeMember (accepted c)
+                    ]
         let taken = sum [old - v | (x, old) <- pledgedTo on p, x == u, old > v]
         when (taken > 0 && u `notElem` roster on) . T.putStrLn $
             called h u <> " is not a member: the " <> euros taken <> " taken off went to the common fund."
@@ -2626,18 +2662,20 @@ inPurchase h a = \case
     TakeBack p -> do
         opened p
         takingBack a (ClosePermission p)
-    Pay p -> do
+    Pay p spent -> do
         opened p
-        see a >>= right p
+        seen0 <- see a
+        _ <- figures p spent seen0
+        right p seen0
         _ <- step $ \seen ->
             if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
                 then Nothing
                 else Just (GrantPermission p)
         -- on the very group it is signed on: an order may have changed since
-        _ <- event' a $ \seen -> do
+        _ <- signedOn a $ \seen -> do
             stillOpen a h seen p
             right p seen
-            pure (ClosePurchase p)
+            App . encodeBuyingEvent . maybe (Buying.OfMoney (ClosePurchase p)) (Buying.Settle p) <$> figures p spent seen
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
         (_, on, _) <- signedOn a $ \seen -> do
@@ -2672,6 +2710,26 @@ inPurchase h a = \case
         let uneven = Listing.unevenShown (listing h a seen) p
          in unless (null uneven) $
                 stop (T.intercalate "\n" uneven <> "\nNothing is paid.")
+    -- the rules where a pledge is the most a member pays
+    withRest seen = Group.rulesVersion (Group.config (latest seen)) >= 3
+    -- what each part came to, for the rules that ask it
+    figures p spent seen
+        | not (withRest seen) = case spent of
+            NotSaid -> pure Nothing
+            _ -> stop "In this group a purchase is paid without figures, until the admins take the newer rules: reactivegas group new-rules"
+        | otherwise = case spent of
+            NotSaid ->
+                stop . T.intercalate "\n" $
+                    ["Say what each part came to, or --as-pledged when everything came as it was pledged for:"]
+                        <> ["  " <> called (heard seen h) u <> " pledged " <> euros v | (u, v) <- pledged]
+            AsPledged -> pure (Just pledged)
+            Each said -> do
+                named <- traverse (\(who, v) -> (,v) <$> pledger h seen p who) said
+                for_ pledged $ \(u, _) ->
+                    when (u `notElem` map fst named) $ stop ("Nothing is said of the part of " <> called (heard seen h) u <> ". Write 0 when nothing came.")
+                pure (Just named)
+      where
+        pledged = [(u, v) | c <- purchases (money seen), purchaseId c == p, Pledge u v <- reverse (accepted c)]
     onOpen p e = () <$ event' a (\seen -> e <$ stillOpen a h seen p)
     step choose = do
         seen <- see a
@@ -2700,6 +2758,7 @@ listing h a seen =
         (Reading.supply (within seen))
         (Reading.money (within seen))
         (Movements.fixed (Movements.history (within seen)))
+        (Group.rulesVersion (Group.config (latest seen)) >= 3)
 
 {- | Sign one event about producers, offers, requests or orders. One the
 rules would refuse on the group as it stands is not sent: what is said then

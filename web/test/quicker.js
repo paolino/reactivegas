@@ -179,17 +179,14 @@ async (page, past, people, T, E) => {
   await press(anna, "oil", T.purchase.accept);
   await change(carla, "oil", "6");
   await must("changing a pledge just accepted answers something else", () =>
-    told(carla, T.changed.acceptedYours(id(anna))(T.amount(400))));
+    told(carla, T.changed.acceptedMeanwhile(id(anna))(T.amount(400))));
 
   // what is pledged changes under a voter, who votes on doing the purchase
   await read(anna);
   await press(anna, "oil", T.purchase.ask);
   await read(elena);
-  const line = card(anna, "oil").locator("details").filter({ has: anna.p.locator(`input[name="accepted-oil-${carla.id}"]`) });
-  await line.locator("summary").click();
-  await line.locator("input").fill("5");
-  await line.getByRole("button", { name: T.purchase.changeThis, exact: true }).click();
-  await idle(anna);
+  await read(carla);
+  await change(carla, "oil", "5");
   await press(elena, "oil", T.vote.yes);
   await must("a vote is not taken because a pledge changed meanwhile", () => said(elena, T.done.votedYes));
 

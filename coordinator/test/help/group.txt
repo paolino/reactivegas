@@ -18,6 +18,7 @@ Available commands:
   unmake-admin    Propose to end an admin's role (admins vote)                                       
   choose-admin    Propose a new admin when every admin is silent (members vote)                      
   change-rules    Propose new majority, silence and waiting times (admins vote)                      
+  new-rules       Propose that the group takes the newest rules for its money (admins vote)          
   approve         Approve another admin's proposal (your own if alone)                               
   withdraw        Withdraw your own proposal, whoever has approved it                                
   present         Sign that you are still taking part                                                
@@ -44,6 +45,7 @@ Examples:
   reactivegas group unmake-admin bruno
   reactivegas group choose-admin carla
   reactivegas group change-rules --majority at-least-2/3 --silence 30d --wait 7d
+  reactivegas group new-rules
   reactivegas group approve FHwg0645wu
   reactivegas group withdraw FHwg0645wu
   reactivegas group present

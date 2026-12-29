@@ -15,11 +15,11 @@ import Prelude
 
 import Data.Array as Array
 import Data.Int (floor)
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number ((%))
 import Data.String as String
 import Data.Tuple (Tuple(..))
-import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, called)
+import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, called, mostPaid, newestRules)
 import Reactivegas.Words (Words)
 
 -- | A number of seconds in the largest units that fit.
@@ -70,6 +70,10 @@ settingsText w c =
   , w.settings.silentAfter (whole w c.silence)
   , w.settings.silentWaits (whole w c.wait)
   ]
+    <> (if mostPaid c then [ w.settings.mostPaid ] else [])
+    <> case c.rules of
+      Just v | v > newestRules -> [ w.settings.notHere v ]
+      _ -> []
   where
   fraction = show c.threshold.num <> "/" <> show c.threshold.den
 
@@ -109,7 +113,7 @@ change w names reader proposed = case proposed.mutation of
   Just { t: "grant", member: Just m } -> about m w.proposals.grantYou w.proposals.grant
   Just { t: "revoke", member: Just m } -> about m w.proposals.revokeYou w.proposals.revoke
   Just { t: "elect", member: Just m } -> about m w.proposals.electYou w.proposals.elect
-  Just { t: "move", to: Just address } -> w.proposals.move address
+  Just { t: "move", to: Just address, key } -> w.proposals.move address <> maybe "" w.proposals.signsWith key
   Just { t: "accept", key: Just key } -> w.server.acceptKey key
   Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (settingsText w c))
   _ -> w.proposals.unknown
