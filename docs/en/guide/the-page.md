@@ -109,7 +109,7 @@ A row marked *admins* has buttons that only admins see.
 | order, where there is an offer | **Purchases** | in the purchase, **Your order**, how much you want of each thing, then **Order and pledge** |
 | take part in a purchase | **Purchases** | where there is no offer, in the purchase, **Your pledge**, an amount and **Pledge**; **Change my pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
-| take an accepted order out, as the buyer | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
+| take an accepted order out, as the buyer, with the older money rules | **Purchases** | in the purchase, **All the orders**, the line of the order, then **Take the order out** |
 | change your pledge, also when it is accepted, where there is no offer | **Purchases** | in the purchase, **Your pledge**, another amount, then **Change my pledge (0 withdraws it)**; the buyer accepts it again |
 | ask or answer something about a purchase | **Purchases** | in the purchase, **Questions and answers**, then **Write it** |
 | put a purchase to the vote (*admins*) | **Purchases** | **Ask the admins to vote** |

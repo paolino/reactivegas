@@ -28,6 +28,8 @@ const rows = [
   new RegExp(`^${me}$`), // a member's line
   new RegExp(`^${me}: [-0-9.,]+ €( returned| restituiti)?$`), // a pledge, or a share
   new RegExp(`^${me}: [-0-9.,]+ € \\((pledged|impegnati) [-0-9.,]+ €\\)$`), // what somebody ordered
+  new RegExp(`^${me}: [-0-9.,]+ € (of|su) [-0-9.,]+ € (pledged|impegnati), [-0-9.,]+ € (back|restituiti)$`), // what a part came to
+  new RegExp(`^${me}, (pledged|impegnati) [-0-9.,]+ €$`), // where the buyer writes what a part came to
   new RegExp(`^${me}: [-0-9.,]+ €, (waiting to be accepted|in attesa di essere accettato)$`),
 ];
 
@@ -50,7 +52,7 @@ const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "withdr
     either.map((who) => ({ change: change("remove", who), proposer: who, pointless, why, who: just(who) }))));
 
 const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], strangers: [] });
-const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused"].map((w) => moved(w, undefined, who))
+const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused", "restBack"].map((w) => moved(w, undefined, who))
   .concat([undefined, "vote", "left", "removed", "notAdmin"].map((why) => moved("cancelled", why, who)))
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
   .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))))
@@ -58,6 +60,8 @@ const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", 
   .concat([[reader], [bruno], [bruno, carla], [reader, bruno]].map((strangers) => ({ ...moved("pledgeRefused", undefined, bruno), strangers })));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
   ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+// closed when somebody had left: what was not spent of theirs went to the fund
+over.push({ ...over[0], shares: [{ member: bruno, amount: 100, toFund: true }], pledged: { [bruno]: 150 } });
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
@@ -208,8 +212,9 @@ const read = (html, texts, stills, answers) => {
 };
 
 // Said of somebody who cannot be the reader: the reader is not on the list of
-// whose cash to take, and nobody else's words are drawn on this page
-const unreachable = ["changed.holds"];
+// whose cash to take, and nobody else's words are drawn on this page. What the
+// pledges come to is looked at when paying, and names nobody
+const unreachable = ["changed.holds", "changed.total"];
 
 // The group of the check, and three more it can be
 const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));
@@ -219,7 +224,13 @@ const many = {
   money: { ...view.money, accounts: { ...view.money.accounts, ...Object.fromEntries(members.map((m) => [m, 100])) } },
 };
 const pledging = { ...view, supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, ordersPledge: just(true) })) } };
-const closingBy = { ...view, rules: { config: { ...config, rules: just(3) } } };
+const closingBy = {
+  ...view,
+  rules: { config: { ...config, rules: just(3) } },
+  supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, closes: just(1e12) })) },
+  // and one of the reader's that can be closed
+  money: { ...view.money, purchases: view.money.purchases.concat([{ ...purchase("cheese", reader, { [reader]: 100, [bruno]: 100 }, {}), permitted: true }]) },
+};
 const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
 
 // The reader's other identity is in every place the reader was: the one in use
@@ -277,7 +288,7 @@ for (const code of ["en", "it"]) {
         loaded: just(loaded),
         part: Purchases.value,
         words,
-        inputs: { "cash-member": bruno, "between-from": bruno, share: "1" },
+        inputs: { "cash-member": bruno, "between-from": bruno, share: "1", [`part-cheese-${reader}`]: "1", [`part-cheese-${bruno}`]: "1" },
         overdrawn: just({ from: bruno, amount: 200, held: 100 }),
       };
       const texts = [], stills = [], answers = [];
@@ -285,7 +296,7 @@ for (const code of ["en", "it"]) {
       for (const still of stills)
         for (const after of later) {
           const then = world.name === "two identities" ? moved2(after) : after;
-          const said = still({ ...then, movedTo });
+          const said = still({ ...then, rules: world.view.rules, movedTo });
           if (said instanceof Just) texts.push(said.value0(words));
         }
       for (const answer of answers) texts.push(answer(words));

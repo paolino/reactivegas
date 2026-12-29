@@ -167,7 +167,7 @@ purchaseCard c p =
           )
           (pairs p.pending)
       , slot (changedSince c p)
-      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note w.purchase.whatVoted ] else [])
+      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
               ( \q -> voting c q.proposer (Still.voting q.question)
@@ -180,7 +180,9 @@ purchaseCard c p =
             <> offered (May.askVote v me p) [ row [ (if Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
             <> offered paying (beforePaying c p)
             <> offered paying
-              [ if most then row [ strong st (Open (at' "close")) w.purchase.toClose ]
+              -- nothing is written in the fields when the screen opens, not even
+              -- what was written there before
+              [ if most then row [ strong st (OpenEmpty (map (\(Tuple u _) -> partKey p u) (pairs p.accepted)) (at' "close")) w.purchase.toClose ]
                 else if not (Array.null (uneven v p)) then note w.supply.settleFirst
                 else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ]
               ]

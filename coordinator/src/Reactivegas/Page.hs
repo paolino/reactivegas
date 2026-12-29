@@ -168,7 +168,7 @@ import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
-import Reactivegas.Asked (Asked (..), Uneven (..), asked, askedOf)
+import Reactivegas.Asked (Asked (..), Uneven (..), asked)
 import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
@@ -187,7 +187,7 @@ import Reactivegas.Json (encodeMoney)
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
 import Reactivegas.Money qualified as Money
-import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
+import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..), received)
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Owner (Said (..), ownerKey, readAct, say)
 import Reactivegas.Reading
@@ -195,7 +195,7 @@ import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
 import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), broken, signedValue, worth)
-import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, offerNamed, orderCost)
+import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
@@ -881,7 +881,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund, wasOf, wasFixed} =
+    ended o@Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund, wasOf} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -893,8 +893,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
             , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount, "toFund" .= (pledgeMember `elem` toFund)] | Pledge{pledgeMember, pledgeAmount} <- shares]
             , "pledged" .= Map.fromList [(pledgeMember, pledgeAmount) | Pledge{pledgeMember, pledgeAmount} <- hadPledged]
             , "of" .= fmap encodeBuy wasOf
-            , -- whose order the producer was asked for
-              "covered" .= maybe [] covered (do b <- wasOf; o <- (`offerNamed` supply) =<< buyOffer b; pure (askedOf wasFixed o b shares))
+            , "covered" .= received supply o
             ]
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object

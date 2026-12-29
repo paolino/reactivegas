@@ -69,7 +69,7 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
-    listed = Listing.Reading reader name (viewOf g) supply m fixed
+    listed = Listing.Reading reader name (viewOf g) supply m fixed (rulesVersion (config g) >= 3)
     Movements.History{fixed} = Movements.history seen
     them = spoken reader name
     elected x

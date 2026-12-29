@@ -22,6 +22,7 @@ module Reactivegas.Movements (
     Lost (..),
     history,
     historyFrom,
+    received,
 ) where
 
 import Data.List (find, foldl')
@@ -32,6 +33,7 @@ import KelGroups.App (Change (..), Happening (Happening, change))
 import KelGroups.Group (Roster (members), groupRoster)
 import KelGroups.GroupView (isMember)
 import KelGroups.Vote.Types (Ballot (..))
+import Reactivegas.Asked (askedOf, covered)
 import Reactivegas.Money (
     Event (..),
     Money (accounts, purchases),
@@ -348,6 +350,22 @@ ended at who how orphans Purchase{purchaseId, referente, accepted, pending} sofa
         }
   where
     all' = reverse accepted <> reverse pending
+
+{- | Whose order of an offer was asked of the producer and came: their pledge
+covered it, whatever was spent of it, and their part did not come to nothing.
+-}
+received :: Supply -> Over -> [Text]
+received supply Over{shares, hadPledged, wasOf, wasFixed} =
+    [who | who <- maybe [] askedFor wasOf, who `notElem` nothingCame]
+  where
+    askedFor b = maybe [] (\offer -> covered (askedOf wasFixed offer b hadPledged)) ((`Supply.offerNamed` supply) =<< Supply.buyOffer b)
+    nothingCame =
+        [ who
+        | Pledge who most <- hadPledged
+        , most > 0
+        , Pledge u 0 <- shares
+        , u == who
+        ]
 
 -- | A purchase closed with what the part of each came to.
 paid :: Integer -> Text -> [Text] -> [(Text, Integer)] -> Purchase -> History -> History

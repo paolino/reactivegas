@@ -6,7 +6,7 @@ it is whose.
 | It is called | What it is | Where you see it |
 | --- | --- | --- |
 | **your money** | what you can use now: what you gave, less what you spent and what you have pledged | at the top of the page, and in **Money** |
-| a **pledge** | money taken from your account and set aside for a purchase that is not paid yet. It is the most you will pay: what is not spent comes back when the purchase is closed, and all of it if the purchase is stopped | in the purchase |
+| a **pledge** | money taken from your account and set aside for a purchase that is not paid yet. It is the most you will pay: what is not spent comes back when the purchase is closed, and all of it if the purchase is stopped. With the [older money rules](decisions.md#newer-rules-for-purchases) the whole of it is paid | in the purchase |
 | the **group's cash** | what an admin holds in their hands for the others | in **Money** |
 | the **common fund** | what belongs to the group as a whole, and to no one member | in **Money** |
 

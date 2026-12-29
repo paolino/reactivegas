@@ -28,7 +28,7 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
-import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, seenBy, uneven)
+import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, seenBy, uneven, mostPaid)
 import Reactivegas.Days (toCome)
 import Reactivegas.Page.Days (closedWhy, dayPast)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
@@ -221,6 +221,8 @@ orderApart c p b offer =
   -- a pledge given back is said so beside the order it leaves uncovered; with
   -- no order, below in the purchase
   already amount
+    -- where a pledge is the most one pays its member changes it, just below
+    | mostPaid v.rules.config = note ((if dayPast b then w.supply.pledgeIs else w.supply.pledgeApart) (w.amount amount))
     | amount /= 0.0 = note (if b.buyer == me then w.supply.acceptedYourOwn (w.amount amount) else w.supply.acceptedAlready (name b.buyer) (w.amount amount))
     | Array.null standing = HH.text ""
     | otherwise = note (if b.buyer == me then w.purchase.gaveBackOwn else w.purchase.gaveBack (name b.buyer))
@@ -431,7 +433,7 @@ order p pledging = fresh \l -> do
 
                 Right (cents :: Number) -> do
                   when (lines /= standing) do
-                    sign (ordering (called (seenBy me st.names)) b me (Array.null lines) cents (Object.lookup me (acceptedIn l.view)))
+                    sign (ordering (called (seenBy me st.names)) (b.buyer == me || mostPaid l.view.rules.config) b (Array.null lines) cents (Object.lookup me (acceptedIn l.view)))
                       (money (encodeJson { t: "order", purchase: p.purchase, lines }))
                   written stem offer.goods
                   after <- H.get
@@ -441,11 +443,12 @@ order p pledging = fresh \l -> do
   stem = stemOf p
 
   acceptedIn v = maybe Object.empty _.accepted (Array.find (\x -> x.purchase == p.purchase) v.money.purchases)
-  -- a pledge the buyer accepted does not follow the order: its owner is told
-  ordering name b me none cents taken w = case taken of
+  -- a pledge the buyer accepted does not follow the order: its owner is told, and
+  -- who changes it, they or the buyer
+  ordering name own b none cents taken w = case taken of
     Just amount | amount > 0.0 && amount /= cents ->
-      if none then (if b.buyer == me then w.supply.noOrderPledgedOwn else w.supply.noOrderPledged (name b.buyer)) (w.amount amount)
-      else (if b.buyer == me then w.supply.orderedPledgeStaysOwn else w.supply.orderedPledgeStays (name b.buyer)) (w.amount amount)
+      if none then (if own then w.supply.noOrderPledgedOwn else w.supply.noOrderPledged (name b.buyer)) (w.amount amount)
+      else (if own then w.supply.orderedPledgeStaysOwn else w.supply.orderedPledgeStays (name b.buyer)) (w.amount amount)
     _ -> if none then w.supply.noOrder else w.supply.ordered
   pledge me cents again = do
     now <- H.gets _.loaded

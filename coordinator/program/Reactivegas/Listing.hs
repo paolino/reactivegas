@@ -53,6 +53,8 @@ data Reading = Reading
     -- ^ The purchases that are open, with what is pledged to them
     , fixed :: [(PurchaseId, Text)]
     -- ^ Whose accepted pledge the buyer set themselves for their order
+    , most :: Bool
+    -- ^ Whether a pledge is the most a member pays
     }
 
 -- | What somebody has pledged to a purchase, once its buyer accepted it.
@@ -64,10 +66,11 @@ askedIn :: Reading -> PurchaseId -> Maybe Asked
 askedIn r c = asked (fixed r) (supply r) =<< find ((== c) . purchaseId) (purchases (buying r))
 
 {- | The accepted pledges that are not what the order comes to, and how the
-buyer puts them right.
+buyer puts them right. Where a pledge is the most a member pays there is nothing to put
+right: only its member changes it, and closing says what each part came to.
 -}
 unevenShown :: Reading -> PurchaseId -> [Text]
-unevenShown r c = concatMap shown (maybe [] uneven (askedIn r c))
+unevenShown r c = if most r then [] else concatMap shown (maybe [] uneven (askedIn r c))
   where
     buyer = maybe "" buyBuyer (buyOf c (supply r))
     shown Uneven{unevenMember = k, unevenCost, unevenPledged}

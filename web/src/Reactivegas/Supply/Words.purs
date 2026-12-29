@@ -195,6 +195,8 @@ type Words =
   , short :: String -> String -> String
   , acceptedAlready :: String -> String -> String
   , acceptedYourOwn :: String -> String
+  , pledgeApart :: String -> String
+  , pledgeIs :: String -> String
   , overview :: String
   , nobodyOrdered :: String
   , whoOrdered :: String -> String -> String
@@ -428,6 +430,8 @@ en =
   , noOrder: "Your order is taken away."
   , short: \has needs -> "Your account has " <> has <> ", and this comes to " <> needs <> ". You can order now, and pledge when there is enough."
   , acceptedYourOwn: \amount -> "Your own pledge of " <> amount <> " is accepted already. Once you have ordered, a button here makes it what the order comes to."
+  , pledgeApart: \amount -> "Your pledge is " <> amount <> ". It does not follow the order: you can change it below."
+  , pledgeIs: \amount -> "Your pledge is " <> amount <> "."
   , acceptedAlready: \buyer amount -> buyer <> " accepted your pledge of " <> amount <> " already: only they can change it."
   , overview: "All the orders"
   , nobodyOrdered: "Nobody has ordered yet."
@@ -660,6 +664,8 @@ it =
   , noOrder: "Il tuo ordine è tolto."
   , short: \has needs -> "Sul tuo conto ci sono " <> has <> ", e questo fa " <> needs <> ". Puoi ordinare adesso e impegnare quando bastano."
   , acceptedYourOwn: \amount -> "Il tuo impegno di " <> amount <> " è già accettato. Quando hai ordinato, qui sotto c'è un pulsante che lo porta a quanto fa l'ordine."
+  , pledgeApart: \amount -> "Il tuo impegno è " <> amount <> ". Non segue l'ordine: puoi cambiarlo qui sotto."
+  , pledgeIs: \amount -> "Il tuo impegno è " <> amount <> "."
   , acceptedAlready: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": può cambiarlo solo il referente."
   , overview: "Tutti gli ordini"
   , nobodyOrdered: "Ancora nessuno ha ordinato."

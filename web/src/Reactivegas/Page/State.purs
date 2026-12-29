@@ -309,6 +309,8 @@ data Action
   | GoTo Part
   -- | Open one thing of the part in view, alone on the screen
   | Open Part.Thing
+  -- | The same, with these fields empty
+  | OpenEmpty (Array String) Part.Thing
   -- | Back to what it was opened from
   | Outward
   -- | Do this, and if it was done show this thing

@@ -502,8 +502,8 @@ theorem kept_opened {s s' : State} {k : Key} {c : CollId}
   · cases h
 
 /-- **Only you raise what you have pledged.** Whatever somebody else signs, the
-buyer too, on every purchase you have what you had, or nothing: it was given back
-whole. -/
+buyer too, on every purchase that is still open you have pledged what you had, or
+nothing: never more, and never a part of it. -/
 theorem nobody_else_touches_a_pledge {event : BuyingEvent} {k : Key} (m : Matched w)
     (h : foldMost auth time threshold signer view w event = .ok w') (other : k ≠ signer) :
     ∀ y ∈ w'.money.collections, Kept k w.money.collections y := by

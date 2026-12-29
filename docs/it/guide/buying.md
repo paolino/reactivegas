@@ -107,8 +107,9 @@ poi **Togli l'ordine**. Non si paga niente finché un ordine aspetta di essere a
 rileggerli.
 
 Un acquisto con un'offerta aperto prima della versione 2.0.0-alpha.7 continua com'era: lì
-l'ordine e l'impegno si firmano separati, e la pagina dice quando sono diversi e che cosa
-premere.
+l'ordine e l'impegno si firmano separati. Con le regole più vecchie la pagina dice quando
+sono diversi e che cosa premere; con quelle più nuove ognuno cambia il proprio impegno, e
+il referente scrive quanto si è speso quando chiude.
 
 Sotto un produttore, un'offerta o una richiesta chiunque può premere **Di' qualcosa
 in proposito**, e nella **Bacheca** in **Gruppo** trova **Scrivi a
@@ -160,6 +161,18 @@ responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
 indietro, anche quelli in attesa. L'impegno di chi ha lasciato il gruppo va invece
 alla cassa comune: vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti).
 
+Quando si chiede di nuovo ai responsabili, la risposta di prima vale finché il nuovo
+voto non finisce. Poi la nuova risposta prende il suo posto.
+
+Il responsabile che ha chiesto un voto può ritirarlo finché è aperto, con **Ritira la
+votazione**. Allora non decide niente, qualunque cosa si sia votata fin lì: l'acquisto e
+gli impegni restano com'erano, e si può chiedere di nuovo. Succede lo stesso quando chi
+l'ha chiesto se ne va o viene tolto. Una risposta già data prima dai responsabili resta.
+
+Un pagamento già fatto resta fatto. Se un pagamento si è fermato a
+metà e poi i responsabili dicono no, il referente può ancora finirlo, e qualunque
+responsabile può ancora annullare l'acquisto.
+
 ## Chiudere un acquisto: quello che non si spende torna indietro
 
 Un pezzo di formaggio non pesa mai esattamente un chilo, e nessuno sa quanto costa prima
@@ -189,16 +202,3 @@ costa meno, i membri non la pagano.
 Vale nei gruppi nati con queste regole, e in quelli che hanno
 [preso le regole più nuove](decisions.md#regole-piu-nuove-per-gli-acquisti). Negli altri il
 referente può ancora cambiare un impegno accettato, e si paga l'impegno intero di ognuno.
-
-Quando si chiede di nuovo ai responsabili, la risposta di prima vale finché il nuovo
-voto non finisce. Poi la nuova risposta prende il suo posto.
-
-Il responsabile che ha chiesto un voto può ritirarlo finché è aperto, con **Ritira la
-votazione**. Allora non decide niente, qualunque cosa si sia votata fin lì: l'acquisto e
-gli impegni restano com'erano, e si può chiedere di nuovo. Succede lo stesso quando chi
-l'ha chiesto se ne va o viene tolto. Una risposta già data prima dai responsabili resta.
-
-Un pagamento già fatto resta fatto. Se un pagamento si è fermato a
-metà e poi i responsabili dicono no, il referente può ancora finirlo, e qualunque
-responsabile può ancora annullare l'acquisto.
-

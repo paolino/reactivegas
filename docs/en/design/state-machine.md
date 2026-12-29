@@ -636,13 +636,14 @@ flowchart LR
   What was said to be spent leaves the buyer's cash, and nothing else does
   (`lean:Reactivegas.Buying.closing_spends_what_was_said`); in the same step the rest of
   each pledge is on the member's account again
-  (`lean:Reactivegas.Buying.the_rest_comes_back`), or in the common fund for one who has
-  left. Who pledged nothing there sees no change
+  (`lean:Reactivegas.Buying.the_rest_comes_back`). For one who has left it goes to the
+  common fund: that is how `lean:Reactivegas.Buying.returned` is written, and no theorem
+  says it apart. Who pledged nothing there sees no change
   (`lean:Reactivegas.Buying.others_are_not_touched`).
 - **Only the member changes their pledge**, up or down, until the last day to order
   (`lean:Reactivegas.Buying.only_the_member_changes`). One that was accepted then waits
-  for the buyer again. Whatever somebody else signs, a member has pledged what they had,
-  or was given it back whole
+  for the buyer again. Whatever somebody else signs, on a purchase that is still open a
+  member has pledged what they had, or nothing
   (`lean:Reactivegas.Buying.nobody_else_touches_a_pledge`).
 - It keeps the promises that every version owes
   (`lean:Reactivegas.Buying.pledgeIsTheMost_keeps`).

@@ -99,8 +99,9 @@ rules the buyer can take it out instead: press its line, then **Take the order o
 changes while you are about to pay: the page then asks you to read them again.
 
 A purchase by an offer opened before version 2.0.0-alpha.7 goes on as it was opened:
-there the order and the pledge are signed apart, and the page says when they differ and
-what to press.
+there the order and the pledge are signed apart. With the older money rules the page says
+when they differ and what to press; with the newer ones each member changes their own
+pledge, and the buyer writes what was spent when closing.
 
 Under a producer, an offer or a request any member can **Say something about it**, and
 on the **Notice board** in **Group** can **Write to everybody**. What is said stays
@@ -153,6 +154,18 @@ admin can then close it, and every pledge is returned, waiting ones too. A pledg
 of somebody who has left goes to the common fund instead: see
 [Leaving or being removed](decisions.md#leaving-or-being-removed).
 
+When the admins are asked again, the earlier answer stands until the new vote
+ends. Then the new answer replaces it.
+
+The admin who asked for a vote can take it back while it is open, with **Take the vote
+back**. It then decides nothing, whatever was voted so far: the purchase and its pledges
+stay as they were, and the admins can be asked again. The same happens when the admin
+who asked leaves or is removed. An answer the admins had given before stays.
+
+A payment already made stays made. If a payment stopped
+half way and the admins then say no, the buyer can still finish it, and any admin
+can still cancel the purchase.
+
 ## Closing a purchase: what was not spent goes back
 
 A piece of cheese never weighs exactly one kilogram, and nobody knows what it costs
@@ -182,16 +195,3 @@ transport costs less, the members do not pay for it.
 This is so in groups started with these rules, and in those that have
 [taken the newer rules](decisions.md#newer-rules-for-purchases). In the others the buyer
 can still change an accepted pledge, and the whole of every pledge is paid.
-
-When the admins are asked again, the earlier answer stands until the new vote
-ends. Then the new answer replaces it.
-
-The admin who asked for a vote can take it back while it is open, with **Take the vote
-back**. It then decides nothing, whatever was voted so far: the purchase and its pledges
-stay as they were, and the admins can be asked again. The same happens when the admin
-who asked leaves or is removed. An answer the admins had given before stays.
-
-A payment already made stays made. If a payment stopped
-half way and the admins then say no, the buyer can still finish it, and any admin
-can still cancel the purchase.
-

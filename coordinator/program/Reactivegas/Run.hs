@@ -2620,6 +2620,7 @@ inPurchase h a = \case
                     , purchaseId c == p
                     , withRest on
                     , v > 0
+                    , u /= referente c
                     , u `elem` map pledgeMember (accepted c)
                     ]
         let taken = sum [old - v | (x, old) <- pledgedTo on p, x == u, old > v]
@@ -2749,6 +2750,7 @@ listing h a seen =
         (Reading.supply (within seen))
         (Reading.money (within seen))
         (Movements.fixed (Movements.history (within seen)))
+        (Group.rulesVersion (Group.config (latest seen)) >= 3)
 
 {- | Sign one event about producers, offers, requests or orders. One the
 rules would refuse on the group as it stands is not sent: what is said then
