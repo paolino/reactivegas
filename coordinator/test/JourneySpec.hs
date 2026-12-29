@@ -101,7 +101,7 @@ main = hspec $ do
             -- whoever asked takes the vote back, and nobody cancels on it
             refuses w "anna" ["purchase", "take-back", "wine"] "Only the admin who asked for this vote can take it back."
             says w "bruno" ["purchase", "take-back", "wine"] "it decides nothing"
-            refuses w "anna" ["purchase", "cancel", "wine"] "noAuthorization"
+            refuses w "anna" ["purchase", "cancel", "wine"] "signerNotReferente"
             says w "bruno" ["purchase", "ask", "wine"] "can vote now"
             says w "anna" ["purchase", "vote", "wine", "no"] "still open"
             says w "carla" ["purchase", "vote", "wine", "no"] "said no"
