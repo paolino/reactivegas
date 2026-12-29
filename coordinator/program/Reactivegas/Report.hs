@@ -115,7 +115,7 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
         | otherwise = maybe [] (wanted (Just (referente c))) (open (ClosePermission (purchaseId c)))
     answersOn c =
         [ authorizationVerdict a
-        | a <- authorizations m
+        | a <- answers m
         , authorizationTarget a == ClosePermission (purchaseId c)
         ]
     -- what a vote still waits for; whoever opened the purchase it is about
@@ -179,7 +179,7 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
         , Just (EqualShare w) <- [lookup i (bindings m)]
         ]
             <> [ money w <> " to each member: " <> verdict (authorizationVerdict a)
-               | a <- authorizations m
+               | a <- answers m
                , EqualShare w <- [authorizationTarget a]
                ]
     open t =

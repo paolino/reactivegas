@@ -248,11 +248,8 @@ def spendThen (target : EconomicTarget) (verdict : KelGroups.Vote.Verdict)
 
 /-- **Negative permission continuation.** Spend a negative authorization for
 collection `c` and dissolve `c`, refunding every accepted and pending pledge to
-its payee. Every negative closure of a question bound to `c` mints that
-authorization, whatever its cause — tally, franchise change, renounce, or the
-proposer's departure — so this is the one interface for all of them. It reads
-no signer: the production root adds the responsabile guard, and a signer-free
-caller can use it as it is. -/
+its payee. It reads neither who signs nor what closed the question: the
+production root adds both guards, the responsabile and `votedNo`. -/
 def denyByClosure (view : KelGroups.GroupView) (s : State) (c : CollId) :
     Option State :=
   match pullLive (.permission c) .negative s.live with
@@ -282,6 +279,16 @@ asked it, or closed because they left or were removed, is closed without one. -/
 def votesDecided : KelGroups.Vote.ClosureCause → Bool
   | .tally | .franchiseChange => true
   | .renounced | .proposerDeparted => false
+
+/-- The group voted no on collection `c`, and the answer is unused: a negative
+authorization is held whose question the votes decided. A question taken back by
+who asked it, or whose asker went, closes as a no that decides nothing: nobody
+dissolves a collection with it. -/
+def votedNo (s : State) (c : CollId) : Bool :=
+  s.live.any (fun a =>
+    decide (a.target = .permission c ∧ a.verdict = .negative)
+      && s.votes.closed.any (fun r =>
+        decide (r.questionId = a.questionId) && votesDecided r.cause))
 
 /-- Install one minted answer, given whether the votes decided it. A decided one
 replaces every unused one about the same thing. One nobody voted on is held only
@@ -362,7 +369,7 @@ def appFoldCore (auth : BackdonateAuth) :
         spendThen (.permission c) .positive s
           (fun s₁ => step view s₁ signer (.grantPermission c) auth)
     | .denyPermission c =>
-        if isResponsabile view signer then ofOption (denyByClosure view s c)
+        if isResponsabile view signer && votedNo s c then ofOption (denyByClosure view s c)
         else .error StepError.rejected
     | .backdonate w =>
         spendThen (.backdonation w) .positive s

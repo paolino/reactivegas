@@ -18,8 +18,19 @@ that. What is pledged to a purchase comes back first, when the purchase is cance
 your order is taken away.
 
 What an admin holds may be needed by another, to pay a producer. They meet, one hands
-the cash over, and the one who receives it records it, choosing the other under
-**Record cash**.
+the cash over, and the one who receives it records it: in **Money**, under **Cash
+between admins**, they choose the other and press **They handed me the group's
+cash**. The same place says what each admin holds.
+
+An admin has two kinds of money, which the page keeps apart:
+
+- **their account**: their own money as a member, which pays for their orders;
+- **the group's cash they hold**: money of the others, in their hands.
+
+**Record cash** is for a member's own money, and changes that member's account.
+**Cash between admins** changes no account. An admin who pays a supplier with more
+than they hold has paid the rest from their own pocket: the page says how much, until
+the cash they receive and record makes up for it.
 
 ## Your own cash
 

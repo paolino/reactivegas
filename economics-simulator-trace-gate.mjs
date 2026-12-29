@@ -699,6 +699,9 @@ function selftest(work) {
   const NOAUTH = 'if (pulled === null) return { ok: false, failed: [NOLIVE(target, verdict)] };';
   const BACKDONATE = "return spendThen(backT(args.w), 'positive', s, s1 => attempt(view, s1, { tag, author: signer, ...args }));";
   const TOY_ONLY = 'return attempt(view, s, { tag, author: signer, ...args });';
+  // a denial reads the held answer twice: votedNo before the spend, then the spend itself
+  const VOTED_MATCH = "sameTarget(a.target, permT(c)) && a.verdict === 'negative' &&";
+  const VOTED_VERDICT_BLIND = 'sameTarget(a.target, permT(c)) &&', VOTED_TARGET_BLIND = "a.verdict === 'negative' &&";
   const PULL_MATCH = 'sameTarget(a.target, target) && a.verdict === verdict';
   const TARGET_BLIND = 'a.verdict === verdict';
   const VERDICT_BLIND = 'sameTarget(a.target, target)';
@@ -738,9 +741,9 @@ function selftest(work) {
     { name: 'spesa cieca al bersaglio: permesso (refuse-grant-other-target)',
       expect: /riga #76 refuse-grant-other-target @[BC]#\d+ ROSSA: il passo da solo/, make: mutant(PULL_MATCH, TARGET_BLIND) },
     { name: 'spesa cieca al verdetto: diniego (refuse-deny-opposite)',
-      expect: /riga #76 refuse-deny-opposite @[BC]#\d+ ROSSA: il passo da solo/, make: mutant(PULL_MATCH, VERDICT_BLIND) },
+      expect: /riga #76 refuse-deny-opposite @[BC]#\d+ ROSSA: il passo da solo/, make: mutant([PULL_MATCH, VOTED_MATCH], [VERDICT_BLIND, VOTED_VERDICT_BLIND]) },
     { name: 'spesa cieca al bersaglio: diniego (refuse-deny-other-target)',
-      expect: /riga #76 refuse-deny-other-target @[BC]#\d+ ROSSA: il passo da solo/, make: mutant(PULL_MATCH, TARGET_BLIND) },
+      expect: /riga #76 refuse-deny-other-target @[BC]#\d+ ROSSA: il passo da solo/, make: mutant([PULL_MATCH, VOTED_MATCH], [TARGET_BLIND, VOTED_TARGET_BLIND]) },
     { name: 'redistribuzione spesa due volte (refuse-backdonate-spent)',
       expect: /riga #76 refuse-backdonate-spent /, make: mutant(SPEND, 'return effect(s);') },
   );

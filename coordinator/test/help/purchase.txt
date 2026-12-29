@@ -16,6 +16,7 @@ Available commands:
   refuse        Refuse a member's pledge (who opened it)                                               
   ask           Ask the admins to vote on the purchase (admins)                                        
   vote          Vote on a purchase (admins)                                                            
+  take-back     Take back the vote you asked for, while it is open                                     
   pay           Pay the supplier after a yes vote (who opened it)                                      
   cancel        Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)
   history       The purchases that are over, latest first                                              
@@ -39,6 +40,7 @@ Examples:
   reactivegas purchase refuse oil bruno
   reactivegas purchase ask oil
   reactivegas purchase vote oil yes
+  reactivegas purchase take-back oil
   reactivegas purchase pay oil
   reactivegas purchase cancel oil
   reactivegas purchase history

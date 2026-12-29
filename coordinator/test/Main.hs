@@ -2,6 +2,7 @@ module Main (main) where
 
 import CalledSpec qualified
 import LeanSpec qualified
+import LimitsSpec qualified
 import MoneySpec qualified
 import MovementsSpec qualified
 import ReaderSpec qualified
@@ -19,6 +20,7 @@ main = hspec $ do
     ReaderSpec.spec
     ReadingSpec.spec
     LeanSpec.spec
+    LimitsSpec.spec
     SentenceSpec.spec
     SupplySpec.spec
     WaitingSpec.spec

@@ -445,6 +445,8 @@ it =
       , removeSilent: \names -> "Un responsabile in silenzio si può togliere, e il suo no se ne va con lui: " <> names <> "."
       , onlyIfChanged: \names -> "Può passare solo se un no viene cambiato. Hanno detto no: " <> names <> "."
       , silentCanReturn: \names -> "Può ancora passare se un responsabile in silenzio torna e dice sì: " <> names <> "."
+      , takeBack: "Ritira la votazione"
+      , whatTakingBack: "L'hai chiesta tu. Se la ritiri non decide niente, e la si può chiedere di nuovo."
       , youCanCancel: "Puoi annullare l'acquisto."
       , buyerCanCancel: \buyer -> buyer <> ", che l'ha aperto, può annullare l'acquisto."
       }
@@ -470,6 +472,15 @@ it =
       , collect: "Mi ha consegnato i contanti del gruppo"
       , over: \admin held amount -> admin <> " tiene " <> held <> " di contanti del gruppo, e stai registrando " <> amount <> ". Non si registra nulla finché non confermi."
       , anyway: "Registra comunque"
+      , theirOwn: \admin where_ -> admin <> " è responsabile. Questi sono soldi suoi, per il suo conto. Per i contanti del gruppo, apri " <> where_ <> "."
+      }
+  , between:
+      { title: "Contanti tra responsabili"
+      , what: "I contanti del gruppo che tiene ogni responsabile. Quando uno ne dà a un altro cambiano solo queste cifre: il conto di nessuno cambia."
+      , from: "Chi ti ha dato i contanti"
+      , gave: "Hai dato tu contanti a un altro responsabile? Li registra chi li ha ricevuti, qui, dalla sua pagina: registra sempre chi riceve."
+      , onlyYou: "Sei l'unico responsabile: non c'è nessuno a cui passare i contanti del gruppo."
+      , pocket: \amount -> "ha messo " <> amount <> " di tasca sua"
       }
   , fund:
       { title: "Cassa comune"
@@ -501,6 +512,7 @@ it =
       , closedBy: \purchase who -> purchase <> " è già stato chiuso da " <> who <> "."
       , gone: "Non è più aperto."
       , voteOver: \yes -> "Questa votazione è finita: ha vinto il " <> (if yes then "sì" else "no") <> "."
+      , voteTakenBack: "Questa votazione è finita senza risposta: chi l'aveva chiesta l'ha ritirata, o è uscito."
       , voting: "Un responsabile ha già chiesto questa votazione."
       , returned: "Questa quota è già stata restituita."
       , rules: "Nel frattempo le regole del gruppo sono cambiate. Non è stato firmato nulla."
@@ -649,6 +661,7 @@ it =
       , introductionLost: "Non dice più chi sei in un altro gruppo: il responsabile controlla invece il tuo identificativo."
       , identityOld: "La tua identità è in questo browser. Firma, ma è stata salvata mentre la chiave veniva sostituita e non può sostituirla ovunque. Se hai un file o una copia più recente, apri anche quelli."
       , canVote: "Ora i responsabili possono votare."
+      , voteTakenBack: "La votazione è ritirata: non decide niente."
       , paid: \total -> "Pagati " <> total <> " con i contanti che tieni."
       , pledgeAccepted: \a who -> "Accettati " <> a <> " di " <> who <> "."
       , yoursAccepted: \a -> "Accettati i tuoi " <> a <> "."
@@ -912,6 +925,7 @@ it =
       , badRequest: "Il server non fa questa cosa. Ricarica la pagina: forse è più vecchia del server."
       , badQuery: "Il server non ha capito la domanda. Ricarica la pagina."
       , tooLarge: "È troppo grande per il server. Usa nomi più corti."
+      , wroteTooMuch: "Oggi hai scritto quanto questo server registra di una persona in un giorno. Continua domani."
       , status413: "È troppo grande per il server, o per il server web che gli sta davanti. Avvisa chi lo gestisce."
       , status429: "Il server è occupato o limita le richieste: aspetta un minuto e riprova."
       , status500: "Il server non è riuscito a farlo. Riprova più tardi."

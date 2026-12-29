@@ -10,7 +10,8 @@ no name goes by the first ten letters of their identifier.
 What is shown is what is compared: as long as two of a group are shown alike,
 both get more of their identifiers after the name, in the end all of it. A name
 that says who reads, or is written to look like an identifier, has some from the
-start.
+start. So has one with a character that can pass for another: any but the
+letters of English and of its neighbours, whole, signs and pictures.
 -}
 module Reactivegas.Called (
     learned,
@@ -50,7 +51,7 @@ learned gid said groupName members names =
         let name = lookup member said
          in Label{member, name, more = if maybe False (looksLikeAnother member) name then 1 else 0}
     looksLikeAnother member name =
-        T.any (== '(') name
+        T.any (\c -> c == '(' || passesForAnother c) name
             || alike name `elem` ["me", "io", "you", "tu"]
             || (T.length (alike name) >= 6 && any (\other -> other /= member && alike name `T.isPrefixOf` alike other) everybody)
     apart labels
@@ -86,9 +87,32 @@ shown Label{member, name, more} = case name of
     -- the whole identifier, and the reader calls somebody else just so
     again = if more > 3 then " " <> T.pack (show (more - 2)) else ""
 
--- | A name as two are compared. The small sigma that ends a word is the other.
+{- | A name as two are compared. The small sigma that ends a word is the other;
+a capital i, a small l and a one look the same, and so do an o and a zero, and
+the two apostrophes.
+-}
 alike :: Text -> Text
-alike = T.replace "ς" "σ" . T.toLower . T.filter (not . unseen)
+alike = T.map same . T.toLower . T.filter (not . unseen)
+  where
+    same = \case
+        'ς' -> 'σ'
+        'l' -> 'i'
+        '1' -> 'i'
+        '|' -> 'i'
+        '0' -> 'o'
+        '’' -> '\''
+        c -> c
+
+{- | A character that can look like another one: an accent apart from its
+letter, a letter of another alphabet, one written in a frame, a dash of another
+length.
+-}
+passesForAnother :: Char -> Bool
+passesForAnother c =
+    not (c < '\x80' || c == '’' || latin || unseen c || picture)
+  where
+    latin = c >= '\xC0' && c <= '\x17E' && c `notElem` ['\xD7', '\xF7', '\x131', '\x138', '\x13F', '\x140', '\x149']
+    picture = generalCategory c == OtherSymbol && not (c >= '\x2460' && c <= '\x24FF' || c >= '\x1F100' && c <= '\x1F1FF')
 
 -- | A space, or a character that is not drawn.
 unseen :: Char -> Bool

@@ -224,6 +224,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/purchase-vote.txt"
 ```
 
+## reactivegas purchase take-back
+
+```text
+--8<-- "coordinator/test/help/purchase-take-back.txt"
+```
+
 ## reactivegas purchase pay
 
 ```text
@@ -402,6 +408,12 @@ What the program itself prints. Every command has its own `--help`.
 
 ```text
 --8<-- "coordinator/test/help/share-vote.txt"
+```
+
+## reactivegas share take-back
+
+```text
+--8<-- "coordinator/test/help/share-take-back.txt"
 ```
 
 ## reactivegas share pay

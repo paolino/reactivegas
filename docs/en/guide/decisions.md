@@ -89,8 +89,8 @@ unless you give `--yes`.
   cash the admins hold.
 - When somebody stops being an admin, the purchases they opened are cancelled,
   with every pledge returned, and the cash they still hold is taken out of the
-  common fund. Another admin should take it over with `money collect` before
-  that. If they paid from their own pocket instead, what the group owes them
+  common fund. Another admin should take it over in **Cash between
+  admins**, or with `money collect`, before that. If they paid from their own pocket instead, what the group owes them
   stays in the common fund: they should first take cash from another admin.
 - When a former admin hands that cash back later, the admin who receives it
   records it on a member's account, and that member gives it to the common fund:

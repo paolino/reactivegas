@@ -26,7 +26,7 @@ async (page, url, loader, T) => {
     const group = new URLSearchParams(new URL(w.p.url()).hash.slice(1)).get("group");
     const { identity, tag } = kept.entries.find((e) => e.group === group);
     const post = async (path, body) =>
-      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "3" }, body: JSON.stringify(body) })).json();
+      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "4" }, body: JSON.stringify(body) })).json();
     const { challenge } = await post("/challenges", {});
     const { ok } = await rules({
       ask: "prove", secrets: kept.secrets, tag, host: new URL(url).host, reader: identity, challenge, attempt: 0,
@@ -141,6 +141,9 @@ async (page, url, loader, T) => {
         else if (!name.startsWith("name-")) await input.fill(filling(name, await input.inputValue()) ?? (name === "silence" || name === "wait" ? "10" : name === "add" ? stranger.id : name === "move" ? "gas.example.org" : "0.01"));
       }
       if (member) await w.p.locator("select[name=cash-member]").selectOption(member);
+      // and the group's cash comes from another admin
+      const holder = w.p.locator("select[name=between-from]:visible");
+      if (await holder.count()) await holder.selectOption({ index: 1 });
       // a change of the rules is offered only once an answer differs
       const answers = w.p.getByRole("group", { name: T.settings.needs, exact: true }).locator("button[aria-pressed=false]");
       if (await answers.count()) await answers.first().click();

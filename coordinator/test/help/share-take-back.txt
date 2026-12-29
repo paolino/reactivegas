@@ -1,0 +1,13 @@
+Usage: reactivegas share take-back AMOUNT
+
+Take back the vote you asked for, while it is open
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  An amount of money, for example 12.50
+  argument: AMOUNT
+
+Examples:
+  reactivegas share take-back 2

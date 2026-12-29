@@ -18,8 +18,19 @@ i contanti e lo registra. Quello che è impegnato in un acquisto prima torna ind
 quando l'acquisto è annullato o il tuo ordine è tolto.
 
 I contanti di un responsabile possono servire a un altro, per pagare un produttore. Si
-incontrano, uno li consegna, e chi li riceve lo registra scegliendo l'altro sotto
-**Registra contanti**.
+incontrano, uno li consegna, e chi li riceve lo registra: in **Soldi**, sotto
+**Contanti tra responsabili**, sceglie l'altro e preme **Mi ha consegnato i contanti
+del gruppo**. Lì c'è anche scritto quanto tiene ogni responsabile.
+
+Un responsabile ha due tipi di soldi, che la pagina tiene separati:
+
+- **il suo conto**: i soldi suoi come membro, con cui paga i suoi ordini;
+- **i contanti del gruppo che tiene**: soldi degli altri, nelle sue mani.
+
+**Registra contanti** è per i soldi di un membro, e cambia il conto di quel membro.
+**Contanti tra responsabili** non cambia il conto di nessuno. Un responsabile che paga
+un fornitore con più di quello che tiene ha messo il resto di tasca sua: la pagina
+dice quanto, finché i contanti che riceve e registra non lo coprono.
 
 ## I tuoi contanti
 

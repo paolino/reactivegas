@@ -440,6 +440,8 @@ en =
       , removeSilent: \names -> "An admin who is silent can be removed, and their no goes with them: " <> names <> "."
       , onlyIfChanged: \names -> "It can pass only if a no is changed. Said no: " <> names <> "."
       , silentCanReturn: \names -> "It can still pass if a silent admin comes back and says yes: " <> names <> "."
+      , takeBack: "Take the vote back"
+      , whatTakingBack: "You asked for this vote. Taken back, it decides nothing, and the admins can be asked again."
       , youCanCancel: "You can cancel the purchase."
       , buyerCanCancel: \buyer -> buyer <> ", who opened it, can cancel the purchase."
       }
@@ -465,6 +467,15 @@ en =
       , collect: "They handed me the group's cash"
       , over: \admin held amount -> admin <> " holds " <> held <> " of the group's cash, and you are recording " <> amount <> ". Nothing is recorded until you confirm."
       , anyway: "Record it anyway"
+      , theirOwn: \admin where_ -> admin <> " is an admin. This is " <> admin <> "'s own money, for their account. For the group's cash, open " <> where_ <> "."
+      }
+  , between:
+      { title: "Cash between admins"
+      , what: "The group's cash each admin holds. When one hands some to another, only these figures change: nobody's account does."
+      , from: "Who gave you cash"
+      , gave: "Did you give cash to another admin? They record it here, on their own page: whoever receives it records it."
+      , onlyYou: "You are the only admin: there is nobody to pass the group's cash to."
+      , pocket: \amount -> "paid " <> amount <> " from their own pocket"
       }
   , fund:
       { title: "Common fund"
@@ -496,6 +507,7 @@ en =
       , closedBy: \purchase who -> purchase <> " has already been closed by " <> who <> "."
       , gone: "It is not open any more."
       , voteOver: \yes -> "This vote is over: the answer was " <> (if yes then "yes" else "no") <> "."
+      , voteTakenBack: "This vote is over without an answer: whoever asked for it took it back, or left."
       , voting: "An admin has already asked for this vote."
       , returned: "This share has already been returned."
       , rules: "The group's rules have changed meanwhile. Nothing was signed."
@@ -644,6 +656,7 @@ en =
       , introductionLost: "It no longer says who you are in another group: the admin checks your identifier instead."
       , identityOld: "Your identity is in this browser. It signs, but it was saved while your key was being replaced, and cannot replace it everywhere. If you have a newer file or copy, open that too."
       , canVote: "The admins can vote now."
+      , voteTakenBack: "The vote is taken back: it decides nothing."
       , paid: \total -> "Paid " <> total <> " from your cash."
       , pledgeAccepted: \a who -> "Accepted " <> a <> " from " <> who <> "."
       , yoursAccepted: \a -> "Accepted your " <> a <> "."
@@ -907,6 +920,7 @@ en =
       , badRequest: "The server does not do this. Reload the page: it may be older than the server."
       , badQuery: "The server did not understand the question. Reload the page."
       , tooLarge: "This is too large for the server. Use shorter names."
+      , wroteTooMuch: "You have written as much today as this server records of one person in a day. Go on tomorrow."
       , status413: "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
       , status429: "The server is busy or limits how often it is asked: wait a minute and try again."
       , status500: "The server could not do it. Try again later."

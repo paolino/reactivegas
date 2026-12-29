@@ -324,9 +324,9 @@ async (page, people, T) => {
   await anna.p.route(readingGroup, restored);
   // a button drawn before the server was put back: that actions are missing is
   // said, and nothing is asked about what it showed
-  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
-  await anna.p.locator("input[name=cash]").fill("1000");
-  await press(anna, T.cash.title, T.cash.collect);
+  await anna.p.locator("select[name=between-from]").selectOption(bruno.id);
+  await anna.p.locator("input[name=between-cash]").fill("1000");
+  await press(anna, T.between.title, T.cash.collect);
   await refused(anna, T.lost.nothingSigned);
   await again(anna);
   await missingCard.waitFor();

@@ -3,6 +3,9 @@ import GroupContract.View
 import GroupContract.Integration
 import GroupContract.Invariants
 import GroupContract.Reading
+import GroupContract.Versions
+import GroupContract.NeverBack
+import GroupContract.Ready
 import GroupContract.Vote.Types
 import GroupContract.Vote.State
 import GroupContract.Vote.Event

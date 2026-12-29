@@ -464,6 +464,8 @@ type Words =
       , onlyIfChanged :: String -> String
       -- the silent admins who can still make it pass
       , silentCanReturn :: String -> String
+      , takeBack :: String
+      , whatTakingBack :: String
       , youCanCancel :: String
       , buyerCanCancel :: String -> String
       }
@@ -490,6 +492,17 @@ type Words =
       -- who hands it over, what they hold, and what is being recorded
       , over :: String -> String -> String -> String
       , anyway :: String
+      -- an admin is chosen: whose money it is, and where the group's cash is
+      , theirOwn :: String -> String -> String
+      }
+  -- the group's cash, from one admin to another
+  , between ::
+      { title :: String
+      , what :: String
+      , from :: String
+      , gave :: String
+      , onlyYou :: String
+      , pocket :: String -> String
       }
   , fund ::
       { title :: String
@@ -531,6 +544,7 @@ type Words =
       , closedBy :: String -> String -> String
       , gone :: String
       , voteOver :: Boolean -> String
+      , voteTakenBack :: String
       , voting :: String
       , returned :: String
       , rules :: String
@@ -679,6 +693,7 @@ type Words =
       , introductionLost :: String
       , identityOld :: String
       , canVote :: String
+      , voteTakenBack :: String
       , paid :: String -> String
       -- what was pledged, and whose: one's own is said apart
       , pledgeAccepted :: String -> String -> String
@@ -950,6 +965,7 @@ type Refusals =
   , badRequest :: String
   , badQuery :: String
   , tooLarge :: String
+  , wroteTooMuch :: String
   , status413 :: String
   , status429 :: String
   , status500 :: String

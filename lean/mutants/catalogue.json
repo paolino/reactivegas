@@ -306,6 +306,7 @@
         "after": "          | .error err => (after (told integration s.passed gs.appFold), .applied)"
       },
       "claimedKills": [
+        "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "KelGroups.counted_was_accepted",
         "KelGroups.refused_event_counts_nothing",
@@ -335,15 +336,17 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "KelGroups.accepted_is_counted",
         "KelGroups.counted_was_accepted",
-        "KelGroups.read_one_action",
+        "KelGroups.read_one_step",
         "KelGroups.shown_counted_iff_accepted",
         "Reactivegas.Buying.history_reached",
+        "Reactivegas.Buying.promised_interpret",
         "Reactivegas.Composition.apply_app_ok",
         "Reactivegas.Composition.apply_cases",
         "Reactivegas.Composition.apply_payload_cases",
@@ -410,7 +413,7 @@
         "after": "        event).toOption.filter (fun _ => false)"
       },
       "claimedKills": [
-        "KelGroups.read_one_action",
+        "KelGroups.read_one_step",
         "KelGroups.shown_counted_iff_accepted"
       ],
       "note": "a member's reading counts nothing"
@@ -425,6 +428,7 @@
         "after": "  read (opened integration chain) (fun _ => 0) (fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v) integration.initial"
       },
       "claimedKills": [
+        "KelGroups.Versions.shown_is_the_history",
         "KelGroups.reader_with_the_rules",
         "KelGroups.readers_agree",
         "KelGroups.reading_never_stops"
@@ -454,7 +458,7 @@
       "target": "Reactivegas.voteApply",
       "guard": "StepError.rejected",
       "patch": {
-        "line": 340,
+        "line": 347,
         "before": "  | .error _ => .error StepError.rejected",
         "after": "  | .error _ => .ok s"
       },
@@ -510,6 +514,7 @@
         "after": "  | (k, v) :: t => if k = u then (k, v - d) :: t else (k, v) :: bump t u d"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.canonical_economy_holds",
@@ -531,6 +536,7 @@
         "after": "  | p :: t => sumPledges t"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
         "Reactivegas.Buying.pledged_repledged",
@@ -558,6 +564,7 @@
         "after": "    if p.user = u then some (p.amount, p :: t)"
       },
       "claimedKills": [
+        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.splitUser_perm@Reactivegas.OrderLaws",
         "Reactivegas.integrated_theorem_witness_holds",
         "TraceTests.all_checks_pass",
@@ -578,6 +585,7 @@
         "after": "  l.foldl (fun acc p => bump acc p.user 0) m"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Books.refunded@Reactivegas.Departed",
         "Reactivegas.Composition.bal_refundAll",
@@ -598,6 +606,7 @@
         "after": "    if x.id = c then some (x, x :: t)"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.pulled@Reactivegas.OrderLaws",
@@ -652,6 +661,7 @@
         "after": "def escrowOf (c : Collection) : Int := sumPledges c.accepted"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.escrow_repledged@Reactivegas.OrderLaws",
         "Reactivegas.Composition.denyByClosure_refunds",
@@ -688,6 +698,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -836,6 +847,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -981,6 +993,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -1157,6 +1170,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -1367,7 +1381,7 @@
       "target": "Reactivegas.economicCleanup",
       "guard": null,
       "patch": {
-        "line": 416,
+        "line": 423,
         "before": "        (if KelGroups.GroupView.hasAdmin key pre then windUpAdmin pre s key else s) key",
         "after": "        (s) key"
       },
@@ -1388,7 +1402,7 @@
       "target": "Reactivegas.absorbConto",
       "guard": null,
       "patch": {
-        "line": 390,
+        "line": 397,
         "before": "    conti := bump (bump s.conti key (-(bal s.conti key))) comuneId (bal s.conti key) }",
         "after": "    conti := bump s.conti comuneId (bal s.conti key) }"
       },
@@ -1404,7 +1418,7 @@
       "target": "Reactivegas.windUpAdmin",
       "guard": null,
       "patch": {
-        "line": 400,
+        "line": 407,
         "before": "    casse := bump s.casse key (-(bal s.casse key)),",
         "after": "    casse := s.casse,"
       },
@@ -1419,7 +1433,7 @@
       "target": "Reactivegas.baseHook",
       "guard": null,
       "patch": {
-        "line": 466,
+        "line": 473,
         "before": "      (KelGroups.Vote.sweepClosures threshold.count post",
         "after": "      (id"
       },
@@ -1525,6 +1539,7 @@
         "after": "def sumBal (m : List (KelGroups.Key × Int)) : Int := ((m.map Prod.snd).drop 1).sum"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.integrated_theorem_witness_holds",
         "Reactivegas.sumBal_split@Reactivegas.Departed",
@@ -1586,6 +1601,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -1768,8 +1784,8 @@
         "after": "              [{ questionId, question, verdict := .positive, cause := .renounced }] }"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
-        "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "KelGroups.Vote.effectedState_preserves_qid@GroupContract.Vote.Invariants",
@@ -1867,7 +1883,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
-        "CompositionTests.l7_production_strands_nothing",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "KelGroups.Vote.closeProposerQuestions_sweepReady",
         "Reactivegas.Composition.apply_retains_open_questions",
@@ -1915,7 +1931,7 @@
       "target": "Reactivegas.departedVotes",
       "guard": null,
       "patch": {
-        "line": 447,
+        "line": 454,
         "before": "      KelGroups.Vote.closeProposerQuestions key (quietVotes key pre votes)",
         "after": "      (quietVotes key pre votes)"
       },
@@ -1993,11 +2009,12 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 258,
+        "line": 255,
         "before": "  match pullLive (.permission c) .negative s.live with",
         "after": "  match pullLive (.permission c) .positive s.live with"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Composition.denyByClosure_spec",
@@ -2010,11 +2027,12 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 266,
+        "line": 263,
         "before": "            conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending))",
         "after": "            conti := s.conti"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Composition.denyByClosure_spec",
         "Reactivegas.Composition.spend_refunds",
@@ -2028,7 +2046,7 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 265,
+        "line": 262,
         "before": "            live := rest",
         "after": "            live := s.live"
       },
@@ -2043,11 +2061,12 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 267,
+        "line": 264,
         "before": "            collections := cs }",
         "after": "            collections := s.collections }"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
@@ -2062,7 +2081,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 273,
+        "line": 270,
         "before": "  (KelGroups.Vote.lookupQuestion qid s.votes).isNone",
         "after": "  true"
       },
@@ -2074,7 +2093,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 274,
+        "line": 271,
         "before": "    && !(s.votes.closed.any (fun r => r.questionId == qid))",
         "after": "    && true"
       },
@@ -2086,7 +2105,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 276,
+        "line": 273,
         "before": "      | .permission c => s.collections.any (fun col => col.id == c)",
         "after": "      | .permission c => true"
       },
@@ -2098,7 +2117,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 277,
+        "line": 274,
         "before": "      | .backdonation w => decide (0 < w)",
         "after": "      | .backdonation w => decide (w < 0)"
       },
@@ -2112,12 +2131,13 @@
       "target": "Reactivegas.syncAuth",
       "guard": null,
       "patch": {
-        "line": 317,
+        "line": 324,
         "before": "    live := (mintedBy s votes).foldl supersede s.live }",
         "after": "    live := ((mintedBy s votes).take 0).foldl supersede s.live }"
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -2134,12 +2154,13 @@
       "target": "Reactivegas.mintedBy",
       "guard": null,
       "patch": {
-        "line": 305,
+        "line": 312,
         "before": "        ({ questionId := r.questionId, target, verdict := r.verdict },",
         "after": "        ({ questionId := r.questionId, target, verdict := .positive },"
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -2155,7 +2176,7 @@
       "target": "Reactivegas.mintedBy",
       "guard": null,
       "patch": {
-        "line": 302,
+        "line": 309,
         "before": "    (fun r => !(s.votes.closed.any (fun p => p.questionId == r.questionId)))).filterMap",
         "after": "    (fun _ => true)).filterMap"
       },
@@ -2169,7 +2190,7 @@
       "target": "Reactivegas.supersede",
       "guard": null,
       "patch": {
-        "line": 292,
+        "line": 299,
         "before": "    live.filter (fun b => decide (b.target ≠ m.1.target)) ++ [m.1]",
         "after": "    live ++ [m.1]"
       },
@@ -2185,21 +2206,55 @@
       "target": "Reactivegas.votesDecided",
       "guard": null,
       "patch": {
-        "line": 284,
+        "line": 281,
         "before": "  | .renounced | .proposerDeparted => false",
         "after": "  | .renounced | .proposerDeparted => true"
       },
       "claimedKills": [
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Composition.syncAuth_keeps_unvoted"
       ],
       "note": "a withdrawn question, or one whose asker goes, counts as the group's answer"
+    },
+    {
+      "id": "votedNo-never",
+      "target": "Reactivegas.votedNo",
+      "guard": null,
+      "patch": {
+        "line": 288,
+        "before": "  s.live.any (fun a =>",
+        "after": "  false && s.live.any (fun a =>"
+      },
+      "claimedKills": [
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
+        "Reactivegas.Composition.votedNo_iff"
+      ],
+      "note": "a no of the votes does not dissolve the collection"
+    },
+    {
+      "id": "votedNo-any-closure",
+      "target": "Reactivegas.votedNo",
+      "guard": null,
+      "patch": {
+        "line": 291,
+        "before": "        decide (r.questionId = a.questionId) && votesDecided r.cause))",
+        "after": "        decide (r.questionId = a.questionId)))"
+      },
+      "claimedKills": [
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
+        "Reactivegas.Composition.votedNo_iff"
+      ],
+      "note": "a no of a question taken back dissolves the collection"
     },
     {
       "id": "unvoted-answer-replaces",
       "target": "Reactivegas.supersede",
       "guard": null,
       "patch": {
-        "line": 291,
+        "line": 298,
         "before": "  if m.2 || !live.any (fun b => decide (b.target = m.1.target)) then",
         "after": "  if true || !live.any (fun b => decide (b.target = m.1.target)) then"
       },
@@ -2214,7 +2269,7 @@
       "target": "Reactivegas.syncAuth",
       "guard": null,
       "patch": {
-        "line": 316,
+        "line": 323,
         "before": "      (fun b => (KelGroups.Vote.lookupQuestion b.1 votes).isSome)",
         "after": "      (fun b => true)"
       },
@@ -2226,7 +2281,7 @@
       "target": "Reactivegas.targetPresent",
       "guard": null,
       "patch": {
-        "line": 322,
+        "line": 329,
         "before": "  | .permission c => s.collections.any (fun col => col.id == c)",
         "after": "  | .permission _ => true"
       },
@@ -2242,7 +2297,7 @@
       "target": "Reactivegas.targetPresent",
       "guard": null,
       "patch": {
-        "line": 323,
+        "line": 330,
         "before": "  | .backdonation _ => true",
         "after": "  | .backdonation _ => false"
       },
@@ -2256,7 +2311,7 @@
       "target": "Reactivegas.pruneAuth",
       "guard": null,
       "patch": {
-        "line": 329,
+        "line": 336,
         "before": "    bindings := s.bindings.filter (fun b => targetPresent s b.2)",
         "after": "    bindings := s.bindings"
       },
@@ -2273,7 +2328,7 @@
       "target": "Reactivegas.pruneAuth",
       "guard": null,
       "patch": {
-        "line": 330,
+        "line": 337,
         "before": "    live := s.live.filter (fun a => targetPresent s a.target) }",
         "after": "    live := s.live }"
       },
@@ -2300,6 +2355,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -2309,6 +2365,7 @@
         "Reactivegas.Buying.paying_spends_the_orders",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
         "Reactivegas.Composition.ofOption_ok",
+        "Reactivegas.Composition.voted_no_refunds",
         "Reactivegas.appFold_books",
         "Reactivegas.canonical_economy_holds",
         "Reactivegas.eq_some_of_ofOption@Reactivegas.Invariants",
@@ -2326,7 +2383,6 @@
         "after": "  | none => .ok State.empty"
       },
       "claimedKills": [
-        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
         "Reactivegas.Buying.paying_spends_the_orders",
@@ -2341,11 +2397,12 @@
       "target": "Reactivegas.voteApply",
       "guard": null,
       "patch": {
-        "line": 341,
+        "line": 348,
         "before": "  | .ok votes => .ok (syncAuth s votes)",
         "after": "  | .ok votes => .ok { s with votes }"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -2366,7 +2423,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 362,
+        "line": 369,
         "before": "        spendThen (.permission c) .positive s",
         "after": "        spendThen (.permission c) .negative s"
       },
@@ -2381,7 +2438,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 368,
+        "line": 375,
         "before": "        spendThen (.backdonation w) .positive s",
         "after": "        spendThen (.backdonation w) .negative s"
       },
@@ -2397,7 +2454,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 368,
+        "line": 375,
         "before": "        spendThen (.backdonation w) .positive s",
         "after": "        spendThen (.backdonation 1) .positive s"
       },
@@ -2411,11 +2468,13 @@
       "target": "Reactivegas.appFoldCore",
       "guard": "StepError.rejected",
       "patch": {
-        "line": 365,
-        "before": "        if isResponsabile view signer then ofOption (denyByClosure view s c)",
-        "after": "        if true then ofOption (denyByClosure view s c)"
+        "line": 372,
+        "before": "        if isResponsabile view signer && votedNo s c then ofOption (denyByClosure view s c)",
+        "after": "        if votedNo s c then ofOption (denyByClosure view s c)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Composition.deny_needs_votes"
+      ],
       "note": "denying a permission needs no responsabile signer"
     },
     {
@@ -2423,7 +2482,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": "StepError.rejected",
       "patch": {
-        "line": 357,
+        "line": 364,
         "before": "        if bindable s qid target && decide (kind = .collective) then",
         "after": "        if decide (kind = .collective) then"
       },
@@ -2435,12 +2494,13 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 358,
+        "line": 365,
         "before": "          voteApply θ view { s with bindings := (qid, target) :: s.bindings } signer",
         "after": "          voteApply θ view { s with bindings := s.bindings } signer"
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -2460,11 +2520,12 @@
       "target": "Reactivegas.appFold",
       "guard": null,
       "patch": {
-        "line": 380,
+        "line": 387,
         "before": "    | .ok s' => .ok (pruneAuth s')",
         "after": "    | .ok s' => .ok s'"
       },
       "claimedKills": [
+        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
         "Reactivegas.Composition.appFold_pruned",
@@ -2482,14 +2543,14 @@
       "target": "Reactivegas.baseHook",
       "guard": null,
       "patch": {
-        "line": 465,
+        "line": 472,
         "before": "    pruneAuth (syncAuth cleaned",
         "after": "    pruneAuth ((fun s v => { s with votes := v }) cleaned"
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
-        "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7c_predicate_on_mint_mutant",
         "Reactivegas.Composition.authStep_baseHook",
         "Reactivegas.Composition.baseHook_bindings_subset",
@@ -2505,7 +2566,7 @@
       "target": "Reactivegas.baseHook",
       "guard": null,
       "patch": {
-        "line": 465,
+        "line": 472,
         "before": "    pruneAuth (syncAuth cleaned",
         "after": "    id (syncAuth cleaned"
       },
@@ -2600,9 +2661,9 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 365,
-        "before": "        if isResponsabile view signer then ofOption (denyByClosure view s c)",
-        "after": "        if isResponsabile view signer then ofOption (step view s signer (.denyPermission c) auth)"
+        "line": 372,
+        "before": "        if isResponsabile view signer && votedNo s c then ofOption (denyByClosure view s c)",
+        "after": "        if isResponsabile view signer && votedNo s c then ofOption (step view s signer (.denyPermission c) auth)"
       },
       "claimedKills": [
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
@@ -2614,6 +2675,7 @@
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_appFoldCore",
         "Reactivegas.Composition.oneAnswer_appFoldCore",
+        "Reactivegas.Composition.voted_no_refunds",
         "Reactivegas.appFold_books",
         "Reactivegas.moneySound_appFold"
       ],
@@ -2639,7 +2701,7 @@
       "target": "Reactivegas.Composition.bindingsAt",
       "guard": null,
       "patch": {
-        "line": 49,
+        "line": 52,
         "before": "  | some (.openBound q _ target) => (q, target) :: s.bindings",
         "after": "  | some (.openBound q _ target) => [(q, target)]"
       },
@@ -2657,7 +2719,7 @@
       "target": "Reactivegas.Composition.closesNegativeBound",
       "guard": null,
       "patch": {
-        "line": 120,
+        "line": 123,
         "before": "    && targetPresent post (.permission c)",
         "after": "    && true"
       },
@@ -2673,7 +2735,7 @@
       "target": "Reactivegas.Composition.runHolding",
       "guard": null,
       "patch": {
-        "line": 138,
+        "line": 141,
         "before": "          if out = .applied ∧ eventOf action = some (.denyPermission c) then none",
         "after": "          if false = true then none"
       },
@@ -2687,7 +2749,7 @@
       "target": "Reactivegas.Composition.holdsNegativeAuth",
       "guard": null,
       "patch": {
-        "line": 975,
+        "line": 978,
         "before": "  s.live.any (fun a => decide (a.questionId = qid ∧ a.target = .permission c",
         "after": "  s.live.all (fun a => decide (a.questionId = qid ∧ a.target = .permission c"
       },
@@ -2707,6 +2769,9 @@
         "after": "    closed := gs.closed }"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
         "KelGroups.Vote.sweepClosures_closed_mem@GroupContract.Vote.Invariants",
         "KelGroups.Vote.sweepClosures_sweepReady@GroupContract.Vote.Invariants",
         "Reactivegas.Composition.apply_retains_open_questions",
@@ -2809,7 +2874,7 @@
       "target": "Reactivegas.departedVotes",
       "guard": null,
       "patch": {
-        "line": 447,
+        "line": 454,
         "before": "      KelGroups.Vote.closeProposerQuestions key (quietVotes key pre votes)",
         "after": "      { votes with openQuestions := votes.openQuestions.filter (fun e => e.2.proposer != key) }"
       },
@@ -2878,6 +2943,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3020,6 +3086,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3122,6 +3189,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3146,6 +3214,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3166,6 +3235,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3222,7 +3292,7 @@
       "target": "Reactivegas.windUpAdmin",
       "guard": null,
       "patch": {
-        "line": 401,
+        "line": 408,
         "before": "    collections := rest }",
         "after": "    collections := s.collections }"
       },
@@ -3241,16 +3311,18 @@
       "target": "Reactivegas.pruneAuth",
       "guard": null,
       "patch": {
-        "line": 330,
+        "line": 337,
         "before": "    live := s.live.filter (fun a => targetPresent s a.target) }",
         "after": "    live := s.live.filter (fun a => targetPresent s a.target), collections := [] }"
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
+        "Reactivegas.Buying.baseHook_configured",
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
         "Reactivegas.Buying.hook_collections@Reactivegas.OrderLaws",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
@@ -3306,6 +3378,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3661,7 +3734,7 @@
       "target": "Reactivegas.probeAuth",
       "guard": null,
       "patch": {
-        "line": 525,
+        "line": 532,
         "before": "def probeAuth : BackdonateAuth := fun _ _ => false",
         "after": "def probeAuth : BackdonateAuth := fun _ _ => true"
       },
@@ -3681,6 +3754,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3733,6 +3807,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3785,6 +3860,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3837,6 +3913,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3875,6 +3952,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3941,6 +4019,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -3982,6 +4061,9 @@
         "after": "  | 1 :: rest => some (.assent, rest)"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
+        "CompositionTests.l7_mutants_execute",
+        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Lifecycle.fixtures_hold",
         "Reactivegas.Lifecycle.l1_holds",
         "Reactivegas.Lifecycle.l2_holds",
@@ -4009,6 +4091,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -4027,6 +4110,7 @@
         "after": "  | .failPurchase c => [12, c]"
       },
       "claimedKills": [
+        "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.readEvent_eventFields"
       ],
       "note": "a failed purchase is written as a closed one"
@@ -4056,6 +4140,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -4108,6 +4193,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -4160,10 +4246,13 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
         "CompositionTests.l7c_predicate_on_mint_mutant",
+        "KelGroups.Versions.at_eq",
+        "KelGroups.Versions.shown_is_the_history",
         "KelGroups.admits_iff_admissible",
         "KelGroups.groupOf_append",
         "KelGroups.member_of_one_group",
@@ -4262,11 +4351,12 @@
       "target": "Reactivegas.economicCleanup",
       "guard": null,
       "patch": {
-        "line": 422,
+        "line": 429,
         "before": "  | .configured => s",
         "after": "  | .configured => { s with conti := [] }"
       },
       "claimedKills": [
+        "Reactivegas.Buying.baseHook_configured",
         "Reactivegas.economicCleanup_books",
         "Reactivegas.joining_moves_nothing",
         "Reactivegas.moneySound_economicCleanup",
@@ -4284,6 +4374,7 @@
         "after": "  | (k, v) :: t => if k = u then (k, v + d) :: (k, v) :: t else (k, v) :: bump t u d"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.bump_keys@Reactivegas.Departed",
         "Reactivegas.integrated_theorem_witness_holds",
@@ -4302,6 +4393,7 @@
         "after": "  pledges.map fun p => { p with user := payee view p.user, amount := 0 }"
       },
       "claimedKills": [
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_production_strands_nothing",
         "Reactivegas.Books.refunded@Reactivegas.Departed",
         "Reactivegas.Composition.givenBack_member",
@@ -5015,7 +5107,8 @@
       "claimedKills": [
         "Reactivegas.Buying.hook_money",
         "Reactivegas.Buying.matched_hook",
-        "Reactivegas.Buying.reached_moneySound"
+        "Reactivegas.Buying.reached_moneySound",
+        "Reactivegas.Buying.rulesToday_keeps"
       ],
       "guard": null,
       "id": "buying-hook-forgets-money",
@@ -5603,6 +5696,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -5625,6 +5719,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -5646,6 +5741,7 @@
       },
       "claimedKills": [
         "CompositionTests.l7_departure_reachable",
+        "CompositionTests.l7_forced_mutant_rejected",
         "CompositionTests.l7_mutants_execute",
         "CompositionTests.l7_production_strands_nothing",
         "CompositionTests.l7_renounce_reachable",
@@ -6100,6 +6196,228 @@
         "Reactivegas.Buying.supply_keeps"
       ],
       "note": "saying when the goods arrive takes the last day away"
+    },
+    {
+      "id": "versions-ignore-time",
+      "target": "KelGroups.Versions.at_",
+      "guard": null,
+      "patch": {
+        "line": 68,
+        "before": "  | _ => ((replay V.idOf V.skew before).judgedOn action).config.rules",
+        "after": "  | _ => (replay V.idOf V.skew before).config.rules"
+      },
+      "claimedKills": [
+        "KelGroups.NeverBack.judged_onward",
+        "KelGroups.Versions.at_eq",
+        "KelGroups.Versions.shown_is_the_history"
+      ],
+      "note": "an adoption that comes into force with the waiting time is missed by the action that finds it"
+    },
+    {
+      "id": "versions-time-runs-on-the-way",
+      "target": "KelGroups.Versions.at_",
+      "guard": null,
+      "patch": {
+        "line": 68,
+        "before": "  | _ => ((replay V.idOf V.skew before).judgedOn action).config.rules",
+        "after": "  | _ => (Sovereign.advance (replay V.idOf V.skew before) action.time).1.config.rules"
+      },
+      "claimedKills": [
+        "KelGroups.NeverBack.judged_onward",
+        "KelGroups.Versions.at_eq",
+        "KelGroups.Versions.shown_is_the_history"
+      ],
+      "note": "a wait that ends while the group moves to another server brings rules it never adopted"
+    },
+    {
+      "id": "versions-admit-changes-nothing",
+      "target": "KelGroups.Versions.admit",
+      "guard": null,
+      "patch": {
+        "line": 81,
+        "before": "    admitAction (V.under r) hosted now gs action",
+        "after": "    (admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.older_step_is_the_same",
+        "KelGroups.Versions.step_is_of_one_version"
+      ],
+      "note": "an admitted action leaves the history as it was"
+    },
+    {
+      "id": "versions-under-another-start",
+      "target": "KelGroups.Versions.under",
+      "guard": null,
+      "patch": {
+        "line": 55,
+        "before": "  skew := V.skew",
+        "after": "  skew := V.skew + 1"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.at_eq",
+        "KelGroups.Versions.shown_is_the_history",
+        "Reactivegas.Buying.today_is_the_integration"
+      ],
+      "note": "a version is judged with another tolerance of the clock"
+    },
+    {
+      "id": "versions-program-one-late",
+      "target": "KelGroups.Versions.program",
+      "guard": null,
+      "patch": {
+        "line": 219,
+        "before": "  fun v => (V.rules v).map fun r => rulesOf (V.under r)",
+        "after": "  fun v => (V.rules (v + 1)).map fun r => rulesOf (V.under r)"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.shown_is_the_history",
+        "KelGroups.Versions.who_has_the_rules_is_shown"
+      ],
+      "note": "a program reads with the rules of the version after"
+    },
+    {
+      "id": "versions-shows-a-part",
+      "target": "KelGroups.Versions.shows",
+      "guard": null,
+      "patch": {
+        "line": 227,
+        "before": "  reading (V.under r) V.program chain",
+        "after": "  reading (V.under r) V.program (chain.drop 1)"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.shown_is_the_history",
+        "KelGroups.Versions.who_has_the_rules_is_shown"
+      ],
+      "note": "a program shows a history without its first action"
+    },
+    {
+      "id": "signs-without-the-rules",
+      "target": "KelGroups.Versions.signs",
+      "guard": null,
+      "patch": {
+        "line": 37,
+        "before": "  (V.shows r gs.chain).isSome &&",
+        "after": "  (V.shows r gs.chain).isSome ||"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.signed_by_the_older_counts_for_the_newer",
+        "KelGroups.Versions.without_the_rules_nothing_is_signed"
+      ],
+      "note": "a program signs what it cannot judge"
+    },
+    {
+      "id": "word-of-anybody",
+      "target": "KelGroups.Versions.upTo",
+      "guard": null,
+      "patch": {
+        "line": 74,
+        "before": "    | .app data => if action.signer = who then (words.read data).or last else last",
+        "after": "    | .app data => if action.signer = action.signer then (words.read data).or last else last"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.word_is_about_its_writer"
+      ],
+      "note": "a word is taken as everybody's"
+    },
+    {
+      "id": "first-word-stands",
+      "target": "KelGroups.Versions.upTo",
+      "guard": null,
+      "patch": {
+        "line": 74,
+        "before": "    | .app data => if action.signer = who then (words.read data).or last else last",
+        "after": "    | .app data => if action.signer = who then last.or (words.read data) else last"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.last_word_stands"
+      ],
+      "note": "the first word stands, not the last"
+    },
+    {
+      "id": "ready-when-older",
+      "target": "KelGroups.Versions.notReady",
+      "guard": null,
+      "patch": {
+        "line": 80,
+        "before": "    !(upTo words who gs.chain).any (v ≤ ·)",
+        "after": "    !(upTo words who gs.chain).any (· ≤ v)"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.not_ready_is_who_did_not_say"
+      ],
+      "note": "who has only older rules is taken for ready"
+    },
+    {
+      "id": "onward-strictly",
+      "target": "KelGroups.NeverBack.Onward",
+      "guard": null,
+      "patch": {
+        "line": 18,
+        "before": "abbrev Onward (g g' : Group) : Prop := g.config.rules ≤ g'.config.rules",
+        "after": "abbrev Onward (g g' : Group) : Prop := g.config.rules < g'.config.rules"
+      },
+      "claimedKills": [
+        "KelGroups.NeverBack.advanceFrom_onward",
+        "KelGroups.NeverBack.apply_onward",
+        "KelGroups.NeverBack.direct_onward",
+        "KelGroups.NeverBack.enactFull_onward",
+        "KelGroups.NeverBack.enact_onward",
+        "KelGroups.NeverBack.judge_onward",
+        "KelGroups.NeverBack.judgedOn_onward",
+        "KelGroups.NeverBack.judged_step_onward",
+        "KelGroups.NeverBack.replay_onward",
+        "KelGroups.NeverBack.step_from_onward",
+        "KelGroups.NeverBack.step_onward",
+        "KelGroups.NeverBack.tick_onward"
+      ],
+      "note": "the version would have to grow with everything"
+    },
+    {
+      "id": "today-another-hook",
+      "target": "Reactivegas.Buying.rulesToday",
+      "guard": null,
+      "patch": {
+        "line": 54,
+        "before": "  baseHook := hook",
+        "after": "  baseHook := fun _ _ _ _ _ => Buying.empty"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.rulesToday_keeps",
+        "Reactivegas.Buying.today_is_the_integration"
+      ],
+      "note": "whatever happens to the members empties the accounts"
+    },
+    {
+      "id": "family-every-version-alike",
+      "target": "Reactivegas.Buying.family",
+      "guard": null,
+      "patch": {
+        "line": 63,
+        "before": "  rules := rules",
+        "after": "  rules := fun _ => rules 2"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.adding_a_version_changes_no_account"
+      ],
+      "note": "every version is met by the second one's rules"
+    },
+    {
+      "id": "adoption-empties-accounts",
+      "target": "Reactivegas.economicCleanup",
+      "guard": null,
+      "patch": {
+        "line": 429,
+        "before": "  | .configured => s",
+        "after": "  | .configured => { s with conti := [] }"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.baseHook_configured",
+        "Reactivegas.economicCleanup_books",
+        "Reactivegas.joining_moves_nothing",
+        "Reactivegas.moneySound_economicCleanup",
+        "Reactivegas.quiet@Reactivegas.Departed"
+      ],
+      "note": "new settings empty the accounts"
     }
   ]
 }

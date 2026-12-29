@@ -22,7 +22,7 @@ import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
-import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, sort)
+import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, nub, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust, fromMaybe, isJust)
 import Data.Text qualified as T
@@ -31,7 +31,7 @@ import Data.Text.IO qualified as T
 import Data.Traversable (for)
 import Data.Word (Word8)
 import Database.SQLite.Simple (Only (..), execute_, query, withConnection)
-import KelGroups.Kel (kelPrefix)
+import KelGroups.Kel (kelEvents, kelPrefix)
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
@@ -97,6 +97,11 @@ main = hspec $ do
             says w "bruno" ["purchase", "open", "wine", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
             says w "carla" ["purchase", "pledge", "wine", "10"] "10.00 € pledged"
             says w "bruno" ["purchase", "accept", "wine", "carla"] "accepted"
+            says w "bruno" ["purchase", "ask", "wine"] "can vote now"
+            -- whoever asked takes the vote back, and nobody cancels on it
+            refuses w "anna" ["purchase", "take-back", "wine"] "Only the admin who asked for this vote can take it back."
+            says w "bruno" ["purchase", "take-back", "wine"] "it decides nothing"
+            refuses w "anna" ["purchase", "cancel", "wine"] "signerNotReferente"
             says w "bruno" ["purchase", "ask", "wine"] "can vote now"
             says w "anna" ["purchase", "vote", "wine", "no"] "still open"
             says w "carla" ["purchase", "vote", "wine", "no"] "said no"
@@ -2398,7 +2403,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["3"]
+                answered = answeredTo ["4"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -2415,7 +2420,7 @@ main = hspec $ do
             -- Who reads less than the server signs nothing there and opens
             -- nothing: it is told with a refusal its own version has words for
             for_ [("/actions", "notAGroupAction"), ("/sessions", "badQuery")] $ \(path, before) ->
-                for_ [([], before), (["1"], "olderProgram"), (["2"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
+                for_ [([], before), (["1"], "olderProgram"), (["3"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
                     (code, why) <- answeredTo says' path (Http.RequestBodyLBS "{}")
                     (code, ("\"" <> refusal <> "\"") `isInfixOf` LB.unpack why) `shouldBe` (400, True)
             _ <- start w "anna" []
@@ -3235,7 +3240,7 @@ earlierGroups = describe "a group made by an earlier version" $ do
 
 filled :: Spec
 filled = describe "with a limit that a stranger has filled" $ do
-    it "sign-in challenges: the oldest makes room, and members go on" $ withServer $ \w -> do
+    it "sign-in challenges: none is lost for how many others ask for" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
         at <- reach (address w)
         eve <- made (somebody at Found)
@@ -3246,9 +3251,9 @@ filled = describe "with a limit that a stranger has filled" $ do
         (challenge at >>= answered) `shouldReturn` True
         waiting <- challenge at
         replicateM_ 1024 (challenge at)
-        -- dropped to make room for the last of them
+        answered waiting `shouldReturn` True
+        -- and it opens one session
         answered waiting `shouldReturn` False
-        (challenge at >>= answered) `shouldReturn` True
         goesOn w "dora"
 
     it "sessions: the oldest makes room, and members go on" $ withServer $ \w -> do
@@ -3415,6 +3420,26 @@ filled = describe "with a limit that a stranger has filled" $ do
             _ <- again later 101
             pure ()
 
+    it "a member writes so much in a day, whoever sends it, and who administers ten times that" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        at <- reach (address w)
+        says w "anna" ["say", "Hello"] "You said it."
+        anna <- keptBy w at "anna"
+        -- what is in Anna's history already, sent again by somebody else
+        let old = last (kelEvents (history anna))
+            times = 2_100_000 `div` LB.length (encode (wire old))
+        repeated <- replicateM (fromIntegral times) (fst <$> post at "/actions" Nothing (wire old))
+        nub repeated `shouldBe` [(200, "")]
+        says w "anna" ["say", "Still here"] "You said it."
+        -- who was only added, and signed nothing yet
+        bruno <- keptBy w at "bruno"
+        (some, refused) <- changes at (1200 :: Int) bruno
+        refused `shouldBe` Just (409, "wroteTooMuch")
+        some `shouldSatisfy` (> 500)
+        anna' <- keptBy w at "anna"
+        (_, stopped) <- changes at 1200 anna'
+        stopped `shouldBe` Nothing
+
     it "who was removed reads why their key is not replaced" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
         says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
@@ -3424,13 +3449,41 @@ filled = describe "with a limit that a stranger has filled" $ do
             execute_ c "UPDATE removed_history SET events = events - 99"
         refuses w "bruno" ["new-key"] "takes no more changes"
 
+    it "the page is drawn inside no other" $ withServer $ \w -> do
+        manager <- Http.newManager Http.defaultManagerSettings
+        page <- flip Http.httpLbs manager =<< Http.parseRequest (address w <> "/")
+        lookup "X-Frame-Options" (Http.responseHeaders page) `shouldBe` Just "DENY"
+        lookup "Content-Security-Policy" (Http.responseHeaders page) `shouldSatisfy` maybe False ("frame-ancestors 'none'" `B.isInfixOf`)
+
     it "a group's file that is too large is refused, and the group goes on" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
         group <- groupOf w "anna"
         at <- reach (address w)
-        sendWhole at ("/groups?group=" <> group) 67_108_865 `shouldReturn` (413, "tooLarge")
+        sendWhole at "/groups" 67_108_865 `shouldReturn` (413, "tooLarge")
+        -- a group that is served here is not read again, whatever its size
+        sendWhole at ("/groups?group=" <> group) 67_108_865 `shouldReturn` (409, "stillServed")
+        sendWhole at ("/groups?group=" <> group) 10 `shouldReturn` (409, "stillServed")
+        -- small, and of so many parts that reading it would fill the memory
+        manager <- Http.newManager Http.defaultManagerSettings
+        req <- Http.parseRequest (address w <> "/groups")
+        let parts n = "[" <> LB.concat (replicate n "0,") <> "0]"
+            answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "4")]} manager
+        answerTo (parts 1_500_000) `shouldReturn` 413
+        answerTo (parts 1000) `shouldReturn` 400
+        -- one number of a great many digits, which takes a minute to read
+        answerTo ("[" <> LB.replicate 60_000_000 '1' <> "]") `shouldReturn` 413
+        answerTo ("[" <> LB.replicate 900 '1' <> "]") `shouldReturn` 400
         goesOn w "dora"
   where
+    -- Replace a key again and again: how many were taken, and the refusal if any
+    changes at most = go 0
+      where
+        go n who
+            | n == most = pure (n, Nothing)
+            | otherwise =
+                replaceKey at who >>= \case
+                    ((200, _), who') -> go (n + 1) who'
+                    (answer, _) -> pure (n, Just answer)
     -- Ask until refused: how many were taken, and the refusal
     filling :: IO Answer -> IO (Int, Answer)
     filling one = go 0

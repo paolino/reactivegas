@@ -11,7 +11,7 @@ stays beside what you opened.
 | --- | --- |
 | **Purchases** | the open purchases, **What members ask for**, **Ask for something**, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
-| **Money** | **Your account**, **Record cash** for an admin, **Common fund**, **What moved your account** |
+| **Money** | **Your account**, **Record cash** and **Cash between admins** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, and **Recorded and not counted** when there is something in it |
 | **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, **Another group**, **Leave the group**), **Your identity**, **Your groups**, **The copy of the group**, the language, **Explanations** and **Help** |
 
@@ -99,7 +99,7 @@ A row marked *admins* has buttons that only admins see.
 | make a member an admin (*admins*) | **Group** | their line under **Members**, then **Propose as admin**; then **Approve** under **Proposals**: the other admins, or you when you are the only one |
 | record cash a member gave you (*admins*) | **Money** | choose the member under **Record cash**, write the amount, **They gave me cash** |
 | give a member money back (*admins*) | **Money** | the same, then **I gave them cash back** |
-| take over cash another admin holds (*admins*) | **Money** | choose that admin under **Record cash**, write the amount, **They handed me the group's cash** |
+| take over cash another admin holds (*admins*) | **Money** | choose that admin under **Cash between admins**, write the amount, **They handed me the group's cash** |
 | propose a producer | **Producers** | its name under **Propose a producer**, then **Propose it** |
 | vote on a producer | **Producers** | **Yes** or **No** |
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
@@ -139,6 +139,7 @@ To take something back:
 | --- | --- | --- |
 | withdraw a producer you proposed | the vote, in **Producers** | **Withdraw the proposal** |
 | withdraw a proposal you made to the admins | **Group**, under **Proposals** | **Withdraw the proposal** |
+| take back a vote you asked for, on a purchase or on sharing the common fund | the vote, in the purchase or in **Money** | **Take the vote back** |
 | change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
 | leave a request you joined | the request | **I do not want it any more** |
 | take back a request you made | the request | **Take the request back** |

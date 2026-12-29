@@ -118,6 +118,10 @@ spec = describe "a group read by its members" $ do
             worthOf (Just (signs theServer 9000 (n + 1, newest))) `shouldBe` Denied
             worthOf (Just (signs theServer 9000 (n, fst (head actions)))) `shouldBe` Denied
             worthOf (Just (say theServer (Last "another" n newest 9000))) `shouldBe` Denied
+        it "is worth nothing when it names fewer actions than are shown, true as it is of those" $ do
+            worthOf (Just (signs theServer 9000 (1, fst (head actions)))) `shouldBe` Denied
+            worthOf (Just (signs theServer 9000 (n - 1, fst (actions !! (n - 2))))) `shouldBe` Denied
+        it "is worth nothing when it was changed, or is not there" $ do
             worthOf (Just here{saidText = saidText (signs theServer 9001 (n, newest))}) `shouldBe` Unsigned
             worthOf Nothing `shouldBe` Unsigned
         it "is the proof, when the group shown later has not what it said" $ do
@@ -335,6 +339,21 @@ spec = describe "a group read by its members" $ do
             both = signs bruno (CastBallot "q" Assent) (signs anna (CastBallot "q" Assent) asked)
         fmap (Map.lookup "oil" . votedWithout) (changed anna alone) `shouldBe` Right (Just [idOf bruno])
         fmap (Map.lookup "oil" . votedWithout) (changed anna both) `shouldBe` Right Nothing
+
+    it "tells what the admins voted on before, when a vote is over without an answer" $ do
+        let two = put anna (Approve (end proposed)) proposed
+            proposed = put anna (Propose (Grant (idOf bruno))) pledged
+            asks q = signs bruno (AskBound q (ClosePermission "oil"))
+            votes' q who = signs who (CastBallot q Assent)
+            total = fmap (Map.lookup "oil" . votedTotals) . changed anna
+            first' = votes' "q" anna (asks "q" two)
+            yes = signs anna (CorrectPledge (idOf bruno) "oil" 400) (votes' "q" bruno first')
+            again = votes' "q2" anna (asks "q2" yes)
+        total first' `shouldBe` Right (Just 300)
+        total (signs bruno (RenounceQuestion "q") first') `shouldBe` Right Nothing
+        total again `shouldBe` Right (Just 400)
+        total (signs bruno (RenounceQuestion "q2") again) `shouldBe` Right (Just 300)
+        total (put bruno Leave again) `shouldBe` Right (Just 300)
 
     it "still tells it when the vote passed with time and somebody acted since" $ do
         let two = put anna (Approve (end proposed)) proposed

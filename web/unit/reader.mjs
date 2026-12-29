@@ -90,7 +90,7 @@ const view = {
   },
   departures: {},
   comesFrom: just(bruno),
-  server: { worth: "otherKey", key: just("D" + "A".repeat(43)), said: nothing },
+  server: { worth: "otherKey", key: just("DIqI4910CfGV_VLbLTy6XXLKZwm_HZQSG_N0iAG0D29c"), said: nothing },
   movedTo: nothing,
   waiting: nothing,
   arrival: nothing,
@@ -276,7 +276,7 @@ for (const code of ["en", "it"]) {
         loaded: just(loaded),
         part: Purchases.value,
         words,
-        inputs: { "cash-member": bruno, share: "1" },
+        inputs: { "cash-member": bruno, "between-from": bruno, share: "1" },
         overdrawn: just({ from: bruno, amount: 200, held: 100 }),
       };
       const texts = [], stills = [], answers = [];

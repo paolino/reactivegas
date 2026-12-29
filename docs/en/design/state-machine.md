@@ -303,7 +303,11 @@ economic effect only from a closed vote.
    `lean:Reactivegas.denyByClosure`), and are refused without one:
    `lean:Reactivegas.Composition.apply_grant_spends`,
    `lean:Reactivegas.Composition.apply_deny_spends` and
-   `lean:Reactivegas.Composition.apply_backdonate_spends` (laws). The backdonation
+   `lean:Reactivegas.Composition.apply_backdonate_spends` (laws). A
+   `lean:AppEvent.denyPermission` also needs the no to be one the votes decided
+   (`lean:Reactivegas.votedNo`, `lean:Reactivegas.Composition.deny_needs_votes`, law),
+   and with one it always goes through
+   (`lean:Reactivegas.Composition.voted_no_refunds`, law). The backdonation
    veto `lean:BackdonateAuth` is consulted after the spend and can only refuse.
 4. Every unspent authorization of a production history is backed by a record in
    the closure log with the same question and verdict
@@ -317,8 +321,12 @@ economic effect only from a closed vote.
 group, close the question negatively: the closure cause is
 `lean:KelGroups.Vote.ClosureCause.renounced` or
 `lean:KelGroups.Vote.ClosureCause.proposerDeparted`, the record keeps the question as
-it stood, and the verdict is `lean:KelGroups.Vote.Verdict.negative`. Where the question was bound to the
-permission of a collection that is still present, and nothing was held about it,
+it stood, and the verdict is `lean:KelGroups.Vote.Verdict.negative`. Such a closure
+decides nothing. The authorization it leaves cannot be spent, so the collection stands
+with its pledges, its referente can cancel it, and the question can be asked again.
+
+**A no of the votes.** Where the votes refuse a question bound to the
+permission of a collection that is still present,
 the escrow refunds when the negative authorization that closure mints is spent by
 `lean:AppEvent.denyPermission`: the closure mints it
 (`lean:Reactivegas.Composition.apply_mints_negative`), nothing but spending it, the

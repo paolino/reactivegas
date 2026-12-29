@@ -120,6 +120,7 @@ stateDiagram-v2
     collecting --> voting : an admin asks for a vote
     voting --> yes : enough admins say yes
     voting --> no : the admins say no
+    voting --> collecting : who asked takes the vote back, or leaves
     no --> voting : an admin asks again
     yes --> voting : an admin asks again, from the command line
     yes --> paid : the buyer pays
@@ -148,9 +149,14 @@ of somebody who has left goes to the common fund instead: see
 [Leaving or being removed](decisions.md#leaving-or-being-removed).
 
 When the admins are asked again, the earlier answer stands until the new vote
-ends. Then the new answer replaces it. If the new question is dropped before
-that, because the admin who asked leaves or is removed, the earlier answer
-stays. A payment already made stays made. If a payment stopped
+ends. Then the new answer replaces it.
+
+The admin who asked for a vote can take it back while it is open, with **Take the vote
+back**. It then decides nothing, whatever was voted so far: the purchase and its pledges
+stay as they were, and the admins can be asked again. The same happens when the admin
+who asked leaves or is removed. An answer the admins had given before stays.
+
+A payment already made stays made. If a payment stopped
 half way and the admins then say no, the buyer can still finish it, and any admin
 can still cancel the purchase.
 

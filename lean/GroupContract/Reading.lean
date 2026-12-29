@@ -61,13 +61,13 @@ def opened (integration : Integration AppState AppEvent AppError)
     Sovereign.Locked.Key → Nat → Option (Body Asked) :=
   fun _ i => (askedAt integration chain i).map fun asked => ⟨asked, 0⟩
 
-/-- The version of the rules an action is met with. -/
+/-- The version of the rules an action is met with: the group's after the time that
+passed, or as it was for the word that brings it to a server, which moves no time. -/
 def versionAt (integration : Integration AppState AppEvent AppError)
     (before : List Action) (action : Action) : Nat :=
   match action.payload with
   | .genesis settings _ => settings.rules
-  | _ => (Sovereign.advance (groupOf integration before)
-      action.time).1.config.rules
+  | _ => ((groupOf integration before).judgedOn action).config.rules
 
 /-- The two steps an action is for a program, after the actions `before`. -/
 def stepsOf (integration : Integration AppState AppEvent AppError)
@@ -115,7 +115,78 @@ theorem interpretChain_append (before : List Action) (action : Action) :
       = (interpret integration (interpretChain integration before) action).1 := by
   simp [interpretChain, List.foldl_append]
 
-/-- The library's two steps do what the contract does with one action. -/
+/-- The library's two steps do what the contract does with one action, by the rules
+of the version in force there, from whatever state the actions before gave. -/
+theorem read_one_step
+    {program : Program AppState (List Happening) Asked}
+    (gs : GroupState AppState) (rest : List Action) (action : Action)
+    (tail : List Met)
+    (hrules : ∀ rules, program (versionAt integration gs.chain action) = some rules →
+      rules = rulesOf integration)
+    {state : AppState}
+    (h : read (opened integration (gs.chain ++ action :: rest)) (fun _ => 0)
+      program gs.appFold
+      (stepsOf integration gs.chain action ++ tail) = some state) :
+    read (opened integration (gs.chain ++ action :: rest)) (fun _ => 0) program
+      (interpret integration gs action).1.appFold tail
+        = some state := by
+  simp only [stepsOf, List.cons_append, List.nil_append, Sovereign.Reading.read,
+    Sovereign.Reading.next] at h
+  cases hp : program (versionAt integration gs.chain action) with
+  | none => simp [hp] at h
+  | some rules =>
+    obtain rfl := hrules _ hp
+    simp only [hp, Option.map_some, Option.bind_some] at h
+    have hasked : askedAt integration (gs.chain ++ action :: rest) gs.chain.length
+        = match action.payload with
+          | .app data =>
+              some ⟨action.time, (stepped integration gs.chain action).threshold,
+                integration.name action.signer,
+                keyedView integration.name
+                  (stepped integration gs.chain action).view, data⟩
+          | _ => none := by
+      simp only [askedAt, List.getElem?_append_right (Nat.le_refl _),
+        Nat.sub_self, List.getElem?_cons_zero, Option.bind_some,
+        List.take_left']
+    have hstep : (rulesOf integration).public
+        (Sovereign.Reading.content (opened integration
+            (gs.chain ++ action :: rest)) (fun _ => 0) (rulesOf integration)
+          ((rulesOf integration).public
+            (Sovereign.Reading.content (opened integration
+                (gs.chain ++ action :: rest)) (fun _ => 0) (rulesOf integration)
+              gs.appFold (some 0) none).1
+            (stepped integration gs.chain action).passed)
+          (some 0)
+          (match action.payload with
+            | .app _ => some gs.chain.length
+            | _ => none)).1
+        (stepped integration gs.chain action).caused
+        = (interpret integration gs
+            action).1.appFold := by
+      unfold interpret
+      dsimp only
+      cases hpayload : action.payload with
+      | app data =>
+        rw [hpayload] at hasked
+        simp only [Sovereign.Reading.content, rulesOf, opened, hasked,
+          Option.bind_some, Option.map_some]
+        cases hdecode : integration.decode data with
+        | none => rfl
+        | some event =>
+          dsimp only
+          cases hoffer : offer integration gs
+              action event with
+          | ok next =>
+            simp only [offer] at hoffer
+            simp [hoffer, Except.toOption]
+          | error err =>
+            simp only [offer] at hoffer
+            simp [hoffer, Except.toOption]
+      | _ => simp [Sovereign.Reading.content, rulesOf]
+    rw [← hstep]
+    exact h
+
+/-- The same along the interpretation of a chain by one set of rules. -/
 theorem read_one_action
     {program : Program AppState (List Happening) Asked}
     (hrules : ∀ v rules, program v = some rules → rules = rulesOf integration)
@@ -127,63 +198,11 @@ theorem read_one_action
     read (opened integration (before ++ action :: rest)) (fun _ => 0) program
       (interpretChain integration (before ++ [action])).appFold tail
         = some state := by
-  simp only [stepsOf, List.cons_append, List.nil_append, Sovereign.Reading.read,
-    Sovereign.Reading.next] at h
-  cases hp : program (versionAt integration before action) with
-  | none => simp [hp] at h
-  | some rules =>
-    obtain rfl := hrules _ _ hp
-    simp only [hp, Option.map_some, Option.bind_some] at h
-    have hasked : askedAt integration (before ++ action :: rest) before.length
-        = match action.payload with
-          | .app data =>
-              some ⟨action.time, (stepped integration before action).threshold,
-                integration.name action.signer,
-                keyedView integration.name
-                  (stepped integration before action).view, data⟩
-          | _ => none := by
-      simp only [askedAt, List.getElem?_append_right (Nat.le_refl _),
-        Nat.sub_self, List.getElem?_cons_zero, Option.bind_some,
-        List.take_left']
-    rw [interpretChain_append]
-    have hstep : (rulesOf integration).public
-        (Sovereign.Reading.content (opened integration
-            (before ++ action :: rest)) (fun _ => 0) (rulesOf integration)
-          ((rulesOf integration).public
-            (Sovereign.Reading.content (opened integration
-                (before ++ action :: rest)) (fun _ => 0) (rulesOf integration)
-              (interpretChain integration before).appFold (some 0) none).1
-            (stepped integration before action).passed)
-          (some 0)
-          (match action.payload with
-            | .app _ => some before.length
-            | _ => none)).1
-        (stepped integration before action).caused
-        = (interpret integration (interpretChain integration before)
-            action).1.appFold := by
-      unfold interpret
-      dsimp only
-      rw [interpretChain_chain]
-      cases hpayload : action.payload with
-      | app data =>
-        rw [hpayload] at hasked
-        simp only [Sovereign.Reading.content, rulesOf, opened, hasked,
-          Option.bind_some, Option.map_some]
-        cases hdecode : integration.decode data with
-        | none => rfl
-        | some event =>
-          dsimp only
-          cases hoffer : offer integration (interpretChain integration before)
-              action event with
-          | ok next =>
-            simp only [offer, interpretChain_chain] at hoffer
-            simp [hoffer, Except.toOption]
-          | error err =>
-            simp only [offer, interpretChain_chain] at hoffer
-            simp [hoffer, Except.toOption]
-      | _ => simp [Sovereign.Reading.content, rulesOf]
-    rw [← hstep]
-    exact h
+  have hone := read_one_step (interpretChain integration before) rest action tail
+    (program := program) (state := state) (fun rules => hrules _ rules)
+  rw [interpretChain_chain] at hone
+  rw [interpretChain_append]
+  exact hone h
 
 /-- **A program with the application's rules shows the history's state**, so
 what is proved of the histories is true of what its member sees. -/

@@ -465,7 +465,20 @@ def checkR9_unboundableRefused : Bool :=
         && refused (app bob gs (.openBound "q" .collective (.permission 1)))
         && accepted (app alice gs (.openBound "q" .collective (.permission 1)))
 
-/-! ## R76-07 one negative continuation for every negative cause -/
+/-! ## R76-07 the negative continuation is for a no the votes decided -/
+
+/-- A purchase of `alice`'s whose question closed without the votes deciding it:
+the cause the fold recorded, a purchase that stands as it was, and no admin who
+can dissolve it with that closure. Whoever opened it still can. -/
+def negativeDecidesNothing (gs : Root) (cause : KelGroups.Vote.ClosureCause)
+    (other : KelGroups.Key) : Bool :=
+  (gs.appFold.votes.closed.map (·.cause)) == [cause]
+    && collectionPresent gs 1
+    && refused (app alice gs (.denyPermission 1))
+    && refused (app other gs (.denyPermission 1))
+    && match app alice gs (.failPurchase 1) with
+      | some (r, .applied) => !collectionPresent r 1
+      | _ => false
 
 /-- The cause the fold recorded, the negative authorization it minted, and
 the continuation refunding through both the interface and the root. -/
@@ -486,19 +499,19 @@ def checkR7_tallyContinues : Bool :=
   | some gs => negativeContinues gs .tally
   | none => false
 
-def checkR7_renouncedContinues : Bool :=
-  match run founded
-      [A (.openPurchase 1), A (.openBound "q" .collective (.permission 1)),
-       A (.renounce "q")] with
-  | some gs => negativeContinues gs .renounced
+def checkR7_renouncedDecidesNothing : Bool :=
+  match run founded3
+      [A (.openPurchase 1), (bob, .app (.openBound "q" .collective (.permission 1))),
+       (bob, .app (.renounce "q"))] with
+  | some gs => negativeDecidesNothing gs .renounced bob
   | none => false
 
 /-- The proposer of a bound question is removed: the removal closes it. -/
-def checkR7_proposerDepartedContinues : Bool :=
+def checkR7_proposerDepartedDecidesNothing : Bool :=
   match run founded3
       [A (.openPurchase 1), (bob, .app (.openBound "q" .collective (.permission 1))),
        (alice, removal bob), (bob, .approve), (dave, .approve)] with
-  | some gs => negativeContinues gs .proposerDeparted
+  | some gs => negativeDecidesNothing gs .proposerDeparted dave
   | none => false
 
 /-- The dissenting admin is demoted: the smaller franchise closes the question
@@ -547,20 +560,21 @@ def checkB9_classifier : Bool :=
 #guard checkR9_lateOrForeignBindRefused
 #guard checkR9_unboundableRefused
 #guard checkR7_tallyContinues
-#guard checkR7_renouncedContinues
-#guard checkR7_proposerDepartedContinues
+#guard checkR7_renouncedDecidesNothing
+#guard checkR7_proposerDepartedDecidesNothing
 #guard checkR7_franchiseChangeContinues
 #guard checkB9_classifier
 
 
-/-! ## No balance is stranded by a forced negative closure
+/-! ## No balance is stranded by a negative closure
 
-Every witness runs the production step. The forced closure is obtained only by
+Every witness runs the production step. A forced closure is obtained only by
 executing `renounce` or a removal through it; the expected balances are computed
 from the pledges the fixture's own collection holds, by `pledgedBy`, never typed.
-A refund through a negative closure needs a responsabile's `denyPermission`, as
-for every negative closure; a departing referente's collections are refunded
-inside the removal instead.
+After a no the votes decided, any responsabile's `denyPermission` refunds. After
+a forced closure nobody's does: the collection stands, and its referente cancels
+it as any other. A departing referente's collections are refunded inside the
+removal.
 
 `Transition` is the step under test: the production step, or a mutant of it. One
 oracle (`strandingFree`) takes the transition as its argument; production is
@@ -674,6 +688,47 @@ def refundHolds (T : Transition) (steps : List (KelGroups.Key × Ev))
                 | _ => false)
       | _, _ => false
 
+/-- Two admins refuse collection 1: the votes decide it. -/
+def l7RefusedSteps : List (KelGroups.Key × Ev) :=
+  l7Funding ++ l7Escrow alice ++ l7Bind
+    ++ [AS bob (.cast "q" .dissent), AS alice (.cast "q" .dissent)]
+
+/-- **A forced closure decides nothing, and strands nothing.** After the steps,
+the only closure has `cause`; collection `c` holds at least two pledgers with an
+accepted and a pending pledge; no responsabile's `denyPermission c` is admitted.
+Its referente, who refuses the pending pledges and cancels it, removes `c`,
+leaves the other collection, hands each pledger exactly what they pledged, and
+conserves money. -/
+def leftToReferente (T : Transition) (steps : List (KelGroups.Key × Ev))
+    (cause : KelGroups.Vote.ClosureCause) (c other : CollId)
+    (deniers : List KelGroups.Key) : Bool :=
+  match runWith T foundedL7 steps with
+  | none => false
+  | some g =>
+      let s := g.appFold
+      match findCollection s c, findCollection s other with
+      | some col, some oth =>
+          let owners := (col.accepted ++ col.pending).map (·.user)
+          (s.votes.closed.map (·.cause) == [cause])
+            && !col.accepted.isEmpty && !col.pending.isEmpty
+            && decide (2 ≤ owners.eraseDups.length)
+            && deniers.contains col.referente
+            && deniers.all (fun d => refused (T g d (.app (.denyPermission c))))
+            && (match runWith T (some g)
+                  (col.pending.map (fun p => AS col.referente (.refusePledge p.user c))
+                    ++ [AS col.referente (.failPurchase c)]) with
+                | some r =>
+                    let t := r.appFold
+                    (findCollection t c).isNone
+                      && findCollection t other == some oth
+                      && owners.all (fun u => bal t.conti u == bal s.conti u + pledgedBy col u)
+                      && !(t.live.any (fun a => a.target == .permission c))
+                      && !(t.bindings.any (fun b => b.2 == .permission c))
+                      && sumBal t.conti + escrowSum t.collections
+                        == sumBal s.conti + escrowSum s.collections
+                | none => false)
+      | _, _ => false
+
 /-- **Refund inside the departure.** A departing proposer who is collection
 `c`'s referente takes `c` with them: it is refunded within the departure, every
 pledger receives exactly what they pledged, the other collection is untouched,
@@ -704,25 +759,30 @@ def refundedInside (T : Transition) (setup closing : List (KelGroups.Key × Ev))
 /-- The oracle of the L-7 mutants: the production root is accepted by it and
 each mutant of it is rejected by this same function. -/
 def strandingFree (T : Transition) : Bool :=
-  refundHolds T l7RenounceSteps .renounced 1 2 dave
-    && refundHolds T l7RenounceReferenteSteps .renounced 1 2 dave
-    && refundHolds T l7DepartSteps .proposerDeparted 1 2 dave
+  refundHolds T l7RefusedSteps .tally 1 2 dave
+    && leftToReferente T l7RenounceSteps .renounced 1 2 [alice, bob, dave]
+    && leftToReferente T l7RenounceReferenteSteps .renounced 1 2 [alice, bob, dave]
+    && leftToReferente T l7DepartSteps .proposerDeparted 1 2 [alice, dave]
     && refundedInside T l7ReferenteSetup l7ReferenteDeparts .proposerDeparted 1 2 alice
 
-def checkL7a_renounceRefunds : Bool :=
-  refundHolds productionStep l7RenounceSteps .renounced 1 2 dave
-    && refundHolds productionStep l7RenounceReferenteSteps .renounced 1 2 dave
+def checkL7a_refusalRefunds : Bool :=
+  refundHolds productionStep l7RefusedSteps .tally 1 2 dave
 
-def checkL7b_departureRefundsThroughDeny : Bool :=
-  refundHolds productionStep l7DepartSteps .proposerDeparted 1 2 dave
+def checkL7a_renounceDecidesNothing : Bool :=
+  leftToReferente productionStep l7RenounceSteps .renounced 1 2 [alice, bob, dave]
+    && leftToReferente productionStep l7RenounceReferenteSteps .renounced 1 2 [alice, bob, dave]
+
+def checkL7b_departureDecidesNothing : Bool :=
+  leftToReferente productionStep l7DepartSteps .proposerDeparted 1 2 [alice, dave]
 
 def checkL7b_referenteRefundedInside : Bool :=
   refundedInside productionStep l7ReferenteSetup l7ReferenteDeparts .proposerDeparted 1 2 alice
 
 def checkL7_productionStrandsNothing : Bool := strandingFree productionStep
 
-#guard checkL7a_renounceRefunds
-#guard checkL7b_departureRefundsThroughDeny
+#guard checkL7a_refusalRefunds
+#guard checkL7a_renounceDecidesNothing
+#guard checkL7b_departureDecidesNothing
 #guard checkL7b_referenteRefundedInside
 #guard checkL7_productionStrandsNothing
 
@@ -823,7 +883,7 @@ def held : Root → List (KelGroups.Key × Ev) → List ((Ident → Bool) × Nat
 spend, and a step that removes the collection (after the steps that make it
 removable succeed), end the continuation. -/
 def checkL7c_continuationGuards : Bool :=
-  match runWith productionStep foundedL7 l7RenounceSteps with
+  match runWith productionStep foundedL7 l7RefusedSteps with
   | none => false
   | some g =>
       (runHolding name acceptAuth concrete Fixtures.skew 1 g
@@ -900,9 +960,9 @@ def askerRemoved (qid : KelGroups.Vote.QuestionId) (target : EconomicTarget) :
     List (KelGroups.Key × Ev) :=
   [AS bob (.openBound qid .collective target)] ++ l7DepartPending ++ [l7DepartStep]
 
-/-- A question nobody voted on takes nothing back: withdrawn, or its asker
-removed, the earlier answer stays usable. With no earlier one it leaves its
-no. -/
+/-- A question nobody voted on takes nothing back and decides nothing: withdrawn,
+or its asker removed, the earlier answer stays usable, and with no earlier one
+nobody dissolves the collection. -/
 def checkUnvotedKeeps : Bool :=
   [withdrawn, askerRemoved].all fun unvoted =>
     let one : EconomicTarget := .permission 1
@@ -910,7 +970,7 @@ def checkUnvotedKeeps : Bool :=
     appliedAfter (answeredYes "q" one ++ unvoted "r" one) (.grantPermission 1)
       && !(appliedAfter (answeredYes "q" one ++ unvoted "r" one) (.denyPermission 1))
       && appliedAfter (answeredNo "q" one ++ unvoted "r" one) (.denyPermission 1)
-      && appliedAfter (unvoted "r" one) (.denyPermission 1)
+      && !(appliedAfter (unvoted "r" one) (.denyPermission 1))
       && appliedAfter (answeredYes "q" ten ++ unvoted "r" ten) (.backdonate 10)
       && !(appliedAfter (unvoted "q" ten) (.backdonate 10))
 
@@ -938,8 +998,8 @@ production root with one edit, run through the same oracle `strandingFree` that
 accepts production, and each is rejected by it. -/
 
 /-- Mutation-only (M-MINT): a closure by renounce or by the proposer's departure
-mints no authorization, so a bound permission question closed that way leaves
-nothing for `denyPermission` to spend. -/
+mints no authorization, so a bound permission question closed that way leaves no
+trace among the answers. -/
 def mintsNothingForV5 : Transition := fun gs signer e =>
   (productionStep gs signer e).map fun (next, out) =>
     let s := next.appFold
@@ -947,6 +1007,18 @@ def mintsNothingForV5 : Transition := fun gs signer e =>
       live := s.live.filter (fun a => !(s.votes.closed.any (fun rcd =>
         rcd.questionId == a.questionId
           && (rcd.cause == .renounced || rcd.cause == .proposerDeparted)))) } }, out)
+
+/-- Mutation-only (M-FORCED): a closure by renounce or by the proposer's departure
+is as good as a no of the votes, so whoever asked and took it back dissolves the
+collection of another. -/
+def forcedDissolves : Transition := fun gs signer e =>
+  match productionStep gs signer e, e with
+  | some (r, .applied), _ => some (r, .applied)
+  | res, .app (.denyPermission c) =>
+      match denyByClosure (viewNow gs) gs.appFold c with
+      | some s => some ({ gs with appFold := s }, .applied)
+      | none => res
+  | res, _ => res
 
 /-- Mutation-only (M-REFUND): `denyPermission` under the authorization dissolves
 the collection but leaves its first pledge unrefunded. -/
@@ -963,21 +1035,26 @@ def denyLeavesPledge : Transition := fun gs signer e =>
       | none => some (r, .applied)
   | res, _ => res
 
-/-- Both mutants execute: the mutated run reaches the very closure the production
+/-- The mutants execute: the mutated run reaches the very closure the production
 run reaches, and differs from it only in the edited effect. -/
 def checkL7_mutantsExecute : Bool :=
   match runWith productionStep foundedL7 l7RenounceSteps,
       runWith mintsNothingForV5 foundedL7 l7RenounceSteps,
       runWith productionStep foundedL7 l7DepartSteps,
-      runWith mintsNothingForV5 foundedL7 l7DepartSteps with
-  | some pr, some mr, some pd, some md =>
+      runWith mintsNothingForV5 foundedL7 l7DepartSteps,
+      runWith productionStep foundedL7 l7RefusedSteps with
+  | some pr, some mr, some pd, some md, some pv =>
       pr.appFold.votes == mr.appFold.votes && pd.appFold.votes == md.appFold.votes
         && pr.appFold.live.any (fun a => a.target == .permission 1)
         && pd.appFold.live.any (fun a => a.target == .permission 1)
         && mr.appFold.live.isEmpty && md.appFold.live.isEmpty
-        && (match findCollection pr.appFold 1,
-            productionStep pr dave (.app (.denyPermission 1)),
-            denyLeavesPledge pr dave (.app (.denyPermission 1)) with
+        && refused (productionStep pr dave (.app (.denyPermission 1)))
+        && (match forcedDissolves pr dave (.app (.denyPermission 1)) with
+          | some (taken, .applied) => (findCollection taken.appFold 1).isNone
+          | _ => false)
+        && (match findCollection pv.appFold 1,
+            productionStep pv dave (.app (.denyPermission 1)),
+            denyLeavesPledge pv dave (.app (.denyPermission 1)) with
           | some col, some (good, .applied), some (bad, .applied) =>
               match col.accepted ++ col.pending with
               | q :: _ =>
@@ -986,17 +1063,17 @@ def checkL7_mutantsExecute : Bool :=
                       == bal good.appFold.conti q.user
               | [] => false
           | _, _, _ => false)
-  | _, _, _, _ => false
+  | _, _, _, _, _ => false
 
-def checkL7_mintMutantRejected : Bool :=
-  !(strandingFree mintsNothingForV5)
-    && !(refundHolds mintsNothingForV5 l7RenounceSteps .renounced 1 2 dave)
-    && !(refundHolds mintsNothingForV5 l7DepartSteps .proposerDeparted 1 2 dave)
+def checkL7_forcedMutantRejected : Bool :=
+  !(strandingFree forcedDissolves)
+    && refundHolds forcedDissolves l7RefusedSteps .tally 1 2 dave
+    && !(leftToReferente forcedDissolves l7RenounceSteps .renounced 1 2 [alice, bob, dave])
+    && !(leftToReferente forcedDissolves l7DepartSteps .proposerDeparted 1 2 [alice, dave])
 
 def checkL7_refundMutantRejected : Bool :=
   !(strandingFree denyLeavesPledge)
-    && !(refundHolds denyLeavesPledge l7RenounceSteps .renounced 1 2 dave)
-    && !(refundHolds denyLeavesPledge l7DepartSteps .proposerDeparted 1 2 dave)
+    && !(refundHolds denyLeavesPledge l7RefusedSteps .tally 1 2 dave)
 
 set_option maxRecDepth 100000 in
 theorem l7_production_strands_nothing : strandingFree productionStep = true := by decide
@@ -1005,7 +1082,7 @@ set_option maxRecDepth 100000 in
 theorem l7_mutants_execute : checkL7_mutantsExecute = true := by decide
 
 set_option maxRecDepth 100000 in
-theorem l7_mint_mutant_rejected : checkL7_mintMutantRejected = true := by decide
+theorem l7_forced_mutant_rejected : checkL7_forcedMutantRejected = true := by decide
 
 set_option maxRecDepth 100000 in
 theorem l7_refund_mutant_rejected : checkL7_refundMutantRejected = true := by decide

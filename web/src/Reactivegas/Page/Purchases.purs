@@ -171,7 +171,7 @@ purchaseCard c p =
       , slot (changedSince c p)
       , slot $
           Array.concatMap
-              ( \q -> voting c (Still.agreed [ Still.voting q.question, Still.total who p.purchase total ])
+              ( \q -> voting c q.proposer (Still.agreed [ Still.voting q.question, Still.total who p.purchase total ])
                   (Just p.referente)
                   q.question
                   q.yes
@@ -268,24 +268,27 @@ purchaseCard c p =
   v = c.view
   w = c.words
 
--- | How a question stands, and an admin's two answers. A purchase has a buyer,
--- | a share from the common fund has none.
-voting :: forall m. Card -> Still -> Maybe String -> String -> Array String -> Array String -> Array (Html m)
-voting c shown buyer question yes no =
+-- | How a question stands, and an admin's two answers; whoever asked it can take
+-- | it back. A purchase has a buyer, a share from the common fund has none.
+voting :: forall m. Card -> String -> Still -> Maybe String -> String -> Array String -> Array String -> Array (Html m)
+voting c asker shown buyer question yes no =
   [ note (w.vote.tally (listed c yes) (listed c no)) ]
     <> Array.concatMap still (Array.fromFoldable (Object.lookup question v.lacking))
-    <>
-      if admin then
-        [ row
-            [ strong st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes
-            , button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no
-            ]
-        ]
-      else []
+    <> given admin
+      [ row
+          [ strong st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes
+          , button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no
+          ]
+      ]
+    <> given (admin && asker == me)
+      [ row [ button st (SignShown (Still.voting question) _.done.voteTakenBack (money (encodeJson { t: "renounce", question }))) w.vote.takeBack ]
+      , note w.vote.whatTakingBack
+      ]
   where
-  { st, admin, name, reader } = c
+  { st, me, admin, name, reader } = c
   v = c.view
   w = c.words
+  given holds what = if holds then what else []
   ballot b = money (encodeJson { t: "vote", question, ballot: b })
   still lacks = map note
     ( map w.vote.missing (Array.fromFoldable lacks.missing)

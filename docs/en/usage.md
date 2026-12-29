@@ -161,6 +161,9 @@ $ reactivegas --home bruno purchase vote oil yes
 $ reactivegas --home anna purchase pay oil
 ```
 
+`purchase take-back oil` takes back a vote you asked for, while it is open: it then
+decides nothing, and the admins can be asked again.
+
 The purchase is paid from the buyer's cash. Anna then takes over the cash Bruno
 holds:
 

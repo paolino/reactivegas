@@ -8,7 +8,7 @@ puoi fare; i comandi fanno lo stesso, e aprono quello che ha scritto la pagina.
 |---|---|---|---|
 | solo qui | niente da fare | niente da fare | si perde con questo browser o computer |
 | in un file | **Con un file**, poi **Salva in un file** | `identity save FILE` | chi ha il file può provarci delle password |
-| sul server | **Con un nome e una password**, poi **Lascia una copia sul server** | `identity upload NAME` | chi ottiene i dati del server può provarci delle password |
+| sul server | **Con un nome e una password**, poi **Lascia una copia sul server** | `identity upload NAME` | chiunque può provarci nomi e password, attraverso il server |
 
 Il file e la copia vengono chiusi con una password prima di lasciare il tuo computer.
 Il server non può aprire la copia. Però su entrambi si possono provare password

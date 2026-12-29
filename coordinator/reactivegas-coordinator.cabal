@@ -70,10 +70,12 @@ test-suite money
   other-modules:
     CalledSpec
     LeanSpec
+    LimitsSpec
     MoneySpec
     MovementsSpec
     Reactivegas.Amount
     Reactivegas.Called
+    Reactivegas.Limits
     Reactivegas.Listing
     Reactivegas.Move
     Reactivegas.Report
@@ -91,10 +93,12 @@ test-suite money
     , hspec                    >=2.11 && <2.12
     , kelgroups
     , kelgroups:pure
+    , http-types               >=0.12 && <0.13
     , keri-hs
     , QuickCheck               >=2.14 && <2.16
     , reactivegas-coordinator
     , text                     >=2.0  && <2.2
+    , wai                      >=3.2  && <3.3
 
 test-suite member
   import:         shared

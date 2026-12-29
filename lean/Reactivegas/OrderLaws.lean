@@ -767,7 +767,7 @@ theorem order_spec {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c 
   · assumption
   · cases hd
 
-private theorem order_of_fold {auth : BackdonateAuth} {time : Nat}
+theorem order_of_fold {auth : BackdonateAuth} {time : Nat}
     {threshold : KelGroups.Sovereign.ThresholdRule} {signer : Key} {view : GroupView}
     {w w' : Buying} {c : CollId} {lines : List Line}
     (h : fold auth time threshold signer view w (.order c lines) = .ok w') :

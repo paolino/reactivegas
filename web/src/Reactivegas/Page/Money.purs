@@ -1,7 +1,8 @@
 -- | The money of a group: one's account, the cash the admins hold, and the
 -- | common fund with its shares.
 module Reactivegas.Page.Money
-  ( cashCard
+  ( betweenCard
+  , cashCard
   , collect
   , collectAnyway
   , fundCard
@@ -81,27 +82,71 @@ cashCard c = card w.cash.title $
           , if May.giveBack v me == Offered then
               button st (SignAmount (moved _.done.withdrawn c) (cash c "withdraw") "cash") w.cash.withdraw
             else HH.text ""
-          , if isAdmin v (typed st "cash-member") then
-              button st (Collect (typed st "cash-member") (at (typed st "cash-member") v.money.cashBoxes)) w.cash.collect
-            else HH.text ""
           ]
+      -- an admin has an account too, and holds the group's cash besides
+      , slot
+          ( if isAdmin v (typed st "cash-member") then [ note (w.cash.theirOwn (name (typed st "cash-member")) w.between.title) ]
+            else []
+          )
       ]
-    <> maybe []
-      ( \over ->
-          if over.from /= typed st "cash-member" then []
-          else
-            [ HH.div [ cls "proposal" ]
-                [ HH.p [ cls "trouble" ] [ HH.text (w.cash.over (name over.from) (w.amount over.held) (w.amount over.amount)) ]
-                , row [ button st (CollectAnyway over) w.cash.anyway, button st NotCollect w.adding.notNow ]
-                ]
-            ]
-      )
-      st.overdrawn
     <> instead w [ May.deposit v me, May.giveBack v me ]
   where
   { st, me, name } = c
   v = c.view
   w = c.words
+
+-- | The group's cash, admin by admin, and how it passes from one to another:
+-- | the one who receives it records it.
+betweenCard :: forall m. Card -> Html m
+betweenCard c = card w.between.title $
+  [ explain w.between.what
+  , HH.ul_ (map holding v.admins)
+  ]
+    <>
+      if Array.null others then [ note w.between.onlyYou ]
+      else
+        [ HH.label_
+            [ HH.span_ [ HH.text w.between.from ]
+            , HH.select [ HP.name "between-from", HE.onValueChange (Type "between-from") ]
+                ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
+                    (map (\i -> HH.option [ HP.value i, HP.selected (from == i) ] [ HH.text (name i) ]) others)
+                )
+            ]
+        , field st "between-cash" w.purchase.amount
+        , row
+            [ if from == "" then HH.button [ HP.disabled true ] [ HH.text w.cash.collect ]
+              else button st (Collect from (at from v.money.cashBoxes)) w.cash.collect
+            ]
+        ]
+          <> maybe []
+            ( \over ->
+                if over.from /= from then []
+                else
+                  [ HH.div [ cls "proposal" ]
+                      [ HH.p [ cls "trouble" ] [ HH.text (w.cash.over (name over.from) (w.amount over.held) (w.amount over.amount)) ]
+                      , row [ button st (CollectAnyway over) w.cash.anyway, button st NotCollect w.adding.notNow ]
+                      ]
+                  ]
+            )
+            st.overdrawn
+          <> [ note w.between.gave ]
+  where
+  { st, me, name, reader } = c
+  v = c.view
+  w = c.words
+  others = Array.filter (_ /= me) v.admins
+  -- who was chosen may be no admin any more
+  from = if Array.elem (typed st "between-from") others then typed st "between-from" else ""
+  holding i = HH.li_
+    [ HH.text
+        ( if i == reader then inHand w (at i v.money.cashBoxes)
+          else name i <> ": " <> standing (at i v.money.cashBoxes)
+        )
+    ]
+  -- below nothing they put in their own
+  standing held =
+    if held < 0.0 then w.between.pocket (w.amount (negate held))
+    else w.amount held
 
 cash :: Card -> String -> Number -> Json
 cash c t a = money (encodeJson { t, member: typed c.st "cash-member", amount: a })
@@ -133,7 +178,7 @@ fundCard c = card w.fund.title $
     <> Array.concatMap
       ( \q -> case q.target of
           Just { t: "share", amount: Just a } ->
-            [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c (Still.voting q.question) Nothing q.question q.yes q.no
+            [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
           _ -> []
       )
       v.money.questions
@@ -184,7 +229,7 @@ commonFund = "comune"
 collect :: forall o m. MonadAff m => String -> Number -> Handler o m
 collect from shown = do
   H.modify_ _ { overdrawn = Nothing }
-  text <- input "cash"
+  text <- input "between-cash"
   case readAmount text of
     Nothing -> complain _.problem.amount
     Just v -> do
@@ -195,14 +240,14 @@ collect from shown = do
         Just why -> complain why
         Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
       else do
-        H.modify_ \s -> s { inputs = Object.delete "cash" s.inputs }
+        H.modify_ \s -> s { inputs = Object.delete "between-cash" s.inputs }
         signShown still (\w -> w.done.collected (w.amount v) (called (seenBy reader st.names) from)) (handedOver from v)
 
 collectAnyway :: forall o m. MonadAff m => Overdrawn -> Handler o m
 collectAnyway over = do
   reader <- inView <#> maybe "" _.identity
   names <- H.gets (seenBy reader <<< _.names)
-  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "cash" s.inputs }
+  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "between-cash" s.inputs }
   signShown (Still.holds (called names) over.from over.held) (\w -> w.done.collected (w.amount over.amount) (called names over.from)) (handedOver over.from over.amount)
 
 -- | The cash that would have been recorded past what is held is not.
