@@ -250,15 +250,26 @@ async (page, past, people, T, E) => {
   await must("cash that changed meanwhile is taken over", () =>
     told(bruno, T.changed.holds(id(anna))(T.amount(6000))(T.amount(6100))));
 
+  // no more than is held goes through at once, from the one to the other
+  await read(bruno);
+  await handed(anna, "10");
+  await press(bruno, T.between.title, T.cash.collect);
+  await must("cash handed over is not said to be recorded", () =>
+    said(bruno, somebody((who) => T.done.collected(T.amount(1000))(who))));
+  await must("cash handed over does not leave the one who gave it", () =>
+    shows(bruno, T.between.title, id(anna) + ": " + T.amount(5100)));
+  await must("cash handed over does not reach the one who took it", () =>
+    shows(bruno, T.between.title, T.account.youHold(T.amount(3000))));
+
   // and more than the admin holds is said, and asked again
   await read(bruno);
   await handed(anna, "999");
   await press(bruno, T.between.title, T.cash.collect);
-  const over = T.cash.over(id(anna))(T.amount(6100))(T.amount(99900));
+  const over = T.cash.over(id(anna))(T.amount(5100))(T.amount(99900));
   await must("cash past what an admin holds is taken without a word", () => shows(bruno, T.between.title, over));
   await must("cash past what an admin holds is recorded before it is confirmed", () =>
     shows(bruno, T.between.title, T.cash.collect).then(() => read(bruno)).then(() =>
-      shows(bruno, T.members.title, T.members.holds(T.amount(6100)))));
+      shows(bruno, T.members.title, T.members.holds(T.amount(5100)))));
   await must("it cannot be confirmed", async () => {
     await handed(anna, "999");
     await press(bruno, T.between.title, T.cash.collect);
@@ -269,12 +280,12 @@ async (page, past, people, T, E) => {
   // whoever is left with less than nothing paid it from their own pocket
   await read(anna);
   await must("cash below nothing is called money in one's hands", () =>
-    shows(anna, T.account.title, T.account.youOwed(T.amount(93800))));
+    shows(anna, T.account.title, T.account.youOwed(T.amount(94800))));
   await must("below nothing an admin is said to hold cash", () =>
-    shows(anna, T.between.title, T.account.youOwed(T.amount(93800))));
+    shows(anna, T.between.title, T.account.youOwed(T.amount(94800))));
   await read(bruno);
   await must("another admin's own money is called the group's", () =>
-    shows(bruno, T.between.title, id(anna) + ": " + T.between.pocket(T.amount(93800))));
+    shows(bruno, T.between.title, id(anna) + ": " + T.between.pocket(T.amount(94800))));
 
   // a share past what the common fund holds is said before it is asked
   await read(bruno);

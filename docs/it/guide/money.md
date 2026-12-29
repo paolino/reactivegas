@@ -30,7 +30,7 @@ Un responsabile ha due tipi di soldi, che la pagina tiene separati:
 **Registra contanti** è per i soldi di un membro, e cambia il conto di quel membro.
 **Contanti tra responsabili** non cambia il conto di nessuno. Un responsabile che paga
 un fornitore con più di quello che tiene ha messo il resto di tasca sua: la pagina
-dice quanto, finché un altro responsabile non gli consegna contanti e lui li registra.
+dice quanto, finché i contanti che riceve e registra non lo coprono.
 
 ## I tuoi contanti
 

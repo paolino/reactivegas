@@ -30,7 +30,7 @@ An admin has two kinds of money, which the page keeps apart:
 **Record cash** is for a member's own money, and changes that member's account.
 **Cash between admins** changes no account. An admin who pays a supplier with more
 than they hold has paid the rest from their own pocket: the page says how much, until
-another admin hands them cash and they record it.
+the cash they receive and record makes up for it.
 
 ## Your own cash
 
