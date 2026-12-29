@@ -105,7 +105,7 @@ import Reactivegas.Options (
     Command (..),
     ContactCommand (..),
     FounderCommand (..),
-    GroupCommand (AcceptServer, ChangeRules, ChooseAdmin, Come, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
+    GroupCommand (AcceptServer, AdoptRules, ChangeRules, ChooseAdmin, Come, Create, DownloadGroup, Follow, GoOn, LeaveGroup, List', MakeAdmin, Move, NameGroup, Show', UnmakeAdmin, Use),
     IdentityCommand (..),
     Majority (..),
     MoneyCommand (MoneyHistory),
@@ -117,6 +117,7 @@ import Reactivegas.Options (
     RequestCommand (..),
     Rules (..),
     ShareCommand (..),
+    Spent (..),
     Whose (Fund, Of, Own),
  )
 import Reactivegas.Options qualified as Options
@@ -1589,6 +1590,16 @@ inGroup folder h = \case
         after <- proposal False (pure . Group.Configure . wanted)
         -- Alone, they are in force at once; otherwise they wait
         for_ after $ \seen -> sayElectionTime (Group.config (latest seen) == wanted seen) rules
+    AdoptRules ->
+        void . proposal False $ \seen -> do
+            let now = Group.config (latest seen)
+            when (Group.rulesVersion now >= Buying.newestRules) $
+                stop "The group is on the newest rules this program has."
+            T.putStrLn "With the newer rules a pledge is the most a member pays:"
+            T.putStrLn "  only whoever pledged changes their pledge, up or down, and the buyer accepts it again;"
+            T.putStrLn "  whoever closes a purchase says what each part came to, and the rest goes back to each member."
+            T.putStrLn "What was done until then stays as it is. There is no way back to the rules of before."
+            pure (Group.Configure now{Group.rulesVersion = Buying.newestRules})
     Options.Approve which yes -> do
         (_, a) <- current h
         before <- see a
@@ -2169,7 +2180,7 @@ sayElectionTime inForce rules
         when inForce . T.putStrLn $
             "If every admin goes silent, members have " <> time <> " to approve an election."
   where
-    chosenRules = settings Reading.moneyVersion rules
+    chosenRules = settings Buying.newestRules rules
     -- the periods are longer than what the clocks may differ by, so this
     -- can be under a minute only when a time is given in seconds
     time = case spans (electionTime (Group.silence chosenRules) (Group.wait chosenRules)) of
@@ -2266,7 +2277,7 @@ create folder h0 rules = do
         Left (Refused "notAMember" _) -> do
             moment <- now
             key <- fetchServerKey to >>= believed . pure
-            (digest, answer) <- send a [] moment Nothing (Genesis (settings Reading.moneyVersion rules) key)
+            (digest, answer) <- send a [] moment Nothing (Genesis (settings Buying.newestRules rules) key)
             confirmed a digest answer >>= \case
                 Right _ -> pure ()
                 Left (Refused "notAllowed" detail) ->
@@ -2591,7 +2602,9 @@ inPurchase h a = \case
         (_, on, _) <- signedOn a $ \seen -> do
             u <- maybe (pure own) (pledger h seen p) who
             stillOpen a h seen p
-            buyerOnly a h seen p u
+            unless (withRest seen) (buyerOnly a h seen p u)
+            when (withRest seen && u /= own) $
+                stop ("Only " <> called (heard seen h) u <> " changes their pledge. What was not spent goes back to them when you pay.")
             pure (App (encodeEvent (CorrectPledge u p v)))
         T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
         u <- maybe (pure own) (pledger h on p) who
@@ -2626,18 +2639,20 @@ inPurchase h a = \case
     TakeBack p -> do
         opened p
         takingBack a (ClosePermission p)
-    Pay p -> do
+    Pay p spent -> do
         opened p
-        see a >>= right p
+        seen0 <- see a
+        _ <- figures p spent seen0
+        right p seen0
         _ <- step $ \seen ->
             if any (\c -> purchaseId c == p && permitted c) (purchases (money seen))
                 then Nothing
                 else Just (GrantPermission p)
         -- on the very group it is signed on: an order may have changed since
-        _ <- event' a $ \seen -> do
+        _ <- signedOn a $ \seen -> do
             stillOpen a h seen p
             right p seen
-            pure (ClosePurchase p)
+            App . encodeBuyingEvent . maybe (Buying.OfMoney (ClosePurchase p)) (Buying.Settle p) <$> figures p spent seen
         T.putStrLn (p <> " is paid from your cash.")
     Cancel p -> do
         (_, on, _) <- signedOn a $ \seen -> do
@@ -2672,6 +2687,26 @@ inPurchase h a = \case
         let uneven = Listing.unevenShown (listing h a seen) p
          in unless (null uneven) $
                 stop (T.intercalate "\n" uneven <> "\nNothing is paid.")
+    -- the rules where a pledge is the most a member pays
+    withRest seen = Group.rulesVersion (Group.config (latest seen)) >= 3
+    -- what each part came to, for the rules that ask it
+    figures p spent seen
+        | not (withRest seen) = case spent of
+            NotSaid -> pure Nothing
+            _ -> stop "In this group a purchase is paid without figures, until the admins take the newer rules: reactivegas group new-rules"
+        | otherwise = case spent of
+            NotSaid ->
+                stop . T.intercalate "\n" $
+                    ["Say what each part came to, or --as-pledged when everything came as it was pledged for:"]
+                        <> ["  " <> called (heard seen h) u <> " pledged " <> euros v | (u, v) <- pledged]
+            AsPledged -> pure (Just pledged)
+            Each said -> do
+                named <- traverse (\(who, v) -> (,v) <$> pledger h seen p who) said
+                for_ pledged $ \(u, _) ->
+                    when (u `notElem` map fst named) $ stop ("Nothing is said of the part of " <> called (heard seen h) u <> ". Write 0 when nothing came.")
+                pure (Just named)
+      where
+        pledged = [(u, v) | c <- purchases (money seen), purchaseId c == p, Pledge u v <- reverse (accepted c)]
     onOpen p e = () <$ event' a (\seen -> e <$ stillOpen a h seen p)
     step choose = do
         seen <- see a

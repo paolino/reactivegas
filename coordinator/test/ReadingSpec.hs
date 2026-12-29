@@ -279,7 +279,7 @@ spec = describe "a group read by its members" $ do
 
     it "leaves the members the silence less the wait and five minutes to approve an election" $
         for_ [(659, 360), (660, 360), (661, 360), (720, 360), (360, 360), (1209600, 259200)] $ \(silence, wait) -> do
-            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = moneyVersion}
+            let settings = Config{silence, wait, threshold = MoreThan 1 2, rulesVersion = 2}
                 three = put anna (Add (idOf carla)) (with [carla] (togetherWith settings))
                 proposed = put bruno (Propose (Elect (idOf bruno))) (later (silence + 1) three)
                 -- Carla approves this long after Bruno, who is proposed, last signed
@@ -473,7 +473,7 @@ right :: (Show e) => Either e a -> a
 right = either (error . show) id
 
 together :: World
-together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = moneyVersion}
+together = togetherWith Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 2}
 
 togetherWith :: Config -> World
 togetherWith settings =
@@ -632,7 +632,7 @@ forces :: Person -> Value -> World -> World
 forces p = offers p buyingProgram{version = const (Just anything)}
 
 anything :: AppRules Buying
-anything = (fromJust (version buyingProgram moneyVersion)){appJudge = \_ _ _ _ _ s -> Right s}
+anything = (fromJust (version buyingProgram 2)){appJudge = \_ _ _ _ _ s -> Right s}
 
 -- | What is signed for the money with this program, whatever an honest one says.
 offers :: Person -> Program Buying -> Value -> World -> World

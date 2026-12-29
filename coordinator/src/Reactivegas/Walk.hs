@@ -22,7 +22,8 @@ import KelGroups.App (Change (Removed), Happening (Happening, change))
 import KelGroups.App qualified as Happening (Happening (..))
 import KelGroups.Group (
     Action (signer),
-    Group (lastTime, proposals),
+    Config (rulesVersion),
+    Group (config, lastTime, proposals),
     Move (..),
     Payload (Leave, Withdraw),
     Proposal (..),
@@ -35,7 +36,7 @@ import KelGroups.Group (
  )
 import KelGroups.GroupView (GroupView)
 import KelGroups.Reading (Reading (..), Shown (..))
-import Reactivegas.Buying (Buying (..), applyChange, applyEvent, nothingYet)
+import Reactivegas.Buying (Buying (..), applyChange, judgeOf, nothingYet)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Money (Event (OpenPurchase), Money, PurchaseId)
 import Reactivegas.Reading (Seen (Seen, reading, time))
@@ -56,6 +57,8 @@ data What
       Arranged Text Supply.Event
     | -- | The buyer moved the last day of a purchase
       Dated Text PurchaseId Integer
+    | -- | The buyer closed a purchase, with what the part of each came to
+      Closed Text PurchaseId [(Text, Integer)]
 
 data Step = Step
     { at :: Integer
@@ -102,6 +105,7 @@ did' who = \case
     Buying.OpenFrom c _ _ _ _ _ -> Did who (OpenPurchase c)
     Buying.OpenBefore c _ _ _ _ -> Did who (OpenPurchase c)
     Buying.CloseOn c closes -> Dated who c closes
+    Buying.Settle c spent -> Closed who c spent
     Buying.OfSupply e -> Arranged who e
 
 -- | Oldest first, up to the time the group is read.
@@ -124,8 +128,8 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
             (money2, passedBy) = told now (Just who) instant money1 (passed stepped)
             (money3, did) = case (shown, decodeBuyingEvent <$> given) of
                 (Counted, Just (Right event))
-                    | Right judged <-
-                        applyEvent now (stepThreshold stepped) (stepView stepped) who event money2 ->
+                    | Just judge <- judgeOf (rulesVersion (config instant))
+                    , Right judged <- judge now (stepThreshold stepped) (stepView stepped) who event money2 ->
                         ( judged
                         , [(took (stepView stepped) money2 judged (did' who event)){signedAs = Just (moveId move)}]
                         )

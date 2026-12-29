@@ -69,6 +69,8 @@ encodeBuyingEvent = \case
                 <> number "closes" closes
                 <> given "arrives" arrives
     CloseOn c closes -> tagged "closeOn" ["purchase" .= c, "closes" .= closes]
+    Settle c spent ->
+        tagged "settle" ["purchase" .= c, "spent" .= [object ["member" .= u, "amount" .= v] | (u, v) <- spent]]
     OpenBefore c producer offer request pledging ->
         tagged "openPurchase" $
             ["purchase" .= c, "producer" .= producer]
@@ -196,6 +198,15 @@ ours =
         , \o -> do
             exactlyWith o ["purchase", "closes"] []
             CloseOn <$> o .: "purchase" <*> (o .: "closes" >>= instant)
+        )
+    ,
+        ( "settle"
+        , \o -> do
+            exactlyWith o ["purchase", "spent"] []
+            let figure = withObject "a figure" $ \f -> do
+                    exactlyWith f ["member", "amount"] []
+                    (,) <$> f .: "member" <*> f .: "amount"
+            Settle <$> o .: "purchase" <*> (o .: "spent" >>= traverse figure)
         )
     , supply "arriveOn" ["purchase"] ["arrives"] $ \o ->
         Supply.ArriveOn <$> o .: "purchase" <*> day o "arrives"

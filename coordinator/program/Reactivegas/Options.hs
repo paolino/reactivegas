@@ -15,6 +15,7 @@ module Reactivegas.Options (
     GroupCommand (..),
     MoneyCommand (..),
     PurchaseCommand (..),
+    Spent (..),
     Whose (..),
     ShareCommand (..),
     ProducerCommand (..),
@@ -127,6 +128,7 @@ data GroupCommand
     | UnmakeAdmin Text Bool
     | ChooseAdmin Text
     | ChangeRules Rules
+    | AdoptRules
     | Approve Text Bool
     | WithdrawChange Text
     | Present
@@ -169,7 +171,7 @@ data PurchaseCommand
     | Ask Text
     | Vote Text Bool
     | TakeBack Text
-    | Pay Text
+    | Pay Text Spent
     | Cancel Text
     | PurchaseHistory
     | -- | The whole order of the signer; nothing takes it away
@@ -177,6 +179,13 @@ data PurchaseCommand
     | Orders Text
     | StopOrders Text
     | TakeOrders Text
+    deriving stock (Show)
+
+-- | What each part of a purchase came to, when it is paid.
+data Spent
+    = Each [(Text, Integer)]
+    | AsPledged
+    | NotSaid
     deriving stock (Show)
 
 data ShareCommand
@@ -427,6 +436,8 @@ groupParser =
             ChooseAdmin <$> member
         , command "change-rules" "Propose new majority, silence and waiting times (admins vote)" $
             ChangeRules <$> rulesParser
+        , command "new-rules" "Propose that the group takes the newest rules for its money (admins vote)" $
+            pure AdoptRules
         , command "approve" "Approve another admin's proposal (your own if alone)" $
             Approve
                 <$> text "PROPOSAL" "The proposal's identifier, or its first letters"
@@ -583,8 +594,14 @@ purchaseParser =
             Vote <$> purchase <*> ballot
         , command "take-back" "Take back the vote you asked for, while it is open" $
             TakeBack <$> purchase
-        , command "pay" "Pay the supplier after a yes vote (who opened it)" $
-            Pay <$> purchase
+        , command "pay" "Pay the supplier after a yes vote, and give back what was not spent (who opened it)" $
+            Pay
+                <$> purchase
+                <*> choice
+                    [ Each <$> some figureSetting
+                    , setting [help "Everything came as it was pledged for: each part is the whole pledge", switch AsPledged, long "as-pledged"]
+                    , pure NotSaid
+                    ]
         , command "cancel" "Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)" $
             Cancel <$> purchase
         , command "history" "The purchases that are over, latest first" $
@@ -771,6 +788,20 @@ amount =
         , argument
         , metavar "AMOUNT"
         ]
+
+-- | What the part of a member came to.
+figureSetting :: Parser (Text, Integer)
+figureSetting =
+    setting
+        [ help "What the part of a member came to, as bruno=13.40; 0 when nothing came for them"
+        , reader (eitherReader readFigure)
+        , argument
+        , metavar "MEMBER=AMOUNT"
+        ]
+  where
+    readFigure s = case break (== '=') (reverse s) of
+        (reverse -> v, '=' : (reverse -> who)) | not (null who) -> (T.pack who,) <$> readAmount v
+        _ -> Left "write it as bruno=13.40"
 
 ballot :: Parser Bool
 ballot =

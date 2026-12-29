@@ -264,12 +264,16 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
                         <> " unless someone silent signs"
 
 rules :: Config -> [Text]
-rules Config{silence, wait, threshold} =
+rules Config{silence, wait, threshold, rulesVersion} =
     [ "a purchase needs " <> part threshold <> " of the admins who are active or have already voted on it"
     , "an admin is silent after " <> whole silence <> " without signing"
     , "a decision that passes only because someone is silent waits " <> whole wait <> " from the first signature after the silence"
+    , if rulesVersion >= 3
+        then "a pledge is the most a member pays, and what is not spent goes back to them (money rules " <> version <> ")"
+        else "a purchase is paid with the whole of the pledges (money rules " <> version <> ")"
     ]
   where
+    version = T.pack (show rulesVersion)
     part = \case
         MoreThan a b -> "more than " <> fraction a b
         AtLeast a b -> "at least " <> fraction a b
@@ -470,6 +474,8 @@ accountHistory reader name day k h = case rows of
             | theirs -> pledgesGone <> " to " <> p <> " changed" <> by' " by " <> notHere
         PledgeRefused p
             | theirs -> pledgesGone <> " back: refused for " <> p <> by' " by " <> notHere
+        RestBack p
+            | theirs -> "not spent on " <> p <> notHere
         PurchaseCancelled p why
             | theirs -> pledgesGone <> " back: " <> p <> " was cancelled" <> cancelled why <> notHere
         Deposited -> "deposit" <> recorded
@@ -480,6 +486,7 @@ accountHistory reader name day k h = case rows of
         Pledged p -> "pledge to " <> p
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
+        RestBack p -> "not spent on " <> p
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
         CashTaken x lost
             | x == reader -> "the group's cash you held, as you " <> goneYou lost
@@ -522,7 +529,7 @@ purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over 
   where
     -- a name can be used again once its purchase is over
     times = [1 + genericLength (filter ((== overPurchase o) . overPurchase) (take n (over h))) | (n, o) <- zip [0 ..] (over h)]
-    purchase (Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund}, time) =
+    purchase (Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund}, time) =
         (overPurchase <> ", " <> ended <> " on " <> day overAt)
             : [ "  " <> name u <> " " <> money v <> returned u
               | Pledge u v <- shares
@@ -540,7 +547,14 @@ purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over 
             BuyerGone NotAdminAnyMore -> "cancelled when " <> them boughtBy <> " stopped being an admin,"
         was = if boughtBy == reader then " were" else " was"
         returned u
-            | outcome == Movements.Paid = ""
+            | outcome == Movements.Paid = mconcat
+                [ " of " <> money most <> " pledged, " <> money (most - v) <> (if u `elem` toFund then " to the common fund" else " back")
+                | Pledge x most <- hadPledged
+                , x == u
+                , Pledge y v <- shares
+                , y == u
+                , v < most
+                ]
             | u `elem` toFund = ", to the common fund"
             | otherwise = ", returned"
     them = spoken reader name

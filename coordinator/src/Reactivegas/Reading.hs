@@ -12,7 +12,6 @@ is, and by every member alike.
 -}
 module Reactivegas.Reading (
     buyingProgram,
-    moneyVersion,
     fingerprint,
 
     -- * Reading
@@ -112,7 +111,7 @@ import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
 import KelGroups.ServerKey (ServerKey)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
-import Reactivegas.Buying (Buying (Buying), nothingYet)
+import Reactivegas.Buying (Buying (Buying), judgeOf, nothingYet)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..))
@@ -121,20 +120,11 @@ import Reactivegas.Supply (Offer (offerName), Supply (memberContacts, offers, st
 import Reactivegas.SupplyJson (encodeSupply)
 import Prelude hiding (head)
 
-{- | The version of the rules that groups are made with. The first was
-tried out before any release: nothing is read of a group made with it.
--}
-moneyVersion :: Natural
-moneyVersion = 2
-
--- | The versions of the rules this program has.
 buyingProgram :: Program Buying
 buyingProgram =
     Program
         { start = nothingYet
-        , version = \case
-            n | n == moneyVersion -> Just buyingRules
-            _ -> Nothing
+        , version = fmap buyingRules . judgeOf
         , print' = fingerprint
         }
 
@@ -372,7 +362,7 @@ data Unreadable
 -- | Why a group cannot be shown, where reading it stops.
 stoppedBy :: Stopped -> Unreadable
 stoppedBy = \case
-    TooOld n _ | n < moneyVersion -> EarlierTrial
+    TooOld 1 _ -> EarlierTrial
     other -> Unreadable other
 
 unreadable :: Unreadable -> Text

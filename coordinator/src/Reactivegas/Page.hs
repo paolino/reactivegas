@@ -863,6 +863,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
         Pledged p -> named "pledge" (Just p) Nothing Nothing
         PledgeChanged p -> named "pledgeChanged" (Just p) Nothing Nothing
         PledgeRefused p -> named "pledgeRefused" (Just p) Nothing Nothing
+        RestBack p -> named "restBack" (Just p) Nothing Nothing
         PurchaseCancelled p why -> named "cancelled" (Just p) (Just (cancelledBy why)) Nothing
         CashTaken who how -> named "cashTaken" Nothing (Just (lost how)) (Just who)
         AccountToFund who how -> named "accountToFund" Nothing (Just (lost how)) (Just who)
@@ -880,7 +881,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended Over{overPurchase, boughtBy, shares, overAt, overBy, outcome, toFund, wasOf, wasFixed} =
+    ended Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund, wasOf, wasFixed} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -890,6 +891,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                 Paid -> Nothing
                 Cancelled why -> Just (cancelledBy why :: Text)
             , "shares" .= [object ["member" .= pledgeMember, "amount" .= pledgeAmount, "toFund" .= (pledgeMember `elem` toFund)] | Pledge{pledgeMember, pledgeAmount} <- shares]
+            , "pledged" .= Map.fromList [(pledgeMember, pledgeAmount) | Pledge{pledgeMember, pledgeAmount} <- hadPledged]
             , "of" .= fmap encodeBuy wasOf
             , -- whose order the producer was asked for
               "covered" .= maybe [] covered (do b <- wasOf; o <- (`offerNamed` supply) =<< buyOffer b; pure (askedOf wasFixed o b shares))
