@@ -1383,7 +1383,8 @@ main = hspec $ do
             other <- output w "anna" ["money", "history", "bruno"]
             take 1 (lines other) `shouldBe` ["The account of bruno: 4.00 €"]
             -- the same, with who asks spoken to
-            rows other `shouldBe` map (unwords . map (\x -> if x == "anna" then "you" else x) . words) (rows own)
+            let turned = \case "anna" -> "you"; "you" -> "bruno"; x -> x
+            rows other `shouldBe` map (unwords . map turned . words) (rows own)
             fund <- output w "bruno" ["money", "history", "--fund"]
             take 1 (lines fund) `shouldBe` ["The common fund: 10.00 €"]
             rows fund
@@ -2588,6 +2589,8 @@ main = hspec $ do
             -- there it only waits for its admins, and she stays where she was
             says w "carla" (["group", "follow", "--copy", folderOf w </> "early"] <> serverOf other) "waits on"
             says w "carla" ["group", "show"] "move the group to"
+            -- and who approves reads whose key they approve
+            says w "bruno" ["group", "show"] "whose server signs with the key"
             proposal <- proposalOf w "move the group to"
             says w "bruno" ["group", "approve", proposal] "has moved to"
             -- the old server takes nothing more, and says where

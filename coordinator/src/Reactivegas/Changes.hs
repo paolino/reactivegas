@@ -72,8 +72,9 @@ data Gone = Gone
 
 data Changes = Changes
     { votedWithout :: Map PurchaseId [Text]
-    -- ^ The admins who did not count when the vote that decided passed; a
-    -- second vote leaves them until it decides
+    {- ^ The admins who did not count when the vote that decided passed; a
+    second vote leaves them until it decides
+    -}
     , pledgesChanged :: [PledgeChange]
     -- ^ The reader's, changed by another since the reader last signed
     , stopped :: [Gone]

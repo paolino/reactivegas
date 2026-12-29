@@ -407,7 +407,7 @@ describe reader name = \case
         | otherwise -> "end the admin role of " <> name x
     Elect x -> "choose " <> spoken reader name x <> " as the new admin"
     Configure c -> "change the rules (" <> T.intercalate "; " (rules c) <> ")"
-    MoveTo there _ -> "move the group to " <> addressText there
+    MoveTo there key -> "move the group to " <> addressText there <> ", whose server signs with the key " <> serverKeyText key
     Accept key -> "accept the key this server signs with, " <> serverKeyText key
 
 -- | A number of seconds in the largest units that fit.
@@ -541,14 +541,15 @@ purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over 
             BuyerGone NotAdminAnyMore -> "cancelled when " <> them boughtBy <> " stopped being an admin,"
         was = if boughtBy == reader then " were" else " was"
         returned u
-            | outcome == Movements.Paid = mconcat
-                [ " of " <> money most <> " pledged, " <> money (most - v) <> (if u `elem` toFund then " to the common fund" else " back")
-                | Pledge x most <- hadPledged
-                , x == u
-                , Pledge y v <- shares
-                , y == u
-                , v < most
-                ]
+            | outcome == Movements.Paid =
+                mconcat
+                    [ " of " <> money most <> " pledged, " <> money (most - v) <> (if u `elem` toFund then " to the common fund" else " back")
+                    | Pledge x most <- hadPledged
+                    , x == u
+                    , Pledge y v <- shares
+                    , y == u
+                    , v < most
+                    ]
             | u `elem` toFund = ", to the common fund"
             | otherwise = ", returned"
     them = spoken reader name

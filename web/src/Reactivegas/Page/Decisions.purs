@@ -69,6 +69,7 @@ consequences c p = case p.change.mutation of
     map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x)
   Just { t: "revoke", member: Just x } | isAdmin v x ->
     map note (cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x)
+  Just { t: "move" } -> [ note w.proposals.compareKey ]
   _ -> []
   where
   v = c.view

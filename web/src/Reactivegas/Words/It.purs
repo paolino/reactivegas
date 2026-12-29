@@ -547,6 +547,8 @@ it =
       , configure: \rules -> "Cambiare le regole: " <> rules
       , unknown: "Un cambiamento sconosciuto"
       , move: \address -> "Spostare il gruppo su " <> address
+      , signsWith: \key -> ", il cui server firma con la chiave " <> key
+      , compareKey: "Chi gestisce quel server può dirti la sua chiave: approva solo se è questa."
       , removing:
           { account: \name amount -> "Togliendo " <> name <> " dal gruppo, " <> amount <> " sul suo conto passano alla cassa comune."
           , nothing: \name -> "Togliendo " <> name <> " dal gruppo, niente passa alla cassa comune: il suo conto è vuoto."

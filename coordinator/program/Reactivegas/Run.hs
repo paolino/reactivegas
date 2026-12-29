@@ -2609,7 +2609,11 @@ inPurchase h a = \case
             pure (App (encodeEvent (CorrectPledge u p v)))
         u <- maybe (pure own) (pledger h on p) who
         T.putStrLn $
-            "The pledge to " <> p <> " is now " <> euros v <> "."
+            "The pledge to "
+                <> p
+                <> " is now "
+                <> euros v
+                <> "."
                 <> mconcat
                     [ " " <> called (heard on h) (referente c) <> " has to accept it again."
                     | c <- purchases (money on)

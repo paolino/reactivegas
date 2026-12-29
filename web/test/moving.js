@@ -130,6 +130,9 @@ async (page, there, allow, people, T) => {
   await press(anna, T.group.title, T.moved.confirm);
   await said(anna, T.done.proposed);
   await card(anna, T.proposals.title).getByText(T.proposals.move(address)).waitFor();
+  // who approves reads whose key they approve
+  await card(anna, T.proposals.title).getByText(T.proposals.signsWith("")).waitFor();
+  await card(anna, T.proposals.title).getByText(T.proposals.compareKey, { exact: true }).waitFor();
   // and a removal that is still open goes with it too
   const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
   await row.locator("summary").click();

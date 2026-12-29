@@ -542,6 +542,8 @@ en =
       , configure: \rules -> "Change the rules: " <> rules
       , unknown: "An unknown change"
       , move: \address -> "Move the group to " <> address
+      , signsWith: \key -> ", whose server signs with the key " <> key
+      , compareKey: "Whoever runs that server can tell you its key: approve only if it is this one."
       , removing:
           { account: \name amount -> "If " <> name <> " is removed, " <> amount <> " from their account go to the common fund."
           , nothing: \name -> "If " <> name <> " is removed, nothing goes to the common fund: the account is empty."

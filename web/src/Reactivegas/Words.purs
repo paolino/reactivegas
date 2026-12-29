@@ -581,6 +581,8 @@ type Words =
       , configure :: String -> String
       , unknown :: String
       , move :: String -> String
+      , signsWith :: String -> String
+      , compareKey :: String
       -- what removing somebody else does to the money
       , removing ::
           { account :: String -> String -> String
