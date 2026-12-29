@@ -178,6 +178,9 @@ flowchart LR
   (`lean:KelGroups.Versions.at_`,
   `lean:KelGroups.Versions.step_is_of_one_version`, law). The approval that puts
   the newer rules in force is itself judged by the older ones.
+- A group that moves to another server keeps its version on the way: what was
+  waiting when its server was lost is dropped, and no version comes into force that
+  the arriving group does not have (`lean:KelGroups.NeverBack.judged_onward`, law).
 - What was counted before stays counted, with the same result, in a program that
   has the newer rules too (`lean:KelGroups.Versions.past_does_not_move`, law). The
   same actions give the same state to everybody
