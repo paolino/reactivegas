@@ -237,7 +237,9 @@ a fingerprint of the accounts its signer saw: one signed on other accounts count
 for nothing too. A new version therefore reads a group made by an earlier one exactly
 as that one did: what it adds is not in the fingerprint until somebody uses it, and a
 rule that changes holds for what is signed from then on. The program's tests keep a
-group as each such version made it.
+group as each such version made it. There is one exception, made before any group in use
+had such an action: a purchase cancelled on a vote that nobody's answer had decided,
+because who asked took it back or left, no longer counts as cancelled.
 
 The reverse does not hold. From the first action with something new in it, an earlier
 program shows other accounts, and what is signed there counts for nothing. So each page

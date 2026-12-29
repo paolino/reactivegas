@@ -65,7 +65,7 @@ import KelGroups.Reading qualified as Reading (Unwritten (Refused))
 import KelGroups.Said (Answer (Last), Said)
 import KelGroups.Said qualified as Said (holds)
 import KelGroups.ServerKey (serverKey, serverKeyText)
-import KelGroups.Vote.State (ClosureRecord (..), VoteState (..))
+import KelGroups.Vote.State (ClosureRecord (..), Question (questionProposer), VoteState (..))
 import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
@@ -88,7 +88,7 @@ import Reactivegas.Memory qualified as Memory
 import Reactivegas.Money (
     Authorization (..),
     Departure (..),
-    Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, RefusePledge, ShareOut, TransferCash),
+    Event (AcceptPledge, AskBound, CastBallot, ClosePurchase, CorrectPledge, DenyPermission, FailPurchase, GrantPermission, MakePledge, RefusePledge, RenounceQuestion, ShareOut, TransferCash),
     Money (..),
     Pledge (..),
     Purchase (..),
@@ -112,7 +112,7 @@ import Reactivegas.Options (
     OfferCommand (CheckOffer, Offers, ShowOffer),
     Options (Options),
     ProducerCommand (..),
-    PurchaseCommand (Accept, Arrives, Ask, Cancel, Change, Open, Order, Orders, Pay, PurchaseHistory, Refuse, Until, Vote),
+    PurchaseCommand (Accept, Arrives, Ask, Cancel, Change, Open, Order, Orders, Pay, PurchaseHistory, Refuse, TakeBack, Until, Vote),
     Quantities,
     RequestCommand (..),
     Rules (..),
@@ -1766,7 +1766,7 @@ inGroup folder h = \case
             , "members" .= Group.members (groupRoster (latest seen))
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
-            , "money" .= encodeMoney (money seen)
+            , "money" .= encodeMoney (Money.onlyAnswers (money seen))
             , "supply" .= encodeSupply (Reading.supply (within seen))
             , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.reasonName (Reading.why n)] | n <- Reading.notCounted (within seen)]
             , "comesFrom" .= Reading.comesFrom (within seen)
@@ -2623,6 +2623,9 @@ inPurchase h a = \case
     Vote p yes -> do
         opened p
         voting a (ClosePermission p) yes
+    TakeBack p -> do
+        opened p
+        takingBack a (ClosePermission p)
     Pay p -> do
         opened p
         see a >>= right p
@@ -2678,6 +2681,7 @@ inShare :: Actor -> ShareCommand -> IO ()
 inShare a = \case
     AskShare v -> asking a ("share-" <> asTyped v) (EqualShare v)
     VoteShare v yes -> voting a (EqualShare v) yes
+    TakeBackShare v -> takingBack a (EqualShare v)
     PayShare v -> do
         _ <- event' a (const (pure (ShareOut v)))
         T.putStrLn (euros v <> " returned to every member.")
@@ -2872,7 +2876,7 @@ holds :: Target -> Verdict -> Seen -> Bool
 holds target verdict seen =
     any
         (\a -> authorizationTarget a == target && authorizationVerdict a == verdict)
-        (authorizations (money seen))
+        (Money.answers (money seen))
 
 {- | Ask the group to vote on spending. Names of questions are never used
 twice, so a number follows the ones already asked.
@@ -2919,6 +2923,18 @@ voting a target yes = do
         Just Positive -> "You voted, and the vote said yes."
         Just Negative -> "You voted, and the vote said no."
         _ -> "You voted. The vote is still open."
+
+-- | Whoever asked for a vote takes it back, whatever was voted so far.
+takingBack :: Actor -> Target -> IO ()
+takingBack a target = do
+    _ <- event' a $ \seen -> case questionOn target seen of
+        Nothing -> stop "There is no open vote on this."
+        Just q -> do
+            let asker = questionProposer <$> lookup q (openQuestions (votes (money seen)))
+            when (asker /= Just (identity (held (me a)))) $
+                stop "Only the admin who asked for this vote can take it back."
+            pure (RenounceQuestion q)
+    T.putStrLn "The vote is taken back: it decides nothing. The admins can be asked again."
 
 questionOn :: Target -> Seen -> Maybe Text
 questionOn target seen =

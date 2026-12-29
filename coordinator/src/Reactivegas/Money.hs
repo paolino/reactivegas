@@ -37,6 +37,8 @@ module Reactivegas.Money (
     stalled,
     escrow,
     conserved,
+    answers,
+    onlyAnswers,
     Departure (..),
     departure,
     Consequence (..),
@@ -538,6 +540,22 @@ votesDecided = \case
     Renounced -> False
     ProposerDeparted -> False
 
+{- | The unused answers the group gave by voting. A question taken back, or whose
+asker went, leaves a no that decides nothing: it is kept as earlier programs
+kept it, and nobody can use it (Lean @votedNo@). What people read shows these
+alone ('onlyAnswers'); the state a signer saw ("Reactivegas.Reading") has them all.
+-}
+answers :: Money -> [Authorization]
+answers s = filter voted (authorizations s)
+  where
+    voted a = any (decides a) (closed (votes s))
+    decides a r =
+        closureQuestionId r == authorizationQuestion a && votesDecided (closureCause r)
+
+-- | The money with only the answers the group gave, for people to read.
+onlyAnswers :: Money -> Money
+onlyAnswers s = s{authorizations = answers s}
+
 {- | Drop what concerns a purchase that has left, so a reused name never
 inherits it (Lean @pruneAuth@).
 -}
@@ -719,6 +737,10 @@ applyEvent threshold view signer event s =
         GrantPermission c -> spend (ClosePermission c) Positive s >>= economic
         DenyPermission c -> do
             demand SignerNotAdmin (isAdmin signer view)
+            demand NoAuthorization $
+                any
+                    (\a -> authorizationTarget a == ClosePermission c && authorizationVerdict a == Negative)
+                    (answers s)
             spend (ClosePermission c) Negative s >>= economic
         ShareOut w -> spend (EqualShare w) Positive s >>= economic
         _ -> economic s

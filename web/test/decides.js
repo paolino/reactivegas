@@ -124,6 +124,35 @@ async (page, past, cli, people, T, E) => {
     has(shown, around(E.vote.stillToVote)[0]);
   });
 
+  // a vote asked by mistake: who asked takes it back, and it decides nothing
+  await open(bruno, "rice");
+  await press(bruno, "rice", T.purchase.ask);
+  await follow(anna, oil);
+  await must("an admin who did not ask is offered to take the vote back", () =>
+    none(card(anna, "rice").getByRole("button", { name: T.vote.takeBack, exact: true }), "the button"));
+  await follow(bruno, oil);
+  await press(bruno, "rice", T.vote.no);
+  await must("nothing says what taking a vote back does", () => shows(bruno, "rice", T.vote.whatTakingBack));
+  await press(bruno, "rice", T.vote.takeBack);
+  await must("the page does not say that the vote is taken back", () => said(bruno, T.done.voteTakenBack));
+  await must("the purchase cannot be put to the vote again", () =>
+    card(bruno, "rice").getByRole("button", { name: T.purchase.ask, exact: true }).waitFor(short));
+  await must("a vote taken back is shown as a no", () => none(card(bruno, "rice").getByText(T.purchase.votedNo), "the no"));
+  await follow(anna, oil);
+  await must("another admin does not see the purchase as it was", () =>
+    card(anna, "rice").getByRole("button", { name: T.purchase.ask, exact: true }).waitFor(short));
+  await must("a vote taken back lets another admin cancel the purchase", () =>
+    none(card(anna, "rice").getByText(T.why.stop), "the way to it"));
+  await must("the command line lets another admin cancel it", async () => {
+    let answer;
+    try {
+      answer = await cli(hugo.home, "purchase", "cancel", "rice");
+    } catch (e) {
+      answer = e.message;
+    }
+    check(!answer.includes("is cancelled"), "it is cancelled");
+  });
+
   // what a removal does, said before anybody approves it
   await follow(bruno, oil);
   await propose(bruno, anna, T.members.remove);

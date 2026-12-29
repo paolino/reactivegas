@@ -168,6 +168,7 @@ data PurchaseCommand
     | Refuse Text Text
     | Ask Text
     | Vote Text Bool
+    | TakeBack Text
     | Pay Text
     | Cancel Text
     | PurchaseHistory
@@ -181,6 +182,7 @@ data PurchaseCommand
 data ShareCommand
     = AskShare Integer
     | VoteShare Integer Bool
+    | TakeBackShare Integer
     | PayShare Integer
     deriving stock (Show)
 
@@ -579,6 +581,8 @@ purchaseParser =
             Ask <$> purchase
         , command "vote" "Vote on a purchase (admins)" $
             Vote <$> purchase <*> ballot
+        , command "take-back" "Take back the vote you asked for, while it is open" $
+            TakeBack <$> purchase
         , command "pay" "Pay the supplier after a yes vote (who opened it)" $
             Pay <$> purchase
         , command "cancel" "Cancel a purchase and return every pledge (who opened it, or any admin after a no vote)" $
@@ -720,6 +724,8 @@ shareParser =
         [ command "ask" "Ask the admins to vote on returning this much to each member" $
             AskShare <$> amount
         , command "vote" "Vote on it (admins)" $ VoteShare <$> amount <*> ballot
+        , command "take-back" "Take back the vote you asked for, while it is open" $
+            TakeBackShare <$> amount
         , command "pay" "Move the money after a yes vote (admins)" $
             PayShare <$> amount
         ]

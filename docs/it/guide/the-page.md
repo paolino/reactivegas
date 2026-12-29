@@ -142,6 +142,7 @@ Per tornare indietro:
 | --- | --- | --- |
 | ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
 | ritirare una proposta che hai fatto ai responsabili | **Gruppo**, sotto **Proposte** | **Ritira la proposta** |
+| ritirare una votazione che hai chiesto, su un acquisto o sulla cassa comune | la votazione, nell'acquisto o in **Soldi** | **Ritira la votazione** |
 | cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |

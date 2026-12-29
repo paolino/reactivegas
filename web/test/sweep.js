@@ -26,7 +26,7 @@ async (page, url, loader, T) => {
     const group = new URLSearchParams(new URL(w.p.url()).hash.slice(1)).get("group");
     const { identity, tag } = kept.entries.find((e) => e.group === group);
     const post = async (path, body) =>
-      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "3" }, body: JSON.stringify(body) })).json();
+      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "4" }, body: JSON.stringify(body) })).json();
     const { challenge } = await post("/challenges", {});
     const { ok } = await rules({
       ask: "prove", secrets: kept.secrets, tag, host: new URL(url).host, reader: identity, challenge, attempt: 0,

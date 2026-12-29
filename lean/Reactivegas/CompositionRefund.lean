@@ -4,11 +4,14 @@ import Reactivegas.CompositionRoot
 /-!
 # A negative authorization for a permission is held until spent or replaced
 
-The closures a proposer's renounce or departure forces are negative closures.
-When nothing is held about the collection they mint a negative authorization for
-its permission, and a responsabile's `denyPermission` spends it, refunding every
-pledge to its owner. A held negative authorization is replaced only by the
-answer of a later question about the same collection that the votes decided.
+A question about a collection that the votes refuse mints a negative
+authorization for its permission, and a responsabile's `denyPermission` spends
+it, refunding every pledge to its owner. The closures a proposer's renounce or
+departure forces are negative too. When nothing is held about the collection
+they leave a negative authorization, which nobody can spend (`deny_needs_votes`):
+the collection stands, its referente can cancel it, and it can be asked about
+again. A held negative authorization is replaced only by the answer of a later
+question about the same collection that the votes decided.
 This module states and proves that for the production step `Reactivegas.apply`,
 on top of the provenance machinery of `Reactivegas.CompositionRoot`; it changes
 no production definition.
@@ -28,9 +31,9 @@ authorization for `c` (`syncAuth`) when the votes decided it or nothing is held
 about `c`. Three things take it away: spending it (an applied
 `denyPermission c`), the departure of `c`, and another question about `c` that
 the votes decide, whose answer replaces it. A question withdrawn, or closed
-because its asker went, takes nothing away. Spending it refunds every pledge of
-`c` to its owner. The statements below are about the production step; none
-changes a production definition.
+because its asker went, takes nothing away and cannot be spent. Spending an
+answer of the votes refunds every pledge of `c` to its owner. The statements
+below are about the production step; none changes a production definition.
 
 The binding is not kept after the closure, so the statement is about a step and
 its continuation: `closesNegativeBound` names the closing step, `runHolding` the
@@ -1151,6 +1154,51 @@ theorem spend_refunds {view : KelGroups.GroupView} {s : State} {c : CollId} {a :
   obtain ⟨col', hcol', hbal, hsum⟩ := denyByClosure_refunds hden
   exact ⟨_, col', hden, hcol', hbal, hsum⟩
 
+/-- `votedNo` reads what is held: an unused negative authorization for `c`, and a
+closure of the same question that the votes decided. -/
+theorem votedNo_iff (s : State) (c : CollId) :
+    votedNo s c = true ↔
+      ∃ a ∈ s.live, a.target = .permission c ∧ a.verdict = .negative
+        ∧ ∃ r ∈ s.votes.closed, r.questionId = a.questionId ∧ votesDecided r.cause = true := by
+  simp [votedNo, List.any_eq_true, and_assoc]
+
+/-- **Nobody dissolves a collection without the votes.** An applied
+`denyPermission c` met a held no whose question the votes decided: not one taken
+back by who asked it, nor one whose asker went. -/
+theorem deny_needs_votes {name : Ident → KelGroups.Key}
+    {auth : BackdonateAuth} {C : Assumptions} {skew now : Nat}
+    {hosted : Ident → Bool} {gs next : KelGroups.GroupState State}
+    {action : Action} {data : Nat} {c : CollId}
+    (h : apply name auth C skew hosted now gs action = some (next, .applied))
+    (hdata : action.payload = .app data)
+    (hevent : decodeEvent data = some (.denyPermission c)) :
+    ∃ a ∈ (met name auth C skew gs action).live,
+      a.target = .permission c ∧ a.verdict = .negative
+        ∧ ∃ r ∈ (met name auth C skew gs action).votes.closed,
+            r.questionId = a.questionId ∧ votesDecided r.cause = true := by
+  obtain ⟨e, s', hdec, hcore, _⟩ := apply_app_ok h hdata
+  obtain rfl : e = .denyPermission c := Option.some.inj (hdec.symm.trans hevent)
+  simp only [appFoldCore] at hcore
+  split at hcore
+  · next hboth => exact (votedNo_iff _ _).mp (Bool.and_eq_true_iff.mp hboth).2
+  · cases hcore
+
+/-- **A no of the votes is enough.** Any responsabile spends it, and every pledge
+goes back to its payee exactly. -/
+theorem voted_no_refunds {auth : BackdonateAuth}
+    {threshold : KelGroups.Sovereign.ThresholdRule} {signer : KelGroups.Key}
+    {view : KelGroups.GroupView} {s : State} {c : CollId}
+    (hs : isResponsabile view signer = true) (hv : votedNo s c = true)
+    (hp : targetPresent s (.permission c) = true) :
+    ∃ s' col, appFoldCore auth threshold signer view s (.denyPermission c) = .ok s'
+      ∧ pullCollection c s.collections = some (col, s'.collections)
+      ∧ (∀ u, bal s'.conti u = bal s.conti u + givenBack view col u) := by
+  obtain ⟨a, ha, ht, hn, _⟩ := (votedNo_iff s c).mp hv
+  obtain ⟨s', col, hd, hcol, hbal, _⟩ := spend_refunds (view := view) ha hn ht hp
+  exact ⟨s', col, by simp [appFoldCore, hs, hv, hd, ofOption], hcol, hbal⟩
+
+#print axioms deny_needs_votes
+#print axioms voted_no_refunds
 #print axioms syncAuth_keeps_unvoted
 #print axioms apply_mints_negative
 #print axioms apply_keeps_negative

@@ -68,7 +68,7 @@ send (There manager address) path session body = do
             req
                 { Http.method = "POST"
                 , Http.requestBody = body
-                , Http.requestHeaders = ("Reactivegas-Reads", "3") : [("Authorization", "Bearer " <> TE.encodeUtf8 s) | Just s <- [session]]
+                , Http.requestHeaders = ("Reactivegas-Reads", "4") : [("Authorization", "Bearer " <> TE.encodeUtf8 s) | Just s <- [session]]
                 }
             manager
     pure (answerOf res, Http.responseBody res)

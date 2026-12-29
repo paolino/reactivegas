@@ -163,6 +163,9 @@ $ reactivegas --home bruno purchase vote oil yes
 $ reactivegas --home anna purchase pay oil
 ```
 
+`purchase take-back oil` ritira una votazione che hai chiesto, finché è aperta: allora non
+decide niente, e la si può chiedere di nuovo.
+
 L'acquisto si paga con i contanti che tiene il referente. Anna prende poi in consegna i
 contanti che tiene Bruno:
 

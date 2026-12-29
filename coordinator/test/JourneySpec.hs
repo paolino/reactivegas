@@ -98,6 +98,11 @@ main = hspec $ do
             says w "carla" ["purchase", "pledge", "wine", "10"] "10.00 € pledged"
             says w "bruno" ["purchase", "accept", "wine", "carla"] "accepted"
             says w "bruno" ["purchase", "ask", "wine"] "can vote now"
+            -- whoever asked takes the vote back, and nobody cancels on it
+            refuses w "anna" ["purchase", "take-back", "wine"] "Only the admin who asked for this vote can take it back."
+            says w "bruno" ["purchase", "take-back", "wine"] "it decides nothing"
+            refuses w "anna" ["purchase", "cancel", "wine"] "noAuthorization"
+            says w "bruno" ["purchase", "ask", "wine"] "can vote now"
             says w "anna" ["purchase", "vote", "wine", "no"] "still open"
             says w "carla" ["purchase", "vote", "wine", "no"] "said no"
             says w "bruno" ["purchase", "cancel", "wine"] "every pledge returned"
@@ -2398,7 +2403,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["3"]
+                answered = answeredTo ["4"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -2415,7 +2420,7 @@ main = hspec $ do
             -- Who reads less than the server signs nothing there and opens
             -- nothing: it is told with a refusal its own version has words for
             for_ [("/actions", "notAGroupAction"), ("/sessions", "badQuery")] $ \(path, before) ->
-                for_ [([], before), (["1"], "olderProgram"), (["2"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
+                for_ [([], before), (["1"], "olderProgram"), (["3"], "olderProgram"), (["x"], before)] $ \(says', refusal) -> do
                     (code, why) <- answeredTo says' path (Http.RequestBodyLBS "{}")
                     (code, ("\"" <> refusal <> "\"") `isInfixOf` LB.unpack why) `shouldBe` (400, True)
             _ <- start w "anna" []

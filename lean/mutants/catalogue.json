@@ -454,7 +454,7 @@
       "target": "Reactivegas.voteApply",
       "guard": "StepError.rejected",
       "patch": {
-        "line": 340,
+        "line": 347,
         "before": "  | .error _ => .error StepError.rejected",
         "after": "  | .error _ => .ok s"
       },
@@ -1367,7 +1367,7 @@
       "target": "Reactivegas.economicCleanup",
       "guard": null,
       "patch": {
-        "line": 416,
+        "line": 423,
         "before": "        (if KelGroups.GroupView.hasAdmin key pre then windUpAdmin pre s key else s) key",
         "after": "        (s) key"
       },
@@ -1388,7 +1388,7 @@
       "target": "Reactivegas.absorbConto",
       "guard": null,
       "patch": {
-        "line": 390,
+        "line": 397,
         "before": "    conti := bump (bump s.conti key (-(bal s.conti key))) comuneId (bal s.conti key) }",
         "after": "    conti := bump s.conti comuneId (bal s.conti key) }"
       },
@@ -1404,7 +1404,7 @@
       "target": "Reactivegas.windUpAdmin",
       "guard": null,
       "patch": {
-        "line": 400,
+        "line": 407,
         "before": "    casse := bump s.casse key (-(bal s.casse key)),",
         "after": "    casse := s.casse,"
       },
@@ -1419,7 +1419,7 @@
       "target": "Reactivegas.baseHook",
       "guard": null,
       "patch": {
-        "line": 466,
+        "line": 473,
         "before": "      (KelGroups.Vote.sweepClosures threshold.count post",
         "after": "      (id"
       },
@@ -1915,7 +1915,7 @@
       "target": "Reactivegas.departedVotes",
       "guard": null,
       "patch": {
-        "line": 447,
+        "line": 454,
         "before": "      KelGroups.Vote.closeProposerQuestions key (quietVotes key pre votes)",
         "after": "      (quietVotes key pre votes)"
       },
@@ -1993,7 +1993,7 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 258,
+        "line": 255,
         "before": "  match pullLive (.permission c) .negative s.live with",
         "after": "  match pullLive (.permission c) .positive s.live with"
       },
@@ -2010,7 +2010,7 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 266,
+        "line": 263,
         "before": "            conti := refundAll s.conti (toPayees view (col.accepted ++ col.pending))",
         "after": "            conti := s.conti"
       },
@@ -2028,7 +2028,7 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 265,
+        "line": 262,
         "before": "            live := rest",
         "after": "            live := s.live"
       },
@@ -2043,7 +2043,7 @@
       "target": "Reactivegas.denyByClosure",
       "guard": null,
       "patch": {
-        "line": 267,
+        "line": 264,
         "before": "            collections := cs }",
         "after": "            collections := s.collections }"
       },
@@ -2062,7 +2062,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 273,
+        "line": 270,
         "before": "  (KelGroups.Vote.lookupQuestion qid s.votes).isNone",
         "after": "  true"
       },
@@ -2074,7 +2074,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 274,
+        "line": 271,
         "before": "    && !(s.votes.closed.any (fun r => r.questionId == qid))",
         "after": "    && true"
       },
@@ -2086,7 +2086,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 276,
+        "line": 273,
         "before": "      | .permission c => s.collections.any (fun col => col.id == c)",
         "after": "      | .permission c => true"
       },
@@ -2098,7 +2098,7 @@
       "target": "Reactivegas.bindable",
       "guard": null,
       "patch": {
-        "line": 277,
+        "line": 274,
         "before": "      | .backdonation w => decide (0 < w)",
         "after": "      | .backdonation w => decide (w < 0)"
       },
@@ -2112,7 +2112,7 @@
       "target": "Reactivegas.syncAuth",
       "guard": null,
       "patch": {
-        "line": 317,
+        "line": 324,
         "before": "    live := (mintedBy s votes).foldl supersede s.live }",
         "after": "    live := ((mintedBy s votes).take 0).foldl supersede s.live }"
       },
@@ -2134,7 +2134,7 @@
       "target": "Reactivegas.mintedBy",
       "guard": null,
       "patch": {
-        "line": 305,
+        "line": 312,
         "before": "        ({ questionId := r.questionId, target, verdict := r.verdict },",
         "after": "        ({ questionId := r.questionId, target, verdict := .positive },"
       },
@@ -2155,7 +2155,7 @@
       "target": "Reactivegas.mintedBy",
       "guard": null,
       "patch": {
-        "line": 302,
+        "line": 309,
         "before": "    (fun r => !(s.votes.closed.any (fun p => p.questionId == r.questionId)))).filterMap",
         "after": "    (fun _ => true)).filterMap"
       },
@@ -2169,7 +2169,7 @@
       "target": "Reactivegas.supersede",
       "guard": null,
       "patch": {
-        "line": 292,
+        "line": 299,
         "before": "    live.filter (fun b => decide (b.target ≠ m.1.target)) ++ [m.1]",
         "after": "    live ++ [m.1]"
       },
@@ -2185,7 +2185,7 @@
       "target": "Reactivegas.votesDecided",
       "guard": null,
       "patch": {
-        "line": 284,
+        "line": 281,
         "before": "  | .renounced | .proposerDeparted => false",
         "after": "  | .renounced | .proposerDeparted => true"
       },
@@ -2195,11 +2195,35 @@
       "note": "a withdrawn question, or one whose asker goes, counts as the group's answer"
     },
     {
+      "id": "votedNo-never",
+      "target": "Reactivegas.votedNo",
+      "guard": null,
+      "patch": {
+        "line": 288,
+        "before": "  s.live.any (fun a =>",
+        "after": "  false && s.live.any (fun a =>"
+      },
+      "claimedKills": [],
+      "note": "a no of the votes does not dissolve the collection"
+    },
+    {
+      "id": "votedNo-any-closure",
+      "target": "Reactivegas.votedNo",
+      "guard": null,
+      "patch": {
+        "line": 291,
+        "before": "        decide (r.questionId = a.questionId) && votesDecided r.cause))",
+        "after": "        decide (r.questionId = a.questionId)))"
+      },
+      "claimedKills": [],
+      "note": "a no of a question taken back dissolves the collection"
+    },
+    {
       "id": "unvoted-answer-replaces",
       "target": "Reactivegas.supersede",
       "guard": null,
       "patch": {
-        "line": 291,
+        "line": 298,
         "before": "  if m.2 || !live.any (fun b => decide (b.target = m.1.target)) then",
         "after": "  if true || !live.any (fun b => decide (b.target = m.1.target)) then"
       },
@@ -2214,7 +2238,7 @@
       "target": "Reactivegas.syncAuth",
       "guard": null,
       "patch": {
-        "line": 316,
+        "line": 323,
         "before": "      (fun b => (KelGroups.Vote.lookupQuestion b.1 votes).isSome)",
         "after": "      (fun b => true)"
       },
@@ -2226,7 +2250,7 @@
       "target": "Reactivegas.targetPresent",
       "guard": null,
       "patch": {
-        "line": 322,
+        "line": 329,
         "before": "  | .permission c => s.collections.any (fun col => col.id == c)",
         "after": "  | .permission _ => true"
       },
@@ -2242,7 +2266,7 @@
       "target": "Reactivegas.targetPresent",
       "guard": null,
       "patch": {
-        "line": 323,
+        "line": 330,
         "before": "  | .backdonation _ => true",
         "after": "  | .backdonation _ => false"
       },
@@ -2256,7 +2280,7 @@
       "target": "Reactivegas.pruneAuth",
       "guard": null,
       "patch": {
-        "line": 329,
+        "line": 336,
         "before": "    bindings := s.bindings.filter (fun b => targetPresent s b.2)",
         "after": "    bindings := s.bindings"
       },
@@ -2273,7 +2297,7 @@
       "target": "Reactivegas.pruneAuth",
       "guard": null,
       "patch": {
-        "line": 330,
+        "line": 337,
         "before": "    live := s.live.filter (fun a => targetPresent s a.target) }",
         "after": "    live := s.live }"
       },
@@ -2341,7 +2365,7 @@
       "target": "Reactivegas.voteApply",
       "guard": null,
       "patch": {
-        "line": 341,
+        "line": 348,
         "before": "  | .ok votes => .ok (syncAuth s votes)",
         "after": "  | .ok votes => .ok { s with votes }"
       },
@@ -2366,7 +2390,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 362,
+        "line": 369,
         "before": "        spendThen (.permission c) .positive s",
         "after": "        spendThen (.permission c) .negative s"
       },
@@ -2381,7 +2405,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 368,
+        "line": 375,
         "before": "        spendThen (.backdonation w) .positive s",
         "after": "        spendThen (.backdonation w) .negative s"
       },
@@ -2397,7 +2421,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 368,
+        "line": 375,
         "before": "        spendThen (.backdonation w) .positive s",
         "after": "        spendThen (.backdonation 1) .positive s"
       },
@@ -2411,9 +2435,9 @@
       "target": "Reactivegas.appFoldCore",
       "guard": "StepError.rejected",
       "patch": {
-        "line": 365,
-        "before": "        if isResponsabile view signer then ofOption (denyByClosure view s c)",
-        "after": "        if true then ofOption (denyByClosure view s c)"
+        "line": 372,
+        "before": "        if isResponsabile view signer && votedNo s c then ofOption (denyByClosure view s c)",
+        "after": "        if votedNo s c then ofOption (denyByClosure view s c)"
       },
       "claimedKills": [],
       "note": "denying a permission needs no responsabile signer"
@@ -2423,7 +2447,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": "StepError.rejected",
       "patch": {
-        "line": 357,
+        "line": 364,
         "before": "        if bindable s qid target && decide (kind = .collective) then",
         "after": "        if decide (kind = .collective) then"
       },
@@ -2435,7 +2459,7 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 358,
+        "line": 365,
         "before": "          voteApply θ view { s with bindings := (qid, target) :: s.bindings } signer",
         "after": "          voteApply θ view { s with bindings := s.bindings } signer"
       },
@@ -2460,7 +2484,7 @@
       "target": "Reactivegas.appFold",
       "guard": null,
       "patch": {
-        "line": 380,
+        "line": 387,
         "before": "    | .ok s' => .ok (pruneAuth s')",
         "after": "    | .ok s' => .ok s'"
       },
@@ -2482,7 +2506,7 @@
       "target": "Reactivegas.baseHook",
       "guard": null,
       "patch": {
-        "line": 465,
+        "line": 472,
         "before": "    pruneAuth (syncAuth cleaned",
         "after": "    pruneAuth ((fun s v => { s with votes := v }) cleaned"
       },
@@ -2505,7 +2529,7 @@
       "target": "Reactivegas.baseHook",
       "guard": null,
       "patch": {
-        "line": 465,
+        "line": 472,
         "before": "    pruneAuth (syncAuth cleaned",
         "after": "    id (syncAuth cleaned"
       },
@@ -2600,9 +2624,9 @@
       "target": "Reactivegas.appFoldCore",
       "guard": null,
       "patch": {
-        "line": 365,
-        "before": "        if isResponsabile view signer then ofOption (denyByClosure view s c)",
-        "after": "        if isResponsabile view signer then ofOption (step view s signer (.denyPermission c) auth)"
+        "line": 372,
+        "before": "        if isResponsabile view signer && votedNo s c then ofOption (denyByClosure view s c)",
+        "after": "        if isResponsabile view signer && votedNo s c then ofOption (step view s signer (.denyPermission c) auth)"
       },
       "claimedKills": [
         "Reactivegas.Buying.carried_money@Reactivegas.OrderLaws",
@@ -2809,7 +2833,7 @@
       "target": "Reactivegas.departedVotes",
       "guard": null,
       "patch": {
-        "line": 447,
+        "line": 454,
         "before": "      KelGroups.Vote.closeProposerQuestions key (quietVotes key pre votes)",
         "after": "      { votes with openQuestions := votes.openQuestions.filter (fun e => e.2.proposer != key) }"
       },
@@ -3222,7 +3246,7 @@
       "target": "Reactivegas.windUpAdmin",
       "guard": null,
       "patch": {
-        "line": 401,
+        "line": 408,
         "before": "    collections := rest }",
         "after": "    collections := s.collections }"
       },
@@ -3241,7 +3265,7 @@
       "target": "Reactivegas.pruneAuth",
       "guard": null,
       "patch": {
-        "line": 330,
+        "line": 337,
         "before": "    live := s.live.filter (fun a => targetPresent s a.target) }",
         "after": "    live := s.live.filter (fun a => targetPresent s a.target), collections := [] }"
       },
@@ -3661,7 +3685,7 @@
       "target": "Reactivegas.probeAuth",
       "guard": null,
       "patch": {
-        "line": 525,
+        "line": 532,
         "before": "def probeAuth : BackdonateAuth := fun _ _ => false",
         "after": "def probeAuth : BackdonateAuth := fun _ _ => true"
       },
@@ -4262,7 +4286,7 @@
       "target": "Reactivegas.economicCleanup",
       "guard": null,
       "patch": {
-        "line": 422,
+        "line": 429,
         "before": "  | .configured => s",
         "after": "  | .configured => { s with conti := [] }"
       },

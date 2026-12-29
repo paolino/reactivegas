@@ -133,7 +133,7 @@ fundCard c = card w.fund.title $
     <> Array.concatMap
       ( \q -> case q.target of
           Just { t: "share", amount: Just a } ->
-            [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c (Still.voting q.question) Nothing q.question q.yes q.no
+            [ HH.p_ [ HH.text (w.fund.voteOn (w.amount a)) ] ] <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
           _ -> []
       )
       v.money.questions

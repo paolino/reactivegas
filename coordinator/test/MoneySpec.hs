@@ -127,6 +127,51 @@ spec = do
                 ]
                 started
                 `shouldBe` Left NoAuthorization
+        it "cannot cancel somebody's purchase by asking for a vote and taking it back" $
+            run
+                allPresent
+                [ (anna, AskBound "mine" (ClosePermission "oil"))
+                , (anna, RenounceQuestion "mine")
+                , (anna, DenyPermission "oil")
+                ]
+                started
+                `shouldBe` Left NoAuthorization
+        it "takes back the vote it asked for, which changes nothing else" $ do
+            let taken = orDie $ run allPresent [(anna, CastBallot "q" Dissent), (bruno, RenounceQuestion "q")] asked
+            purchases taken `shouldBe` purchases started
+            accounts taken `shouldBe` accounts started
+            answers taken `shouldBe` []
+            run allPresent [(anna, RenounceQuestion "q")] asked `shouldSatisfy` isLeft
+            -- the admins are asked again, and their no is one
+            let refused =
+                    orDie $
+                        run
+                            allPresent
+                            [ (bruno, AskBound "again" (ClosePermission "oil"))
+                            , (anna, CastBallot "again" Dissent)
+                            , (carla, CastBallot "again" Dissent)
+                            , (anna, DenyPermission "oil")
+                            ]
+                            taken
+            purchases refused `shouldBe` []
+            balance dora (accounts refused) `shouldBe` 100
+        it "leaves an earlier no of the group as it was" $ do
+            let refused = orDie $ run allPresent [(anna, CastBallot "q" Dissent), (carla, CastBallot "q" Dissent)] asked
+            run
+                allPresent
+                [ (anna, AskBound "mine" (ClosePermission "oil"))
+                , (anna, RenounceQuestion "mine")
+                , (anna, DenyPermission "oil")
+                ]
+                refused
+                `shouldSatisfy` isRight
+        it "cannot cancel it because who asked for the vote has left the group" $ do
+            let without = viewOf [bruno, carla, dora, elio] [bruno, carla] []
+                s =
+                    applyChange (Happening (Removed anna) allPresent without moreThanHalf)
+                        . orDie
+                        $ run allPresent [(anna, AskBound "mine" (ClosePermission "oil"))] started
+            run without [(carla, DenyPermission "oil")] s `shouldBe` Left NoAuthorization
         it "cannot reuse the name of a decided question" $ do
             let decided =
                     orDie $

@@ -1,0 +1,13 @@
+Usage: reactivegas purchase take-back PURCHASE
+
+Take back the vote you asked for, while it is open
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The purchase's name
+  argument: PURCHASE
+
+Examples:
+  reactivegas purchase take-back oil

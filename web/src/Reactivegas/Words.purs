@@ -464,6 +464,8 @@ type Words =
       , onlyIfChanged :: String -> String
       -- the silent admins who can still make it pass
       , silentCanReturn :: String -> String
+      , takeBack :: String
+      , whatTakingBack :: String
       , youCanCancel :: String
       , buyerCanCancel :: String -> String
       }
@@ -531,6 +533,7 @@ type Words =
       , closedBy :: String -> String -> String
       , gone :: String
       , voteOver :: Boolean -> String
+      , voteTakenBack :: String
       , voting :: String
       , returned :: String
       , rules :: String
@@ -679,6 +682,7 @@ type Words =
       , introductionLost :: String
       , identityOld :: String
       , canVote :: String
+      , voteTakenBack :: String
       , paid :: String -> String
       -- what was pledged, and whose: one's own is said apart
       , pledgeAccepted :: String -> String -> String

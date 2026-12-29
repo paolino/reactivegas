@@ -27,11 +27,11 @@ import Reactivegas.Limits (refusal)
 import Reactivegas.Sentences (Own (OlderProgram), sentenceFor)
 
 {- | Up to where this version reads. It goes up by one with each release that
-signs something the one before does not read, here and in the page
-(@Browser.js@).
+signs something the one before does not read, or reads something otherwise, here
+and in the page (@Browser.js@).
 -}
 readsUpTo :: Int
-readsUpTo = 3
+readsUpTo = 4
 
 named :: HeaderName
 named = "Reactivegas-Reads"

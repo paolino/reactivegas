@@ -775,7 +775,7 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
                , "presentAdmins" .= presentAdmins g
                , "rules" .= encodePayload (Genesis (config g) (Group.acceptedKey g))
                , "proposals" .= map proposal (proposals g)
-               , "money" .= encodeMoney m
+               , "money" .= encodeMoney (Money.onlyAnswers m)
                , "supply" .= encodeSupply supply
                , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll (producerName p) poll | p <- producers supply, Just poll <- [producerPoll p]]
                , "wished" .= wished time reader supply m steps

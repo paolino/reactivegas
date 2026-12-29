@@ -125,7 +125,9 @@ voting :: String -> Still
 voting q v =
   if Array.any (eq q <<< _.question) v.money.questions then Nothing
   else Just case Array.find (eq q <<< _.question) v.money.decisions of
-    Just d -> \w -> w.changed.voteOver (d.result == "yes")
+    Just d
+      | d.reason == "renounced" || d.reason == "proposerLeft" -> _.changed.voteTakenBack
+      | otherwise -> \w -> w.changed.voteOver (d.result == "yes")
     Nothing -> _.changed.gone
 
 -- | Nobody has asked for the vote yet.

@@ -139,6 +139,7 @@ To take something back:
 | --- | --- | --- |
 | withdraw a producer you proposed | the vote, in **Producers** | **Withdraw the proposal** |
 | withdraw a proposal you made to the admins | **Group**, under **Proposals** | **Withdraw the proposal** |
+| take back a vote you asked for, on a purchase or on sharing the common fund | the vote, in the purchase or in **Money** | **Take the vote back** |
 | change what you asked for in a request | the request, in **Purchases** | **Change what I want** |
 | leave a request you joined | the request | **I do not want it any more** |
 | take back a request you made | the request | **Take the request back** |
