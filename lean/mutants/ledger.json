@@ -5722,7 +5722,7 @@
       "theorem": "Reactivegas.Buying.same_collection",
       "class": "OPEN",
       "attempted": [],
-      "reason": ""
+      "reason": "inexpressible: a fact about lists of collections; its computed statement closure holds only type declarations (`CollId`, `Collection`, `KelGroups.Key`, `Pledge`) and no production definition with a computational body"
     },
     {
       "theorem": "Reactivegas.Buying.settled_spec",

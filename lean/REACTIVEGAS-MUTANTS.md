@@ -562,7 +562,7 @@ KILLED / REQUIRED: 413 / 600 here, 514 / 755 over the whole ledger.
 | `Reactivegas.Buying.row_off@Reactivegas.OrderLaws` | KILLED | killed by `buying-rows-forget-the-waiting` |
 | `Reactivegas.Buying.rows_repledged` | KILLED | killed by `buying-rows-forget-the-waiting` |
 | `Reactivegas.Buying.same_by` | HELPER | statement closure holds no production definition |
-| `Reactivegas.Buying.same_collection` | OPEN |  |
+| `Reactivegas.Buying.same_collection` | OPEN | inexpressible: a fact about lists of collections; its computed statement closure holds only type declarations (`CollId`, `Collection`, `KelGroups.Key`, `Pledge`) and no production definition with a computational body |
 | `Reactivegas.Buying.short_account_cannot_order` | KILLED | killed by `buying-order-short-account` |
 | `Reactivegas.Buying.splitUser_perm@Reactivegas.OrderLaws` | KILLED | killed by `splitUser-keeps-pledge`, `splitUser-matches-other-users` |
 | `Reactivegas.Buying.stripped@Reactivegas.OrderLaws` | KILLED | killed by `stripCollections-keeps-modified` |
