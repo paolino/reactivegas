@@ -115,6 +115,8 @@ type Proposal =
   , othersDecide :: Boolean
   -- | Why it can change nothing any more
   , moot :: Maybe Reason
+  -- | It is of rules that leave no time to approve an election
+  , noElection :: Boolean
   }
 
 type Reason = { why :: String, who :: Maybe String }

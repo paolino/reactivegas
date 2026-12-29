@@ -17,6 +17,7 @@ module Reactivegas.Report (
     purchaseHistory,
     AboutMember (..),
     aboutMember,
+    noElection,
     notOpen,
     vouched,
 ) where
@@ -49,7 +50,7 @@ import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionsStall, lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
@@ -203,6 +204,8 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
                , let (about, x) = pointless why'
                ]
             <> fst (afterwards reader name g m mutation)
+            -- who approves these periods reads what whoever proposed them read
+            <> [noElection | Configure c <- [mutation], electionsStall c]
             <> waitsFor p
     -- whose approval it can still get, as the rules say; what takes effect
     -- with time waits for nobody's
@@ -396,6 +399,10 @@ afterwards reader name g m = \case
                 <> " not a member, it goes to the common fund."
             | not (null pledges)
             ]
+
+-- | Said of periods that leave no time to approve an election.
+noElection :: Text
+noElection = "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
 
 -- | A proposed change as a phrase, to the reader.
 describe :: Text -> (Text -> Text) -> Mutation -> Text

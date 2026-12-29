@@ -198,7 +198,7 @@ import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), broken, sig
 import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, electionsStall, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Walk qualified as Walk
 import Reactivegas.Whole qualified as Whole
@@ -902,6 +902,8 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, comesFr
             , "awaited" .= awaited g p
             , "othersDecide" .= othersDecide reader g p
             , "moot" .= fmap (object . pointless) (moot g mutation)
+            , -- rules whose periods leave no time to approve an election
+              "noElection" .= or [electionsStall c | Group.Configure c <- [mutation]]
             , "proposer" .= proposer
             , "change" .= encodePayload (Propose mutation)
             , "approvals" .= approvals

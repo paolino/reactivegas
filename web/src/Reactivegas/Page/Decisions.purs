@@ -39,6 +39,8 @@ decisionsCard c = card w.proposals.title $
                 <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
                 <> map (note <<< Tell.moot w st.names reader) (Array.fromFoldable p.moot)
                 <> consequences c p
+                -- who approves these periods reads what whoever proposed them read
+                <> (if p.noElection then [ note w.settings.electionNever ] else [])
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                   -- what takes effect with time waits for nobody

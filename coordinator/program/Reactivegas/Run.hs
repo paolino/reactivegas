@@ -123,7 +123,7 @@ import Reactivegas.Options (
 import Reactivegas.Options qualified as Options
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, notOpen, purchaseHistory, report, spans, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, noElection, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
@@ -2176,7 +2176,7 @@ sayElectionTime :: Bool -> Rules -> IO ()
 sayElectionTime inForce rules
     | not (Group.configValid Group.clockSkew chosenRules) = pure ()
     | electionsStall chosenRules =
-        T.putStrLn "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+        T.putStrLn noElection
     | otherwise =
         when inForce . T.putStrLn $
             "If every admin goes silent, members have " <> time <> " to approve an election."
