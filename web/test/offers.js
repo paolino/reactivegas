@@ -339,7 +339,8 @@ async (page, loader, sweeping, people, T) => {
         await route.continue();
       });
       await button(pia, name, T.purchase.closeNow).click();
-      await pia.p.getByRole("alert").or(pia.p.getByRole("status").getByText(paid)).waitFor();
+      // what somebody else does in the meantime is in this wait too
+      await pia.p.getByRole("alert").or(pia.p.getByRole("status").getByText(paid)).waitFor({ timeout: 30000 });
       await idle(pia);
       await pia.p.unroute(url + "/actions");
       return sent;
