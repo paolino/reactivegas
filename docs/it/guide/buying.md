@@ -148,6 +148,10 @@ ordinato o impegnato, trova in **Acquisti** che qualcuno ha scritto; lo vede qua
 pagina, perché al suo telefono non arriva niente. Per quello che si dice prima a voce, lo
 stesso posto dice come trovare chi ha aperto l'acquisto, se lo ha scritto.
 
+I responsabili votano se fare l'acquisto, una volta sola, e non quanto si spende. Possono
+votare appena è aperto, mentre i membri si stanno ancora impegnando, e quello che si
+impegna dopo non chiede un altro voto.
+
 I membri possono impegnare denaro fino all'ultimo giorno, o finché l'acquisto non è
 pagato o annullato. Il referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
 attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai

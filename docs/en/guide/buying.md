@@ -141,6 +141,10 @@ whoever has ordered or pledged in it, finds in **Purchases** that somebody wrote
 it when they open the page, because nothing is sent to their phone. For what is quicker
 said by voice, the same place says how to reach who opened the purchase, if they wrote it.
 
+The admins vote on doing the purchase, once, and not on how much it comes to. They can
+vote as soon as it is open, while the members are still pledging, and what is pledged
+later asks for no other vote.
+
 Members can pledge until the last day, or until the purchase is paid or cancelled. The buyer has to
 accept or refuse every pledge first: while one is waiting, neither paying nor
 cancelling is possible. The exception is a purchase the admins have voted down: any

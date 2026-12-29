@@ -151,10 +151,8 @@ Per tornare indietro:
 | riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 
 La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
-tre di queste cose, in inglese:
+due di queste cose, in inglese:
 
-- Se gli impegni cambiano dopo che i responsabili hanno cominciato a votare,
-  l'acquisto mostra il totale su cui hanno votato accanto a quello di adesso.
 - Se il referente cambia il tuo impegno o lo rifiuta, l'acquisto dice chi è stato, da
   quanto a quanto, finché non fai qualcosa nel gruppo.
 - Se un voto passa perché un responsabile era in silenzio da troppo tempo per
