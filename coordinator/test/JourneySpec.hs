@@ -3240,7 +3240,7 @@ earlierGroups = describe "a group made by an earlier version" $ do
 
 filled :: Spec
 filled = describe "with a limit that a stranger has filled" $ do
-    it "sign-in challenges: the oldest makes room, and members go on" $ withServer $ \w -> do
+    it "sign-in challenges: none is lost for how many others ask for" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
         at <- reach (address w)
         eve <- made (somebody at Found)
@@ -3251,9 +3251,9 @@ filled = describe "with a limit that a stranger has filled" $ do
         (challenge at >>= answered) `shouldReturn` True
         waiting <- challenge at
         replicateM_ 1024 (challenge at)
-        -- dropped to make room for the last of them
+        answered waiting `shouldReturn` True
+        -- and it opens one session
         answered waiting `shouldReturn` False
-        (challenge at >>= answered) `shouldReturn` True
         goesOn w "dora"
 
     it "sessions: the oldest makes room, and members go on" $ withServer $ \w -> do

@@ -90,7 +90,7 @@ const view = {
   },
   departures: {},
   comesFrom: just(bruno),
-  server: { worth: "otherKey", key: just("D" + "A".repeat(43)), said: nothing },
+  server: { worth: "otherKey", key: just("DIqI4910CfGV_VLbLTy6XXLKZwm_HZQSG_N0iAG0D29c"), said: nothing },
   movedTo: nothing,
   waiting: nothing,
   arrival: nothing,

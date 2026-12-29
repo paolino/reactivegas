@@ -76,13 +76,12 @@ import Data.List (find)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text.Encoding qualified as TE
-import KelGroups.Kel (KelRefusal (NoQuantumKey), MemberKel, currentKeys, kelEvents, kelPrefix, replayKel, tip)
+import KelGroups.Kel (KelRefusal (NoQuantumKey), MemberKel, currentKeys, kelEvents, kelPrefix, replayKel, signaturesMeet, tip)
 import KelGroups.Locked (quantumOf)
-import Keri.Cesr.Decode qualified as Cesr
 import Keri.Cesr.DerivationCode (DerivationCode (..))
 import Keri.Cesr.Encode qualified as Cesr
 import Keri.Cesr.Primitive (Primitive (..))
-import Keri.Crypto.Ed25519 (KeyPair (..), publicKeyBytes, publicKeyFromBytes, sign, verify)
+import Keri.Crypto.Ed25519 (KeyPair (..), publicKeyBytes, sign)
 import Keri.Event (
     Event (..),
     InceptionData (..),
@@ -199,14 +198,7 @@ signedText kel text given = case fst (currentKeys kel) of
 
 -- | Whether the key with this public half signed this.
 signedByKey :: Text -> ByteString -> Text -> Bool
-signedByKey key text given = fromMaybe False $ do
-    Primitive{code = Ed25519PubKey, raw = public} <- right (Cesr.decode key)
-    Primitive{code = Ed25519Sig, raw = bytes} <- right (Cesr.decode given)
-    verified <- right (publicKeyFromBytes public)
-    guard (verify verified text bytes)
-    pure True
-  where
-    right = either (const Nothing) Just
+signedByKey key text given = signaturesMeet [key] 1 text [(0, given)]
 
 {- | The keys an identity had before those in use, the latest first: at most
 sixteen, which are the last eight times it was given a new secret. A stranger

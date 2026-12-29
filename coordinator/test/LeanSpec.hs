@@ -126,7 +126,7 @@ replay = go (0 :: Int) start
   where
     go _ _ [] = []
     go n w (s@Step{signer, time, move} : rest) =
-        let next = case Group.decodePayload move of
+        let next = case Group.decodePayload (renamed ofAServer move) of
                 Left err -> Left (NotAnAction err)
                 Right payload ->
                     play w $
@@ -156,12 +156,20 @@ renamed f = \case
     String s -> String (f s)
     v -> v
 
+{- | The model's server has a name of As, which as a key is one that anybody can
+sign for: here it has a key as servers do.
+-}
+ofAServer :: Text -> Text
+ofAServer t
+    | "DAAAAAAAAAAAAAAA" `T.isPrefixOf` t = "DIqI4910CfGV_VLbLTy6XXLKZwm_HZQSG_N0iAG0D29c"
+    | otherwise = t
+
 {- | A name of the model as the program writes it: a member's identifier, and
 for a proposal, which the model names by the number of the action that
 opened it, the digest of that action.
 -}
 written :: [Text] -> Text -> Text
-written digests t = fromMaybe t (lookup t theirs)
+written digests t = fromMaybe (ofAServer t) (lookup t theirs)
   where
     theirs =
         [(n, Signing.idOf q) | (n, q) <- people]

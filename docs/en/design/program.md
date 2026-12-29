@@ -164,7 +164,7 @@ somebody else signs something" until a member other than the two has signed. In 
 group of two it stays.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/72e4b3c808807555c9b0b6d74a677f2957082a78/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/bc97c49f5b425edd09e3f818d5494b307689b1c9/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -403,7 +403,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/72e4b3c808807555c9b0b6d74a677f2957082a78/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/bc97c49f5b425edd09e3f818d5494b307689b1c9/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
@@ -423,7 +423,7 @@ approves it themselves, since that approval is their last action.
 Two other pages here describe a model written in Lean, where properties of the
 money rules are proved: [the money model](state-machine.md) and
 [the group and votes](kelgroups-vote-machine.md). The model takes the group rules
-from kelgroups at revision `790bfec`, the one the program is built with; a check
+from kelgroups at the revision the program is built with; a check
 fails when the two differ. The program's tests replay histories judged by the
 money model and require the same answer at every step. The model also writes one
 history of actions signed although the money rules refuse them, which it records
