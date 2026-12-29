@@ -128,7 +128,7 @@ stateDiagram-v2
     collecting --> voting : un responsabile chiede il voto
     voting --> yes : abbastanza sì
     voting --> no : i responsabili dicono no
-    voting --> collecting : chi l'ha chiesto ritira il voto, o esce
+    voting --> collecting : chi ha chiesto la votazione la ritira, o esce
     no --> voting : un responsabile richiede
     yes --> paid : il referente paga
     collecting --> cancelled : il referente annulla
