@@ -160,13 +160,15 @@ due:
 $ reactivegas --home anna purchase ask oil
 $ reactivegas --home anna purchase vote oil yes
 $ reactivegas --home bruno purchase vote oil yes
-$ reactivegas --home anna purchase pay oil
+$ reactivegas --home anna purchase pay oil bruno=18.50 carla=30
 ```
 
 `purchase take-back oil` ritira una votazione che hai chiesto, finché è aperta: allora non
 decide niente, e la si può chiedere di nuovo.
 
-L'acquisto si paga con i contanti che tiene il referente. Anna prende poi in consegna i
+Le cifre dicono quanto è costata ogni parte: dei 20 € impegnati da Bruno, 1,50 € tornano
+subito sul suo conto. Con `--as-pledged` al posto delle cifre si è speso tutto. L'acquisto
+si paga con i contanti che tiene il referente. Anna prende poi in consegna i
 contanti che tiene Bruno:
 
 ```console
@@ -332,8 +334,10 @@ $ reactivegas purchase orders spring-order
 Il programma calcola la somma e la impegna insieme all'ordine: se il tuo conto non basta,
 l'ordine è rifiutato. Ordinare di nuovo sostituisce l'ordine, con la differenza, e `--none`
 lo toglie e ne restituisce i soldi. Chi ha aperto l'acquisto accetta o rifiuta ogni ordine
-con `purchase accept` e `purchase refuse`, lo accetta di nuovo quando è cambiato, e ne toglie
-uno accettato con `purchase change spring-order 0 --member NAME`. Il suo ordine, o il suo
+con `purchase accept` e `purchase refuse`, lo accetta di nuovo quando è cambiato, e alla fine
+dice che di uno mancante non si è speso niente (`purchase pay spring-order NAME=0`): i suoi
+soldi tornano indietro. Con le regole più vecchie il referente toglie un ordine accettato con
+`purchase change spring-order 0 --member NAME`. Il suo ordine, o il suo
 impegno, è accettato quando lo firma. `purchase orders` elenca
 che cosa vuole ogni membro, poi che cosa chiedere al produttore, cioè quello che è stato
 accettato e quello che non costa nulla, e nomina chi resta fuori. Il referente

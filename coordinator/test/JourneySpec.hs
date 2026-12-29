@@ -84,14 +84,18 @@ main = hspec $ do
             says w "anna" ["purchase", "accept", "oil", "carla"] "accepted"
 
             -- the admins' assent
-            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+            refuses w "anna" ["purchase", "pay", "oil", "--as-pledged"] "noAuthorization"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
-            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+            refuses w "anna" ["purchase", "pay", "oil", "--as-pledged"] "noAuthorization"
             says w "carla" ["purchase", "vote", "oil", "yes"] "said yes"
 
             -- purchase
-            says w "anna" ["purchase", "pay", "oil"] "paid"
+            -- what each part came to is said, and the rest goes back
+            refuses w "anna" ["purchase", "pay", "oil"] "bruno pledged 20.00 €"
+            refuses w "anna" ["purchase", "pay", "oil", "bruno=13.40"] "Nothing is said of the part of carla."
+            refuses w "anna" ["purchase", "pay", "oil", "bruno=20.01", "carla=30"] "moreThanPledged"
+            says w "anna" ["purchase", "pay", "oil", "bruno=13.40", "carla=30"] "paid"
 
             -- refund
             says w "bruno" ["purchase", "open", "wine", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
@@ -109,8 +113,10 @@ main = hspec $ do
 
             shown <- output w "carla" ["group", "show"]
             words shown `shouldContain` ["me", "70.50"]
-            words shown `shouldContain` ["bruno", "30.00"]
-            words shown `shouldContain` ["holds", "cash", "100.50"]
+            words shown `shouldContain` ["bruno", "36.60"]
+            words shown `shouldContain` ["holds", "cash", "107.10"]
+            says w "bruno" ["money", "history"] "not spent on oil"
+            says w "bruno" ["purchase", "history"] "13.40 € of 20.00 € pledged, 6.60 € back"
 
         it "lets the members, admins or not, decide whom the group buys from" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
@@ -263,13 +269,14 @@ main = hspec $ do
             says w "carla" ["purchase", "order", "flour", "farina=1kg"] "accepts it with your order"
             says w "anna" ["purchase", "orders", "flour"] "carla  1.25 €  (waits to be accepted)"
             says w "anna" ["purchase", "accept", "flour", "carla"] "accepted"
-            -- whoever opened it can give the money back: the order goes with it
-            says w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "is now 0.00 €"
+            -- only who ordered takes the order away, and the money comes back
+            refuses w "anna" ["purchase", "change", "flour", "0", "--member", "bruno"] "Only bruno changes their pledge."
+            says w "bruno" ["purchase", "order", "flour", "--none"] "flour"
             says w "bruno" ["money", "history"] "10.00 €"
             says w "anna" ["purchase", "ask", "flour"] "can vote now"
             says w "anna" ["purchase", "vote", "flour", "yes"] "said yes"
             says w "anna" ["purchase", "orders", "flour"] "To ask the producer for: farina 1kg"
-            says w "anna" ["purchase", "pay", "flour"] "paid"
+            says w "anna" ["purchase", "pay", "flour", "--as-pledged"] "paid"
             says w "carla" ["money", "history"] "8.75 €"
 
         it "reads an offer as it was answered, and says when its days are over" $ withServer $ \w -> do
@@ -772,12 +779,11 @@ main = hspec $ do
             shown `shouldSatisfy` ("If one comes back while carla is not a member, it goes to the common fund." `isInfixOf`)
             proposal <- proposalOf w "remove carla"
             says w "bruno" ["group", "approve", proposal, "--yes"] "Approved."
-            says w "anna" ["purchase", "change", "oil", "3", "--member", "carla"] "3.00"
+            refuses w "anna" ["purchase", "change", "oil", "3", "--member", "carla"] "changes their pledge"
             says w "anna" ["purchase", "refuse", "flour", "carla"] "common fund"
             fund <- output w "bruno" ["money", "history", "--fund"]
             rows fund
-                `shouldBe` [ "+8.00 € 17.00 € pledge of carla back: refused for flour by anna; carla was not a member then"
-                           , "+2.00 € 9.00 € pledge of carla to oil changed by anna; carla was not a member then"
+                `shouldBe` [ "+8.00 € 15.00 € pledge of carla back: refused for flour by anna; carla was not a member then"
                            , "+7.00 € 7.00 € the account of carla, who was removed from the group"
                            ]
 
@@ -792,7 +798,8 @@ main = hspec $ do
             refuses w "bruno" ["purchase", "pledge", "oil", "900"] "Use a smaller amount"
             says w "bruno" ["purchase", "pledge", "oil", "20"] "20.00 € pledged"
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
-            refuses w "bruno" ["purchase", "change", "oil", "10"] "Your pledge is accepted: only anna can change it."
+            refuses w "anna" ["purchase", "change", "oil", "10", "--member", "bruno"] "Only bruno changes their pledge."
+            says w "bruno" ["purchase", "change", "oil", "10"] "is now 10.00 €. anna has to accept it again."
 
         it "says what it accepted, and answers from what the group says now" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
@@ -890,7 +897,7 @@ main = hspec $ do
             says w "anna" ["group", "show"] "oil, opened by you: the vote said yes, asked again: voting"
             says w "bruno" ["purchase", "vote", "oil", "no"] "You voted, and the vote said no."
             says w "anna" ["group", "show"] "oil, opened by you: the vote said no"
-            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+            refuses w "anna" ["purchase", "pay", "oil", "--as-pledged"] "noAuthorization"
 
         it "waits for whoever reads the file, so that it can be copied while members sign" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1351,11 +1358,12 @@ main = hspec $ do
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
-            says w "anna" ["purchase", "pay", "oil"] "paid"
+            says w "anna" ["purchase", "pay", "oil", "--as-pledged"] "paid"
             says w "anna" ["purchase", "open", "flour", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "flour", "2"] "pledged"
             says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
-            says w "anna" ["purchase", "change", "flour", "3", "--member", "bruno"] "3.00"
+            says w "bruno" ["purchase", "change", "flour", "3"] "3.00"
+            says w "anna" ["purchase", "accept", "flour", "bruno"] "accepted"
             says w "anna" ["purchase", "cancel", "flour"] "every pledge returned"
             says w "anna" ["money", "withdraw", "bruno", "1"] "given back"
             says w "carla" ["money", "donate", "7"] "common fund"
@@ -1367,7 +1375,7 @@ main = hspec $ do
             rows own
                 `shouldBe` [ "-1.00 € 4.00 € cash given back, recorded by anna"
                            , "+3.00 € 5.00 € pledge back: flour was cancelled by anna"
-                           , "-1.00 € 2.00 € pledge to flour changed by anna"
+                           , "-1.00 € 2.00 € pledge to flour changed by you"
                            , "-2.00 € 3.00 € pledge to flour"
                            , "-25.00 € 5.00 € pledge to oil"
                            , "+30.00 € 30.00 € deposit, recorded by anna"
@@ -1398,7 +1406,7 @@ main = hspec $ do
                            , "+10.00 € 10.00 € deposit, recorded by you"
                            ]
 
-        it "shows what was voted beside what would be paid, and who changed a pledge" $ withServer $ \w -> do
+        it "says who changed a pledge, and nothing of the vote for it" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             says w "anna" ["money", "deposit", "bruno", "30"] "deposited"
             says w "anna" ["purchase", "open", "oil", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
@@ -1406,13 +1414,9 @@ main = hspec $ do
             says w "anna" ["purchase", "accept", "oil", "bruno"] "accepted"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "said yes"
-            before <- output w "bruno" ["group", "show"]
-            before `shouldNotSatisfy` ("The admins voted on" `isInfixOf`)
-            says w "anna" ["purchase", "change", "oil", "23", "--member", "bruno"] "23.00"
-            says w "bruno" ["group", "show"] "The admins voted on 20.00 €. The total is now 23.00 €."
-            says w "bruno" ["group", "show"] "anna changed your pledge from 20.00 € to 23.00 €."
+            says w "bruno" ["purchase", "change", "oil", "23"] "23.00"
+            says w "anna" ["group", "show"] "oil, opened by you: the vote said yes"
             other <- output w "anna" ["group", "show"]
-            other `shouldSatisfy` ("The admins voted on 20.00 €. The total is now 23.00 €." `isInfixOf`)
             other `shouldNotSatisfy` ("changed your pledge" `isInfixOf`)
 
         it "sends nobody to another admin for an account they record cash for" $ withServer $ \w -> do
@@ -1423,7 +1427,7 @@ main = hspec $ do
             says w "anna" ["purchase", "open", "oil", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
             says w "bruno" ["purchase", "pledge", "oil", "2"] "2.00 € pledged"
             says w "anna" ["purchase", "accept", "oil", bruno] "accepted"
-            refuses w "anna" ["purchase", "change", "oil", "50", "--member", bruno] "record more of their cash"
+            refuses w "bruno" ["purchase", "change", "oil", "50"] "balanceTooLow"
 
         it "tells an only admin who records her cash, and says nothing of nothing" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1456,7 +1460,7 @@ main = hspec $ do
             says w "bruno" ["purchase", "ask", "oil"] "can vote now"
             says w "anna" ["purchase", "vote", "oil", "yes"] "still open"
             says w "bruno" ["purchase", "vote", "oil", "yes"] "said yes"
-            says w "bruno" ["purchase", "pay", "oil"] "paid"
+            says w "bruno" ["purchase", "pay", "oil", "--as-pledged"] "paid"
             says w "bruno" ["purchase", "open", "wine", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
             left <- output w "bruno" ["group", "leave"]
             left
@@ -2061,9 +2065,9 @@ main = hspec $ do
                 for_ ["goes to the common fund", "reactivegas money withdraw", "reactivegas money deposit"] $ \said ->
                     err `shouldSatisfy` (said `isInfixOf`)
                 -- nor is what is pledged on the account
-                for_ ["Money in a pledge is not on the account", "paid or cancelled", "take the pledges back"] $ \said ->
+                for_ ["Money in a pledge is not on the account", "paid or cancelled", "brought to zero"] $ \said ->
                     err `shouldSatisfy` (said `isInfixOf`)
-            -- which whoever opened the purchase can do, waiting or accepted
+            -- which whoever opened the purchase does while it waits, and then whoever pledged
             says w "anna" ["money", "deposit", first', "10"] "deposited"
             for_ ["oil", "wine"] $ \purchase -> do
                 says w "anna" ["purchase", "open", purchase, "--from", "mill", "--until", "2099-12-31"] "open for pledges"
@@ -2071,7 +2075,8 @@ main = hspec $ do
                 pledged `shouldSatisfy` ("pledged" `isInfixOf`)
             says w "anna" ["purchase", "accept", "wine", first'] "accepted"
             says w "anna" ["purchase", "refuse", "oil", first'] "refused"
-            says w "anna" ["purchase", "change", "wine", "0", "--member", first'] "0.00"
+            (_, changed, _) <- command w "bruno" ["purchase", "change", "wine", "0"]
+            changed `shouldSatisfy` ("0.00" `isInfixOf`)
             says w "anna" ["money", "withdraw", first', "10"] "given back"
 
         it "says how many times, where a person is in a group more than twice" $ withServer $ \w -> do
@@ -2403,7 +2408,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["4"]
+                answered = answeredTo ["5"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -3467,7 +3472,7 @@ filled = describe "with a limit that a stranger has filled" $ do
         manager <- Http.newManager Http.defaultManagerSettings
         req <- Http.parseRequest (address w <> "/groups")
         let parts n = "[" <> LB.concat (replicate n "0,") <> "0]"
-            answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "4")]} manager
+            answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "5")]} manager
         answerTo (parts 1_500_000) `shouldReturn` 413
         answerTo (parts 1000) `shouldReturn` 400
         -- one number of a great many digits, which takes a minute to read
@@ -3955,7 +3960,7 @@ staysOpen ballots =
             shown `shouldSatisfy` ("oil, opened by you: voting" `isInfixOf`)
             shown `shouldSatisfy` ("Silent, counted because they voted: " `isInfixOf`)
             shown `shouldSatisfy` (not . ("the vote said" `isInfixOf`))
-            refuses w "anna" ["purchase", "pay", "oil"] "noAuthorization"
+            refuses w "anna" ["purchase", "pay", "oil", "--as-pledged"] "noAuthorization"
 
 {- | Three admins, anna, bruno and elena, a purchase of oil that needs all of
 them, and its question just asked.

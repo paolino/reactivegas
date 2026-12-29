@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/bc97c49f5b425edd09e3f818d5494b307689b1c9";
+      url = "github:paolino/kelgroups/c0b75ddb5afd691ca43c95ca92d8444591041ea4";
       flake = false;
     };
     keri-hs = {
@@ -86,6 +86,7 @@
             told = ../web/test/told.js;
             decides = ../web/test/decides.js;
             typing = ../web/test/typing.js;
+            adopting = ../web/test/adopting.js;
             returning = ../web/test/returning.js;
             closing = ../web/test/closing.js;
             quicker = ../web/test/quicker.js;

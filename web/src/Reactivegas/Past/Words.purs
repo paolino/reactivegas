@@ -25,6 +25,8 @@ type Words =
   , pledge :: String -> String
   , changed :: String -> String -> String
   , refused :: String -> String -> String
+  -- what was not spent, when the purchase was closed
+  , restBack :: String -> String
   , cancelledBy :: String -> String -> String
   , cancelledByVote :: String -> String
   , cancelledLeft :: String -> String
@@ -54,6 +56,9 @@ type Words =
   , whenLeft :: String -> String
   , whenNotAdmin :: String -> String
   , returned :: String -> String -> String
+  -- of a pledge, what came back
+  , rest :: String -> String -> String
+  , restToFund :: String -> String -> String
   , toFund :: String -> String -> String
   , strangers :: Boolean -> String -> String
   , strangerYou :: String
@@ -75,6 +80,7 @@ en =
   , pledge: \purchase -> "Pledge to " <> purchase
   , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
   , refused: \purchase by -> "Pledge to " <> purchase <> " refused by " <> by
+  , restBack: \purchase -> "Not spent on " <> purchase
   , cancelledBy: \purchase by -> "Back from " <> purchase <> ", cancelled by " <> by
   , cancelledByVote: \purchase -> "Back from " <> purchase <> ", cancelled after the vote said no"
   , cancelledLeft: \purchase -> "Back from " <> purchase <> ", whose buyer left the group"
@@ -103,6 +109,8 @@ en =
   , whenLeft: \buyer -> "cancelled when " <> buyer <> " left the group"
   , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
   , returned: \name amount -> name <> ": " <> amount <> " returned"
+  , rest: \pledged back -> " of " <> pledged <> " pledged, " <> back <> " back"
+  , restToFund: \pledged back -> " of " <> pledged <> " pledged, " <> back <> " to the common fund"
   , toFund: \name amount -> name <> ": " <> amount <> " to the common fund"
   , strangers: \many names -> "; pledged by " <> names <> (if many then ", who were not members then" else ", who was not a member then")
   , strangerYou: "; your pledge: you were not a member then"
@@ -124,6 +132,7 @@ it =
   , pledge: \purchase -> "Impegno per " <> purchase
   , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by
   , refused: \purchase by -> "Impegno per " <> purchase <> " rifiutato da " <> by
+  , restBack: \purchase -> "Non speso per " <> purchase
   , cancelledBy: \purchase by -> "Impegno per " <> purchase <> " restituito: acquisto annullato da " <> by
   , cancelledByVote: \purchase -> "Impegno per " <> purchase <> " restituito: acquisto annullato dopo il no del voto"
   , cancelledLeft: \purchase -> "Impegno per " <> purchase <> " restituito: chi comprava ha lasciato il gruppo"
@@ -152,6 +161,8 @@ it =
   , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
   , returned: \name amount -> name <> ": " <> amount <> " restituiti"
+  , rest: \pledged back -> " su " <> pledged <> " impegnati, " <> back <> " restituiti"
+  , restToFund: \pledged back -> " su " <> pledged <> " impegnati, " <> back <> " alla cassa comune"
   , toFund: \name amount -> name <> ": " <> amount <> " alla cassa comune"
   , strangers: \many names -> if many then "; gli impegni erano di " <> names <> ", che allora non erano tra i membri" else "; l'impegno era di " <> names <> ", che allora non era tra i membri"
   , strangerYou: "; era il tuo impegno: allora non eri tra i membri"

@@ -7,7 +7,7 @@
 async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList, unshut, keep } =
+  const { settled, card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList, unshut, keep } =
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
@@ -100,7 +100,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await press(bruno, T.proposals.title, T.proposals.approve);
   await follow(anna, oil);
 
-  // a purchase: voted, then its pledges changed by the buyer
+  // a purchase: voted, then a pledge changed by who made it, and accepted again
   const open = async (w, name) => {
     await card(w, T.purchase.openTitle).locator("input[name=purchase]").fill(name);
     await press(w, T.purchase.openTitle, T.purchase.open);
@@ -121,19 +121,21 @@ async (page, there, allow, past, cli, later, people, T) => {
   await follow(bruno, oil);
   await press(bruno, "beans", T.vote.yes);
   await follow(anna, oil);
-  await card(anna, "beans").locator("summary").click();
-  await card(anna, "beans").locator("input[name^=accepted]").fill("23");
-  await press(anna, "beans", T.purchase.changeThis);
-  await must("the button that pays shows no amount", () =>
-    card(anna, "beans").getByRole("button", { name: T.purchase.pay(T.amount(2300)), exact: true }).waitFor(short));
   await follow(carla, oil);
-  await must("a member is not told their pledge was changed", () =>
-    shows(carla, "beans", T.purchase.changedYours(oilId.slice(0, 10))(T.amount(2000))(T.amount(2300))));
-  const paying = typeof T.purchase.pay === "function" ? T.purchase.pay(T.amount(2300)) : T.purchase.pay;
-  await card(anna, "beans").getByRole("button", { name: paying, exact: true }).click();
-  await idle(anna);
+  await must("a member is not told what a pledge is", () => shows(carla, "beans", T.purchase.acceptedAgain(oilId.slice(0, 10))));
+  await card(carla, "beans").locator("input[name^=change]").fill("23");
+  await press(carla, "beans", T.purchase.changeMine);
+  await follow(anna, oil);
+  await must("nothing says why the purchase cannot be paid", () =>
+    shows(anna, "beans", T.missing.pledgesWaiting));
+  await press(anna, "beans", T.purchase.accept);
+  await press(anna, "beans", T.purchase.toClose);
+  await press(anna, "beans", T.purchase.allAsPledged);
+  await must("closing does not say what is spent", () =>
+    shows(anna, "beans", T.purchase.spentSoFar(T.amount(2300))(T.amount(0))));
+  await press(anna, "beans", T.purchase.closeNow);
   await must("the answer of the payment shows no amount", () =>
-    anna.p.getByRole("status").getByText(T.done.paid(T.amount(2300))).waitFor(short));
+    anna.p.getByRole("status").getByText(settled(2300)).waitFor(short));
 
   // saving the identity says the password is not kept
   check(T.done.savedToFile !== undefined, "no words");

@@ -57,8 +57,8 @@ If more than one is a member, the page and the commands say so. An admin can tak
 `group remove`. What is on an account goes to the common fund when its member is
 removed, so the admin first records it as given back, and then as received on the one
 that stays. Money in a pledge is not on the account. Before that, wait until its
-purchases are paid or cancelled, or have the buyer take the pledges back: **Refuse** a
-waiting one, or change an accepted one to 0.
+purchases are paid or cancelled, or bring the pledges to 0 yourself, from the identity
+that made them. A buyer can also **Refuse** one that waits.
 
 When you replace your keys, the copy on the server gets the new secret too: that is
 why its name and password are asked for. If another device changes the copy in the

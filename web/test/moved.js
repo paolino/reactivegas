@@ -4,7 +4,7 @@
 // a page of a browser that has opened the server's address.
 async (page, people, T) => {
   const problems = [];
-  const { card, again, press, said, person, create, join, close, somebody } =
+  const { settle, settled, card, again, press, said, person, create, join, close, somebody } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -55,14 +55,17 @@ async (page, people, T) => {
   // the only admin's yes decides
   await press(anna, "oil", T.purchase.ask);
   await press(anna, "oil", T.vote.yes);
-  await press(anna, "oil", T.purchase.pay(T.amount(2500)));
-  await said(anna, T.done.paid(T.amount(2500)));
+  // a piece that came to less than was pledged for it
+  await settle(anna, "oil", { [bruno.id]: "23.40" });
+  await said(anna, settled(2340, 160));
   await purchase("flour", "2");
-  // the buyer changes what was accepted: the line says who did
-  await card(anna, "flour").locator("summary").click();
-  await anna.p.locator(`input[name="accepted-flour-${bruno.id}"]`).fill("3");
-  await press(anna, "flour", T.purchase.changeThis);
-  await said(anna, somebody((name) => T.done.pledgeChanged(T.amount(300))(name)));
+  // who pledged changes what was accepted, and it waits for the buyer again
+  await again(bruno);
+  await bruno.p.locator("input[name=change-flour]").fill("3");
+  await press(bruno, "flour", T.purchase.changeMine);
+  await said(bruno, T.done.yoursChanged(T.amount(300)));
+  await again(anna);
+  await press(anna, "flour", T.purchase.accept);
   await press(anna, "flour", T.purchase.cancel);
   await said(anna, T.done.cancelled);
   await cash(bruno, "1", T.cash.withdraw, T.done.withdrawn);
@@ -83,20 +86,21 @@ async (page, people, T) => {
   // bruno's own, latest first: the last five show, the older ones are folded
   await again(bruno);
   await call(bruno, anna, "anna");
-  same(await lines(bruno, T.past.title, ".amount"), [100, 100, -100, 300, -100, -200, -2500, 3000].map(signed), "bruno's amounts");
-  same(await lines(bruno, T.past.title, ".after"), [600, 500, 400, 500, 200, 300, 500, 3000].map((c) => T.past.after(T.amount(c))), "bruno's account after each");
-  same((await lines(bruno, T.past.title, ".what")).slice(2, 8), [
+  same(await lines(bruno, T.past.title, ".amount"), [100, 100, -100, 300, -100, -200, 160, -2500, 3000].map(signed), "bruno's amounts");
+  same(await lines(bruno, T.past.title, ".after"), [760, 660, 560, 660, 360, 460, 660, 500, 3000].map((c) => T.past.after(T.amount(c))), "bruno's account after each");
+  same((await lines(bruno, T.past.title, ".what")).slice(2, 9), [
     T.past.withdrawal("anna"),
     T.past.cancelledBy("flour")("anna"),
-    T.past.changed("flour")("anna"),
+    T.past.changed("flour")("me"),
     T.past.pledge("flour"),
+    T.past.restBack("oil"),
     T.past.pledge("oil"),
     T.past.deposit("anna"),
   ], "what moved bruno's account");
   check((await card(bruno, T.past.title).locator("li:visible").count()) === 5, "the older ones are not folded");
   await card(bruno, T.past.title).locator("summary").click();
-  check((await card(bruno, T.past.title).locator("li:visible").count()) === 8, "the older ones do not open");
-  same(await card(bruno, T.account.title).locator(".big").innerText(), T.amount(600), "bruno's account");
+  check((await card(bruno, T.past.title).locator("li:visible").count()) === 9, "the older ones do not open");
+  same(await card(bruno, T.account.title).locator(".big").innerText(), T.amount(760), "bruno's account");
 
   // the purchases that are over, for everybody alike
   const over = card(bruno, T.past.overTitle).locator("li");

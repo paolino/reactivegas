@@ -63,6 +63,8 @@ module Reactivegas.Model
   , pledgedByOrder
   , onTheList
   , ordered
+  , mostPaid
+  , newestRules
   ) where
 
 import Prelude
@@ -278,7 +280,6 @@ type View =
   , rules :: { config :: Settings }
   , proposals :: Array Proposal
   , notCounted :: Array NotCounted
-  -- | What was accepted when the admins began voting on each purchase
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
   -- | The reader's pledges another changed or refused since the reader last
@@ -555,9 +556,20 @@ onTheList v = Array.filter _.listed v.supply.producers
 -- | An accepted pledge that is not what its member's order comes to.
 type Uneven = { purchase :: String, member :: String, cost :: Number, pledged :: Number }
 
--- | Those of a purchase, for its buyer to put right.
+-- | Those of a purchase, for its buyer to put right. Where a pledge is the most a
+-- | member pays there is nothing to put right: only its member changes it.
 uneven :: View -> Purchase -> Array Uneven
-uneven v p = Array.filter (\x -> x.purchase == p.purchase) v.uneven
+uneven v p = if mostPaid v.rules.config then [] else Array.filter (\x -> x.purchase == p.purchase) v.uneven
+
+-- | The money rules this page makes new groups with, and proposes to the others:
+-- | the program's `newestRules`.
+newestRules :: Int
+newestRules = 3
+
+-- | Whether a pledge is the most a member pays, so that closing a purchase says
+-- | what each part came to and gives back the rest.
+mostPaid :: Settings -> Boolean
+mostPaid c = maybe false (_ >= 3) c.rules
 
 -- | What somebody's order comes to; nothing without one.
 costOf :: Buy -> String -> Number

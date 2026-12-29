@@ -425,14 +425,22 @@ async (page, people, T, folder) => {
   await open(anna);
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
-  await press(anna, title, T.purchase.pay(T.amount(1326)));
+  await press(anna, title, T.purchase.toClose);
+  await press(anna, title, T.purchase.allAsPledged);
+  await press(anna, title, T.purchase.closeNow);
   await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
   await again(anna);
   await open(anna);
   await press(anna, title, T.purchase.accept);
   await said(anna, T.done.pledgeAccepted(T.amount(1430))(short(bruno)));
-  await press(anna, title, T.purchase.pay(T.amount(1430)));
-  await said(anna, T.done.paid(T.amount(1430)));
+  // one packet was missing: what it costs is not paid, and goes back
+  await press(anna, title, T.purchase.toClose);
+  await seen(anna, "closing, with nothing written");
+  await type(anna, `part-${title}-${bruno.id}`, "13");
+  await shows(anna, title, T.purchase.spentSoFar(T.amount(1300))(T.amount(130)));
+  await seen(anna, "closing, with what the part came to");
+  await press(anna, title, T.purchase.closeNow);
+  await said(anna, T.done.closed(T.amount(1300))(T.amount(130)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
   // when the goods arrive, who takes what is there for everybody
   await line(anna, T.past.overTitle);

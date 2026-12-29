@@ -274,6 +274,8 @@ type Overdrawn = { from :: String, amount :: Number, held :: Number }
 data Action
   = Start
   | Type String String
+  -- | Write these in their fields
+  | Fill (Array (Tuple String String))
   | CreateIdentity
   -- | Go on with a new identity kept only here
   | OnlyHere

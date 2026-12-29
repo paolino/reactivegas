@@ -100,6 +100,7 @@ changesOf reader now steps = since end Nothing Nothing now noted
                     | who == reader ->
                         sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
                 Did who event -> signed sofar who before event
+                Closed _ p _ -> forget p sofar
                 _ -> sofar
          in (group, since earlier by withdrew group (noticed counted before after found))
 

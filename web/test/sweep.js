@@ -95,7 +95,7 @@ async (page, url, loader, T) => {
   // Buttons that sign nothing, and cards that are not the group's
   const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
     T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
-    T.supply.copyList, T.newAdmin.understood, T.join.openLink,
+    T.supply.copyList, T.newAdmin.understood, T.join.openLink, T.purchase.toClose, T.purchase.allAsPledged,
     // on to the next question about a purchase to open
     T.start.next, T.supply.openForIt];
   const elsewhere = [
@@ -174,6 +174,10 @@ async (page, url, loader, T) => {
       for (const { index, card, label, key } of await buttons()) {
         if (accepted.has(key)) continue;
         await arrange(member);
+        // what each part came to, as closing the purchase will send it
+        const part = "part-" + card + "-";
+        const spent = await w.p.locator("main input").evaluateAll((all, part) =>
+          all.filter((i) => i.name.startsWith(part)).map((i) => ({ member: i.name.slice(part.length), amount: Math.round(parseFloat(i.value) * 100) })), part);
         sent.length = 0;
         await w.p.locator("main button").nth(index).click();
         const alert = w.p.getByRole("alert");
@@ -196,8 +200,8 @@ async (page, url, loader, T) => {
         let { seen } = await signed(w, [], stranger, [event]);
         // paying is two actions, the second judged after the first, unless the
         // first was done before
-        if (seen.ok && label.startsWith(T.purchase.pay(""))) {
-          const closing = { t: "app", data: { t: "closePurchase", purchase: card } };
+        if (seen.ok && label === T.purchase.closeNow) {
+          const closing = { t: "app", data: { t: "settle", purchase: card, spent } };
           const after = (await signed(w, [closing], stranger, [event])).seen;
           if (after.error !== "noSuchPurchase") seen = after;
         }

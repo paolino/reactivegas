@@ -72,13 +72,32 @@ theorem at_eq (V : Versions AppState AppEvent AppError)
     (action : Action) : versionAt (V.under r) before action = V.at_ before action :=
   rfl
 
+/-- Whether the application has the rules a change asks for. -/
+def has (V : Versions AppState AppEvent AppError) : Sovereign.Mutation → Bool
+  | .configure c => (V.rules c.rules).isSome
+  | _ => true
+
+/-- Whether the application has the rules an action asks for, by proposing them or by
+approving who did: a version that nobody has would leave the group with accounts
+that nobody can read. -/
+def offers (V : Versions AppState AppEvent AppError) (before : List Action)
+    (action : Action) : Bool :=
+  match action.payload with
+  | .propose m => V.has m
+  | .approve i =>
+    (replay V.idOf V.skew before).proposals.all fun p => p.id != i || V.has p.mutation
+  | _ => true
+
 /-- One action admitted, by the rules in force: `none` when kelgroups refuses it,
-and when the application has not the version in force. -/
+when the application has not the version in force, and when it asks for a version
+that the application has not. -/
 def admit (V : Versions AppState AppEvent AppError) (hosted : Ident → Bool)
     (now : Nat) (gs : GroupState AppState) (action : Action) :
     Option (GroupState AppState × Outcome AppError) :=
-  (V.rules (V.at_ gs.chain action)).bind fun r =>
-    admitAction (V.under r) hosted now gs action
+  if V.offers gs.chain action then
+    (V.rules (V.at_ gs.chain action)).bind fun r =>
+      admitAction (V.under r) hosted now gs action
+  else none
 
 /-- The state of the empty chain. -/
 def nothing (V : Versions AppState AppEvent AppError) : GroupState AppState :=
@@ -96,14 +115,26 @@ variable {V W : Versions AppState AppEvent AppError}
 
 /-! ## Every step is of one version -/
 
+/-- What is admitted asks for no version that the application has not. -/
+theorem admitted_is_offered {hosted : Ident → Bool} {now : Nat}
+    {gs : GroupState AppState} {action : Action}
+    {result : GroupState AppState × Outcome AppError}
+    (h : V.admit hosted now gs action = some result) :
+    V.offers gs.chain action = true := by
+  unfold admit at h
+  split at h
+  · assumption
+  · exact absurd h (by simp)
+
 /-- **Each action is judged by one version's rules, those in force at its place.** -/
 theorem step_is_of_one_version {hosted : Ident → Bool} {now : Nat}
     {gs : GroupState AppState} {action : Action}
     {result : GroupState AppState × Outcome AppError}
     (h : V.admit hosted now gs action = some result) :
     ∃ r, V.rules (V.at_ gs.chain action) = some r ∧
-      admitAction (V.under r) hosted now gs action = some result :=
-  Option.bind_eq_some_iff.mp h
+      admitAction (V.under r) hosted now gs action = some result := by
+  rw [admit, if_pos (admitted_is_offered h)] at h
+  exact Option.bind_eq_some_iff.mp h
 
 /-- **What every version keeps is kept through every change of version.** A rule
 to come owes this one step, whatever came before it. -/
@@ -137,6 +168,26 @@ theorem Extends.at_ (h : W.Extends V) (before : List Action) (action : Action) :
     W.at_ before action = V.at_ before action := by
   simp [Versions.at_, h.idOf, h.skew]
 
+theorem Extends.has (h : W.Extends V) {m : Sovereign.Mutation} (old : V.has m = true) :
+    W.has m = true := by
+  cases m with
+  | configure c =>
+    obtain ⟨r, hr⟩ := Option.isSome_iff_exists.mp old
+    simp [Versions.has, h.rules _ _ hr]
+  | _ => rfl
+
+/-- What an older application offers, a newer one does. -/
+theorem Extends.offers (h : W.Extends V) {before : List Action} {action : Action}
+    (offered : V.offers before action = true) : W.offers before action = true := by
+  unfold Versions.offers at *
+  rw [h.idOf, h.skew]
+  split
+  · next m hp => simp only [hp] at offered; exact h.has offered
+  · next i hp =>
+    simp only [hp, List.all_eq_true, Bool.or_eq_true] at offered ⊢
+    exact fun p hq => (offered p hq).imp id h.has
+  · rfl
+
 /-- **A step by an older version is the same step in a program that has a newer
 one beside it**: same state, same answer. -/
 theorem older_step_is_the_same (hW : W.Extends V) {hosted : Ident → Bool} {now : Nat}
@@ -144,8 +195,10 @@ theorem older_step_is_the_same (hW : W.Extends V) {hosted : Ident → Bool} {now
     {result : GroupState AppState × Outcome AppError}
     (h : V.admit hosted now gs action = some result) :
     W.admit hosted now gs action = some result := by
+  have offered := hW.offers (admitted_is_offered h)
   obtain ⟨r, hr, h⟩ := step_is_of_one_version h
-  simp only [Versions.admit, hW.at_, hW.rules _ _ hr, Option.bind_some, hW.under, h]
+  simp only [Versions.admit, offered, if_true, hW.at_, hW.rules _ _ hr, Option.bind_some,
+    hW.under, h]
 
 /-- **The past does not move**: a history of the older application is one of the
 newer, with the same accounts. -/

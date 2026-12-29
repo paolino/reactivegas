@@ -219,11 +219,14 @@ the comparison of two numbers, which has one.
 of the others. `KelGroups.Versions.Extends` speaks of every version there can be,
 and `Reactivegas.Buying.Keeps` of every state and event: each is what who writes
 new rules has to prove. `Reactivegas.Buying.Promised` is `Reactivegas.MoneySound`,
-which has a counterpart, with `Matched`. -/
+which has a counterpart, with `Matched`. `KelGroups.AlwaysRead.Asked` and
+`KelGroups.AlwaysRead.InForce` say that a program has the rules a group asks for and
+the ones in force: `Versions.has`, a Bool, is what the step decides them by. -/
 def s4bExceptions : Array String :=
   #["KelGroups.Vote.PreservesQuestionSemantics", "authorizedStep", "stalled",
     "Reactivegas.Buying.Reached", "Reactivegas.Buying.Matched",
     "KelGroups.Versions.Reached", "KelGroups.Versions.Extends", "KelGroups.NeverBack.Onward",
+    "KelGroups.AlwaysRead.Asked", "KelGroups.AlwaysRead.InForce",
     "Reactivegas.Buying.Promised", "Reactivegas.Buying.Keeps",
     "KelGroups.History", "Reactivegas.ComuneNotAnIdentity", "KelGroups.Admits", "Reach",
     "Reactivegas.ProductionHistory"]

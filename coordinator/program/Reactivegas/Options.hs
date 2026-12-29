@@ -800,7 +800,7 @@ figureSetting =
         ]
   where
     readFigure s = case break (== '=') (reverse s) of
-        (reverse -> v, '=' : (reverse -> who)) | not (null who) -> (T.pack who,) <$> readAmount v
+        (v, '=' : who) | not (null who) -> (\a -> (T.pack (reverse who), a)) <$> readAmount (reverse v)
         _ -> Left "write it as bruno=13.40"
 
 ballot :: Parser Bool

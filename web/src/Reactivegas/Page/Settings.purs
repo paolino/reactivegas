@@ -43,7 +43,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
-import Reactivegas.Model (Settings, View)
+import Reactivegas.Model (Settings, View, mostPaid, newestRules)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, folded, note, row, slot, strong, strongKeyed)
 import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup)
 import Reactivegas.Rules (ask)
@@ -177,14 +177,10 @@ answers st form = do
 -- What the buttons sign
 -- ----------------------------------------------------------
 
--- | The version of the money rules a new group is made with: the program's
--- | `moneyVersion`.
-moneyVersion :: Int
-moneyVersion = 2
 
 -- | The rules of a new group, once all three are answered.
 startSettings :: State -> Maybe Json
-startSettings st = written <<< (_ { rules = Just moneyVersion }) <$> answers st start
+startSettings st = written <<< (_ { rules = Just newestRules }) <$> answers st start
 
 -- | The rules as they are signed: the version of the money rules is left out
 -- | when it is the first, and kept when it is not.
@@ -479,8 +475,20 @@ rulesCard st v may = card w.rules.title $
   -- always in its place, so that what is open below stays open when it comes
   [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
-    <> if may then [ folded w.rules.change form ] else []
+    <> (if may then [ folded w.rules.change form ] else [])
+    <> (if mostPaid v.rules.config then [] else [ folded w.rules.newer newer ])
   where
+  -- the money rules this page knows and the group is not on yet
+  newer = map explain w.rules.newerWhat <> [ note w.rules.newerAdmins ] <>
+    if proposedAlready then [ note w.rules.newerProposed ]
+    else if may then
+      [ row
+          [ strong st (ProposeRules (Still.rules v.rules.config) (proposal (v.rules.config { rules = Just newestRules })))
+              w.rules.newerPropose
+          ]
+      ]
+    else []
+  proposedAlready = Array.any (\p -> maybe false (maybe false mostPaid <<< _.config) p.change.mutation) v.proposals
   w = st.words
   here = change st
   proposed = answers st here

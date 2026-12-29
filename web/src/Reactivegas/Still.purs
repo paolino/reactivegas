@@ -109,7 +109,7 @@ mine who p me was v = opened who p v \now -> case Object.lookup me now.pending o
       if now.referente == who.reader then
         if amount == 0.0 then w.purchase.gaveBackOwn else w.changed.acceptedOwn (w.amount amount)
       else if amount == 0.0 then w.purchase.gaveBack (who.name now.referente)
-      else w.changed.acceptedYours (who.name now.referente) (w.amount amount)
+      else (if Model.mostPaid v.rules.config then w.changed.acceptedMeanwhile else w.changed.acceptedYours) (who.name now.referente) (w.amount amount)
     Nothing -> _.changed.yoursGone
 
 -- | The accepted pledges come to what one read.

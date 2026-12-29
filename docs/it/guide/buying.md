@@ -99,10 +99,11 @@ ritirare quando si vuole. Un acquisto aperto prima che ci fossero questi giorni 
 finché il suo referente non li aggiunge negli stessi due posti.
 
 Il referente vede, accanto ad **Accetta** e **Rifiuta**, che cosa c'è in ogni ordine.
-Rifiutarlo restituisce i suoi soldi. Anche un ordine già accettato si può togliere: premi
-la sua riga, poi **Togli l'ordine**, che restituisce i soldi anche lui. In tutti e due i
-casi chi aveva ordinato lo viene a sapere, e può ordinare di nuovo. Non si paga niente finché un ordine aspetta di essere
-accettato, e nemmeno se uno cambia mentre stai per pagare: la pagina allora ti chiede di
+Rifiutarlo restituisce i suoi soldi: chi aveva ordinato lo viene a sapere, e può ordinare
+di nuovo. Un ordine già accettato resta, e se la sua merce non arriva il referente scrive
+0 per quell'ordine quando chiude l'acquisto, così tornano indietro tutti i suoi soldi. In
+un gruppo con le regole più vecchie il referente può invece toglierlo: preme la sua riga,
+poi **Togli l'ordine**. Non si paga niente finché un ordine aspetta di essere accettato, e nemmeno se uno cambia mentre stai per pagare: la pagina allora ti chiede di
 rileggerli.
 
 Un acquisto con un'offerta aperto prima della versione 2.0.0-alpha.7 continua com'era: lì
@@ -154,6 +155,36 @@ attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato d
 responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
 indietro, anche quelli in attesa. L'impegno di chi ha lasciato il gruppo va invece
 alla cassa comune: vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti).
+
+## Chiudere un acquisto: quello che non si spende torna indietro
+
+Un pezzo di formaggio non pesa mai esattamente un chilo, e nessuno sa quanto costa prima
+che sia tagliato. Perciò **l'impegno è il massimo che paghi**. Impegni 15,00 €, e nessuno
+compra per te un formaggio che costa di più. Se costa 13,40 €, gli altri 1,60 € tornano sul
+tuo conto quando l'acquisto si chiude.
+
+Solo tu cambi il tuo impegno, in più o in meno, fino all'ultimo giorno per ordinare. Il
+referente non lo può toccare. Se ne cambi uno già accettato, il referente deve accettarlo di
+nuovo, e fino ad allora non si paga niente.
+
+Quando la merce c'è, il referente apre l'acquisto e preme **Paga, e scrivi quanto è costata
+ogni parte**. C'è un campo per ogni membro con un impegno, tutti vuoti:
+
+- scrivi quanto si è speso per quel membro, mai più del suo impegno;
+- scrivi 0 se per lui non è arrivato niente;
+- se è arrivato tutto come previsto, un pulsante scrive tutte le cifre intere.
+
+Sotto i campi la pagina dice quanto si spende e quanto torna indietro. **Paga, e restituisci
+il resto** fa tutte e due le cose in un passo solo: la parte spesa esce dai contanti che
+tiene il referente, e il resto va sul conto di ognuno. Nella propria storia tutti leggono
+le due cifre, quanto avevano impegnato e quanto si è speso.
+
+È così in ogni acquisto, anche con un'offerta: quando manca una cassetta, o il trasporto
+costa meno, i membri non la pagano.
+
+Vale nei gruppi nati con queste regole, e in quelli che hanno
+[preso le regole più nuove](decisions.md#regole-piu-nuove-per-gli-acquisti). Negli altri il
+referente può ancora cambiare un impegno accettato, e si paga l'impegno intero di ognuno.
 
 Quando si chiede di nuovo ai responsabili, la risposta di prima vale finché il nuovo
 voto non finisce. Poi la nuova risposta prende il suo posto.

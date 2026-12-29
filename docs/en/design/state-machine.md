@@ -608,6 +608,55 @@ last day to order has none until its buyer says one; and a donation signed befor
 members gave from their own accounts was cash that an admin had received for the fund,
 and stays that.
 
+### A pledge is the most a member pays
+
+This is version 3 of the money rules (`lean:Reactivegas.Buying.pledgeIsTheMost`). A
+group has it once its admins adopt it, and until then goes on with the rules above. A
+piece of cheese never weighs one kilogram: a member pledges the most they will pay for
+it, and has the rest back when the purchase is closed.
+
+```mermaid
+flowchart LR
+    pledge["Bruno pledges 15.00,<br/>set aside from his account"]
+    goods["The piece comes<br/>to 13.40"]
+    close["The buyer closes the purchase<br/>and writes 13.40 for Bruno"]
+    paid["13.40 leaves the<br/>buyer's cash"]
+    back["1.60 is on<br/>Bruno's account"]
+    pledge --> goods --> close
+    close --> paid
+    close --> back
+```
+
+- **Closing says what each part came to**
+  (`lean:Reactivegas.Buying.BuyingEvent.settle`): one figure for every accepted pledge
+  and for nobody else, none below zero and none above the pledge
+  (`lean:Reactivegas.Buying.fits`). Closing without the figures is refused
+  (`lean:Reactivegas.Buying.no_closing_without_figures`).
+- **Nobody pays more than they pledged** (`lean:Reactivegas.Buying.nobody_pays_more`).
+  What was said to be spent leaves the buyer's cash, and nothing else does
+  (`lean:Reactivegas.Buying.closing_spends_what_was_said`); in the same step the rest of
+  each pledge is on the member's account again
+  (`lean:Reactivegas.Buying.the_rest_comes_back`), or in the common fund for one who has
+  left. Who pledged nothing there sees no change
+  (`lean:Reactivegas.Buying.others_are_not_touched`).
+- **Only the member changes their pledge**, up or down, until the last day to order
+  (`lean:Reactivegas.Buying.only_the_member_changes`). One that was accepted then waits
+  for the buyer again. Whatever somebody else signs, a member has pledged what they had,
+  or was given it back whole
+  (`lean:Reactivegas.Buying.nobody_else_touches_a_pledge`).
+- It keeps the promises that every version owes
+  (`lean:Reactivegas.Buying.pledgeIsTheMost_keeps`).
+
+The conditions for closing are those there have always been: the admins said yes to the
+purchase, no pledge waits, and the common fund is not below zero. The admins vote on
+doing the purchase, not on its total: pledges go on while they vote, and a change of
+one asks for no second vote.
+
+The program refuses three more things from version 3 on, which the model does not have at
+all: a purchase opened by an offer without writing that orders are pledges, one without
+a last day to order, and a donation in cash. They are the older forms told above, and
+only groups that have them already read them.
+
 **What stays outside.** Boxes, minimums and transport are written in the offer and
 shown; no rule stops a purchase that misses them. What arrived, and prices that
 change with the quantity, are not modelled

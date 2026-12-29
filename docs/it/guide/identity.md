@@ -60,8 +60,8 @@ toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comu
 quando il suo membro viene tolto, quindi il responsabile prima lo registra come
 restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un
 acquisto non è sul conto. Prima, aspetta che i suoi acquisti siano pagati o
-annullati, oppure che il referente ritiri gli impegni: **Rifiuta** quelli in attesa, o
-porta a 0 quelli accettati.
+annullati, oppure porta tu a 0 gli impegni, con l'identità che li ha presi. Il referente
+può anche premere **Rifiuta** su quelli in attesa.
 
 Quando sostituisci le chiavi, anche la copia sul server riceve il segreto nuovo: per
 questo ti vengono chiesti il suo nome e la sua password. Se nello stesso momento un

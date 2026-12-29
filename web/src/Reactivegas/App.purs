@@ -206,6 +206,7 @@ act = case _ of
     -- a page that shows nothing of a new group has read nothing of it either
     when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
+  Fill written -> H.modify_ \s -> s { inputs = Array.foldl (\kept (Tuple key value) -> Object.insert key value kept) s.inputs written }
   FileChosen -> pure unit
   Notice thorough -> notice thorough
   Hush -> pure unit

@@ -585,6 +585,7 @@ parse = withObject "question" $ \o -> do
         Unwritten (Unread stopped) -> notRead (stoppedBy stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail
         Unwritten (NoCopyFor who) -> Trouble (ownName NoKeyFor) (T.intercalate ", " who)
+        Unwritten (AsksForRules v) -> Trouble "rulesNotHere" (T.pack (show v))
         OutOfPlace -> Trouble (ownName NotAQuestion) "the group is there already, or not yet"
     wrongKeys :: Either Trouble a
     wrongKeys =

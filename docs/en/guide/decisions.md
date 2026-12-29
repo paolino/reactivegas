@@ -60,6 +60,25 @@ the purchase, and `--silence` and `--wait` take a time, such as
 `14d`. The command line needs your identity first: see
 [Your identity in more than one place](identity.md).
 
+## Newer rules for purchases
+
+Now and then a version of the program brings newer rules for the money. A group is never
+moved to them by updating the program: its admins decide. The page then shows **There are
+newer rules for purchases**, in **Group** under **Rules**, with what they change and
+**Propose the newer rules**. The admins answer under **Proposals**, as for any other rule.
+
+From the moment the vote passes, everybody in the group is on the newer rules. What was
+done until then stays as it is, purchases still open go on by the newer ones, and there is
+no way back. A page or a program from before says that it has not these rules, and shows no
+accounts until it is updated: reloading the page is enough.
+
+No group can be moved to rules that do not exist yet: such a proposal is refused.
+
+The newer rules of today say that
+[a pledge is the most a member pays](buying.md#closing-a-purchase-what-was-not-spent-goes-back).
+Groups started from now on have them already. From the command line, `group new-rules`
+proposes them.
+
 ## Leaving or being removed
 
 Somebody who left or was removed reads nothing that is written afterwards. What

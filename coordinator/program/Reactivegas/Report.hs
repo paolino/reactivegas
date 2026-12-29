@@ -263,12 +263,11 @@ rules Config{silence, wait, threshold, rulesVersion} =
     [ "a purchase needs " <> part threshold <> " of the admins who are active or have already voted on it"
     , "an admin is silent after " <> whole silence <> " without signing"
     , "a decision that passes only because someone is silent waits " <> whole wait <> " from the first signature after the silence"
-    , if rulesVersion >= 3
-        then "a pledge is the most a member pays, and what is not spent goes back to them (money rules " <> version <> ")"
-        else "a purchase is paid with the whole of the pledges (money rules " <> version <> ")"
     ]
+        <> [ "a pledge is the most a member pays, and what is not spent goes back to them (money rules " <> T.pack (show rulesVersion) <> ")"
+           | rulesVersion >= 3
+           ]
   where
-    version = T.pack (show rulesVersion)
     part = \case
         MoreThan a b -> "more than " <> fraction a b
         AtLeast a b -> "at least " <> fraction a b

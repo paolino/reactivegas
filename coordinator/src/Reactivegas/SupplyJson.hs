@@ -204,8 +204,8 @@ ours =
         , \o -> do
             exactlyWith o ["purchase", "spent"] []
             let figure = withObject "a figure" $ \f -> do
-                    exactlyWith f ["member", "amount"] []
-                    (,) <$> f .: "member" <*> f .: "amount"
+                    plain f ["member", "amount"] []
+                    (,) <$> f .: "member" <*> (f .: "amount" >>= bounded)
             Settle <$> o .: "purchase" <*> (o .: "spent" >>= traverse figure)
         )
     , supply "arriveOn" ["purchase"] ["arrives"] $ \o ->

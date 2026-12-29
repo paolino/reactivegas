@@ -20,6 +20,8 @@ import Data.Array as Array
 import Data.Foldable (sum)
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Data.String (joinWith)
+import Foreign.Object (Object)
+import Foreign.Object as Object
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
 import Reactivegas.Past.Words (Words)
@@ -64,6 +66,8 @@ type Over =
   , by :: Maybe String
   , why :: Maybe String
   , shares :: Array { member :: String, amount :: Number, toFund :: Boolean }
+  -- what each one had pledged
+  , pledged :: Object Number
   -- whose order the producer was asked for
   , covered :: Array String
   , of ::
@@ -144,6 +148,7 @@ happened r m = case m.what of
   "pledge" -> w.pledge purchase
   "pledgeChanged" -> w.changed purchase by
   "pledgeRefused" -> w.refused purchase by
+  "restBack" -> w.restBack purchase
   "cancelled" -> case m.why of
     Just "vote" -> w.cancelledByVote purchase
     Just "left" -> w.cancelledLeft purchase
@@ -192,13 +197,17 @@ purchasesOver r more all = card w.overTitle
       , HH.span [ cls "what" ] [ HH.text (ended o) ]
       ]
         <> maybe [] (\b -> [ HH.span [ cls "what note" ] [ HH.text (r.from b.producer) ] ]) o.of
-        <> (o.shares >>= \s -> [ HH.span [ cls "what note" ] [ HH.text (paidBack o s.toFund (r.name s.member) (r.amount s.amount)) ] ] <> taken o s.member)
+        <> (o.shares >>= \s -> [ HH.span [ cls "what note" ] [ HH.text (paidBack o s.toFund (r.name s.member) (r.amount s.amount) <> rest o s) ] ] <> taken o s.member)
         <> more o
     )
   -- nobody took anything from one that was cancelled
   taken o who
     | isNothing o.why = map (\t -> HH.span [ cls "what note took" ] [ HH.text t ]) (r.took o who)
     | otherwise = []
+  -- what was not spent of a pledge
+  rest o s = case o.why, Object.lookup s.member o.pledged of
+    Nothing, Just most | most > s.amount -> (if s.toFund then w.restToFund else w.rest) (r.amount most) (r.amount (most - s.amount))
+    _, _ -> ""
   paidBack o toFund = case o.why of
     -- a name and an amount: the same in every language
     Nothing -> \name amount -> name <> ": " <> amount

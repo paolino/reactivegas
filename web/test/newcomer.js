@@ -182,10 +182,6 @@ async (page, asking, allow, people, T) => {
   await press(bruno, "oil", T.purchase.pledge);
   await again(anna);
   await press(anna, "oil", T.purchase.accept);
-  await card(anna, "oil").locator("summary").click();
-  await card(anna, "oil").locator("input[name^=accepted]").fill("500");
-  await press(anna, "oil", T.purchase.changeThis);
-  await must("raising a pledge past a member's account sends the buyer to another admin", short);
 
   // Somebody leaves with nothing on their account
   const carla = await person("carla");

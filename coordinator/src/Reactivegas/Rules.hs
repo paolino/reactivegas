@@ -60,6 +60,7 @@ buyingRules judge =
         FiguresMissing -> "figuresMissing"
         MoreThanPledged -> "moreThanPledged"
         NoFiguresYet -> "noFiguresYet"
+        NoMoreTaken -> "noMoreTaken"
 
 -- | The money rules alone, which are compared with the histories of the model.
 moneyRules :: AppRules Money

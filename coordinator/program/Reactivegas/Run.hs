@@ -61,7 +61,7 @@ import KelGroups.Group (
 import KelGroups.Group qualified as Group
 import KelGroups.Kel (MemberKel, kelEvents, kelIntroduction, kelPrefix)
 import KelGroups.Reading (Reader, Unwritten (NoCopyFor, Unread))
-import KelGroups.Reading qualified as Reading (Unwritten (Refused))
+import KelGroups.Reading qualified as Reading (Unwritten (AsksForRules, Refused))
 import KelGroups.Said (Answer (Last), Said)
 import KelGroups.Said qualified as Said (holds)
 import KelGroups.ServerKey (serverKey, serverKeyText)
@@ -302,7 +302,7 @@ pick h several@(_ : _ : _) = do
                     <> " then goes to the common fund: \
                        \first record it as given back, with reactivegas money withdraw, and then as received on the one that \
                        \stays, with reactivegas money deposit. Money in a pledge is not on the account: before that, \
-                       \wait until its purchases are paid or cancelled, or have whoever opened them take the pledges back. \
+                       \wait until its purchases are paid or cancelled, or have the pledges there brought to zero. \
                        \Then: reactivegas group remove IDENTIFIER"
             pure (Just m, Nothing)
         [] ->
@@ -1407,6 +1407,7 @@ send a tried time seen payload = do
         Reading.Unwritten (Unread stopped) -> told (CannotRead (Reading.unreadable (Reading.stoppedBy stopped)))
         Reading.Unwritten (Reading.Refused AppRefusal{refusalClass, refusalDetail}) -> told (Refused refusalClass refusalDetail)
         Reading.Unwritten (NoCopyFor who) -> "There is no key to give to " <> T.intercalate ", " who <> "."
+        Reading.Unwritten (Reading.AsksForRules v) -> told (Refused "rulesNotHere" (T.pack (show v)))
         Reading.OutOfPlace -> "This group is there already."
 
 -- | A name the user gave, or the first letters of an identifier.
@@ -2606,8 +2607,17 @@ inPurchase h a = \case
             when (withRest seen && u /= own) $
                 stop ("Only " <> called (heard seen h) u <> " changes their pledge. What was not spent goes back to them when you pay.")
             pure (App (encodeEvent (CorrectPledge u p v)))
-        T.putStrLn ("The pledge to " <> p <> " is now " <> euros v <> ".")
         u <- maybe (pure own) (pledger h on p) who
+        T.putStrLn $
+            "The pledge to " <> p <> " is now " <> euros v <> "."
+                <> mconcat
+                    [ " " <> called (heard on h) (referente c) <> " has to accept it again."
+                    | c <- purchases (money on)
+                    , purchaseId c == p
+                    , withRest on
+                    , v > 0
+                    , u `elem` map pledgeMember (accepted c)
+                    ]
         let taken = sum [old - v | (x, old) <- pledgedTo on p, x == u, old > v]
         when (taken > 0 && u `notElem` roster on) . T.putStrLn $
             called h u <> " is not a member: the " <> euros taken <> " taken off went to the common fund."

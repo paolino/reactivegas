@@ -5052,7 +5052,7 @@
       "patch": {
         "after": "  { money, supply := w.supply }",
         "before": "  { money, supply := Supply.settle (isOpen money) paid w.supply }",
-        "line": 64
+        "line": 68
       },
       "target": "Reactivegas.Buying.install"
     },
@@ -5067,7 +5067,7 @@
       "patch": {
         "after": "        if byHand w e || late time signer w e then .error StepError.rejected",
         "before": "        if opensPurchase e || byHand w e || late time signer w e then .error StepError.rejected",
-        "line": 158
+        "line": 162
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5083,7 +5083,7 @@
       "patch": {
         "after": "        if true && decide (time < closes)",
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
-        "line": 172
+        "line": 176
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5099,7 +5099,7 @@
       "patch": {
         "after": "        | some supply => .ok { money := State.empty, supply }",
         "before": "        | some supply => .ok { w with supply }",
-        "line": 165
+        "line": 169
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5116,7 +5116,7 @@
       "patch": {
         "after": "    { money := w.money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
         "before": "    { money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
-        "line": 197
+        "line": 202
       },
       "target": "Reactivegas.Buying.hook"
     },
@@ -5489,7 +5489,7 @@
       "target": "Reactivegas.Buying.repledged",
       "guard": null,
       "patch": {
-        "line": 80,
+        "line": 84,
         "before": "    accepted := col.accepted.filter (·.user != u)",
         "after": "    accepted := col.accepted"
       },
@@ -5503,7 +5503,7 @@
       "target": "Reactivegas.Buying.mayOrder",
       "guard": null,
       "patch": {
-        "line": 92,
+        "line": 96,
         "before": "    && decide (0 ≤ bal w.money.conti u + had - v)",
         "after": "    && true"
       },
@@ -5518,7 +5518,7 @@
       "target": "Reactivegas.Buying.order",
       "guard": null,
       "patch": {
-        "line": 107,
+        "line": 111,
         "before": "        conti := bump w.money.conti u (pledgedBy u col - v)",
         "after": "        conti := bump w.money.conti u (pledgedBy u col)"
       },
@@ -5533,7 +5533,7 @@
       "target": "Reactivegas.Buying.byHand",
       "guard": null,
       "patch": {
-        "line": 118,
+        "line": 122,
         "before": "  | .pledge _ c _ => isBound w.supply c",
         "after": "  | .pledge _ _ _ => false"
       },
@@ -5547,7 +5547,7 @@
       "target": "Reactivegas.Buying.givenBack",
       "guard": null,
       "patch": {
-        "line": 145,
+        "line": 149,
         "before": "  | .refusePledge u c => some (u, c)",
         "after": "  | .refusePledge _ _ => none"
       },
@@ -5561,7 +5561,7 @@
       "target": "Reactivegas.Buying.isOpen",
       "guard": null,
       "patch": {
-        "line": 60,
+        "line": 64,
         "before": "def isOpen (s : State) (c : CollId) : Bool := s.collections.any (·.id == c)",
         "after": "def isOpen (s : State) (c : CollId) : Bool := s.collections.any (·.id != c)"
       },
@@ -5575,7 +5575,7 @@
       "target": "Reactivegas.Buying.isBound",
       "guard": null,
       "patch": {
-        "line": 69,
+        "line": 73,
         "before": "def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.isSome)",
         "after": "def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.isNone)"
       },
@@ -5968,7 +5968,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 172,
+        "line": 176,
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
         "after": "        if Supply.canOpen w.supply producer offer request"
       },
@@ -5983,7 +5983,7 @@
       "target": "Reactivegas.Buying.mayOrder",
       "guard": null,
       "patch": {
-        "line": 88,
+        "line": 92,
         "before": "  GroupView.isMember u view && b.inTime time && b.taking && Supply.linesFit w.supply b.offer lines",
         "after": "  GroupView.isMember u view && b.taking && Supply.linesFit w.supply b.offer lines"
       },
@@ -5997,7 +5997,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 131,
+        "line": 135,
         "before": "  | .pledge _ c _ => tooLate time w.supply c",
         "after": "  | .pledge _ _ _ => false"
       },
@@ -6011,7 +6011,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 132,
+        "line": 136,
         "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge _ _ _ => false"
       },
@@ -6025,7 +6025,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 132,
+        "line": 136,
         "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u"
       },
@@ -6039,7 +6039,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 133,
+        "line": 137,
         "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
         "after": "  | .refusePledge _ _ => false"
       },
@@ -6053,7 +6053,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 133,
+        "line": 137,
         "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
         "after": "  | .refusePledge _ c => tooLate time w.supply c"
       },
@@ -6067,7 +6067,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 141,
+        "line": 145,
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.buyer == signer"
       },
@@ -6082,7 +6082,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 141,
+        "line": 145,
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.closes.all fun was => decide (was < closes)"
       },
@@ -6096,7 +6096,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 140,
+        "line": 144,
         "before": "  GroupView.isMember signer view && decide (time < closes)",
         "after": "  GroupView.isMember signer view"
       },
@@ -6110,7 +6110,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 182,
+        "line": 186,
         "before": "          { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }",
         "after": "          { w with supply := w.supply.onBuy c fun b => { b with closes := none } }"
       },
@@ -6126,7 +6126,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 177,
+        "line": 181,
         "before": "                  Supply.opened w.supply signer c producer offer request (some closes) arrives }",
         "after": "                  Supply.opened w.supply signer c producer offer request none arrives }"
       },
@@ -6234,9 +6234,9 @@
       "target": "KelGroups.Versions.admit",
       "guard": null,
       "patch": {
-        "line": 81,
-        "before": "    admitAction (V.under r) hosted now gs action",
-        "after": "    (admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)"
+        "line": 99,
+        "before": "      admitAction (V.under r) hosted now gs action",
+        "after": "      (admitAction (V.under r) hosted now gs action).map fun x => (gs, x.2)"
       },
       "claimedKills": [
         "KelGroups.Versions.older_step_is_the_same",
@@ -6265,7 +6265,7 @@
       "target": "KelGroups.Versions.program",
       "guard": null,
       "patch": {
-        "line": 219,
+        "line": 272,
         "before": "  fun v => (V.rules v).map fun r => rulesOf (V.under r)",
         "after": "  fun v => (V.rules (v + 1)).map fun r => rulesOf (V.under r)"
       },
@@ -6280,7 +6280,7 @@
       "target": "KelGroups.Versions.shows",
       "guard": null,
       "patch": {
-        "line": 227,
+        "line": 280,
         "before": "  reading (V.under r) V.program chain",
         "after": "  reading (V.under r) V.program (chain.drop 1)"
       },
@@ -6418,6 +6418,203 @@
         "Reactivegas.quiet@Reactivegas.Departed"
       ],
       "note": "new settings empty the accounts"
+    },
+    {
+      "id": "versions-proposed-unknown",
+      "target": "KelGroups.Versions.offers",
+      "guard": null,
+      "patch": {
+        "line": 86,
+        "before": "  | .propose m => V.has m",
+        "after": "  | .propose _ => true"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.Extends.offers"
+      ],
+      "note": "a version nobody has can be proposed"
+    },
+    {
+      "id": "versions-has-everything",
+      "target": "KelGroups.Versions.has",
+      "guard": null,
+      "patch": {
+        "line": 77,
+        "before": "  | .configure c => (V.rules c.rules).isSome",
+        "after": "  | .configure _ => true"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.Extends.has"
+      ],
+      "note": "every version counts as one the application has"
+    },
+    {
+      "id": "versions-offers-not-asked",
+      "target": "KelGroups.Versions.admit",
+      "guard": null,
+      "patch": {
+        "line": 97,
+        "before": "  if V.offers gs.chain action then",
+        "after": "  if V.offers gs.chain action || true then"
+      },
+      "claimedKills": [
+        "KelGroups.Versions.admitted_is_offered",
+        "KelGroups.Versions.older_step_is_the_same",
+        "KelGroups.Versions.step_is_of_one_version"
+      ],
+      "note": "an action is admitted whatever rules it asks for"
+    },
+    {
+      "id": "settling-more-than-pledged",
+      "target": "Reactivegas.Buying.fits",
+      "guard": null,
+      "patch": {
+        "line": 34,
+        "before": "      (spent.lookup p.user).any fun v => decide (0 ≤ v) && decide (v ≤ p.amount)",
+        "after": "      (spent.lookup p.user).any fun v => decide (0 ≤ v)"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.nobody_pays_more"
+      ],
+      "note": "a part can come to more than was pledged"
+    },
+    {
+      "id": "settling-below-zero",
+      "target": "Reactivegas.Buying.fits",
+      "guard": null,
+      "patch": {
+        "line": 34,
+        "before": "      (spent.lookup p.user).any fun v => decide (0 ≤ v) && decide (v ≤ p.amount)",
+        "after": "      (spent.lookup p.user).any fun v => decide (v ≤ p.amount)"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.nobody_pays_more"
+      ],
+      "note": "a part can come to less than nothing"
+    },
+    {
+      "id": "settling-rest-stays-out-of-cash",
+      "target": "Reactivegas.Buying.returned",
+      "guard": null,
+      "patch": {
+        "line": 45,
+        "before": "    casse := bump s.casse buyer (sumPledges left) }",
+        "after": "    casse := s.casse }"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.closing_spends_what_was_said",
+        "Reactivegas.Buying.moneySound_returned",
+        "Reactivegas.Buying.promised_settled"
+      ],
+      "note": "the rest is given back out of nothing"
+    },
+    {
+      "id": "settling-rest-not-given-back",
+      "target": "Reactivegas.Buying.returned",
+      "guard": null,
+      "patch": {
+        "line": 44,
+        "before": "    conti := refundAll s.conti (toPayees view left),",
+        "after": "    conti := s.conti,"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.moneySound_returned",
+        "Reactivegas.Buying.others_are_not_touched",
+        "Reactivegas.Buying.promised_settled",
+        "Reactivegas.Buying.the_rest_comes_back"
+      ],
+      "note": "the rest stays with the buyer"
+    },
+    {
+      "id": "settling-whole-goes-back",
+      "target": "Reactivegas.Buying.leftOver",
+      "guard": null,
+      "patch": {
+        "line": 38,
+        "before": "  accepted.map fun p => ⟨p.user, p.amount - spentOn spent p.user⟩",
+        "after": "  accepted.map fun p => ⟨p.user, p.amount⟩"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.leftOver_own",
+        "Reactivegas.Buying.sum_leftOver"
+      ],
+      "note": "the whole pledge goes back, whatever was spent"
+    },
+    {
+      "id": "settling-anybody-changes",
+      "target": "Reactivegas.Buying.foldMost",
+      "guard": null,
+      "patch": {
+        "line": 91,
+        "before": "        if signer == u && !tooLate time w.supply c then",
+        "after": "        if !tooLate time w.supply c then"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.foldMost_cases",
+        "Reactivegas.Buying.only_the_member_changes"
+      ],
+      "note": "somebody else changes a pledge"
+    },
+    {
+      "id": "settling-without-figures",
+      "target": "Reactivegas.Buying.foldMost",
+      "guard": null,
+      "patch": {
+        "line": 96,
+        "before": "    | .money (.closePurchase _) => .error StepError.rejected",
+        "after": "    | .money (.closePurchase c) => fold auth time threshold signer view w (.money (.closePurchase c))"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.foldMost_cases",
+        "Reactivegas.Buying.no_closing_without_figures",
+        "Reactivegas.Buying.only_the_member_changes"
+      ],
+      "note": "a purchase closes without saying what was spent"
+    },
+    {
+      "id": "settling-change-overdraws",
+      "target": "Reactivegas.Buying.mayChange",
+      "guard": null,
+      "patch": {
+        "line": 71,
+        "before": "    && decide (0 ≤ bal w.money.conti u + had - v)",
+        "after": "    && true"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.promised_changed"
+      ],
+      "note": "a pledge can be raised past the account"
+    },
+    {
+      "id": "always-read-in-force-one-late",
+      "target": "KelGroups.AlwaysRead.InForce",
+      "guard": null,
+      "patch": {
+        "line": 26,
+        "before": "def InForce (V : Versions S E R) (g : Group) : Prop := (V.rules g.config.rules).isSome",
+        "after": "def InForce (V : Versions S E R) (g : Group) : Prop := (V.rules (g.config.rules + 1)).isSome"
+      },
+      "claimedKills": [
+        "KelGroups.AlwaysRead.InForce.later",
+        "KelGroups.AlwaysRead.always_has_its_rules",
+        "KelGroups.AlwaysRead.next_action_has_its_rules",
+        "KelGroups.AlwaysRead.step_reads"
+      ],
+      "note": "the version after the one in force is the one looked for"
+    },
+    {
+      "id": "always-read-asked-one-late",
+      "target": "KelGroups.AlwaysRead.Asked",
+      "guard": null,
+      "patch": {
+        "line": 23,
+        "before": "  ∀ p ∈ g.proposals, ∀ c, p.mutation = .configure c → (V.rules c.rules).isSome",
+        "after": "  ∀ p ∈ g.proposals, ∀ c, p.mutation = .configure c → (V.rules (c.rules + 1)).isSome"
+      },
+      "claimedKills": [
+        "KelGroups.AlwaysRead.InForce.later",
+        "KelGroups.AlwaysRead.direct_asked"
+      ],
+      "note": "the version after the one asked for is the one looked for"
     }
   ]
 }

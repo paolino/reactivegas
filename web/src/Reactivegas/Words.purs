@@ -399,6 +399,8 @@ type Words =
       , aPurchaseNeeds :: String -> String
       , silentAfter :: String -> String
       , silentWaits :: String -> String
+      , mostPaid :: String
+      , notHere :: Int -> String
       }
   , account ::
       { title :: String
@@ -431,6 +433,17 @@ type Words =
       , changeMine :: String
       , changeThis :: String
       , onlyBuyer :: String -> String
+      -- where a pledge is the most a member pays
+      , mostYouPay :: String
+      , acceptedAgain :: String -> String
+      -- closing: what each part came to
+      , toClose :: String
+      , closeWhy :: String
+      -- whose, and how much they pledged
+      , part :: String -> String -> String
+      , allAsPledged :: String
+      , spentSoFar :: String -> String -> String
+      , closeNow :: String
       -- a pledge accepted at nothing: the buyer gave it back
       , gaveBack :: String -> String
       , gaveBackOwn :: String
@@ -441,7 +454,6 @@ type Words =
       , pay :: String -> String
       , close :: String
       , cancel :: String
-      -- the total voted on, and the one it is now
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
       , changedOwn :: String -> String -> String
@@ -526,6 +538,7 @@ type Words =
       , yours :: String -> String -> String
       -- who accepted it, and at what
       , acceptedYours :: String -> String -> String
+      , acceptedMeanwhile :: String -> String -> String
       , acceptedOwn :: String -> String
       , yoursAccepted :: String -> String
       , yoursGone :: String
@@ -620,6 +633,12 @@ type Words =
       , change :: String
       , voted :: String
       , propose :: String
+      -- the newer rules for the money, while the group is on older ones
+      , newer :: String
+      , newerWhat :: Array String
+      , newerAdmins :: String
+      , newerPropose :: String
+      , newerProposed :: String
       }
   , unproven ::
       -- who let this person in
@@ -695,6 +714,8 @@ type Words =
       , canVote :: String
       , voteTakenBack :: String
       , paid :: String -> String
+      -- what was spent, and what went back
+      , closed :: String -> String -> String
       -- what was pledged, and whose: one's own is said apart
       , pledgeAccepted :: String -> String -> String
       , yoursAccepted :: String -> String
@@ -886,6 +907,8 @@ type Words =
       , purchaseName :: String
       , chooseFile :: String
       , chooseFirst :: String
+      -- closing a purchase: whose figure is missing
+      , figureMissing :: String -> String
       , writeDays :: String
       , writePassword :: String
       , differentPasswords :: String
@@ -1039,6 +1062,7 @@ type Refusals =
   , alreadyAccepted :: String
   , movedAway :: String
   , olderRules :: String
+  , rulesNotHere :: String
   , inClear :: String
   , notLocked :: String
   , keyNeeded :: String
@@ -1076,6 +1100,12 @@ type Refusals =
   , noProducerNamed :: String
   , orderInstead :: String
   , sameOrder :: String
+  , onlyTheirOwn :: String
+  , samePledge :: String
+  , figuresMissing :: String
+  , moreThanPledged :: String
+  , noFiguresYet :: String
+  , noMoreTaken :: String
   , nameMissing :: String
   , nameUsed :: String
   , noSuchProducer :: String

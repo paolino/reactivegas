@@ -96,6 +96,8 @@ data Refusal
       MoreThanPledged
     | -- | These rules close a purchase without figures
       NoFiguresYet
+    | -- | Earlier programs wrote this, and these rules do not take it
+      NoMoreTaken
     deriving stock (Eq, Ord, Show)
 
 {- | The third version, where a pledge is the most a member pays (Lean
@@ -111,12 +113,16 @@ applyWithRest time threshold view signer event b = case event of
         when (isJust (boundOffer c b)) (Left OrderInstead)
         col <- purchase c
         let had = sum [pledgeAmount p | p <- accepted col <> pending col, pledgeMember p == u]
-        unless (had > 0) (Left (MoneyRefused Money.NoSuchPledge))
         when (v < 0) (Left (MoneyRefused Money.AmountNegative))
         when (v == had) (Left SamePledge)
         m <- first MoneyRefused (Money.hold view u c v (money b))
         pure b{money = m}
     OfMoney (Money.ClosePurchase _) -> Left FiguresMissing
+    -- what earlier programs wrote and the model never had: an opening that lets
+    -- orders and pledges part, one without a last day, a gift out of cash
+    OpenBefore{} -> Left NoMoreTaken
+    OpenFrom _ _ _ _ Nothing _ -> Left NoMoreTaken
+    OfMoney (Money.DonateCash _) -> Left NoMoreTaken
     Settle c spent -> do
         closed <- applyEvent time threshold view signer (OfMoney (Money.ClosePurchase c)) b
         pledged <- accepted <$> purchase c

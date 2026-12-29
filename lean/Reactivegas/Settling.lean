@@ -61,11 +61,12 @@ def settled (auth : BackdonateAuth) (time : Nat)
 
 /-! ## Changing one's own pledge -/
 
-/-- May `u`, who `had` pledged on a purchase without an offer, have `v` there? More
-only while the common fund is not below zero, and never more than their account
-holds. -/
+/-- May `u`, who `had` pledged on a purchase without an offer, have `v` there? More only
+while the common fund is not below zero, and never more than their account holds. Who
+has nothing there, or was brought to nothing by the buyer under earlier rules, pledges
+anew this way too. -/
 def mayChange (view : GroupView) (w : Buying) (u : Key) (c : CollId) (had v : Int) : Bool :=
-  GroupView.isMember u view && !isBound w.supply c && decide (0 < had) && decide (0 ≤ v)
+  GroupView.isMember u view && !isBound w.supply c && decide (0 ≤ v)
     && decide (v ≠ had) && !(decide (stalled w.money) && decide (had < v))
     && decide (0 ≤ bal w.money.conti u + had - v)
 
@@ -184,7 +185,7 @@ theorem promised_changed {u : Key} {c : CollId} {v : Int} (p : Promised w)
     (h : changed view w u c v = some w') : Promised w' := by
   obtain ⟨col, rest, hp, may, rfl⟩ := changed_spec h
   simp only [mayChange, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at may
-  obtain ⟨⟨⟨⟨⟨⟨_, free⟩, _⟩, v0⟩, _⟩, _⟩, holds⟩ := may
+  obtain ⟨⟨⟨⟨⟨_, free⟩, v0⟩, _⟩, _⟩, holds⟩ := may
   have hcol := pullCollection_mem hp
   have number := pullCollection_id hp
   have m := p.matched

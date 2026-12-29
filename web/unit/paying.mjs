@@ -14,6 +14,7 @@ const { Nothing } = await load("Data.Maybe");
 
 const group = ({ pledged = 200, quantity = 2, uneven = [], covered = ["bruno"], permitted = true, open = true, pending = {} } = {}) => ({
   admins: ["anna"],
+  rules: { config: { rules: Nothing.value } },
   uneven,
   covered: { bread: covered },
   supply: { buys: [{ purchase: "bread", producer: "farm", offer: Nothing.value, taking: true, orders: [{ member: "bruno", lines: [{ code: "loaf", quantity }] }], costs: [] }] },

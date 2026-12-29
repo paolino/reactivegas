@@ -247,5 +247,17 @@
     for (const context of contexts) await context.close();
   };
 
-  return { fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
+  // Close a purchase: everything came as pledged, but for the figures given by
+  // the member's identifier
+  const settle = async (w, title, parts = {}) => {
+    await press(w, title, T.purchase.toClose);
+    await press(w, title, T.purchase.allAsPledged);
+    for (const [who, amount] of Object.entries(parts))
+      await card(w, title).locator(`input[name="part-${title}-${who}"]`).fill(amount);
+    await press(w, title, T.purchase.closeNow);
+  };
+  // and what is answered: what was paid, and what went back
+  const settled = (paid, back = 0) => T.done.closed(T.amount(paid))(T.amount(back));
+
+  return { settle, settled, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
 }

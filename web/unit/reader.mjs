@@ -57,7 +57,7 @@ const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", 
   // what the common fund took of those who were members no more
   .concat([[reader], [bruno], [bruno, carla], [reader, bruno]].map((strangers) => ({ ...moved("pledgeRefused", undefined, bruno), strangers })));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
@@ -219,6 +219,7 @@ const many = {
   money: { ...view.money, accounts: { ...view.money.accounts, ...Object.fromEntries(members.map((m) => [m, 100])) } },
 };
 const pledging = { ...view, supply: { ...view.supply, buys: view.supply.buys.map((b) => ({ ...b, ordersPledge: just(true) })) } };
+const closingBy = { ...view, rules: { config: { ...config, rules: just(3) } } };
 const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
 
 // The reader's other identity is in every place the reader was: the one in use
@@ -240,6 +241,7 @@ const worlds = [
   { name: "the group", view, departures, names },
   { name: "more than five members", view: many, departures, names },
   { name: "ordering pledges", view: pledging, departures, names },
+  { name: "the rules by which a pledge is the most", view: closingBy, departures, names },
   { name: "a common fund below zero", view: owing, departures, names },
   { name: "two identities", view: twice, departures: moved2(departures), names: { ...names, [reader]: "me", [other]: "me" },
     holds: (t) => word.test(t) && t !== "me", row: other.slice(0, 10) },

@@ -87,6 +87,16 @@ def outcomes (r : Option (Group × List Bool)) (last : Nat) : Option (List Bool)
 def versionOf (r : Option (Group × List Bool)) : Option Nat :=
   r.map fun x => (groupOf x.1).config.rules
 
+/-- What a program shows of a run that a server with the trial took: none when it
+meets rules that it has not. -/
+def shown (V : Versions Buying BuyingEvent StepError)
+    (run : List (Ident × Payload × Nat)) : Option (Int × Int × Int) := do
+  let r ← V.rules today
+  let (gs, _) ← through newer newer.nothing run
+  let state ← V.shows r gs.chain
+  return (bal state.money.conti "carla", bal state.money.conti comuneId,
+    bal state.money.casse "anna")
+
 /-! ## Adopted at once, by the votes -/
 
 /-- Carla gives two, the admins adopt the trial, Carla gives one more. -/
@@ -103,16 +113,22 @@ def adopted : List (Ident × Payload × Nat) :=
 #guard versionOf (through newer newer.nothing adopted) == some trial
 
 -- The older program reads the same accounts up to the change and nothing after.
-#guard accounts (through older older.nothing adopted) == some (8, 2, 10)
-#guard (through older older.nothing (adopted ++ [(3, pay (.donate 1), 10)])).isNone
-#guard (through older older.nothing (adopted ++ [(3, .present, 10)])).isNone
+#guard shown older adopted == some (8, 2, 10)
+#guard shown older (adopted ++ [(3, pay (.donate 1), 10)]) == none
+#guard shown older (adopted ++ [(3, .present, 10)]) == none
 
 -- It never goes back.
 #guard (through newer newer.nothing (adopted ++ [(1, adopt today, 10)])).isNone
--- A later version nobody has yet stops everybody, by their own vote.
-#guard (through newer newer.nothing (adopted ++ [(1, adopt 4, 10), (2, .approve 0, 11)])).isSome
-#guard (through newer newer.nothing (adopted ++ [(1, adopt 4, 10), (2, .approve 0, 11),
-  (3, .present, 12)])).isNone
+-- Nor to a version that nobody has: it is not taken as a question, and the group goes on.
+#guard (through newer newer.nothing (adopted ++ [(1, adopt 4, 10)])).isNone
+#guard (through older older.nothing (start today ++ [(1, adopt trial, 10)])).isNone
+-- Where a newer server took the question, an older program does not say yes to it.
+#guard (through newer newer.nothing (start today ++ [(1, adopt trial, 10), (2, .approve 0, 11)])).isSome
+#guard ((through newer newer.nothing (start today ++ [(1, adopt trial, 10)])).bind fun x =>
+  older.admit Fixtures.hosted 11 x.1 (action x.1 2 (.approve 0) 11)).isNone
+-- But it says no more than that: a no, and anything else, is taken beside the question.
+#guard ((through newer newer.nothing (start today ++ [(1, adopt trial, 10)])).bind fun x =>
+  older.admit Fixtures.hosted 11 x.1 (action x.1 2 .present 11)).isSome
 
 /-! ## Adopted by the waiting time
 
@@ -142,8 +158,9 @@ def due : Option (List (Option Nat)) :=
   (1, pay (.donate 1), 185)])) 2 == some [true, true]
 #guard outcomes (through newer newer.nothing (waiting ++ [(2, pay (.deposit "anna" 5), 170),
   (1, pay (.donate 1), 186)])) 2 == some [true, false]
-#guard (through older older.nothing (waiting ++ [(1, .present, 185)])).isSome
-#guard (through older older.nothing (waiting ++ [(1, .present, 186)])).isNone
+#guard (shown older (waiting ++ [(1, .present, 185)])).isSome
+#guard (shown newer (waiting ++ [(1, .present, 186)])).isSome
+#guard shown older (waiting ++ [(1, .present, 186)]) == none
 
 /-! ## A wait that ends while the group moves
 
@@ -168,9 +185,8 @@ def arrived : List (Ident × Payload × Nat) :=
 #guard versionOf (through newer newer.nothing arrived) == some today
 #guard outcomes (through newer newer.nothing arrived) 1 == some [true]
 -- The older program follows the group to its new server.
-#guard accounts (through older older.nothing arrived)
-  == accounts (through newer newer.nothing arrived)
-#guard (through older older.nothing arrived).isSome
+#guard shown older arrived == accounts (through newer newer.nothing arrived)
+#guard (shown older arrived).isSome
 
 /-! ## Adopted because somebody left -/
 
