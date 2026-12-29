@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.0.0-alpha.11](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.10...v2.0.0-alpha.11) (2026-12-29)
+
+
+### Features
+
+* **lean:** the group adopts new money rules by vote ([96c4dc5](https://github.com/paolino/reactivegas/commit/96c4dc5d4f88b613e4b67c7a7734a9920060595c))
+* **lean:** the money rules as a family that keeps its promises through every version ([839e312](https://github.com/paolino/reactivegas/commit/839e3124c5b171f4564c0ef1dab6cbde898095d3))
+* **lean:** the rules of an application by version, each action judged by the version in force ([038eef2](https://github.com/paolino/reactivegas/commit/038eef2b482870af01c29dbf8976bf407778ede9))
+* **lean:** the version of the rules never goes back ([4e81a40](https://github.com/paolino/reactivegas/commit/4e81a4047853dbf11d63455e620320b45abfef5f))
+* **lean:** who has not the rules signs nothing, and a word says who is ready ([0b8de67](https://github.com/paolino/reactivegas/commit/0b8de67dbe03da12fac5e285d57c71bb9bb44179))
+* the vote is on doing a purchase, not on how much it comes to ([63f91d8](https://github.com/paolino/reactivegas/commit/63f91d88130ea78a15980c8cb60eb166f66ce35f))
+* the vote is on doing a purchase, not on how much it comes to ([c003f84](https://github.com/paolino/reactivegas/commit/c003f848cbfa9645dd044d379cb279c0c4e5572b))
+* **web:** the group's cash passes between admins in a place of its own ([c778286](https://github.com/paolino/reactivegas/commit/c7782864615eb0bc2cd78b675fa456791115522b))
+
+
+### Bug Fixes
+
+* a vote on money taken back, or whose asker has left, decides nothing ([9d80fb3](https://github.com/paolino/reactivegas/commit/9d80fb3e1e58eb29dd2c0bd3c4c574903251a3da))
+* **lean:** a group on its way to another server is judged by the rules it has ([47a5e03](https://github.com/paolino/reactivegas/commit/47a5e036cc2b7278d392f38ddd8f6fdd211f1347))
+* **server:** a copy that cannot be taken in is refused unread ([21b7b60](https://github.com/paolino/reactivegas/commit/21b7b60fb85e5f871adfda451bc7ff2790955a21))
+* **server:** answer whoever sends a group that is here already ([ffa893e](https://github.com/paolino/reactivegas/commit/ffa893ee80a56e32b7232d585630305c8d17b33c))
+* **server:** say in the usual words that a group is here already ([832d749](https://github.com/paolino/reactivegas/commit/832d749949a06714720dae61c6d8806ea2e20fda))
+* **server:** the daily amount counts only what a person adds, and nothing in a text stops a copy ([c40cc6d](https://github.com/paolino/reactivegas/commit/c40cc6de278c52b74f10e1e62cc64f4a7dc06051))
+* **web:** the vote's note says members go on pledging only while they can ([322fe71](https://github.com/paolino/reactivegas/commit/322fe7159dd62a44fdf2bbeeb52f4afd128b05bb))
+* what one person can write, what a server signs and names that look the same ([a89bc49](https://github.com/paolino/reactivegas/commit/a89bc4990cee1085282edb4dbdf782dabf5001b1))
+* whoever asked sees the button to take a vote back, and what was voted on before is told again ([12d11d5](https://github.com/paolino/reactivegas/commit/12d11d505dd8eb6d6637a7251868340647f67d9a))
+
 ## [2.0.0-alpha.10](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.9...v2.0.0-alpha.10) (2026-12-28)
 
 
