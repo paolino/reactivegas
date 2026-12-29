@@ -23,6 +23,8 @@ module Stranger (
     signIn,
     readOwn,
     replaceKey,
+    post,
+    wire,
     sendWhole,
     milliseconds,
 ) where

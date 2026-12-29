@@ -118,6 +118,10 @@ spec = describe "a group read by its members" $ do
             worthOf (Just (signs theServer 9000 (n + 1, newest))) `shouldBe` Denied
             worthOf (Just (signs theServer 9000 (n, fst (head actions)))) `shouldBe` Denied
             worthOf (Just (say theServer (Last "another" n newest 9000))) `shouldBe` Denied
+        it "is worth nothing when it names fewer actions than are shown, true as it is of those" $ do
+            worthOf (Just (signs theServer 9000 (1, fst (head actions)))) `shouldBe` Denied
+            worthOf (Just (signs theServer 9000 (n - 1, fst (actions !! (n - 2))))) `shouldBe` Denied
+        it "is worth nothing when it was changed, or is not there" $ do
             worthOf (Just here{saidText = saidText (signs theServer 9001 (n, newest))}) `shouldBe` Unsigned
             worthOf Nothing `shouldBe` Unsigned
         it "is the proof, when the group shown later has not what it said" $ do

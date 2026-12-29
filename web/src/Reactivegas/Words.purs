@@ -954,6 +954,7 @@ type Refusals =
   , badRequest :: String
   , badQuery :: String
   , tooLarge :: String
+  , wroteTooMuch :: String
   , status413 :: String
   , status429 :: String
   , status500 :: String

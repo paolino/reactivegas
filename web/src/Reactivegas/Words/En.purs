@@ -911,6 +911,7 @@ en =
       , badRequest: "The server does not do this. Reload the page: it may be older than the server."
       , badQuery: "The server did not understand the question. Reload the page."
       , tooLarge: "This is too large for the server. Use shorter names."
+      , wroteTooMuch: "You have written as much today as this server records of one person in a day. Go on tomorrow."
       , status413: "This is too large for the server, or for the web server in front of it. Tell whoever runs it."
       , status429: "The server is busy or limits how often it is asked: wait a minute and try again."
       , status500: "The server could not do it. Try again later."

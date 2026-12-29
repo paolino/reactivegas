@@ -46,6 +46,7 @@ data Own
     | NoPinTaken
     | NotStarted
     | TooLarge
+    | WroteTooMuch
     | NotAnEvent
     | NotAQuestion
     | GroupNotBelievable
@@ -243,6 +244,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NoPinTaken -> "This server takes no PIN now: it was not started with one, or it was used already, or too many wrong ones were tried. Start it again with a new PIN: reactivegas serve --owner-pin"
         NotStarted -> "This file does not start a group here. Check that it is a whole one: get it again from the old server, or from another member."
         TooLarge -> "This is too large for the server. Use shorter names."
+        WroteTooMuch -> "You have written as much today as this server records of one person in a day. Go on tomorrow."
         NotAnEvent -> "The server did not understand this action. Check that your program is as new as the server."
         NotAQuestion -> "The page asked something that cannot be answered. Reload it."
         GroupNotBelievable -> "What the server shows does not hold together: do not trust it, and tell whoever runs the server."

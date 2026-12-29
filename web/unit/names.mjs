@@ -20,7 +20,7 @@ let seed = 7;
 const upTo = (n) => (seed = (seed * 48271) % 2147483647) % n;
 const one = (xs) => xs[upTo(xs.length)];
 // as one sees it: without the spaces and what is not drawn
-const plain = (s) => [...s].filter((c) => !" \u200b\u3164\ufe0f\u2800".includes(c)).join("").toLowerCase().replaceAll("ς", "σ");
+const plain = (s) => [...s].filter((c) => !" \u200b\u3164\ufe0f\u2800".includes(c)).join("").toLowerCase().replaceAll("ς", "σ").replace(/[l1|]/g, "i").replaceAll("0", "o").replaceAll("’", "'");
 
 const letters = () => {
   // few beginnings, some shared for more than ten letters
@@ -37,6 +37,16 @@ const kept = [];
   const shown = view.members.map(called(learned("group")(view)(mine)));
   assert.equal(new Set(shown.map(plain)).size, 4, JSON.stringify(shown));
   kept.push({ members: view.members, says: view.supply.called, mine, shown });
+}
+{
+  // a name that can pass for another has some letters of the identifier
+  const people = ["Zoé", "Zoe\u0301", "Z\u043eé", "Nicolò", "D’Angelo", "Ştefan 🌸", "Анна", "Ⓐnna", "Li\u0131a", "Anna‐Maria", "CarIa", "Carla", "Anna"];
+  const view = { members: people.map((_, i) => "E" + String.fromCharCode(97 + i).repeat(43)), supply: { called: [], groupName: Nothing.value } };
+  view.supply.called = view.members.map((member, i) => ({ member, name: people[i] }));
+  const shown = view.members.map(called(learned("group")(view)({})));
+  const bare = shown.filter((s) => !s.includes("("));
+  assert.deepEqual(bare, ["Zoé", "Nicolò", "D’Angelo", "Ştefan 🌸", "Anna"], JSON.stringify(shown));
+  kept.push({ members: view.members, says: view.supply.called, mine: {}, shown });
 }
 for (let round = 0; round < 20000; round++) {
   const members = [...new Set(Array.from({ length: 2 + upTo(4) }, letters))];

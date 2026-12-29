@@ -22,17 +22,17 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Access (defaultLimits, newAccess)
-import KelGroups.Kel.Store (closeMemberKels, openMemberKels)
+import KelGroups.Kel.Store (closeMemberKels, hostedNow, openMemberKels)
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
-import Network.Wai (FilePart (FilePart), Middleware, pathInfo, requestMethod)
+import Network.Wai (FilePart (FilePart), Middleware, mapResponseHeaders, pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
 import Network.Wai.Internal (Response (ResponseFile))
 import Network.Wai.Middleware.Gzip (GzipFiles (GzipIgnore, GzipPreCompressed), defaultGzipSettings, gzip, gzipFiles)
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
-import Reactivegas.Limits (largest, upTo)
+import Reactivegas.Limits (aDay, allowance, largest, noneWritten, upTo)
 import Reactivegas.Proof (sayWhy)
 import Reactivegas.Reads (onlyWhoReads)
 import Reactivegas.Request (largestStep)
@@ -109,9 +109,21 @@ serve port listen db web contact written given = do
             asked <- onlyFounders contact allowed kels
             door <- openDoor allowed pin
             open <- isOpen door
-            handle cannotListen . Warp.runSettings (settings open) . small . onlyWhoReads . copies . ownerSays milliseconds names contact door allowed . asked . sayWhy kels $
+            sofar <- noneWritten
+            let today = aDay milliseconds (\isAction signed -> (\now -> allowance now isAction signed) <$> hostedNow kels) sofar
+            handle cannotListen . Warp.runSettings (settings open) . alone . small . onlyWhoReads . copies . ownerSays milliseconds names contact door allowed . asked . today . sayWhy kels $
                 kelApp access kels (Just (whole (packed (staticApp (pageFiles page)))))
   where
+    -- No other page draws this one inside itself, to lead somebody to press
+    -- its buttons unseen. Nothing is said of scripts: a browser of some years
+    -- ago knows no way to be allowed WebAssembly alone, and would stop the page
+    alone :: Middleware
+    alone app req respond = app req (respond . mapResponseHeaders (headers <>))
+    headers =
+        [ ("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+        , ("X-Frame-Options", "DENY")
+        , ("X-Content-Type-Options", "nosniff")
+        ]
     -- A setting left empty is no PIN
     pin = mfilter (not . T.null) (T.strip <$> written)
     -- The files of the page that were built with a compressed one beside them

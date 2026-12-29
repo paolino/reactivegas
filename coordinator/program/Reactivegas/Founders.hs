@@ -43,18 +43,19 @@ import Data.ByteString (ByteString)
 import Data.ByteString.Lazy qualified as LB
 import Data.Char (isAlphaNum, isAscii)
 import Data.Functor ((<&>))
+import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
-import KelGroups.Copy (Copy (..), How (Recover), decodeCopy)
-import KelGroups.Group (Action (..), Payload (Genesis), decodeAction)
+import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (StillServed), decodeCopy)
+import KelGroups.Group (Action (..), Hosted (..), Payload (Genesis), decodeAction, movedAway)
 import KelGroups.Kel.Codec (decodeSignedEvent)
-import KelGroups.Kel.Store (MemberKels, lookupGroup, startFrom)
+import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), hostedNow, lookupGroup, startFrom)
 import Network.HTTP.Types
 import Network.Wai
-import Reactivegas.Limits (largestCopy, refusal, replay, skew, upTo)
+import Reactivegas.Limits (fitsACopy, largestCopy, passOver, refusal, refused, replay, skew, upTo)
 import Reactivegas.Locked (stretch)
 import Reactivegas.Move (whyNot)
 import Reactivegas.Owner (Act (..), Said (..), said)
@@ -247,7 +248,8 @@ groups are made here: by anyone, or by asking at this email address.
 
 @POST /groups?group=<identifier>@ takes in a group from its copy. What the
 admins voted is judged by kelgroups; here, only whether it is let in. A large
-body is read only from a group that was named and allowed.
+body is read only from a group that was named and allowed, and none is kept for
+a group that is served here: who knows its identifier could fill the memory.
 -}
 onlyFounders :: Maybe Text -> Founders -> MemberKels s -> IO Middleware
 onlyFounders contact fs@(Founders c) kels = do
@@ -275,30 +277,38 @@ onlyFounders contact fs@(Founders c) kels = do
                 _ -> app again respond
         ("POST", ["groups"]) -> do
             let named = join (lookup "group" (queryToQueryText (queryString req)))
+            here <- maybe (pure False) served named
             may <- maybe (pure False) mayStart named
-            if may || isNothing contact
-                then upTo largestCopy (takeIn lock named app) req respond
-                else respond notTakenIn
+            if
+                | here -> passOver largestCopy req >> respond (refused status409 "stillServed" (whyNot (CopyRefused StillServed)))
+                | may || isNothing contact -> upTo largestCopy (takeIn lock named app) req respond
+                | otherwise -> respond notTakenIn
         _ -> app req respond
   where
     takeIn lock named app req respond = do
         body <- strictRequestBody req
         again <- replay [body] req
-        withMVar lock $ \() -> do
-            [Only asked] <- query c "SELECT count(*) FROM recoveries WHERE copy = ?" (Only (digestOf body))
-            case eitherDecode body >>= decodeCopy of
-                Right copy
-                    | asked > (0 :: Int) ->
-                        startFrom kels Nothing Recover copy >>= \case
-                            Right _ -> respond (answer ["group" .= copyGroup copy])
-                            Left why -> respond (refusal status422 NotStarted (whyNot why))
-                    | isJust contact -> do
-                        -- Written down first, as for a creation
-                        can <- if Just (copyGroup copy) == named then mayCreate (copyGroup copy) (copyGroup copy) else pure False
-                        if can
-                            then app again respond `finally` settle (copyGroup copy)
-                            else respond notTakenIn
-                _ -> app again respond
+        if not (fitsACopy body)
+            then respond (refusal status413 TooLarge "This has more parts than a copy of a group can have.")
+            else withMVar lock $ \() -> do
+                [Only asked] <- query c "SELECT count(*) FROM recoveries WHERE copy = ?" (Only (digestOf body))
+                case eitherDecode body >>= decodeCopy of
+                    Right copy
+                        | asked > (0 :: Int) ->
+                            startFrom kels Nothing Recover copy >>= \case
+                                Right _ -> respond (answer ["group" .= copyGroup copy])
+                                Left why -> respond (refusal status422 NotStarted (whyNot why))
+                        | isJust contact -> do
+                            -- Written down first, as for a creation
+                            can <- if Just (copyGroup copy) == named then mayCreate (copyGroup copy) (copyGroup copy) else pure False
+                            if can
+                                then app again respond `finally` settle (copyGroup copy)
+                                else respond notTakenIn
+                    _ -> app again respond
+    -- Neither waiting for its admins nor gone: kelgroups refuses its copy
+    served g = do
+        now <- hostedNow kels
+        pure (Map.member g (hostedChains now) && Map.notMember g (hostedWaits now) && isNothing (movedAway now g))
     mayStart g = do
         [Only recoveries] <- query_ c "SELECT count(*) FROM recoveries"
         here <- lookupGroup kels g
