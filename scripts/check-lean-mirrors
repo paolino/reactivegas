@@ -150,6 +150,7 @@ example : decide (stalled State.empty) = false := by decide
 
 -- R0 exception evidence for admission: executable (Decidable instance +
 -- evaluation).
+example (g g' : KelGroups.Sovereign.Group) : Decidable (KelGroups.NeverBack.Onward g g') := inferInstance
 example : decide (KelGroups.Admits
     (Reactivegas.Fixtures.integrationOf (fun _ => "a")) (fun _ => true) 0 []
     (Reactivegas.Fixtures.genesis 1 Reactivegas.Fixtures.config)) = true := by decide
