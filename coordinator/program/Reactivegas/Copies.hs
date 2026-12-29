@@ -24,7 +24,6 @@ Anybody can create an identity, so the copies of those who never signed
 anything in a group here are limited to 'strangers'.
 -}
 module Reactivegas.Copies (
-    neverActed,
     withCopies,
 ) where
 
@@ -34,7 +33,6 @@ import Control.Monad (unless)
 import Data.Aeson (eitherDecode, encode, object, (.=))
 import Data.Aeson.Types (Pair, parseEither)
 import Data.ByteString qualified as BS
-import Data.Either (rights)
 import Data.Foldable (for_)
 import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Text (Text)
@@ -42,12 +40,10 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
 import KelGroups.Access (Access, Reader (..), sessionReader)
-import KelGroups.Group (decodeAction)
-import KelGroups.Kel (MemberKel, kelEvents)
 import KelGroups.Kel.Store (MemberKels, lookupMemberKel)
 import Network.HTTP.Types
 import Network.Wai
-import Reactivegas.Limits (refusal, skew)
+import Reactivegas.Limits (neverActed, refusal, skew)
 import Reactivegas.Locked (Change (..), ListChange (..), signedChange, signedListChange)
 import Reactivegas.Sentences (Own (..))
 
@@ -134,10 +130,6 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
 -- | How many copies a server keeps for people who take part in no group.
 strangers :: Int
 strangers = 1000
-
--- | Whether a member signed nothing in a group.
-neverActed :: MemberKel -> Bool
-neverActed = null . rights . map decodeAction . kelEvents
 
 answered :: [Pair] -> Response
 answered = responseLBS status200 [(hContentType, "application/json")] . encode . object

@@ -1,3 +1,5 @@
+{-# LANGUAGE TupleSections #-}
+
 {- |
 Module      : Reactivegas.Limits
 Description : What a server reads from a stranger
@@ -12,6 +14,8 @@ module Reactivegas.Limits (
     passOver,
     Written,
     noneWritten,
+    allowance,
+    neverActed,
     aDay,
     replay,
     refusal,
@@ -21,23 +25,27 @@ module Reactivegas.Limits (
 
 import Control.Monad (mfilter, when)
 import Data.Aeson (eitherDecode, encode, object, (.=))
+import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
+import Data.Either (rights)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as T
-import KelGroups.Kel.Codec (decodeSignedEvent)
-import Keri.Event (eventPrefix)
+import KelGroups.Group (Hosted (..), admins, decodeAction, members, roster)
+import KelGroups.Kel (MemberKel, kelEvents)
+import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import Keri.Event (eventPrefix, eventSequenceNumber)
 import Keri.Kel (SignedEvent (..))
 import Network.HTTP.Types (Status, hContentType, status200, status409, status413)
 import Network.Wai
 import Reactivegas.Sentences (Own (TooLarge, WroteTooMuch), ownName)
 
 {- | A signed action is about one kilobyte. The one that brings a new key to the
-group has a copy of it for each member, of less than 250 bytes: this is a
-thousand members.
+group has a copy of it for each member, of some 1700 bytes: this is a hundred
+and fifty members.
 -}
 largest :: Int
 largest = 262144
@@ -46,24 +54,58 @@ largest = 262144
 largestCopy :: Int
 largestCopy = 67108864
 
-{- | Whether a body has no more parts than a copy of this size can have, and no
-number of a great many digits. The densest action of a copy, a sign of presence,
-has twenty parts in nine hundred bytes, one for each 45: 64 MB of those are
-1.48 million, and an action made any shorter needs this raised. Read into a
-tree each part takes about two hundred bytes, so a body of nothing but parts
-would take a hundred times its size; and a number of millions of digits takes a
-minute to read.
+{- | Whether a body can be a copy of a group: no more parts than one of this
+size has, and no longer number than kelgroups reads. Read into a tree each part
+takes about two hundred bytes, so a body of nothing but parts would take a
+hundred times its size; and a number of millions of digits takes a minute to
+read. What is inside a text, as the content of an action is, was written by a
+member and is judged alone: nothing the server records of anybody may keep their
+group from being copied.
 -}
 fitsACopy :: LB.ByteString -> Bool
-fitsACopy body = sum (map (`LB.count` body) [44, 91, 123]) <= 1500000 && noLongNumber body -- , [ {
+fitsACopy body =
+    outside shape <= largestCopy `div` eachPart
+        && digits shape <= 4300
+        && inText shape <= largest
+        && digitsInText shape <= largest
   where
-    noLongNumber = (<= (1000 :: Int)) . longest . LB.foldl' digit (Run 0 0)
-    digit (Run most now) c
-        | c >= 48 && c <= 57 = let next = now + 1 in Run (max most next) next
-        | otherwise = Run most 0
+    shape = shapeOf body
 
--- | The longest run of digits so far, and the present one.
-data Run = Run {longest :: !Int, _present :: !Int}
+{- | How many bytes there are for each part of a copy, at least. What is
+recorded with more parts than this counts as larger ('aDay').
+-}
+eachPart :: Int
+eachPart = 45
+
+{- | The parts of a body and the longest run of digits, outside its texts; and
+of its texts, the most parts and digits in one.
+-}
+data Shape = Shape {outside :: Int, digits :: Int, inText :: Int, digitsInText :: Int}
+
+shapeOf :: LB.ByteString -> Shape
+shapeOf = done . LB.foldl' step (Reading (Shape 0 0 0 0) 0 0 0)
+  where
+    done (Reading shape _ _ _) = shape
+    -- where it is (0 outside, 1 in a text, 2 after a backslash there), the
+    -- digits just before, and the parts of this text
+    step (Reading shape place run parts) c = case place :: Int of
+        0
+            | c == 34 -> Reading shape 1 0 0
+            | digit -> Reading shape{digits = max (digits shape) (run + 1)} 0 (run + 1) 0
+            | part -> Reading shape{outside = outside shape + 1} 0 0 0
+            | otherwise -> Reading shape 0 0 0
+        1
+            | c == 34 -> Reading shape 0 0 0
+            | c == 92 -> Reading shape 2 0 parts
+            | digit -> Reading shape{digitsInText = max (digitsInText shape) (run + 1)} 1 (run + 1) parts
+            | part -> Reading shape{inText = max (inText shape) (parts + 1)} 1 0 (parts + 1)
+            | otherwise -> Reading shape 1 0 parts
+        _ -> Reading shape 1 0 parts
+      where
+        digit = c >= 48 && c <= 57
+        part = c == 44 || c == 91 || c == 123 -- , [ {
+
+data Reading = Reading Shape Int Int Int
 
 -- | How far a clock may be from the server's, in milliseconds.
 skew :: Integer
@@ -100,35 +142,58 @@ newtype Written = Written (IORef (Map Text (Integer, Integer)))
 noneWritten :: IO Written
 noneWritten = Written <$> newIORef Map.empty
 
-{- | What the server records for one person in a day, in bytes: some two
-thousand actions. Nothing can be taken out of a history, and what is locked
-the server cannot judge; without this, one person could in a minute make a
-group too large to be moved ('largestCopy'). With it they need a month, and
-the group sees them. Only what was recorded counts, and only of who takes
-part in a group: whoever does not has little room already.
--}
-dailyAmount :: Integer
-dailyAmount = 2000000
+{- | What the server records for one person in a day, in bytes. Nothing can be
+taken out of a history, and what is locked the server cannot judge; without
+this, one person could in a minute make a group too large to be moved
+('largestCopy').
 
-aDay :: IO Integer -> (Text -> IO Bool) -> Written -> Middleware
-aDay clock takesPart (Written written) app req respond
+A member has some two thousand actions a day, and would need a month. Who
+administers a group has ten times that: each person they add gets a copy of the
+key for every member, and a group of a hundred and fifty is made in an evening.
+
+A stranger has none that is counted: they have little room already. Nor has
+what is in the history already: whoever read it can send it again, and it is not
+recorded twice.
+-}
+allowance :: Hosted -> Bool -> SignedEvent -> Maybe Integer
+allowance Hosted{hostedKels, hostedChains} isAction signed
+    | already = Nothing
+    | who `elem` concatMap admins rosters = Just 20000000
+    | isAction || acted || who `elem` concatMap members rosters = Just 2000000
+    | otherwise = Nothing
+  where
+    who = eventPrefix (event signed)
+    kel = Map.lookup who hostedKels
+    rosters = map roster (Map.elems hostedChains)
+    already = maybe False ((> eventSequenceNumber (event signed)) . length . kelEvents) kel
+    acted = maybe False (not . neverActed) kel
+
+-- | Whether a member signed nothing in a group.
+neverActed :: MemberKel -> Bool
+neverActed = null . rights . map decodeAction . kelEvents
+
+aDay :: IO Integer -> (Bool -> SignedEvent -> IO (Maybe Integer)) -> Written -> Middleware
+aDay clock most (Written written) app req respond
     | requestMethod req /= "POST" || pathInfo req `notElem` [["actions"], ["kel"]] = app req respond
     | otherwise = do
         body <- strictRequestBody req
         again <- replay [body] req
-        case eitherDecode body >>= decodeSignedEvent of
-            Left _ -> app again respond
-            Right signed -> do
+        let counted signed = fmap (signed,) <$> most (pathInfo req == ["actions"]) signed
+        either (const (pure Nothing)) counted (eitherDecode body >>= decodeSignedEvent) >>= \case
+            Nothing -> app again respond
+            Just (signed, amount) -> do
                 let who = eventPrefix (event signed)
+                    -- as a copy has it, however it was written when sent
+                    kept = encodingToLazyByteString (encodeSignedEvent signed)
+                    size = fromIntegral (max (fromIntegral (LB.length kept)) (eachPart * outside (shapeOf kept)))
                 now <- clock
                 sofar <- maybe 0 snd . mfilter (within now) . Map.lookup who <$> readIORef written
-                if sofar >= dailyAmount
+                if sofar >= amount
                     then respond (refusal status409 WroteTooMuch "This server records no more of this person today.")
                     else app again $ \answer -> do
-                        when (responseStatus answer == status200) $ do
-                            counts <- if pathInfo req == ["actions"] then pure True else takesPart who
-                            when counts . atomicModifyIORef' written $ \all_ ->
-                                (Map.insertWith add who (now, fromIntegral (LB.length body)) (Map.filter (within now) all_), ())
+                        when (responseStatus answer == status200) $
+                            atomicModifyIORef' written $ \all_ ->
+                                (Map.insertWith add who (now, size) (Map.filter (within now) all_), ())
                         respond answer
   where
     within now (began, _) = now - began < 86400000

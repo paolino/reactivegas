@@ -22,7 +22,7 @@ import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
-import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, sort)
+import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, nub, sort)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromJust, fromMaybe, isJust)
 import Data.Text qualified as T
@@ -31,7 +31,7 @@ import Data.Text.IO qualified as T
 import Data.Traversable (for)
 import Data.Word (Word8)
 import Database.SQLite.Simple (Only (..), execute_, query, withConnection)
-import KelGroups.Kel (kelPrefix)
+import KelGroups.Kel (kelEvents, kelPrefix)
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
@@ -3420,6 +3420,26 @@ filled = describe "with a limit that a stranger has filled" $ do
             _ <- again later 101
             pure ()
 
+    it "a member writes so much in a day, whoever sends it, and who administers ten times that" $ withServer $ \w -> do
+        _ <- start w "anna" ["bruno"]
+        at <- reach (address w)
+        says w "anna" ["say", "Hello"] "You said it."
+        anna <- keptBy w at "anna"
+        -- what is in Anna's history already, sent again by somebody else
+        let old = last (kelEvents (history anna))
+            times = 2_100_000 `div` LB.length (encode (wire old))
+        repeated <- replicateM (fromIntegral times) (fst <$> post at "/actions" Nothing (wire old))
+        nub repeated `shouldBe` [(200, "")]
+        says w "anna" ["say", "Still here"] "You said it."
+        -- who was only added, and signed nothing yet
+        bruno <- keptBy w at "bruno"
+        (some, refused) <- changes at (1200 :: Int) bruno
+        refused `shouldBe` Just (409, "wroteTooMuch")
+        some `shouldSatisfy` (> 500)
+        anna' <- keptBy w at "anna"
+        (_, stopped) <- changes at 1200 anna'
+        stopped `shouldBe` Nothing
+
     it "who was removed reads why their key is not replaced" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
         says w "anna" ["group", "remove", "bruno"] "Proposed and approved."
@@ -3428,6 +3448,12 @@ filled = describe "with a limit that a stranger has filled" $ do
         withConnection (folderOf w </> "group.db") $ \c ->
             execute_ c "UPDATE removed_history SET events = events - 99"
         refuses w "bruno" ["new-key"] "takes no more changes"
+
+    it "the page is drawn inside no other" $ withServer $ \w -> do
+        manager <- Http.newManager Http.defaultManagerSettings
+        page <- flip Http.httpLbs manager =<< Http.parseRequest (address w <> "/")
+        lookup "X-Frame-Options" (Http.responseHeaders page) `shouldBe` Just "DENY"
+        lookup "Content-Security-Policy" (Http.responseHeaders page) `shouldSatisfy` maybe False ("frame-ancestors 'none'" `B.isInfixOf`)
 
     it "a group's file that is too large is refused, and the group goes on" $ withServer $ \w -> do
         _ <- start w "anna" ["bruno"]
@@ -3449,6 +3475,15 @@ filled = describe "with a limit that a stranger has filled" $ do
         answerTo ("[" <> LB.replicate 900 '1' <> "]") `shouldReturn` 400
         goesOn w "dora"
   where
+    -- Replace a key again and again: how many were taken, and the refusal if any
+    changes at most = go 0
+      where
+        go n who
+            | n == most = pure (n, Nothing)
+            | otherwise =
+                replaceKey at who >>= \case
+                    ((200, _), who') -> go (n + 1) who'
+                    (answer, _) -> pure (n, Just answer)
     -- Ask until refused: how many were taken, and the refusal
     filling :: IO Answer -> IO (Int, Answer)
     filling one = go 0
