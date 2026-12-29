@@ -13,7 +13,7 @@ async (page, people, T) => {
   // it is folded under Money: there for who looks, not the first thing read
   const oneOfTwo = async (w) => {
     const text = await w.p.locator("main").evaluate((main) => main.textContent);
-    return text.includes(T.unproven.confirmed(1)(2)) && text.includes(bruno.name);
+    return text.includes(T.unproven.confirmed(1)(2)) && text.includes(bruno.id.slice(0, 10));
   };
   const told = async (w) => (await w.p.locator("main").evaluate((main) => main.textContent)).includes(T.unproven.confirming("|")([]).split("|")[1]);
 
