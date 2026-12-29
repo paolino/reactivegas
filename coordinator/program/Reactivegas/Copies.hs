@@ -24,6 +24,7 @@ Anybody can create an identity, so the copies of those who never signed
 anything in a group here are limited to 'strangers'.
 -}
 module Reactivegas.Copies (
+    neverActed,
     withCopies,
 ) where
 

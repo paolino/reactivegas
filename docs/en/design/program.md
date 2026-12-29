@@ -102,7 +102,9 @@ What is not claimed:
 - Whoever keeps the file now and later breaks both X25519 and ML-KEM-768 reads
   everything in it.
 
-One thing is told to whoever asks. A refused sign-in says why, so that a person
+Two things are told to whoever asks. Whether the owner of an identifier left a
+copy of their identity here, and when it last changed: the program needs it before
+it can sign in. And a refused sign-in says why, so that a person
 is not left to guess: that the server has no history of the identifier that
 asked (`notHere`), or that the key used is one of the last sixteen the
 identifier had before (`olderKey`). So anyone who knows an identifier can learn

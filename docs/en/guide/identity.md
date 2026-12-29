@@ -9,7 +9,7 @@ same, and open what the page wrote.
 |---|---|---|---|
 | only here | nothing to do | nothing to do | lost with this browser or computer |
 | in a file | **With a file**, then **Save to a file** | `identity save FILE` | whoever has the file can try passwords on it |
-| on the server | **With a name and a password**, then **Leave a copy on the server** | `identity upload NAME` | whoever gets the server's data can try passwords on it |
+| on the server | **With a name and a password**, then **Leave a copy on the server** | `identity upload NAME` | anybody can try names and passwords on it, through the server |
 
 The file and the copy are locked with a password before they leave your computer. The
 server cannot open the copy. But passwords can be tried on both for as long as

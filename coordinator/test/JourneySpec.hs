@@ -3444,6 +3444,9 @@ filled = describe "with a limit that a stranger has filled" $ do
             answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "4")]} manager
         answerTo (parts 1_500_000) `shouldReturn` 413
         answerTo (parts 1000) `shouldReturn` 400
+        -- one number of a great many digits, which takes a minute to read
+        answerTo ("[" <> LB.replicate 60_000_000 '1' <> "]") `shouldReturn` 413
+        answerTo ("[" <> LB.replicate 900 '1' <> "]") `shouldReturn` 400
         goesOn w "dora"
   where
     -- Ask until refused: how many were taken, and the refusal

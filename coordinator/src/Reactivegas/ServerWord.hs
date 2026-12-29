@@ -64,8 +64,10 @@ worth accepted group actions = \case
             if saidKey /= accepted
                 then OtherKey saidKey
                 else case answer of
-                    Last{ofGroup}
-                        | ofGroup == group && not (contradicts group (map fst actions) answer) -> Agreed said
+                    -- One that names fewer actions than are shown is no proof
+                    -- of the others: they could be gone tomorrow
+                    Last{ofGroup, count}
+                        | ofGroup == group && count == length actions && not (contradicts group (map fst actions) answer) -> Agreed said
                     _ -> Denied
     _ -> Unsigned
 

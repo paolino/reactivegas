@@ -417,7 +417,8 @@ groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) n
 -- | What is shown is what is compared: as long as two of a group are shown alike,
 -- | both get more of their identifiers after the name, in the end all of it. A name
 -- | that says who reads, or is written to look like an identifier, has some from the
--- | start. The command line has the same rule (`Reactivegas.Called`).
+-- | start; so has one with a character that can pass for another. The command line
+-- | has the same rule (`Reactivegas.Called`).
 learned :: String -> View -> Names -> Names
 learned group v names = Array.foldl learn names
   (Array.mapMaybe labelled (apart (map start others)) <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
@@ -432,6 +433,7 @@ learned group v names = Array.foldl learn names
       Nothing -> Object.lookup (heardKey member) names
       own -> own
     looksLikeAnother n = String.contains (String.Pattern "(") n
+      || Regex.test passesForAnother (Regex.replace unseen "" n)
       || Array.elem (plain n) [ "me", "io", "you", "tu" ]
       || Array.any (\i -> i /= member && String.length (plain n) >= 6 && isJust (String.stripPrefix (String.Pattern (plain n)) (plain i))) everybody
   shown c = case c.name of
@@ -465,10 +467,19 @@ namesakes v names name = Array.filter
   v.members
 
 -- | A name as one sees it: capitals, spaces and what is not drawn at all tell
--- | nobody apart. The small sigma that ends a word is the other. The command line
--- | has the same (`Reactivegas.Called`).
+-- | nobody apart. The small sigma that ends a word is the other; a capital i, a
+-- | small l and a one look the same, and so do an o and a zero, and the two
+-- | apostrophes. The command line has the same (`Reactivegas.Called`).
 plain :: String -> String
-plain = String.replaceAll (String.Pattern "ς") (String.Replacement "σ") <<< String.toLower <<< Regex.replace unseen ""
+plain = same "ς" "σ" <<< same "l" "i" <<< same "1" "i" <<< same "|" "i" <<< same "0" "o" <<< same "’" "'" <<< String.toLower <<< Regex.replace unseen ""
+  where
+  same a b = String.replaceAll (String.Pattern a) (String.Replacement b)
+
+-- | A character that can look like another one: an accent apart from its letter,
+-- | a letter of another alphabet, one written in a frame, a dash of another
+-- | length. What is not drawn is taken out before, and pictures are let be.
+passesForAnother :: Regex
+passesForAnother = unsafeRegex """[\u2460-\u24FF\u{1F100}-\u{1F1FF}\u00D7\u00F7\u0131\u0138\u013F\u0140\u0149]|[^\u0000-\u007F\u2019\u00C0-\u017E\p{So}]""" Flags.unicode
 
 unseen :: Regex
 unseen = unsafeRegex """[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u2800]""" (Flags.global <> Flags.unicode)

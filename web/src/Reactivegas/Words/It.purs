@@ -916,6 +916,7 @@ it =
       , badRequest: "Il server non fa questa cosa. Ricarica la pagina: forse è più vecchia del server."
       , badQuery: "Il server non ha capito la domanda. Ricarica la pagina."
       , tooLarge: "È troppo grande per il server. Usa nomi più corti."
+      , wroteTooMuch: "Oggi hai scritto quanto questo server registra di una persona in un giorno. Continua domani."
       , status413: "È troppo grande per il server, o per il server web che gli sta davanti. Avvisa chi lo gestisce."
       , status429: "Il server è occupato o limita le richieste: aspetta un minuto e riprova."
       , status500: "Il server non è riuscito a farlo. Riprova più tardi."
