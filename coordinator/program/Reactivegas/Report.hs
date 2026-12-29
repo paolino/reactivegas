@@ -146,14 +146,9 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
                     Nothing -> []
     -- what the group as it is now does not say of this purchase
     moved c =
-        [ "The admins voted on " <> money voted <> ". The total is now " <> money total <> "."
-        | let total = sum (map pledgeAmount (accepted c))
-        , Just voted <- [Map.lookup (purchaseId c) (votedTotals changes)]
-        , voted /= total
+        [ "The vote passed without " <> voters silent <> ", silent for too long to count."
+        | Just silent <- [Map.lookup (purchaseId c) (votedWithout changes)]
         ]
-            <> [ "The vote passed without " <> voters silent <> ", silent for too long to count."
-               | Just silent <- [Map.lookup (purchaseId c) (votedWithout changes)]
-               ]
             <> [ if no
                     then name by <> " refused your pledge of " <> money from <> "."
                     else

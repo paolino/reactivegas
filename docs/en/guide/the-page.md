@@ -147,11 +147,9 @@ To take something back:
 | remove your order, and have its money back | the purchase | empty every quantity, then **Take my order away** |
 | open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
 
-The page says what changed without you, and `group show` says the first three of
+The page says what changed without you, and `group show` says the first two of
 these too:
 
-- When pledges change after the admins started voting, the purchase shows the total
-  they voted on beside the present one.
 - When the buyer changes your pledge or refuses it, the purchase says who did, from
   what to what, until you do something in the group.
 - When a vote passes because an admin had been silent too long to count, the

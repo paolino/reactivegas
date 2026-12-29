@@ -73,7 +73,6 @@ const view = {
   rules: { config },
   proposals,
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
-  votedTotals: { wine: 500 },
   votedWithout: { wine: [reader, bruno], bread: [reader] },
   wished: { wine: { lines: [{ code: "flour", quantity: 2 }], cost: 200 } },
   endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],
@@ -209,8 +208,9 @@ const read = (html, texts, stills, answers) => {
 };
 
 // Said of somebody who cannot be the reader: the reader is not on the list of
-// whose cash to take, and nobody else's words are drawn on this page
-const unreachable = ["changed.holds"];
+// whose cash to take, and nobody else's words are drawn on this page. What the
+// pledges come to is looked at when paying, and names nobody
+const unreachable = ["changed.holds", "changed.total"];
 
 // The group of the check, and three more it can be
 const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));

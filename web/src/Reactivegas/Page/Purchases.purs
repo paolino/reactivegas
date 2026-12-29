@@ -142,12 +142,6 @@ purchaseCard c p =
                     else w.purchase.collecting
               )
           ]
-            <> Array.mapMaybe
-              ( \voted ->
-                  if voted == total then Nothing
-                  else Just (note (w.purchase.votedOn (w.amount voted) (w.amount total)))
-              )
-              (Array.fromFoldable (Object.lookup p.purchase v.votedTotals))
             <> map (note <<< without)
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
             <> map
@@ -169,16 +163,17 @@ purchaseCard c p =
           )
           (pairs p.pending)
       , slot (changedSince c p)
+      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
-              ( \q -> voting c q.proposer (Still.agreed [ Still.voting q.question, Still.total who p.purchase total ])
+              ( \q -> voting c q.proposer (Still.voting q.question)
                   (Just p.referente)
                   q.question
                   q.yes
                   q.no
               )
               questions
-            <> offered (May.askVote v me p) [ row [ (if total > 0.0 && Object.isEmpty p.pending && Array.null (uneven v p) then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+            <> offered (May.askVote v me p) [ row [ (if Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
             <> offered paying (beforePaying c p)
             <> offered paying [ if not (Array.null (uneven v p)) then note w.supply.settleFirst else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ] ]
             <> instead w [ accepting, paying ]
