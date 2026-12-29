@@ -256,10 +256,9 @@ spec = describe "a group read by its members" $ do
     it "has the same fingerprint on every machine" $
         fmap (\s -> fingerprint (Buying.Buying (money s) (supply s))) (sees bruno busy) `shouldBe` Right "FNpWB978eIbTW4BO21JuaL3gKgQBr5g6qpIt_Xmsw9gj"
 
-    it "keeps what the admins began voting on, when a pledge changes after" $ do
+    it "tells a member that the buyer changed or refused their pledge, and keeps the vote" $ do
         let voted = signs anna (CastBallot "q" Assent) (signs anna (AskBound "q" (ClosePermission "oil")) pledged)
             raised = signs anna (CorrectPledge (idOf bruno) "oil" 400) voted
-        fmap (Map.lookup "oil" . votedTotals) (changed anna raised) `shouldBe` Right (Just 300)
         fmap pledgesChanged (changed bruno raised)
             `shouldBe` Right [PledgeChange "oil" (idOf anna) 300 400 False]
         -- the buyer changed nothing of their own
@@ -339,21 +338,6 @@ spec = describe "a group read by its members" $ do
             both = signs bruno (CastBallot "q" Assent) (signs anna (CastBallot "q" Assent) asked)
         fmap (Map.lookup "oil" . votedWithout) (changed anna alone) `shouldBe` Right (Just [idOf bruno])
         fmap (Map.lookup "oil" . votedWithout) (changed anna both) `shouldBe` Right Nothing
-
-    it "tells what the admins voted on before, when a vote is over without an answer" $ do
-        let two = put anna (Approve (end proposed)) proposed
-            proposed = put anna (Propose (Grant (idOf bruno))) pledged
-            asks q = signs bruno (AskBound q (ClosePermission "oil"))
-            votes' q who = signs who (CastBallot q Assent)
-            total = fmap (Map.lookup "oil" . votedTotals) . changed anna
-            first' = votes' "q" anna (asks "q" two)
-            yes = signs anna (CorrectPledge (idOf bruno) "oil" 400) (votes' "q" bruno first')
-            again = votes' "q2" anna (asks "q2" yes)
-        total first' `shouldBe` Right (Just 300)
-        total (signs bruno (RenounceQuestion "q") first') `shouldBe` Right Nothing
-        total again `shouldBe` Right (Just 400)
-        total (signs bruno (RenounceQuestion "q2") again) `shouldBe` Right (Just 300)
-        total (put bruno Leave again) `shouldBe` Right (Just 300)
 
     it "still tells it when the vote passed with time and somebody acted since" $ do
         let two = put anna (Approve (end proposed)) proposed

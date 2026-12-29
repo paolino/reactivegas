@@ -299,8 +299,7 @@ parse = withObject "question" $ \o -> do
                                  "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
                                , "server" .= wordOf (worth (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
                                ]
-                            <> [ "votedTotals" .= Changes.votedTotals changes
-                               , "votedWithout" .= Changes.votedWithout changes
+                            <> [ "votedWithout" .= Changes.votedWithout changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
                                , "stopped" .= map stoppedProposal (Changes.stopped changes)
                                , "chosen" .= Changes.chosen changes

@@ -30,7 +30,7 @@ import KelGroups.Group (
     presentAdmins,
  )
 import KelGroups.GroupView (silentAdmins)
-import KelGroups.Vote.State (ClosureRecord (..), Question (..), VoteState (closed, openQuestions))
+import KelGroups.Vote.State (Question (..), VoteState (openQuestions))
 import KelGroups.Vote.Types (Verdict (Positive))
 import Reactivegas.Money
 import Reactivegas.Waiting (Moot, moot)
@@ -71,10 +71,9 @@ data Gone = Gone
     deriving stock (Eq, Show)
 
 data Changes = Changes
-    { votedTotals :: Map PurchaseId Integer
-    -- ^ What was accepted when the admins began voting on a purchase
-    , votedWithout :: Map PurchaseId [Text]
-    -- ^ The admins who did not count when the vote that decided passed
+    { votedWithout :: Map PurchaseId [Text]
+    -- ^ The admins who did not count when the vote that decided passed; a
+    -- second vote leaves them until it decides
     , pledgesChanged :: [PledgeChange]
     -- ^ The reader's, changed by another since the reader last signed
     , stopped :: [Gone]
@@ -92,22 +91,17 @@ group as it is now.
 changesOf :: Text -> Group -> [Step] -> Changes
 changesOf reader now steps = since end Nothing Nothing now noted
   where
-    none = Changes Map.empty Map.empty [] [] [] False
-    -- beside what is found, the questions asked about purchases, and the
-    -- group of the step before
-    ((_, end), noted) = foldl' note ((Map.empty, emptyGroup), none) steps
-    note ((asked, earlier), sofar) Step{by, withdrew, group, counted, before, after, what} =
-        let (asked', found') = case what of
+    none = Changes Map.empty [] [] [] False
+    -- beside what is found, the group of the step before
+    (end, noted) = foldl' note (emptyGroup, none) steps
+    note (earlier, sofar) Step{by, withdrew, group, counted, before, after, what} =
+        let found = case what of
                 Signed who
                     | who == reader ->
-                        ( asked
-                        , sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
-                        )
-                Did who event -> signed asked sofar who before event
-                _ -> (asked, sofar)
-         in ( (asked', group)
-            , since earlier by withdrew group (noticed counted before after (takenBack asked' before after found'))
-            )
+                        sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
+                Did who event -> signed sofar who before event
+                _ -> sofar
+         in (group, since earlier by withdrew group (noticed counted before after found))
 
     -- what is different from one group to the next
     since old by withdrew new sofar
@@ -161,61 +155,26 @@ changesOf reader now steps = since end Nothing Nothing now noted
         MoveTo a k -> place g == Just a && acceptedKey g == k
         Accept k -> acceptedKey g == k
 
-    signed asked found who money = \case
-        OpenPurchase p -> (asked, forget p found)
-        ClosePurchase p -> (asked, forget p found)
-        FailPurchase p -> (asked, forget p found)
-        DenyPermission p -> (asked, forget p found)
-        AskBound q (ClosePermission p) ->
-            (Map.insert q (p, Map.lookup p (votedTotals found)) asked, askedAgain p found)
-        CastBallot q _
-            | Just (p, _) <- Map.lookup q asked ->
-                ( asked
-                , found
-                    { votedTotals =
-                        Map.insertWith (\_ first -> first) p (acceptedOn p money) (votedTotals found)
-                    }
-                )
+    signed found who money = \case
+        OpenPurchase p -> forget p found
+        ClosePurchase p -> forget p found
+        FailPurchase p -> forget p found
+        DenyPermission p -> forget p found
         CorrectPledge u p v
             | u == reader
             , who /= reader
             , Just old <- pledgeOn p u money
             , -- a buyer can also leave it as it is, for the order it is for
               old /= v ->
-                (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old v False]})
+                found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old v False]}
         RefusePledge u p
             | u == reader
             , who /= reader
             , Just old <- pledgeOn p u money ->
-                (asked, found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old 0 True]})
-        _ -> (asked, found)
+                found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old 0 True]}
+        _ -> found
 
-    forget p found =
-        found
-            { votedTotals = Map.delete p (votedTotals found)
-            , votedWithout = Map.delete p (votedWithout found)
-            }
-
-    -- a second vote leaves the first answer, and who was left out of it, until
-    -- it gives its own
-    askedAgain p found = found{votedTotals = Map.delete p (votedTotals found)}
-
-    -- A question that is over without an answer decided nothing: what was voted
-    -- before it was asked is told again, and nothing if nothing was
-    takenBack asked before after found = foldl' again found over
-      where
-        over =
-            [ (p, told)
-            | r <- closed (votes after)
-            , not (votesDecided (closureCause r))
-            , let q = closureQuestionId r
-            , q `notElem` map closureQuestionId (closed (votes before))
-            , Just (p, told) <- [Map.lookup q asked]
-            , -- still about this opening of the purchase
-            lookup q (bindings before) == Just (ClosePermission p)
-            , any ((== p) . purchaseId) (purchases after)
-            ]
-        again sofar (p, told) = sofar{votedTotals = Map.alter (const told) p (votedTotals sofar)}
+    forget p found = found{votedWithout = Map.delete p (votedWithout found)}
 
     -- A question just answered: who was not counted in it, told in place of
     -- whatever an earlier answer about the same purchase said
@@ -240,8 +199,6 @@ changesOf reader now steps = since end Nothing Nothing now noted
                 | Just q <- [lookup i (openQuestions (votes before))]
                 ]
 
-    collection p = find ((== p) . purchaseId) . purchases
-    acceptedOn p = maybe 0 (sum . map pledgeAmount . accepted) . collection p
     pledgeOn p u money = do
-        c <- collection p money
+        c <- find ((== p) . purchaseId) (purchases money)
         pledgeAmount <$> find ((== u) . pledgeMember) (accepted c <> pending c)

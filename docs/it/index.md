@@ -8,8 +8,8 @@ conti, in una pagina che si apre sul telefono.
 flowchart LR
     cash["Dai i contanti<br/>a un responsabile"] --> account["Sono sul<br/>tuo conto"]
     account --> order["Ordini: la tua parte<br/>è messa da parte"]
-    order --> vote["I responsabili<br/>dicono sì"]
-    vote --> pay["Il produttore<br/>è pagato"]
+    order --> pay["Il produttore<br/>è pagato"]
+    vote["Intanto i responsabili<br/>dicono sì all'acquisto"] --> pay
     pay --> goods["Ritiri<br/>le tue cose"]
 ```
 
@@ -17,8 +17,8 @@ flowchart LR
    La pagina li mostra sul tuo conto, a te e a tutti.
 2. **Ordini.** Qualcuno apre un acquisto da un produttore scelto dal gruppo. Dici
    quanto vuoi di ogni cosa, e quella parte dei tuoi soldi è messa da parte.
-3. **Il gruppo decide.** I responsabili votano, e solo dopo un sì chi ha aperto
-   l'acquisto paga il produttore.
+3. **Il gruppo decide.** I responsabili votano se fare l'acquisto, non quanto costa,
+   mentre si sta ancora ordinando. Solo dopo un sì chi l'ha aperto paga il produttore.
 4. **Ritiri.** La merce si consegna di persona. Quello che non hai speso resta tuo,
    per la prossima volta o per riaverlo.
 

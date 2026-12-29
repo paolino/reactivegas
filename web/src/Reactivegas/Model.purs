@@ -279,7 +279,6 @@ type View =
   , proposals :: Array Proposal
   , notCounted :: Array NotCounted
   -- | What was accepted when the admins began voting on each purchase
-  , votedTotals :: Object Number
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
   -- | The reader's pledges another changed or refused since the reader last
