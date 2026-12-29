@@ -91,7 +91,7 @@ async (page, people, T) => {
   same((await lines(bruno, T.past.title, ".what")).slice(2, 9), [
     T.past.withdrawal("anna"),
     T.past.cancelledBy("flour")("anna"),
-    T.past.changed("flour")("me"),
+    T.past.changed("flour")(T.you.them),
     T.past.pledge("flour"),
     T.past.restBack("oil"),
     T.past.pledge("oil"),
@@ -110,7 +110,7 @@ async (page, people, T) => {
   const me = "me";
   for (const part of ["flour", T.past.byBuyer("anna"), T.past.returned(me)(T.amount(300))])
     check(flour.includes(part), "flour lacks " + part + ": " + flour);
-  for (const part of ["oil", me + ": " + T.amount(2500)])
+  for (const part of ["oil", me + ": " + T.amount(2340) + T.past.rest(T.amount(2500))(T.amount(160))])
     check(oil.includes(part), "oil lacks " + part + ": " + oil);
   await narrow(bruno);
 

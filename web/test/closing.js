@@ -167,8 +167,10 @@ async (page, people, T) => {
   await said(anna, S.orderedPledged(T.amount(156)));
   await back(anna);
   await line(anna, S.overview);
-  await anna.p.locator("main summary:visible", { hasText: T.amount(156) }).click(short);
-  await shows(anna, S.takeOut(T.amount(156)));
+  // nobody takes an accepted order out from there, not even their own: it is
+  // changed where it is written
+  await shows(anna, T.amount(156));
+  check((await anna.p.getByText(S.takeOut(T.amount(156))).count()) === 0, "an accepted order can be taken out");
   await back(anna);
 
   // Everybody reads the days; only who opened it says them again
