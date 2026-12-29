@@ -144,7 +144,7 @@ async (page, there, allow, people, T) => {
     await card(w, T.moved.title).getByText(T.moved.gone(moved)).waitFor();
     const to = await card(w, T.moved.title).getByRole("link", { name: T.moved.openThere }).getAttribute("href");
     check(to === `${moved}/#group=${group}`, "the link does not open the group there: " + to);
-    for (const title of [T.purchase.openTitle, T.cash.title])
+    for (const title of [T.purchase.openTitle, T.cash.title, T.between.title])
       check(await card(w, title).count() === 0, w.name + " is offered " + title + " on a group that moved");
     check(await w.p.locator("input[name=add]").count() === 0, "a member can be added to a group that moved");
     for (const name of [T.group.leave, T.proposals.approve, T.fund.donate])

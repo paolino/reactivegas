@@ -93,7 +93,7 @@ scrivere yes, a meno di dare `--yes`.
 - Quando qualcuno smette di essere responsabile, gli acquisti che ha aperto sono
   annullati, con tutti gli impegni restituiti, e i contanti che tiene ancora sono
   tolti dalla cassa comune. Un altro responsabile deve prenderli in consegna prima,
-  con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
+  in **Contanti tra responsabili** o con `money collect`. Se invece ha pagato di tasca sua, quel credito resta alla
   cassa comune: prima di lasciare il ruolo si faccia consegnare i contanti da un
   altro responsabile.
 - Se chi ha lasciato il ruolo consegna quei contanti più tardi, il responsabile che

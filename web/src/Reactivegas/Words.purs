@@ -492,6 +492,17 @@ type Words =
       -- who hands it over, what they hold, and what is being recorded
       , over :: String -> String -> String -> String
       , anyway :: String
+      -- an admin is chosen: whose money it is, and where the group's cash is
+      , theirOwn :: String -> String -> String
+      }
+  -- the group's cash, from one admin to another
+  , between ::
+      { title :: String
+      , what :: String
+      , from :: String
+      , gave :: String
+      , onlyYou :: String
+      , pocket :: String -> String
       }
   , fund ::
       { title :: String

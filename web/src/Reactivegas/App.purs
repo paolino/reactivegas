@@ -42,7 +42,7 @@ import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
 import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
 import Reactivegas.Page.Joining (anotherGroup, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
-import Reactivegas.Page.Money (cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
+import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
@@ -1224,6 +1224,7 @@ stands st l thing = thing == [] || case st.part of
     _ -> false
   Money -> case thing of
     [ "cash" ] -> admin
+    [ "between" ] -> admin
     _ -> Array.elem thing [ [ "fund" ], [ "moves" ] ]
   Group -> case thing of
     [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
@@ -1355,13 +1356,13 @@ groupPage kept reader l =
         , Tuple "me" (only st [] [ myAccount c ])
         , list "more"
             [ lines st
-                ( (if admin then [ line [ "cash" ] w.cash.title "" "" ] else [])
+                ( (if admin then [ line [ "cash" ] w.cash.title "" "", line [ "between" ] w.between.title "" "" ] else [])
                     <> (if waits Money then [] else [ fund "" ])
                     <> [ line [ "moves" ] w.past.title "" "" ]
                 )
             ]
         ]
-          <> (if admin then [ alone [ "cash" ] (cashCard c) ] else [])
+          <> (if admin then [ alone [ "cash" ] (cashCard c), alone [ "between" ] (betweenCard c) ] else [])
           <> [ alone [ "fund" ] (fundCard c), alone [ "moves" ] (Past.movements (reading c) reader v.movements) ]
     Group ->
       let
