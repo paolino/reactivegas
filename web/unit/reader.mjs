@@ -208,8 +208,9 @@ const read = (html, texts, stills, answers) => {
 };
 
 // Said of somebody who cannot be the reader: the reader is not on the list of
-// whose cash to take, and nobody else's words are drawn on this page
-const unreachable = ["changed.holds"];
+// whose cash to take, and nobody else's words are drawn on this page. What the
+// pledges come to is looked at when paying, and names nobody
+const unreachable = ["changed.holds", "changed.total"];
 
 // The group of the check, and three more it can be
 const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));

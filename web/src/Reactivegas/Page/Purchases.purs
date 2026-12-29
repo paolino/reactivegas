@@ -163,7 +163,7 @@ purchaseCard c p =
           )
           (pairs p.pending)
       , slot (changedSince c p)
-      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note w.purchase.whatVoted ] else [])
+      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
               ( \q -> voting c q.proposer (Still.voting q.question)

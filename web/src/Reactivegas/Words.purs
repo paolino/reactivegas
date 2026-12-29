@@ -422,6 +422,7 @@ type Words =
       , votedYes :: String
       , voting :: String
       , whatVoted :: String
+      , meanwhile :: String
       , votedNo :: String
       , collecting :: String
       , waiting :: String -> String -> String
