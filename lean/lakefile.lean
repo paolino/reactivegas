@@ -28,7 +28,8 @@ lean_lib ReactivegasContract where
     `Reactivegas.FiniteHistory, `Reactivegas.Lifecycle,
     `Reactivegas.CompositionRoot, `Reactivegas.CompositionRefund,
     `Reactivegas.CompositionRetention, `Reactivegas.CompositionTests,
-    `Reactivegas.Mirrors, `Reactivegas.VoteWitnesses, `Reactivegas.Departed]
+    `Reactivegas.Mirrors, `Reactivegas.VoteWitnesses, `Reactivegas.Departed,
+    `Reactivegas.Adoption, `Reactivegas.AdoptionTests]
 
 lean_exe corpusExport where
   root := `Reactivegas.CorpusExport

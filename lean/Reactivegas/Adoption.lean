@@ -1,6 +1,5 @@
 import GroupContract.Versions
 import Reactivegas.OrderLaws
-import Reactivegas.CompositionRoot
 
 /-!
 # New rules of the money, adopted by the admins' vote
