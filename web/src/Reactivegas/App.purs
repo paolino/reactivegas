@@ -213,9 +213,7 @@ act = case _ of
   -- of the lines in You one leads out of the group's page
   Open [ "help" ] -> openHelp "index"
   Open thing -> H.gets _.part >>= \part -> goTo part thing
-  OpenEmpty fields thing -> do
-    H.modify_ \s -> s { inputs = Array.foldl (flip Object.delete) s.inputs fields }
-    H.gets _.part >>= \part -> goTo part thing
+
   Outward -> H.get >>= \st -> goTo st.part (Part.outer st.thing)
   OpenHelp at -> openHelp at
   FollowHelp which -> liftEffect which >>= \at -> when (at /= "") (openHelp at)

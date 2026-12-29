@@ -881,7 +881,7 @@
         "always-read-asked-one-late"
       ],
       "reason": "unconstrained: under none of its 1 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
-      "intended": "When a group comes to another server, `landed` clears the deadline of each proposal and drops the moves, and touches no other change, so whatever holds of every proposal's change still holds. No mutant here edits `landed`: it is a definition of kelgroups, whose own record has its mutants."
+      "intended": "When a group comes to another server, `landed` clears the deadline of each proposal and drops those about the place itself, the moves and the acceptances of a server's key, and touches no other change, so whatever holds of every proposal's change still holds. No mutant here edits `landed`: it is a definition of kelgroups, and this record holds none of that file."
     },
     {
       "theorem": "KelGroups.AlwaysRead.later_of_judge",
@@ -5956,7 +5956,7 @@
         "withdrawal-counts-as-a-vote"
       ],
       "reason": "unconstrained: under none of its 226 attempted mutants does Lean report an error in this theorem or in a theorem its proof uses",
-      "intended": "Takes an accepted closing apart into the steps it was made of: the figures fit, the purchase closed as version 2 closes it, and the rest was given back. It names `fits`, `fold` and `returned` without unfolding them, so an edit of one moves both sides together. What they do is stated by `nobody_pays_more`, `the_rest_comes_back` and `closing_spends_what_was_said`, whose mutants are killed."
+      "intended": "Takes an accepted closing apart into the steps `settled` is made of. An edit of `fits`, `fold` or `returned` moves both sides together, and what they do is stated by `nobody_pays_more`, `the_rest_comes_back` and `closing_spends_what_was_said`, whose mutants are killed. The row is open because no mutant edits `settled` itself yet: one that skips the check of the figures, or the giving back, would have to break this theorem."
     },
     {
       "theorem": "Reactivegas.Buying.share_of_member",

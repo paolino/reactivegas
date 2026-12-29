@@ -440,6 +440,15 @@ async (page, people, T, folder) => {
   // one packet was missing: what it costs is not paid, and goes back
   await press(anna, title, T.purchase.toClose);
   await seen(anna, "closing, with nothing written");
+  // it starts with nothing written also when the browser goes back and forward
+  const part = anna.p.locator(`[name=${JSON.stringify(`part-${title}-${bruno.id}`)}]:visible`);
+  await press(anna, title, T.purchase.allAsPledged);
+  check((await part.inputValue()) !== "", "the button writes nothing");
+  await anna.p.goBack();
+  await shows(anna, title, T.purchase.toClose);
+  await anna.p.goForward();
+  await part.waitFor();
+  check((await part.inputValue()) === "", "an old figure is written when the closing is opened again");
   await type(anna, `part-${title}-${bruno.id}`, "13");
   await shows(anna, title, T.purchase.spentSoFar(T.amount(1300))(T.amount(130)));
   await seen(anna, "closing, with what the part came to");

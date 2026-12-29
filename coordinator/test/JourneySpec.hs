@@ -837,6 +837,11 @@ main = hspec $ do
             says w "anna" ["group", "make-admin", "carla"] "Proposed."
             proposal <- proposalOf w "make carla an admin"
             says w "bruno" ["group", "approve", proposal] "Approved."
+            -- who approves periods without an election reads it first
+            says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "7d", "--wait", "7d"] "Proposed."
+            periods <- proposalOf w "change the rules"
+            refuses w "bruno" ["group", "approve", periods] "Not approved."
+            says w "bruno" ["group", "approve", periods, "--yes"] "With these periods an election never takes effect"
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund."
 

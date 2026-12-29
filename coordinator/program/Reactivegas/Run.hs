@@ -1608,6 +1608,13 @@ inGroup folder h = \case
         let g = standing before
         when (Group.mayApprove (my a) g chosen' && brings a before g chosen') $
             forewarn yes a before (Group.mutation chosen') ("Not approved.", "Approve it?")
+        case Group.mutation chosen' of
+            Group.Configure c
+                | Group.mayApprove (my a) g chosen'
+                , electionsStall c -> do
+                    T.putStrLn noElection
+                    sureOf yes "Not approved." "Approve it?"
+            _ -> pure ()
         seen <- sign a $ \seen -> do
             p <- pick seen which
             when (othersDecide (identity (held (me a))) (latest seen) p) $
@@ -2615,12 +2622,13 @@ inPurchase h a = \case
                 <> euros v
                 <> "."
                 <> mconcat
-                    [ " " <> called (heard on h) (referente c) <> " has to accept it again."
+                    [ " " <> (if own == referente c then "You have" else called (heard on h) (referente c) <> " has") <> " to accept it again."
                     | c <- purchases (money on)
                     , purchaseId c == p
                     , withRest on
                     , v > 0
-                    , u /= referente c
+                    , -- the buyer's own waits only in what an earlier program opened
+                    u /= referente c || ownWaits c
                     , u `elem` map pledgeMember (accepted c)
                     ]
         let taken = sum [old - v | (x, old) <- pledgedTo on p, x == u, old > v]
