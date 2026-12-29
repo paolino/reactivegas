@@ -8,8 +8,8 @@ out what arrives. It keeps the accounts, in a page that opens on your phone.
 flowchart LR
     cash["You give cash<br/>to an admin"] --> account["It is on<br/>your account"]
     account --> order["You order:<br/>your part is set aside"]
-    order --> vote["The admins<br/>say yes"]
-    vote --> pay["The producer<br/>is paid"]
+    order --> pay["The producer<br/>is paid"]
+    vote["Meanwhile the admins<br/>say yes to the purchase"] --> pay
     pay --> goods["You collect<br/>your things"]
 ```
 
@@ -17,8 +17,9 @@ flowchart LR
    The page shows it on your account, to you and to everybody.
 2. **You order.** Somebody opens a purchase from a producer the group has chosen. You
    say how much you want of each thing, and that part of your money is set aside.
-3. **The group decides.** The admins vote, and only after a yes does the one who
-   opened the purchase pay the producer.
+3. **The group decides.** The admins vote on doing the purchase, not on how much it
+   comes to, while people are still ordering. Only after a yes does the one who opened
+   it pay the producer.
 4. **You collect.** The goods are handed over in person. What you did not spend is
    still yours, for the next time or to have back.
 

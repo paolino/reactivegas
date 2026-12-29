@@ -421,6 +421,7 @@ type Words =
       , openedBy :: String -> String -> String
       , votedYes :: String
       , voting :: String
+      , whatVoted :: String
       , votedNo :: String
       , collecting :: String
       , waiting :: String -> String -> String
@@ -441,7 +442,6 @@ type Words =
       , close :: String
       , cancel :: String
       -- the total voted on, and the one it is now
-      , votedOn :: String -> String -> String
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
       , changedOwn :: String -> String -> String

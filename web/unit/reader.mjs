@@ -73,7 +73,6 @@ const view = {
   rules: { config },
   proposals,
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
-  votedTotals: { wine: 500 },
   votedWithout: { wine: [reader, bruno], bread: [reader] },
   wished: { wine: { lines: [{ code: "flour", quantity: 2 }], cost: 200 } },
   endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],

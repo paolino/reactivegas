@@ -124,8 +124,6 @@ async (page, there, allow, past, cli, later, people, T) => {
   await card(anna, "beans").locator("summary").click();
   await card(anna, "beans").locator("input[name^=accepted]").fill("23");
   await press(anna, "beans", T.purchase.changeThis);
-  await must("the buyer is not told the total is not the one voted", () =>
-    shows(anna, "beans", T.purchase.votedOn(T.amount(2000))(T.amount(2300))));
   await must("the button that pays shows no amount", () =>
     card(anna, "beans").getByRole("button", { name: T.purchase.pay(T.amount(2300)), exact: true }).waitFor(short));
   await follow(carla, oil);
