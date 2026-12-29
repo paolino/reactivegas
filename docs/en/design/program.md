@@ -239,7 +239,8 @@ as that one did: what it adds is not in the fingerprint until somebody uses it, 
 rule that changes holds for what is signed from then on. The program's tests keep a
 group as each such version made it. There is one exception, made before any group in use
 had such an action: a purchase cancelled on a vote that nobody's answer had decided,
-because who asked took it back or left, no longer counts as cancelled.
+because who asked took it back or left, no longer counts as cancelled, and what was
+signed after it, by who saw it cancelled, does not count either.
 
 The reverse does not hold. From the first action with something new in it, an earlier
 program shows other accounts, and what is signed there counts for nothing. So each page

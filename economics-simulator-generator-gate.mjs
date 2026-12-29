@@ -212,7 +212,7 @@ const PRODUCTIONS = {
     return a.length && c.admins.length ? app(pick(c.r, c.admins), 'grantPermission', { c: pick(c.r, a).target.permission.c }) : null;
   },
   denyPermission: c => {
-    const a = live(c, 'negative', 'permission');
+    const a = live(c, 'negative', 'permission').filter(x => c.votedNo(x.target.permission.c));
     return a.length && c.admins.length ? app(pick(c.r, c.admins), 'denyPermission', { c: pick(c.r, a).target.permission.c }) : null;
   },
   deposit: c => {
@@ -343,6 +343,16 @@ const INVALIDS = {
       const free = [1, 2, 3, 4, 5].filter(id => !bound.includes(id));
       return free.length ? app(pick(c.r, c.admins), 'grantPermission', { c: pick(c.r, free) }) : null;
     } },
+  denialNobodyVoted: { claim: 'auth-deny-voted',
+    holds: (c, { signer, ev }) => !!(ev.app && ev.app.denyPermission) && c.admins.includes(signer) &&
+      live(c, 'negative', 'permission').some(a => a.target.permission.c === ev.app.denyPermission.c) &&
+      !c.votedNo(ev.app.denyPermission.c),
+    draw: c => {
+      const undecided = live(c, 'negative', 'permission').map(a => a.target.permission.c)
+        .filter(id => !c.votedNo(id));
+      return undecided.length && c.admins.length
+        ? app(pick(c.r, c.admins), 'denyPermission', { c: pick(c.r, undecided) }) : null;
+    } },
   spentAuthorization: { claim: 'inv-grant',
     holds: (c, step) => c.spent.some(s => JSON.stringify(s.step) === JSON.stringify(step) &&
       !c.live.some(a => JSON.stringify([a.target, a.verdict]) === s.key)),
@@ -392,6 +402,7 @@ function stateContext(mod, gs, r, extra) {
     proposals: gs.proposals,
     mayApprove: (signer, id) => !mod.admissionRefusal(gs, signer, { approve: { id } }),
     cols: gs.appFold.collections, live: gs.appFold.live || [], open: votes.openQuestions,
+    votedNo: id => mod.votedNo({ ...gs.appFold, live: gs.appFold.live || [] }, id),
     bound: (gs.appFold.bindings || []).map(([q]) => q),
     bal: k => mod.bal(gs.appFold.conti, k),
     freshQ: () => `q${extra.questions++}`, spent: extra.spent };
@@ -954,7 +965,7 @@ const CONTROLS = [
     return 'conservation reported as not asserted while its theorem is unproved';
   } },
   { name: 'coverage-by-construction', run: async () => {
-    const one = { ...CONFIG, seeds: [1], tracesPerSeed: 4, stepsPerTrace: 120 };
+    const one = { ...CONFIG, seeds: [1], tracesPerSeed: 8, stepsPerTrace: 120 };
     const surface = buildSurface();
     const res = runGenerator({ mod: await loadCore(CORE), surface, config: one });
     const missed = res.reasons.filter(x => /constructor never produced|never applied/.test(x));

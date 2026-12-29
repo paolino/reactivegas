@@ -274,24 +274,21 @@ voting :: forall m. Card -> String -> Still -> Maybe String -> String -> Array S
 voting c asker shown buyer question yes no =
   [ note (w.vote.tally (listed c yes) (listed c no)) ]
     <> Array.concatMap still (Array.fromFoldable (Object.lookup question v.lacking))
-    <>
-      if admin then
-        [ row
-            [ strong st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes
-            , button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no
-            ]
-        ]
-      else []
-    <>
-      if admin && asker == me then
-        [ row [ button st (SignShown (Still.voting question) _.done.voteTakenBack (money (encodeJson { t: "renounce", question }))) w.vote.takeBack ]
-        , note w.vote.whatTakingBack
-        ]
-      else []
+    <> given admin
+      [ row
+          [ strong st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes
+          , button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no
+          ]
+      ]
+    <> given (admin && asker == me)
+      [ row [ button st (SignShown (Still.voting question) _.done.voteTakenBack (money (encodeJson { t: "renounce", question }))) w.vote.takeBack ]
+      , note w.vote.whatTakingBack
+      ]
   where
   { st, me, admin, name, reader } = c
   v = c.view
   w = c.words
+  given holds what = if holds then what else []
   ballot b = money (encodeJson { t: "vote", question, ballot: b })
   still lacks = map note
     ( map w.vote.missing (Array.fromFoldable lacks.missing)

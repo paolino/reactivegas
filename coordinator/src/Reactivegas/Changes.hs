@@ -30,7 +30,7 @@ import KelGroups.Group (
     presentAdmins,
  )
 import KelGroups.GroupView (silentAdmins)
-import KelGroups.Vote.State (Question (..), VoteState (openQuestions))
+import KelGroups.Vote.State (ClosureRecord (..), Question (..), VoteState (closed, openQuestions))
 import KelGroups.Vote.Types (Verdict (Positive))
 import Reactivegas.Money
 import Reactivegas.Waiting (Moot, moot)
@@ -106,7 +106,7 @@ changesOf reader now steps = since end Nothing Nothing now noted
                 Did who event -> signed asked sofar who before event
                 _ -> (asked, sofar)
          in ( (asked', group)
-            , since earlier by withdrew group (noticed counted before after found')
+            , since earlier by withdrew group (noticed counted before after (takenBack asked' before after found'))
             )
 
     -- what is different from one group to the next
@@ -166,9 +166,10 @@ changesOf reader now steps = since end Nothing Nothing now noted
         ClosePurchase p -> (asked, forget p found)
         FailPurchase p -> (asked, forget p found)
         DenyPermission p -> (asked, forget p found)
-        AskBound q (ClosePermission p) -> (Map.insert q p asked, askedAgain p found)
+        AskBound q (ClosePermission p) ->
+            (Map.insert q (p, Map.lookup p (votedTotals found)) asked, askedAgain p found)
         CastBallot q _
-            | Just p <- Map.lookup q asked ->
+            | Just (p, _) <- Map.lookup q asked ->
                 ( asked
                 , found
                     { votedTotals =
@@ -198,6 +199,23 @@ changesOf reader now steps = since end Nothing Nothing now noted
     -- a second vote leaves the first answer, and who was left out of it, until
     -- it gives its own
     askedAgain p found = found{votedTotals = Map.delete p (votedTotals found)}
+
+    -- A question that is over without an answer decided nothing: what was voted
+    -- before it was asked is told again, and nothing if nothing was
+    takenBack asked before after found = foldl' again found over
+      where
+        over =
+            [ (p, told)
+            | r <- closed (votes after)
+            , not (votesDecided (closureCause r))
+            , let q = closureQuestionId r
+            , q `notElem` map closureQuestionId (closed (votes before))
+            , Just (p, told) <- [Map.lookup q asked]
+            , -- still about this opening of the purchase
+            lookup q (bindings before) == Just (ClosePermission p)
+            , any ((== p) . purchaseId) (purchases after)
+            ]
+        again sofar (p, told) = sofar{votedTotals = Map.alter (const told) p (votedTotals sofar)}
 
     -- A question just answered: who was not counted in it, told in place of
     -- whatever an earlier answer about the same purchase said

@@ -543,6 +543,8 @@ const NOLIVE = (target, verdict) => g('pullLive target verdict s.live = none',
   'permission' in target
     ? `nessuna chiusura ${verdict === 'positive' ? 'positiva' : 'negativa'} legata a «${lbl(target.permission.c)}» da spendere`
     : `nessuna chiusura positiva legata alla quota ${target.backdonation.w} da spendere`);
+const NOTVOTED = c => g('votedNo s c = false',
+  `il gruppo non ha votato no su «${lbl(c)}»: una domanda ritirata, o di chi è uscito, non decide nulla`);
 const UNBINDABLE = qid => g('bindable s qid target = false',
   `«${qid}» non si può legare: è già aperta o chiusa, o il bersaglio non c'è`);
 
@@ -608,9 +610,17 @@ function spendThen(target, verdict, s, effect) {
   return effect({ ...s, live: pulled[1] });
 }
 
+/* votedNo: the group voted no on purchase c and the answer is unused — the
+   negative authorization held comes from a question the votes decided. A
+   question taken back, or whose asker went, closes as a no that decides
+   nothing: nobody dissolves a purchase with it */
+const votedNo = (s, c) => s.live.some(a => sameTarget(a.target, permT(c)) && a.verdict === 'negative' &&
+  s.votes.closed.some(r => r.questionId === a.questionId && votesDecided(r.cause)));
+
 /* denyByClosure — the negative permission continuation: spend a negative
    authorization for c and dissolve c, refunding every accepted and pending
-   pledge to its owner (any negative closure cause mints it) */
+   pledge to its owner. It reads neither who signs nor what closed the
+   question: the root adds both guards, the responsabile and votedNo */
 function denyByClosure(view, s, c) {
   const pulled = pullLive(permT(c), 'negative', s.live);
   if (pulled === null) return null;
@@ -651,6 +661,7 @@ function appFoldCore(view, s, signer, ae, theta) {
     return spendThen(permT(args.c), 'positive', s, s1 => attempt(view, s1, { tag, author: signer, ...args }));
   if (tag === 'denyPermission') {
     if (!isResponsabile(view, signer)) return { ok: false, failed: [AUTH(signer)] };
+    if (!votedNo(s, args.c)) return { ok: false, failed: [NOTVOTED(args.c)] };
     return denyByClosure(view, s, args.c) || { ok: false, failed: [NOLIVE(permT(args.c), 'negative')] };
   }
   if (tag === 'backdonate')
@@ -771,6 +782,7 @@ const CLAIMS = {
   'kg-tie':            { c: 'Con un numero pari di responsabili la soglia (n+1)/2 non è una maggioranza stretta: 2·soglia ≤ n', k: 'teorema', d: 'Reactivegas.legacyThreshold_not_strict_on_even', f: 'lean/Reactivegas/Invariants.lean', l: 2201 },
   'join-vote-econ':    { c: 'PONTE voto → economia alla radice (#76): se la radice di produzione applica grantPermission c, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva positiva legata all’acquisto c, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza quell’autorizzazione non lo applica. Il browser ne esegue la trascrizione (riga js-transcription)', k: 'teorema', d: 'Reactivegas.Composition.apply_grant_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 316 },
   'auth-deny':         { c: 'Se la radice applica denyPermission c, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva negativa legata all’acquisto c, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza, non lo applica (#76)', k: 'teorema', d: 'Reactivegas.Composition.apply_deny_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 377 },
+  'auth-deny-voted':   { c: 'Se la radice applica denyPermission c, l’autorizzazione negativa che incontra viene da una domanda decisa dai voti: non da una ritirata da chi l’ha posta, né da una di chi è uscito', k: 'teorema', d: 'Reactivegas.Composition.deny_needs_votes', f: 'lean/Reactivegas/CompositionRefund.lean', l: 1168 },
   'auth-backdonate':   { c: 'Se la radice applica backdonate w, dopo aver elaborato ciò che era già scaduto prima dell’azione c’era un’autorizzazione viva positiva legata alla quota w stessa, e subito dopo la spesa le autorizzazioni vive sono tratte dalle restanti; poi si applicano le conseguenze di ciò che l’azione causa. Senza, non lo applica (#76)', k: 'teorema', d: 'Reactivegas.Composition.apply_backdonate_spends', f: 'lean/Reactivegas/CompositionRoot.lean', l: 336 },
   'auth-provenance':   { c: 'In ogni storia di produzione (dalla catena vuota, per azioni ammesse), ogni autorizzazione viva ha fra le chiusure registrate (votes.closed) un record con lo stesso id di domanda e lo stesso verdetto (#76)', k: 'teorema', d: 'Reactivegas.Composition.liveBacked_of_history', f: 'lean/Reactivegas/CompositionRoot.lean', l: 696 },
   'auth-latest':       { c: 'Dopo un passo di voto, per ogni acquisto e per ogni quota l’autorizzazione viva è quella dell’ultima domanda su quella cosa che i voti del passo hanno deciso. Se i voti non ne hanno decisa nessuna resta quella che c’era: una domanda ritirata, o di chi è uscito, non toglie nulla, e lascia il proprio no soltanto se non c’era niente (#136). Il browser ne esegue la trascrizione (riga js-transcription)', k: 'teorema', d: 'Reactivegas.Composition.syncAuth_about', f: 'lean/Reactivegas/CompositionRoot.lean', l: 155 },
@@ -790,7 +802,7 @@ const CLAIMS = {
    extraction and runs fresh in the repository lake environment. The gate
    exits nonzero on any dangling citation, hash drift, or binding mismatch. */
 const CHECK_RECEIPT = {
-  sha: '46a89731f01d4d44c1d1cc307e684f8422638db6bbe29c4e16d4f05394c3da25',
+  sha: 'f28583132e0fa371c4a84b4edc83ca892a3ee8c0bc3b4a72e963d3d2b38be206',
   decls: [
     'KelGroups.Vote.QuestionKind', 'KelGroups.Vote.VoteEvent',
     'KelGroups.Vote.applyVoteEvent', 'KelGroups.Vote.ballots_nodup_disjoint',
@@ -807,6 +819,7 @@ const CHECK_RECEIPT = {
     'KelGroups.refused_event_counts_nothing', 'KelGroups.setInsert',
     'Reactivegas.Composition.apply_backdonate_spends',
     'Reactivegas.Composition.apply_deny_spends',
+    'Reactivegas.Composition.deny_needs_votes',
     'Reactivegas.Composition.oneAnswerPerThing_of_history',
     'Reactivegas.Composition.syncAuth_about',
     'Reactivegas.Composition.apply_grant_spends',
@@ -876,6 +889,7 @@ const CHECK_RECEIPT = {
     'KelGroups.setInsert': 'provato',
     'Reactivegas.Composition.apply_backdonate_spends': 'provato',
     'Reactivegas.Composition.apply_deny_spends': 'provato',
+    'Reactivegas.Composition.deny_needs_votes': 'provato',
     'Reactivegas.Composition.apply_grant_spends': 'provato',
     'Reactivegas.Composition.liveBacked_of_history': 'provato',
     'Reactivegas.Composition.oneAnswerPerThing_of_history': 'provato',
@@ -917,12 +931,13 @@ const CHECK_RECEIPT = {
   sources: {
     'lean/Reactivegas/Types.lean': '670657884e2a8f7acaa9f0a72ce2a55ca423942cf5b853c466b5b30aae7bf867',
     'lean/Reactivegas/State.lean': '3701418a7cb91543309f708ab187c49ea6655411bc83c4fa4aa1c28f86b430b6',
-    'lean/Reactivegas/Step.lean': '5642511ad52b2dbd2494038d44b156acfdfb573433c7a88b7e831499ed01b453',
+    'lean/Reactivegas/Step.lean': 'f43a9a5b1d7d5aee1f7729c5af4141a4957805a6e728012e025f904dd9b8ad2f',
     'lean/Reactivegas/Predicates.lean': '661871259b70d69183e5c8fde672ac6c164dccc22432914a4f7d900b1f97458e',
     'lean/Reactivegas/Invariants.lean': '8a92044d731652877ecfdc5d09c57ca00e466e1e97668698941408af6d0706c0',
     'lean/Reactivegas/Composition.lean': 'f0adb7ffedce293b46797b626bde1dcb077fa7fd4a30d4a3077b9ffd54a0b754',
     'lean/Reactivegas/Mirrors.lean': '5e3a86692f8e91dff294ceaefc6cce81933227d647c8405939b339711f9cd81e',
     'lean/Reactivegas/CompositionRoot.lean': 'c627540b681468b7ec655e0c2aea7be3742b3138976287a9f80d8bb9db2fd0e2',
+    'lean/Reactivegas/CompositionRefund.lean': '00a7c950433ef073f97bdf28b723c49c768f597417fead76747e77a24338302a',
     'lean/GroupContract.lean': 'ec4d9af5512ee46cc52a4fd9a1f480bc7005ba382f229d9ac1c1116e387a635f',
     'lean/GroupContract/Integration.lean': 'af23a8b33d53dbda5cd1ccfa1c6132f7cbb5f7186e78dd7733d95157ff727c09',
     'lean/GroupContract/Invariants.lean': '281945bb7a6c1574b1772ee35c10e4c0c2cb904ca7a2f42214b26fb30b1b44bb',
@@ -946,12 +961,13 @@ const CHECK_RECEIPT = {
   sourcePins: {
     'lean/Reactivegas/Types.lean': 'bf65e16bd2c9936a64f875bd36d2c1471134116d',
     'lean/Reactivegas/State.lean': 'c45f58072dddcdfd6e64d043aba4d58b1fbbef85',
-    'lean/Reactivegas/Step.lean': 'a5961841b7e2c52d819e1311707831b992cc8bdf',
+    'lean/Reactivegas/Step.lean': '9d80fb3e1e58eb29dd2c0bd3c4c574903251a3da',
     'lean/Reactivegas/Predicates.lean': '73b029ed3bcbf1a60fe5d561bdc3e66dc1a42e2b',
     'lean/Reactivegas/Invariants.lean': 'bf65e16bd2c9936a64f875bd36d2c1471134116d',
     'lean/Reactivegas/Composition.lean': 'adea43d922abf1b1eaeecc0c92e1d557d18abb15',
     'lean/Reactivegas/Mirrors.lean': 'd0805ae909887785035ba3feecce1bf438c2222d',
     'lean/Reactivegas/CompositionRoot.lean': '73b029ed3bcbf1a60fe5d561bdc3e66dc1a42e2b',
+    'lean/Reactivegas/CompositionRefund.lean': '9d80fb3e1e58eb29dd2c0bd3c4c574903251a3da',
     'lean/GroupContract.lean': 'ab25752bd5c39cc1f662e350f7c800f567b7f52d',
     'lean/GroupContract/Integration.lean': 'a5961841b7e2c52d819e1311707831b992cc8bdf',
     'lean/GroupContract/Invariants.lean': '8b57900193d809a8dd81008c869995913961c5a9',
@@ -983,7 +999,7 @@ const GUARD_CLAIMS = {
 const TAG_CLAIMS = {
   openPurchase: ['open-referente'],
   grantPermission: ['join-vote-econ', 'auth-provenance', 'auth-latest', 'auth-one', 'comp-routing', 'comp-app-verdict'],
-  denyPermission: ['join-vote-econ', 'auth-deny', 'auth-provenance', 'auth-latest', 'auth-one', 'comp-routing', 'comp-app-verdict', 'close-gone'],
+  denyPermission: ['join-vote-econ', 'auth-deny', 'auth-deny-voted', 'auth-provenance', 'auth-latest', 'auth-one', 'comp-routing', 'comp-app-verdict', 'close-gone'],
   deposit: ['accredito'], withdraw: ['prelievo'], transferCassa: ['giro', 'conservation'],
   donate: ['ev-donate'],
   backdonate: ['ev-backdonate', 'comp-routing', 'comp-app-verdict', 'join-vote-econ', 'auth-backdonate', 'auth-provenance', 'auth-latest', 'auth-one'],
@@ -1929,7 +1945,7 @@ export {
   vtEmpty, vtApply, vtValidate, vtSweep, vtTheta, vtFranchise, canonVoteState,
   verifyKelTraceV1, kelTraceConformance, kgLawViolations,
   rosterEmpty, emptyAggregate, admissionRefusal, membershipStep, approvedProposal,
-  passes, canonRoster, rosterLawViolations, voteDerivedTag, verifyGovernedIntegrated, permQid,
+  passes, canonRoster, rosterLawViolations, voteDerivedTag, verifyGovernedIntegrated, permQid, votedNo,
   applyIntegrated, verifyIntegratedV1, integratedTraceConformance, bootAggregate, canonAggregate,
   NAMES, PRESETS, nm, lbl, isAdminView, isMemberView,
 };

@@ -38,6 +38,7 @@ module Reactivegas.Money (
     escrow,
     conserved,
     answers,
+    votesDecided,
     onlyAnswers,
     Departure (..),
     departure,

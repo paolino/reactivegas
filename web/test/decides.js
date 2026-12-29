@@ -142,7 +142,7 @@ async (page, past, cli, people, T, E) => {
   await must("another admin does not see the purchase as it was", () =>
     card(anna, "rice").getByRole("button", { name: T.purchase.ask, exact: true }).waitFor(short));
   await must("a vote taken back lets another admin cancel the purchase", () =>
-    none(card(anna, "rice").getByText(T.why.stop), "the way to it"));
+    none(card(anna, "rice").getByRole("button", { name: T.why.stop }), "the way to it"));
   await must("the command line lets another admin cancel it", async () => {
     let answer;
     try {

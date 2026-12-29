@@ -31,8 +31,9 @@
  *                       donation is taken from the page, the same withdrawal
  *                       is then accepted
  *   S5B-L7-RENOUNCE     the proposer renounces a question bound to a purchase
- *                       holding pledges: closed negative, a live negative
- *                       authorization, and the deny refunds every pledger
+ *                       holding pledges: closed negative and shown as no
+ *                       decision, the deny refused; asked again and voted
+ *                       down, the deny refunds every pledger
  *   S5B-L7-DEPART       the same after the proposer's departure, whether or
  *                       not the proposer is the purchase's referente
  *   S5B-REACH           each story above ran from the page's controls or from
@@ -249,19 +250,39 @@ function checkClosure(L, snap, qid, cause, word, row, where) {
     `${where}: la chiusura negativa «${qid}» (${cause}) non è mostrata con «${word}»`);
 }
 
-/* the purchase's own card says why its question closed, from the record: a
-   negative closure is not a dissent unless a no carried it */
+/* the purchase's own card says why its question closed, from the record: one
+   taken back, or whose asker went, decided nothing. The denial stays off, and
+   the question can be asked again */
 async function cardClosure(L, ev, row, where, word) {
-  const text = await ev(`(async () => { ${HOME} ${C('[data-key="pile:1"]')}
-    const t = document.getElementById('view').textContent.replace(/\\s+/g, ' ');
-    ${HOME} return t; })()`);
-  const told = (text.split('— CHIUSA NEGATIVA')[1] || '').split('la chiusura ha coniato')[0];
+  const seen = parse(await ev(`(async () => { ${HOME} ${C('[data-key="pile:1"]')}
+    const deny = document.querySelector('#view [data-task="denyPermission"]');
+    const seen = { text: document.getElementById('view').textContent.replace(/\\s+/g, ' '),
+      denyOff: deny.disabled || deny.classList.contains('off'),
+      again: !!document.querySelector('#view [data-kgpropose]') };
+    ${HOME} return JSON.stringify(seen); })()`));
+  const told = (seen.text.split('— CHIUSA SENZA DECISIONE')[1] || '').split('nessuno ha votato no')[0];
   L.ok([row, 'S5B-FIDELITY'], told.includes(word) && !told.includes('dissenso'),
     `${where}: la scheda dell'acquisto spiega la chiusura con «${told.trim().slice(0, 90)}», attesa «${word}»`);
+  L.ok(row, seen.denyOff, `${where}: il diniego è offerto senza un no votato`);
+  L.ok(row, seen.again, `${where}: la domanda non si può rifare`);
+  // and the core itself refuses it, with the page out of the way
+  const forced = parse(await ev(`JSON.stringify(appFold(curView(), RG.state, 'anna', { denyPermission: { c: 1 } }))`));
+  L.ok(row, forced.ok === false, `${where}: la macchina applica un diniego che nessuno ha votato`);
+}
+
+/* asked again and voted down: only then is there a no to spend */
+async function askAgainAndVoteNo(L, ev, row, where, signer) {
+  const again = 'permesso:1:2';
+  if (!await drive(L, row, `${where}: la domanda rifatta`, ev, HOME + OPEN_BOUND(signer) +
+    C(`#view [data-kgcast="${again}"][data-kgsigner="${signer}"][data-kgballot="dissent"]`))) return false;
+  const voted = parse(await ev(`(async () => { ${HOME} return ${OBSERVE}; })()`));
+  checkClosure(L, voted, again, 'tally', 'soglia', row, `${where}: il no votato`);
+  checkLive(L, voted, `${where}: il no votato`, [row]);
+  return true;
 }
 
 /* one click further than the card: the denial's label and its confirmation
-   give the recorded cause and cite what closed the question, not a dissent */
+   give the recorded cause and cite what closed the question that is spent */
 async function denialConfirm(L, ev, row, where, word, claim) {
   const seen = parse(await ev(`(async () => { ${HOME} ${C('[data-key="pile:1"]')}
     const label = document.querySelector('#view [data-task="denyPermission"]').textContent;
@@ -271,11 +292,10 @@ async function denialConfirm(L, ev, row, where, word, claim) {
       claims: [...box.querySelectorAll('[data-claims]')].flatMap(b => b.dataset.claims.split(',')) };
     ${C('#pop .xbtn2')} ${HOME} return JSON.stringify(seen); })()`));
   const said = (seen.label + ' ' + seen.text).toLowerCase();
-  L.ok([row, 'S5B-FIDELITY'], seen.text.includes(word) && !said.includes('dissenso') &&
-    !said.includes('verdictof'),
+  L.ok([row, 'S5B-FIDELITY'], seen.text.includes(word) && !said.includes('dissenso'),
     `${where}: etichetta «${seen.label.trim()}», conferma «${seen.text.trim().slice(0, 120)}», attesa la causa «${word}»`);
-  L.ok([row, 'S5B-FIDELITY'], seen.claims.includes(claim) && !seen.claims.includes('vote-verdict'),
-    `${where}: la conferma cita ${seen.claims}, attesa ${claim} e non il verdetto per soglia`);
+  L.ok([row, 'S5B-FIDELITY'], seen.claims.includes(claim) && !seen.claims.includes('vote-renounce'),
+    `${where}: la conferma cita ${seen.claims}, attesa ${claim} e non la rinuncia`);
 }
 
 /* spend the negative authorization on c through the page, then judge the
@@ -380,8 +400,9 @@ async function renounceJourney(L, b, url) {
     `dopo la rinuncia manca l'autorizzazione negativa per l'acquisto 1: ${JSON.stringify(closed.live)}`);
   checkLive(L, closed, 'dopo la rinuncia', ['S5B-L7-RENOUNCE']);
   await cardClosure(L, ev, 'S5B-L7-RENOUNCE', 'dopo la rinuncia', 'ha rinunciato');
-  await denialConfirm(L, ev, 'S5B-L7-RENOUNCE', 'conferma dopo la rinuncia', 'ha rinunciato', 'vote-renounce');
-  await denyAndCheck(L, ev, 'S5B-L7-RENOUNCE', 'diniego dopo la rinuncia', true);
+  if (!await askAgainAndVoteNo(L, ev, 'S5B-L7-RENOUNCE', 'dopo la rinuncia', 'anna')) return;
+  await denialConfirm(L, ev, 'S5B-L7-RENOUNCE', 'conferma dopo il voto', 'i no hanno raggiunto la soglia', 'vote-verdict');
+  await denyAndCheck(L, ev, 'S5B-L7-RENOUNCE', 'diniego dopo il voto', true);
   const end = parse(await ev(OBSERVE));
   L.ok('S5B-REACH', end.closed.some(r => r.cause === 'renounced') && end.collections.length === 0,
     'la storia della rinuncia non è arrivata fino al rimborso con i controlli della pagina');
@@ -417,8 +438,9 @@ async function departJourney(L, b, url, proposer, row, label) {
     L.ok(row, after.live.length === 1 && after.live[0].verdict === 'negative',
       `${label}: manca l'autorizzazione negativa per l'acquisto 1: ${JSON.stringify(after.live)}`);
     await cardClosure(L, ev, row, `${label}: dopo l'uscita`, 'è uscito');
-    await denialConfirm(L, ev, row, `${label}: conferma dopo l'uscita`, 'è uscito', 'vote-proposer-departed');
-    await denyAndCheck(L, ev, row, `${label}: diniego dopo l'uscita`, true);
+    if (!await askAgainAndVoteNo(L, ev, row, `${label}: dopo l'uscita`, other)) return;
+    await denialConfirm(L, ev, row, `${label}: conferma dopo il voto`, 'i no hanno raggiunto la soglia', 'vote-verdict');
+    await denyAndCheck(L, ev, row, `${label}: diniego dopo il voto`, true);
   }
   const end = parse(await ev(OBSERVE));
   L.ok('S5B-REACH', end.closed.some(r => r.cause === 'proposerDeparted') && end.collections.length === 0,
@@ -684,13 +706,18 @@ const MUTANTS = [
   { id: 'effects-tied-to-approval', journeys: ['enacted-by-departure'], rows: ['S5B-PROPOSAL', 'S5B-FIDELITY'],
     edit: h => once(h, 'anche con un’uscita', 'nel passo dell’approvazione') },
   { id: 'closure-read-as-dissent', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART', 'S5B-FIDELITY'],
-    edit: h => once(h, '${closedWhy(permQid(col.id))}', 'il dissenso ha raggiunto la soglia') },
+    edit: h => once(h, '${closedWhy(qid)}: nessuno ha votato no', 'il dissenso ha raggiunto la soglia: nessuno ha votato no') },
+  { id: 'question-taken-back-denies', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART'],
+    edit: h => once(h, 's.votes.closed.some(r => r.questionId === a.questionId && votesDecided(r.cause)));',
+      's.votes.closed.some(r => r.questionId === a.questionId));') },
+  { id: 'question-never-asked-again', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART', 'S5B-REACH'],
+    edit: h => once(h, 'next: undecided(qid) ? `${permQid(c)}:${n + 1}` : qid', 'next: qid') },
   { id: 'denial-named-dissent', journeys: ['renounce'], rows: ['S5B-L7-RENOUNCE', 'S5B-FIDELITY'],
     edit: h => once(h, "it: 'Diniego: acquisto negato'", "it: 'Dissenso: acquisto negato'") },
   { id: 'confirmation-reads-dissent', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART', 'S5B-FIDELITY'],
     edit: h => once(h, 'const why = closedWhy(qid);', "const why = 'il dissenso ha raggiunto la soglia';") },
-  { id: 'confirmation-cites-threshold', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART', 'S5B-FIDELITY'],
-    edit: h => once(h, 'pkGlyph(closureClaims(closed.cause))', "pkGlyph(['vote-verdict'])") },
+  { id: 'confirmation-cites-the-renunciation', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART', 'S5B-FIDELITY'],
+    edit: h => once(h, 'pkGlyph(closureClaims(closed.cause))', "pkGlyph(['vote-renounce'])") },
   { id: 'deny-refunds-nobody', journeys: ['renounce', 'depart-other'], rows: ['S5B-L7-RENOUNCE', 'S5B-L7-DEPART'],
     edit: h => once(h, 'live: pulled[1], conti: refundAll(s.conti, ps), collections: rest', 'live: pulled[1], conti: s.conti, collections: rest') },
   { id: 'authorization-outlives-purchase', journeys: ['depart-referente'], rows: ['S5B-L7-DEPART'],
