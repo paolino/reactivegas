@@ -441,7 +441,6 @@ type Words =
       , pay :: String -> String
       , close :: String
       , cancel :: String
-      -- the total voted on, and the one it is now
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
       , changedOwn :: String -> String -> String
