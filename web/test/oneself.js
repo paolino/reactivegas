@@ -240,9 +240,9 @@ async (first, allow, disallow, T, own) => {
   await opener(copied, locked);
   await press(copied, T.identity.leaveCopy);
   await said(copied, T.done.copyLeft);
-  await door(copied, T.identity.lost);
+  await door(copied, T.identity.replace);
   await opener(copied, { "identity-name": locked["identity-name"], "identity-password": password });
-  await press(copied, T.identity.replace);
+  await press(copied, T.identity.replaceNow);
   await said(copied, T.done.keyReplaced);
   await copied.context().close();
   const fromCopy = await opened(own.url);
@@ -265,8 +265,8 @@ async (first, allow, disallow, T, own) => {
     await p.locator("main .lines b").getByText(T.groups.askTitle, { exact: true }).waitFor();
     if (replaced) {
       await unfold(p, T.identity.title);
-      await door(p, T.identity.lost);
-      await press(p, T.identity.replace);
+      await door(p, T.identity.replace);
+      await press(p, T.identity.replaceNow);
       await said(p, T.done.keyReplaced);
     }
     await between(p);

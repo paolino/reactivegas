@@ -19,8 +19,8 @@ async (page, flood, people, T) => {
   const carla = await person("carla"), erin = await person("erin");
   const carlas = await ask(carla, link);
   const erins = await ask(erin, link);
-  await keep(carla, T.identity.lost);
-  await press(carla, T.identity.title, T.identity.replace);
+  await keep(carla, T.identity.replace);
+  await press(carla, T.identity.title, T.identity.replaceNow);
   await said(carla, T.done.keyReplaced);
   // Three more save their identity while they wait; one of them says who they
   // are from a group of their own
@@ -139,8 +139,8 @@ async (page, flood, people, T) => {
     await field(laptop, "identity-again", password);
     await press(laptop, T.identity.title, T.identity.leaveCopy);
     await said(laptop, T.done.copyLeft);
-    await locked(T.identity.lost);
-    await press(laptop, T.identity.title, T.identity.replace);
+    await locked(T.identity.replace);
+    await press(laptop, T.identity.title, T.identity.replaceNow);
     await said(laptop, T.done.keyReplaced);
     check(signed.length > 0 && signed.every(Boolean), "the list was written as nobody: " + signed);
   });
@@ -250,8 +250,8 @@ async (page, flood, people, T) => {
   await again(leasPhone);
   await leasPhone.p.route(lists, cut);
   await lea.p.unroute(lists, cut);
-  await keep(leasPhone, T.identity.lost);
-  await press(leasPhone, T.identity.title, T.identity.replace);
+  await keep(leasPhone, T.identity.replace);
+  await press(leasPhone, T.identity.title, T.identity.replaceNow);
   await said(leasPhone, T.done.keyReplaced);
   await again(lea);
   await must("a key replaced elsewhere is not said before the request that waits", async () => {
@@ -271,8 +271,8 @@ async (page, flood, people, T) => {
   await must("a new key is said to be everywhere when the member's was not replaced", async () => {
     await again(lea);
     if (await card(lea, T.moved.untakenTitle).count()) await toGroups(lea);
-    await keep(lea, T.identity.lost);
-    await press(lea, T.identity.title, T.identity.replace);
+    await keep(lea, T.identity.replace);
+    await press(lea, T.identity.title, T.identity.replaceNow);
     await lea.p.getByRole("alert").getByText(leasPhone.id.slice(0, 10)).waitFor({ timeout: 3000 });
     check((await lea.p.getByRole("status").getByText(T.done.keyReplaced).count()) === 0, "said to be replaced everywhere");
   });
@@ -282,8 +282,8 @@ async (page, flood, people, T) => {
   await add(anna, leasOwn, T.adding.noIntroduction);
   await must("a key that stays old beside one removed is not named, or is to be tried again", async () => {
     await again(lea);
-    await keep(lea, T.identity.lost);
-    await press(lea, T.identity.title, T.identity.replace);
+    await keep(lea, T.identity.replace);
+    await press(lea, T.identity.title, T.identity.replaceNow);
     const alert = lea.p.getByRole("alert");
     await alert.waitFor({ timeout: 3000 });
     const shown = await alert.innerText();

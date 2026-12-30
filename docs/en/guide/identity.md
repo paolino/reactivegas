@@ -90,7 +90,7 @@ This replaces your key in every group. If it cannot in one of them, say because 
 server does not answer, it says which: run it again when it can. The lost device
 signs nothing from then on where the key was replaced. Copy the file again: the
 earlier copy no longer works either. In the web page the same is in **You**, under
-**Your identity**: open **If you lost a device** and press **Replace your key**. If
+**Your identity**: open **Replace your key** and press **Replace it now**. If
 you have left a copy on the server, first write its name and its password there,
 above the button: the copy gets the new key, and without them nothing is replaced.
 If you are waiting for a group, the page replaces the key of the identity you asked

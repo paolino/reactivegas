@@ -220,6 +220,7 @@ type Words =
       , replaceCopy :: String
       , replaceMaybeCopy :: String
       , replace :: String
+      , replaceNow :: String
       , replaced :: String
       , bring :: String
       , itsPassword :: String

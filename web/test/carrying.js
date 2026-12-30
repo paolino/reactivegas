@@ -148,12 +148,12 @@ async (page, T) => {
   const old = await save();
 
   // replaced on the phone: only with the password of the copy
-  await door(phone, T.identity.lost);
-  await press(phone, mine, T.identity.replace);
+  await door(phone, T.identity.replace);
+  await press(phone, mine, T.identity.replaceNow);
   await refused(phone, T.problem.copyNeedsKey);
   await fill(phone, mine, "identity-name", "Anna");
   await fill(phone, mine, "identity-password", words);
-  await press(phone, mine, T.identity.replace);
+  await press(phone, mine, T.identity.replaceNow);
   await said(phone, T.done.keyReplaced);
   await quiet(phone, "the key replaced in the copy too");
   await writes(computer);
@@ -241,19 +241,19 @@ async (page, T) => {
     }
     await r.continue();
   });
-  await door(computer, T.identity.lost);
+  await door(computer, T.identity.replace);
   await fill(computer, mine, "identity-name", "Anna");
   await fill(computer, mine, "identity-password", words);
-  await press(computer, mine, T.identity.replace);
+  await press(computer, mine, T.identity.replaceNow);
   await said(computer, T.done.keyReplaced);
   check(beaten && (await computer.getByRole("alert").count()) === 0, "the copy lost the new key");
   const next = await visit(group);
   await open(next, first, "Anna", words);
   await said(next, T.done.identityHere);
-  await door(next, T.identity.lost);
+  await door(next, T.identity.replace);
   await fill(next, mine, "identity-name", "Anna");
   await fill(next, mine, "identity-password", words);
-  await press(next, mine, T.identity.replace);
+  await press(next, mine, T.identity.replaceNow);
   await said(next, T.done.keyReplaced);
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);
@@ -281,8 +281,8 @@ async (page, T) => {
     }
     await r.continue();
   });
-  await door(computer, T.identity.lost);
-  await press(computer, mine, T.identity.replace);
+  await door(computer, T.identity.replace);
+  await press(computer, mine, T.identity.replaceNow);
   await refused(computer, T.problem.copyWithoutKey);
   await warns(computer, "the new key in no copy");
   await leave(computer);
@@ -327,8 +327,8 @@ async (page, T) => {
   await solo.p.locator(".busy").waitFor({ state: "detached" });
   check((await warned(solo.p).count()) === 0, "the saved file is forgotten when the page is opened again");
   await unfold(solo.p);
-  await door(solo.p, T.identity.lost);
-  await press(solo.p, mine, T.identity.replace);
+  await door(solo.p, T.identity.replace);
+  await press(solo.p, mine, T.identity.replaceNow);
   await said(solo.p, T.done.keyReplaced);
   await warns(solo.p, "the key replaced after the file");
   await saving();
