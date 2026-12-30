@@ -93,8 +93,8 @@ Il comando sostituisce la tua chiave in ogni gruppo. Se in uno non ci riesce, pe
 esempio perché il suo server non risponde, dice quale: ripetilo quando si può. Da
 quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
-pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri **Se hai
-perso un dispositivo** e premi **Sostituisci la tua chiave**. Se hai lasciato una
+pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri
+**Sostituisci la tua chiave** e premi **Sostituiscila adesso**. Se hai lasciato una
 copia sul server, prima scrivi lì il suo nome e la sua password, sopra il pulsante:
 la copia riceve la chiave nuova, e senza non si sostituisce nulla. Se aspetti un
 gruppo, la pagina sostituisce anche la chiave dell'identità con cui l'hai chiesto:

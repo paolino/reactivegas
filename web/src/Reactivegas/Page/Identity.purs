@@ -264,14 +264,14 @@ yourIdentity st = card w.identity.title
           $ [ onServer st (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
               <> if there then [ row [ danger st DeleteCopy w.identity.deleteCopy ] ] else []
       , door "file" w.first.file (if filed then w.identity.fileSaved else if admin then w.identity.adminWhy else w.identity.fileNotSaved) [ inFile st ]
-      , door "lost" w.identity.lost ""
+      , door "lost" w.identity.replace w.identity.lost
           [ note w.identity.replaceHow
           , HH.form_ $
               -- another browser may have left one that this page has not heard of
               ( if st.copied == Just false then []
                 else
                   [ note (if there then w.identity.replaceCopy else w.identity.replaceMaybeCopy), field st "identity-name" w.identity.nameOfCopy, passwordInUse st "identity-password" w.identity.itsPassword ]
-              ) <> [ row [ button st NewKey w.identity.replace ] ]
+              ) <> [ row [ button st NewKey w.identity.replaceNow ] ]
           ]
       , door "bring" w.identity.replaced "" (bring st)
       ]

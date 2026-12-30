@@ -39,8 +39,8 @@ async (page, people, T) => {
   };
     // folded away until it is needed
   const replace = async (w) => {
-    await keep(w, T.identity.lost);
-    await press(w, T.identity.title, T.identity.replace);
+    await keep(w, T.identity.replace);
+    await press(w, T.identity.title, T.identity.replaceNow);
   };
   const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
   const inRow = async (w, r, name) => {
@@ -157,8 +157,8 @@ async (page, people, T) => {
     await goOn;
     await route.fulfill({ response });
   });
-  await keep(slow, T.identity.lost);
-  await card(slow, T.identity.title).getByRole("button", { name: T.identity.replace }).click();
+  await keep(slow, T.identity.replace);
+  await card(slow, T.identity.title).getByRole("button", { name: T.identity.replaceNow }).click();
   await hasRead;
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);

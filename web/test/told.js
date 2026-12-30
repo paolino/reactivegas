@@ -192,8 +192,8 @@ async (page, there, allow, past, cli, later, people, T) => {
   // Carla's file from before her key was replaced, and one from after
   await follow(carla, oil);
   const stale = await saveIdentity(carla);
-  await keep(carla, T.identity.lost);
-  await press(carla, T.identity.title, T.identity.replace);
+  await keep(carla, T.identity.replace);
+  await press(carla, T.identity.title, T.identity.replaceNow);
   const fresh = await saveIdentity(carla);
 
   const move = async (admin, link, ...others) => {
