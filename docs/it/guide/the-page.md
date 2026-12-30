@@ -215,8 +215,8 @@ sei responsabile**, finché non preme **Vai avanti**.
 
 ## Con la pagina web
 
-La pagina parla italiano o inglese, secondo la lingua del browser; la scelta in alto
-la cambia (in un gruppo è sotto **Tu**), e resta in quel browser.
+La pagina parla italiano o inglese, secondo la lingua del browser; la scelta
+sotto **Tu**, o in alto finché non hai un'identità, la cambia, e resta in quel browser.
 
 Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
 successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.

@@ -151,6 +151,12 @@ handleAction action = do
   act action *> matchCaption *> meetInviter
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
+  -- who is no more in the group in view is told so wherever they were
+  H.modify_ \st ->
+    let
+      out s = s.outside || isJust s.untaken
+    in
+      if besides st && (isJust before.loaded || out st && not (out before)) then st { part = Purchases, thing = [] } else st
   attend
   showing case action of
     CloseGroup -> Browser.Backward
@@ -214,9 +220,9 @@ act = case _ of
   Hush -> pure unit
   Open thing -> H.get >>= \st -> do
     -- what is listed beside a group that is not one's own is not of that group
-    if besides st && st.part /= You then closeGroup *> goTo Group thing
+    if besides st && st.part /= You then closeGroupFor thing
     else do
-      when (thing /= [ "start" ]) stopStarting
+      when (isNothing st.group && thing /= [ "start" ]) stopStarting
       goTo (if isJust st.group then st.part else (atHome st).part) thing
   Outward -> H.get >>= \st -> do
     stopStarting
@@ -386,25 +392,32 @@ leaveGroup :: forall o m. MonadAff m => Handler o m
 leaveGroup = do
   liftEffect (Browser.save "group" "")
   forgetPasswords
-  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | To one's groups. What is being signed is for the group in view: that
 -- | finishes first, and how it went is said there.
 closeGroup :: forall o m. MonadAff m => Handler o m
-closeGroup = do
+closeGroup = closeGroupFor []
+
+-- | To the list, or to one thing of it, which is there at once: what the server
+-- | says of one's groups comes when it comes.
+closeGroupFor :: forall o m. MonadAff m => Part.Thing -> Handler o m
+closeGroupFor thing = do
   st <- H.get
-  if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> closeGroup
+  if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> closeGroupFor thing
   else telling st $ onlyReading do
-    stopStarting
+    when (thing /= [ "start" ]) stopStarting
     leaveGroup
-    showing Browser.Backward
-    liftEffect (Browser.toTop "" "")
+    if thing == [] then showing Browser.Backward *> liftEffect (Browser.toTop "" "")
+    else goTo Group thing *> showing Browser.Onward
     look
 
 -- | The questions about a new group are left for something else, with what was
 -- | answered kept.
+-- | The questions about a new group are left, also where it is not known yet
+-- | that one can be started: they would open by themselves over something else.
 stopStarting :: forall o m. MonadAff m => Handler o m
-stopStarting = H.get >>= \st -> when (starting st) (Settings.startStep "")
+stopStarting = H.get >>= \st -> when (Settings.begun st) (Settings.startStep "")
 
 -- | Open what a link followed in the page says.
 linked :: forall o m. MonadAff m => Handler o m
@@ -464,7 +477,7 @@ travelled = do
         -- the questions about a new group are there while there is something
         -- answered: once it is created they are over
         step = if asked && canStart st && Settings.answering st then screen else ""
-        at = fromMaybe { part: Group, thing: if asked then [ "start" ] else [] } of'
+        at = fromMaybe { part: Group, thing: if step /= "" then [ "start" ] else [] } of'
       when (isJust st.group) leaveGroup
       goTo at.part at.thing
       when (Settings.step st /= step) (Settings.startStep step)
@@ -876,7 +889,13 @@ unparted st = isJust st.owner || Array.null st.home.secrets || firstly st
 menu :: forall m. State -> Maybe Part -> Html m
 menu st here = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
   Just l, Just entry -> partsBar st (actsAs entry.identity l) l.view here
-  _, _ -> Parts.homeBar st.words here (\part -> if part == Group then CloseGroup else GoTo part)
+  -- a group one is not in is there to go back to from the help and from oneself
+  _, _ -> Parts.homeBar st.words here
+    ( \part ->
+        if part /= Group then GoTo part
+        else if isJust st.group && (isJust st.help || st.part == You) then GoTo Purchases
+        else CloseGroup
+    )
 
 -- | The page outside a group, made as a group's is.
 homePage :: forall m. State -> Html m

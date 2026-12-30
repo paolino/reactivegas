@@ -256,6 +256,15 @@ async (page, people, T) => {
     }
   }
 
+  // Who leaves does it under You, and is told there and then what became of it
+  await bar(bruno).getByRole("button", { name: new RegExp("^" + you + "($|, )") }).click();
+  if (!(await bruno.p.locator(".lines > button:visible b").first().isVisible())) await back(bruno);
+  await line(bruno, T.group.leaveTitle);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
+  await press(bruno, T.group.leaveTitle, T.group.leaveNow);
+  await said(bruno, T.done.left);
+  await card(bruno, T.account.outside).waitFor();
+
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
   return "five parts, and what waits in each";

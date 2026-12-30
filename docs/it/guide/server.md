@@ -60,8 +60,7 @@ membro. Un responsabile salva in un file anche la propria identità, in **Tu** s
 serve per firmare. Un server che accoglie gruppi su richiesta deve prima dire di sì:
 manda a chi lo gestisce l'identificativo del gruppo.
 
-Al nuovo indirizzo Anna apre **Il file del gruppo** sotto **Fai ripartire un gruppo
-dal suo file**, sceglie il file e preme **Fai ripartire il gruppo qui**. Il gruppo
+Al nuovo indirizzo Anna apre **Fai ripartire un gruppo dal suo file**, sceglie il file e preme **Fai ripartire il gruppo qui**. Il gruppo
 non si apre ancora: aspetta.
 
 **I responsabili firmano.** Ogni responsabile apre il nuovo indirizzo e il file
@@ -234,7 +233,7 @@ membri dove è andato.
 ### Farlo ripartire sul nuovo server
 
 Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, apri
-**Il file del gruppo** sotto **Fai ripartire un gruppo dal suo file**, scegli il
+**Fai ripartire un gruppo dal suo file**, scegli il
 file e premi **Fai ripartire il gruppo qui**. Dai un file scaricato dopo il voto: il
 vecchio server lo dà ancora. Con un file di prima del voto il gruppo resta in attesa
 finché i responsabili non firmano, come in [Se il server smette di

@@ -168,7 +168,7 @@ async (page, people, T) => {
     const lists = seen('[data-thing=""] > *').filter((e) => e.closest("[data-part]")), rest = seen("[data-part] > div > :not([data-thing=\"\"])");
     const of = (all) => (all.length ? [Math.min(...left(all)), Math.max(...right(all))].join("-") : "none");
     // on a phone the way back takes the place of the title, which goes to its side
-    const title = seen("header h1")[0], narrow = seen("header .back").length > 0;
+    const title = seen("header h1")[0], narrow = innerWidth < 736 && seen("header .back").length > 0;
     return { top: of(seen("header")), title: narrow ? "none" : getComputedStyle(title).fontSize + " at " + Math.round(title.getBoundingClientRect().left), list: of(lists), opened: of(rest), paper: getComputedStyle(seen("header")[0]).backgroundColor };
   });
   for (const [width, height] of [[390, 844], [820, 1180], [1280, 800], [1440, 900], [2560, 1300]]) {
@@ -183,6 +183,27 @@ async (page, people, T) => {
     // beside each other wherever there is room, on every screen
     if (width > 800) for (const [name, one] of Object.entries(found)) check(one.list !== "none" && one.opened !== "none", `at ${width} ${name} has not two columns: ${JSON.stringify(one)}`);
   }
+
+  // and on a computer whatever is opened can be left again
+  const shown = (w, title) => w.p.getByRole("heading", { name: title, exact: true }).waitFor();
+  for (const w of [first, waits, asks, home]) await w.p.setViewportSize({ width: 1280, height: 800 });
+  await line(first, T.join.already);
+  await first.p.locator("header .back").click();
+  await shown(first, T.join.title);
+  await line(waits, T.invite.member);
+  await waits.p.locator("header .back").click();
+  await shown(waits, T.invite.invited);
+  // an invitation is still there after a look at oneself, or at the help
+  await about(asks, T.parts.you);
+  await about(asks, T.groups.title);
+  await shown(asks, T.invite.invited);
+  await ask(asks);
+  await about(asks, T.groups.title);
+  await shown(asks, T.invite.invited);
+  await ask(home);
+  await about(home, T.groups.title);
+  await shown(home, T.groups.title);
+  check(!(await home.p.locator(".manual").isVisible()), "the help stays over one's groups");
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

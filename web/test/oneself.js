@@ -95,6 +95,8 @@ async (first, allow, disallow, T, own) => {
   const yes = async (p, who) => {
     await allow(who);
     await came(p);
+    // where it is said on the list, its line opens it
+    if (!(await button(p, T.start.begin).isVisible())) await unfold(p, T.entrance.startTitle);
   };
 
   // Another identity is opened beside the one that was asked with and allowed:

@@ -53,8 +53,8 @@ the browser keeps it for the old address only, and they sign with it at the new
 one. A server that takes groups on request has to say yes first: send whoever runs
 it the identifier of the group.
 
-At the new address Anna opens **The file of the group** under **Start a group from
-its file**, chooses the file and presses **Start the group here**. The group does
+At the new address Anna opens **Start a group from its file**, chooses the file and
+presses **Start the group here**. The group does
 not open yet: it waits.
 
 **The admins sign.** Each admin opens the new address and their identity file.
@@ -224,8 +224,7 @@ tells its members where it went.
 ### Start it on the new server
 
 Somebody gives the new server the group. In the page, open the new address, open
-**The file of the group** under **Start a group from its file**, choose the file
-and press **Start the group here**.
+**Start a group from its file**, choose the file and press **Start the group here**.
 Give a file downloaded after the vote: the old server still gives it. A file from
 before the vote leaves the group waiting until the admins sign, as in [If the
 server stops helping you](#if-the-server-stops-helping-you).

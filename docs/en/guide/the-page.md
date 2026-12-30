@@ -209,7 +209,8 @@ admin now**, until they press **Go on**.
 ## With the web page
 
 The page speaks English or Italian, after the language of the browser; the choice
-at the top changes it (in a group it is under **You**), and stays in that browser.
+under **You**, or at the top while you have no identity yet, changes it, and stays in
+that browser.
 
 The page needs Safari 16.4 or later (on an iPhone, iOS 16.4), Chrome 91 or
 later, or Firefox 89 or later; an older browser is told so.

@@ -433,6 +433,8 @@ async (first, allow, T, own, shots) => {
   await b.card(T.identity.title).getByText(T.identity.copyThere).waitFor();
   await forget();
   await b.page.reload();
+  await b.heading(T.identity.title).waitFor();
+  await openUp(b, T.entrance.startTitle);
   // where anybody may start a group there is no email, and no yes to speak of
   await b.heading(T.entrance.startTitle).waitFor();
   check((await b.page.getByText(T.start.yes).count()) === 0 && (await b.heading(T.letter.title).count()) === 0, "an email is spoken of");

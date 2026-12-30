@@ -177,11 +177,11 @@ li.good { grid-template-columns: 1fr auto; }
   main.unparted { padding-bottom: 1rem; }
 }
 @media (min-width: 46rem) {
-  /* the list is there to go back to, and the title stays the same: only what
-     covers the whole page is closed from its top */
-  main:not(.helping) .top > div:has(.back) { display: none; }
-  .helping .top > div:has(.back) { order: 1; }
-  .helping .top > :nth-child(n + 3) { order: 2; }
+  /* the list, or the menu, leads back from what is open, and the title stays the
+     same: the way back stays at its side where neither does */
+  main:not(.helping, .unparted) .top > div:has(.back) { display: none; }
+  .top > div:has(.back) { order: 1; }
+  .top > div:has(.back) ~ :nth-child(n + 3) { order: 2; }
   main { max-width: 64rem; padding-left: 1.5rem; padding-right: 1.5rem; }
   header { margin: 0 -1.5rem 1.25rem; padding: 0 .5rem; }
   nav div { max-width: 44rem; }
@@ -265,6 +265,7 @@ li.good { grid-template-columns: 1fr auto; }
   .manual [data-thing=""] { margin-top: 0; }
 }
 @media (min-width: 60rem) {
+  .manual [data-part] > div > [data-thing=""] { grid-row: 1 / -1; }
   .manual [data-thing=""] { position: sticky; top: 5.25rem; max-height: calc(100vh - 6rem); overflow-y: auto; }
 }
 /* questions and answers about a purchase, and how somebody is reached */
