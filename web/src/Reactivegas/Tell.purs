@@ -19,7 +19,7 @@ import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number ((%))
 import Data.String as String
 import Data.Tuple (Tuple(..))
-import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, bySpending, called, mostPaid, newestRules)
+import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, byOpinion, bySpending, called, mostPaid, newestRules)
 import Reactivegas.Words (Words)
 
 -- | A number of seconds in the largest units that fit.
@@ -72,6 +72,7 @@ settingsText w c =
   ]
     <> (if mostPaid c then [ w.settings.mostPaid ] else [])
     <> (if bySpending c then [ w.settings.bySpending ] else [])
+    <> (if byOpinion c then [ w.opinions.rule ] else [])
     <> case c.rules of
       Just v | v > newestRules -> [ w.settings.notHere v ]
       _ -> []

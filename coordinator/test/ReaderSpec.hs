@@ -164,6 +164,7 @@ past =
         , fixed = []
         , replayed = noMoney
         , endings = []
+        , decidedRecords = []
         }
 
 spec :: Spec

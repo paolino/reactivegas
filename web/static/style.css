@@ -67,7 +67,7 @@ section div:has(> .lines) + div > details { margin-top: .8rem; border-top: 0; }
 .behind { border-bottom: 1px solid var(--line); }
 .behind:last-child { border-bottom: 0; }
 .behind:not(:empty) { padding-bottom: 1rem; }
-div:has(> .row) + div > details { margin-top: .8rem; }
+div:has(> .row) + div > details, div:has(> .row) + div:empty + div > details, :has(> select) + div > details { margin-top: .8rem; }
 /* a password, and beside its name the way to read it */
 .secret { position: relative; margin-top: .6rem; }
 .secret > button { position: absolute; top: -.7rem; right: 0; border: 0; padding: 0 .2rem; font-size: .92rem; }

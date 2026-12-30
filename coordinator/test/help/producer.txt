@@ -7,15 +7,21 @@ Available settings:
   switch: -h|--help
 
 Available commands:
-  list       The producers the group knows, and the open votes         
-  propose    Make a producer known and ask for it to be on the list    
-  change     Ask to take a producer off the list, or to put it on again
-  vote       Vote on a producer (every member)                         
-  withdraw   Withdraw your own proposal about a producer               
+  list       The producers the group knows, and the open votes                                                                                       
+  propose    Write a producer down, so that the group knows it                                                                                       
+  think      Say if you would buy from a producer, and why: it forbids nothing                                                                       
+  unsay      Take back what you said you think of a producer                                                                                         
+  change     Propose what the group should say of a producer (admins vote); in a group on older rules, ask to take it off the list or put it on again
+  vote       Vote on a change to a producer (admins); in a group on older rules, on the list (every member)                                          
+  withdraw   Withdraw your own proposal about a producer                                                                                             
+  remove     Take a producer off, with its offers, the requests for it and what was said about it (admins)                                           
 
 Examples:
   reactivegas producer list
   reactivegas producer propose mill "Flour from the mill by the river"
-  reactivegas producer change mill
+  reactivegas producer think mill yes "The flour keeps well"
+  reactivegas producer unsay mill
+  reactivegas producer change mill --name "New mill" --line "quality=very good"
   reactivegas producer vote mill yes
   reactivegas producer withdraw mill
+  reactivegas producer remove mill

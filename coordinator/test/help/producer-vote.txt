@@ -1,6 +1,6 @@
 Usage: reactivegas producer vote NAME yes|no
 
-Vote on a producer (every member)
+Vote on a change to a producer (admins); in a group on older rules, on the list (every member)
 
 Available settings:
   Show this help text

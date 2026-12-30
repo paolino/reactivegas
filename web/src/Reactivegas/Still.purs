@@ -16,6 +16,7 @@ module Reactivegas.Still
   , ordering
   , returning
   , sharing
+  , record
   , rules
   , total
   , voting
@@ -44,6 +45,12 @@ type Who = { name :: String -> String, reader :: String }
 ballot :: String -> Maybe String -> Still
 ballot producer shown v
   | shown == map _.opened (Object.lookup producer v.producerVotes) = Nothing
+  | otherwise = Just _.supply.voteGone
+
+-- | The same of the admins' vote on what is written of a producer.
+record :: String -> Maybe String -> Still
+record producer shown v
+  | shown == map _.opened (Object.lookup producer v.recordVotes) = Nothing
   | otherwise = Just _.supply.voteGone
 
 -- | The purchase is open.

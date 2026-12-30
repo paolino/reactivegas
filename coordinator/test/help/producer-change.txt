@@ -1,6 +1,6 @@
-Usage: reactivegas producer change NAME
+Usage: reactivegas producer change NAME [--name NAME] [--about TEXT] [--line HEADING=TEXT] [--no-line HEADING]
 
-Ask to take a producer off the list, or to put it on again
+Propose what the group should say of a producer (admins vote); in a group on older rules, ask to take it off the list or put it on again
 
 Available settings:
   Show this help text
@@ -9,5 +9,17 @@ Available settings:
   The producer's name
   argument: NAME
 
+  What it is called now
+  option: --name NAME
+
+  What the group should know of it
+  option: --about TEXT
+
+  A line of its own, such as quality=very good; it takes the place of the one with that heading
+  option: --line HEADING=TEXT
+
+  Leave the line with this heading out
+  option: --no-line HEADING
+
 Examples:
-  reactivegas producer change mill
+  reactivegas producer change mill --name "New mill" --line "quality=very good"

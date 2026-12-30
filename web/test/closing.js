@@ -54,12 +54,8 @@ async (page, people, T) => {
   await line(anna, T.proposals.title);
   await press(anna, T.proposals.title, T.proposals.approve);
   await go(anna, T.parts.producers);
-  await line(anna, S.propose);
+  await line(anna, T.opinions.write);
   await propose(anna, "Mulino");
-  await again(bruno);
-  await go(bruno, T.parts.producers);
-  await bruno.p.locator('[data-opens="vote/Mulino"]:visible').first().click();
-  await press(bruno, "Mulino", S.yes);
   // an offer, as an AI writes it
   await again(anna);
   await go(anna, T.parts.producers);
@@ -67,9 +63,9 @@ async (page, people, T) => {
   const unfold = async (what) => card(anna, "Mulino").locator("summary").filter({ hasText: what }).first().click();
   await unfold(S.addOffer);
   await unfold(S.withAi);
-  await anna.p.locator('textarea[name="offer-paste Mulino"]').fill(JSON.stringify({ note: "", terms: {}, goods: [{ code: "f", title: "Farina", measure: "gram", price: 150, per: 1000, tax: 400 }] }));
+  await anna.p.locator('textarea[name="offer-paste 1"]').fill(JSON.stringify({ note: "", terms: {}, goods: [{ code: "f", title: "Farina", measure: "gram", price: 150, per: 1000, tax: 400 }] }));
   await press(anna, "Mulino", S.readPaste);
-  await anna.p.locator('input[name="offer-name Mulino"]').fill("Inverno");
+  await anna.p.locator('input[name="offer-name 1"]').fill("Inverno");
   await press(anna, "Mulino", S.signOffer);
   await said(anna, S.offerAdded);
   await go(anna, T.parts.money);

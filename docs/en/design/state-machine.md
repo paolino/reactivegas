@@ -480,7 +480,7 @@ order (`lean:Reactivegas.Buying.BuyingEvent.order`).
 
 | Kept | What it is | Who changes it |
 | --- | --- | --- |
-| producers | a name, what is said of it, whether it is on the list, the open vote if there is one | any member proposes; all the members vote |
+| producers | a name, what is said of it, whether it is on the list, the open vote if there is one | before version 5: any member proposes; all the members vote. From version 5 [members say what they think](#members-say-what-they-think-of-a-producer) |
 | offers | what a producer sells: goods with price, tax, measure and box, and the terms | any member adds one; nothing changes it afterwards |
 | requests | what a member needs, from whom, and who joined with how much | any member asks, joins, leaves; who asked takes it back |
 | purchases | the producer, the offer and the request an open purchase is about, and each member's order | the buyer stops and reopens the orders; each member writes their own |
@@ -520,7 +520,7 @@ order (`lean:Reactivegas.Buying.BuyingEvent.order`).
   never again: a producer going off the list leaves the open purchases as they were
   (`lean:Reactivegas.Supply.producers_keep_purchases`,
   `lean:Reactivegas.Supply.votes_keep_purchases`).
-- A producer goes on the list, or off it, only with the yes of different members who
+- Before version 5, a producer goes on the list, or off it, only with the yes of different members who
   count, more than half of those who do, the one signed last included
   (`lean:Reactivegas.Supply.list_moves_by_majority`,
   `lean:Reactivegas.Supply.listing_is_the_members`),
@@ -718,6 +718,54 @@ flowchart LR
   (`lean:Reactivegas.Buying.not_under_older_rules`).
 - It keeps the promises that every version owes
   (`lean:Reactivegas.Buying.fundBySpending_keeps`).
+
+### Members say what they think of a producer
+
+This is version 5 of the money rules (`lean:Reactivegas.Buying.opinionsNotVotes`). Before it
+the members voted producers onto a list, and nothing took one out of the group's state:
+a joke stayed for ever. Now nobody votes on whom the group may buy from.
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> written : any member writes it down
+    written --> written : a member says what they think
+    written --> voting : any member proposes a change
+    voting --> written : the admins say yes, and it reads so
+    voting --> written : they say no, or it is withdrawn
+    written --> [*] : an admin takes it off
+    voting --> [*] : an admin takes it off
+```
+
+- **A producer is known by a number that is never used again**
+  (`lean:Reactivegas.Producers.a_number_is_never_used_again`). Its name is part of what is
+  written and can change. Offers, requests and purchases point to the number, and
+  nothing that is thought, proposed or voted moves them
+  (`lean:Reactivegas.Producers.nothing_else_moves`). Those a group knew under the older
+  rules keep the name they had as their identifier, on the list or not.
+- **An opinion decides nothing** (`lean:Reactivegas.Producers.an_opinion_decides_nothing`), and
+  any producer known can be bought from (`lean:Reactivegas.Producers.known_is_enough`). Each
+  member has one of each producer, the last they gave
+  (`lean:Reactivegas.Buying.one_opinion_each`), and who leaves takes theirs along
+  (`lean:Reactivegas.Producers.who_leaves_says_nothing`). It says which edition of the record it
+  was about.
+- **What is written changes only by the admins' vote**
+  (`lean:Reactivegas.Producers.only_the_admins_change_a_record`), with as many yes as the
+  group's own rule asks. Any member may propose; proposing is not a vote. There is one
+  change at a time, and its vote ends at the latest when all who count have voted
+  (`lean:Reactivegas.Producers.all_voted_ends`).
+- **An admin alone takes one off** when nobody is buying from it
+  (`lean:Reactivegas.Producers.an_admin_can_take_it_off`), and nothing of it is left: its record,
+  what was thought of it, its offers, the requests for it and what was said about it
+  (`lean:Reactivegas.Producers.nothing_is_left`). Nobody else can
+  (`lean:Reactivegas.Producers.nobody_else_takes_off`). Open purchases go on whatever happens
+  (`lean:Reactivegas.Producers.purchases_go_on`).
+- **No money moves** by any of it (`lean:Reactivegas.Buying.producers_move_no_money`).
+- **The members' vote on the list is gone** (`lean:Reactivegas.Buying.no_vote_on_a_list`), and
+  the older versions know nothing of this
+  (`lean:Reactivegas.Buying.opinions_not_under_older_rules`).
+- It keeps the promises that every version owes
+  (`lean:Reactivegas.Buying.opinionsNotVotes_keeps`).
 
 **What stays outside.** Boxes, minimums and transport are written in the offer and
 shown; no rule stops a purchase that misses them. What arrived, and prices that

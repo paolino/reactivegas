@@ -4,7 +4,7 @@
 // Run with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut, keep, line, back } =
+  const { onRules, card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut, keep, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true, opened: true });
   const url = page.url().replace(/#.*/, "").replace(/\/$/, "");
   const short = { timeout: 4000 };
@@ -90,6 +90,8 @@ async (page, people, T) => {
     await unshut(anna);
     await anna.p.getByText(T.identity.secret).waitFor(short);
   });
+  // where the members still vote on their producers
+  await onRules(anna, 4);
   await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await bar(anna).waitFor();

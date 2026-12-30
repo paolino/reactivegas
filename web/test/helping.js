@@ -80,12 +80,12 @@ async (page, people, T) => {
   await shut(anna);
   await card(anna, T.supply.askFor).waitFor();
   await go(T.parts.producers);
-  await line(anna, T.supply.propose);
-  await anna.p.locator("input[name=producer]").fill("Cascina");
+  await line(anna, T.opinions.write);
+  await anna.p.locator("input[name=producer-name]").fill("Cascina");
   await ask(anna);
   await reads(anna, "guide/buying");
   await anna.p.goBack();
-  check((await anna.p.locator("input[name=producer]").inputValue()) === "Cascina", "what was being written is lost under the help");
+  check((await anna.p.locator("input[name=producer-name]").inputValue()) === "Cascina", "what was being written is lost under the help");
   await go(T.parts.money);
   await ask(anna);
   await reads(anna, "guide/money");
@@ -94,7 +94,7 @@ async (page, people, T) => {
   // Without the explanations their sentences are gone, also when the page is
   // opened again, and what concerns one's identity stays
   await go(T.parts.producers);
-  const explains = anna.p.getByText(T.supply.producersExplain, { exact: true });
+  const explains = anna.p.getByText(T.opinions.explain, { exact: true });
   await explains.waitFor();
   await go(T.parts.you);
   await line(anna, T.help.explained);
@@ -137,7 +137,7 @@ async (page, people, T) => {
     await go(T.parts.producers);
     await card(anna, T.supply.producers).waitFor();
     check(!(await anna.p.locator(".manual").isVisible()), "the help stays over the part that was pressed, on " + at);
-    await line(anna, T.supply.propose);
+    await line(anna, T.opinions.write);
     const others = await places('[data-part]:not([hidden]) [data-thing=""] section', '[data-part]:not([hidden]) [data-thing="propose"]');
     check(JSON.stringify(helped) === JSON.stringify(others), `on ${at} the help is at ${helped}, and the parts at ${others}`);
     await go(T.parts.producers);

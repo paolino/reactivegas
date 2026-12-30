@@ -28,7 +28,7 @@ async (page, people, T) => {
   await bar(anna).waitFor();
   const link = anna.p.url();
   await go(anna, T.parts.producers);
-  await line(anna, T.supply.propose);
+  await line(anna, T.opinions.write);
   await propose(anna, "Cascina");
   for (const w of [bruno, carla]) {
     const request = await ask(w, link);
@@ -97,7 +97,7 @@ async (page, people, T) => {
   const readsLess = async (w, at, says, told) => {
     const less = (route) => {
       const { "reactivegas-reads": here, ...headers } = route.request().headers();
-      check(here === "6", "the page does not say how far it reads");
+      check(here === "7", "the page does not say how far it reads");
       return route.continue({ headers: says === undefined ? headers : { ...headers, "reactivegas-reads": says } });
     };
     await w.p.route(at, less);

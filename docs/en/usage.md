@@ -106,21 +106,29 @@ $ reactivegas --home bruno money deposit anna 30
 
 ## Whom you buy from
 
-A purchase is from one producer, and that producer has to be on the group's
-list. All the members decide the list, admins or not, each with one vote: more
-than half of the members who are active or have already voted; the vote ends
-without change once half of them say no. Anna proposes the mill, which counts
-as her yes, and Bruno's makes two of three:
+A purchase is from one producer the group knows. Any member writes one down, and
+anybody says whether they would buy from it, and why. That forbids nothing: it is
+there for the admins, who vote on each purchase:
 
 ```console
 $ reactivegas --home anna producer propose mill "Flour from the mill by the river"
-$ reactivegas --home bruno producer vote mill yes
+$ reactivegas --home bruno producer think mill yes "The flour keeps well"
 $ reactivegas --home carla producer list
 ```
 
-`producer change mill` asks to take it off the list, or to put it on again, and
-the members vote in the same way. A purchase already open goes on, and
-`group show` says that its producer is not on the list any more.
+What is written of a producer changes by the admins' vote, its name too. Any
+member proposes the change, with `--name`, `--about`, a line of its own with
+`--line HEADING=TEXT`, or `--no-line HEADING` to leave one out:
+
+```console
+$ reactivegas --home bruno producer change mill --line "quality=very good"
+$ reactivegas --home anna producer vote mill yes
+```
+
+An admin takes one off alone with `producer remove mill`, and its offers, the
+requests for it and what was said about it go too; not while a purchase from it
+is open. In a group still on older rules the members vote on a list instead, with
+`producer propose`, `change` and `vote`, until its admins adopt the newer ones.
 
 Any member can say what they think, of a producer, of an offer, of a request or
 of anything else. What is said is signed and stays:

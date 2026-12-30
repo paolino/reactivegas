@@ -111,6 +111,7 @@ const NO_SUPPLY = 'the page shows the money of a purchase, and not producers, of
 export const NOT_PRESENTED_VOCABULARIES = {
   'lean/Reactivegas/Supply.lean#Event': NO_SUPPLY,
   'lean/Reactivegas/Buying.lean#BuyingEvent': NO_SUPPLY,
+  'lean/Reactivegas/Producers.lean#Event': NO_SUPPLY,
 };
 
 /* Constructors of a presented vocabulary that the simulator never produces,

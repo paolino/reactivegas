@@ -2,16 +2,31 @@
 
 ## Da chi si compra, e che cosa
 
-Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
-non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
-produttore** e dice chi è, e tutti i membri votano **Vota sì** o **Vota no**. Serve il sì di
-più della metà dei membri attivi o che hanno già votato; quando metà dice no, il voto è finito e la
-lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
-di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
-lista ha **Proponi di metterlo nella lista**. Mentre i membri votano, la riga del
-produttore dice che si sta votando. A chi dà l'ultimo voto la pagina dice che cosa è
-stato deciso, e sotto il produttore resta una frase su come è finita l'ultima
-votazione, con il numero dei sì e dei no.
+Un acquisto è sempre da un produttore che il gruppo conosce. In **Produttori**, chiunque
+ne scrive uno sotto **Scrivi un produttore**: il nome, chi è e che cosa vende, e ogni
+riga che merita un titolo suo, come la qualità o la consegna. È subito lì per tutti.
+
+**Di' cosa ne pensi.** Apri la riga del produttore, scrivi perché, e premi **Di' che
+compreresti** o **Di' che preferiresti di no**. Gli altri lo leggono con il tuo nome;
+puoi cambiarlo quando vuoi, o ritirarlo. Da solo non decide nulla: un responsabile può
+aprire un acquisto da qualunque produttore, e i responsabili che votano quell'acquisto
+leggono lì che cosa ne pensano i membri.
+
+**Quando qualcosa cambia**, anche il nome, chiunque preme **Proponi una modifica** e
+scrive come deve diventare. La votano i responsabili, quanti ne chiede la regola del tuo
+gruppo; chi la propone non ha votato proponendola. Quando passa, le offerte, le
+richieste e gli acquisti restano al produttore con il nome nuovo, e accanto a quello che
+i membri pensavano prima c'è scritto che lo dicevano prima.
+
+**Uno che non c'è più, o uno scherzo, lo toglie** un responsabile da solo, con
+**Toglilo**. Se ne vanno anche le sue offerte, le richieste per lui e quello che se n'è
+detto. Non si può mentre c'è un acquisto aperto da lui.
+
+Un gruppo che è ancora su regole più vecchie vota invece i suoi produttori in una lista:
+votano tutti i membri, serve il sì di più della metà, e si può comprare solo da uno che è
+nella lista. Va avanti così finché i responsabili non adottano le regole nuove, sotto
+**Gruppo**, **Regole**. Restano tutti i produttori che conosceva, nella lista
+o no.
 
 A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
 

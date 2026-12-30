@@ -328,8 +328,10 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-A purchase is from a producer on the group's list. Any member proposes a producer,
-and the members vote it onto the list and off it. A member writes down what a
+A purchase is from a producer the group knows. Any member writes one down and says
+what they think of it, the admins vote on changes to what is written, and one of them
+takes it off; before version 5 of the money rules the members vote it onto a list and
+off it instead. A member writes down what a
 producer sells and at what price, as an offer. Any member asks for what they need,
 others join, and an admin answers the request with a purchase. In a purchase by an
 offer each member orders what they want; the order says what it comes to, and the

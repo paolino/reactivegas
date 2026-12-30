@@ -45,6 +45,7 @@ import Reactivegas.Page.Joining (arrive, askerCard, copyRequest, groupOf, invite
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
+import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Days (arriving)
 import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
@@ -66,7 +67,7 @@ import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canS
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, namesakes, overTime, saysCalled, seenBy, talkKey, talkedOf)
+import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -260,8 +261,9 @@ act = case _ of
   ThenTell producer first -> do
     act first
     st <- H.get
-    when (isNothing st.trouble && isJust st.said) $
+    when (isNothing st.trouble && isJust st.said) do
       for_ (st.loaded >>= \l -> Array.find (\e -> e.producer == producer) l.view.endings) \e -> say (endingSaid e)
+      for_ st.loaded \l -> for_ (Array.find (\d -> d.producer == producer) l.view.recordsDecided) \d -> say (Opinions.decidedSaid l.view d)
   NewKey -> working newKey
   SuggestPassword -> suggestPassword
   Keeping which -> keeping which
@@ -876,6 +878,8 @@ render st = Frame.frame
     [ "over" ] -> w.past.overTitle
     [ "open", _ ] -> w.days.lastTitle
     [ _, _, _ ] -> w.days.lastTitle
+    -- a producer is known by a number, and shown by its name
+    [ _, name ] | st.part == Producers -> maybe name (\l -> producerCalled l.view name) st.loaded
     [ _, name ] -> name
     _ -> Parts.heading w st.part
   balance = case st.loaded, st.group >>= \g -> Home.entryOf st.server g st.home of
@@ -1324,6 +1328,9 @@ stands st l thing = thing == [] || case st.part of
     [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime v o) == time) v.over
     _ -> false
   Producers -> case thing of
+    [ "vote", name ] | Just known <- v.supply.written -> Array.any (\k -> k.producer == name && isJust k.change) known
+    [ "change", name ] -> me /= "" && Array.any (\k -> k.producer == name) (fromMaybe [] v.supply.written)
+    [ "remove", name ] -> admin && Array.any (\k -> k.producer == name) (fromMaybe [] v.supply.written)
     [ "vote", name ] -> Array.any (\p -> p.producer == name && isJust p.vote) v.supply.producers
     [ "producer", name ] -> Array.any (\p -> p.producer == name) v.supply.producers
     [ "producer", name, offer ] -> Array.any (\o -> o.producer == name && o.offer == offer) v.supply.offers
@@ -1434,6 +1441,26 @@ groupPage kept reader l =
             ( Array.filter (\o -> st.thing == Part.talkOver o.purchase (overTime v o)) v.over <#> \o -> let time = overTime v o in
                 alone (Part.talkOver o.purchase time) (card o.purchase (talk c { name: o.purchase, time, buyer: o.buyer }))
             )
+    Producers | Just known <- v.supply.written ->
+      let
+        votes k = Object.lookup k.producer v.recordVotes
+        voted = Array.partition (maybe false (Array.elem me <<< _.toVote) <<< votes) (Array.filter (isJust <<< _.change) known)
+        vote why k = line [ "vote", k.producer ] (producerCalled v k.producer) why ""
+        opened k = maybe "" _.opened (votes k)
+      in
+        [ list "votes" $
+            needing (map (vote w.opinions.youVote) voted.yes)
+              <> [ lines st (map (vote w.opinions.adminsOnly) voted.no) ]
+        , list "producers" [ Opinions.knownList c known ]
+        ]
+          -- another vote is another card: its buttons are new ones
+          <> map (\k -> Tuple ("vote " <> opened k <> " " <> k.producer) (only st [ "vote", k.producer ] [ Opinions.changeCard c k ])) (voted.yes <> voted.no)
+          <> map (\k -> alone [ "producer", k.producer ] (Opinions.knownCard c k)) known
+          -- what is written there now, which its fields begin with
+          <> (if me == "" then [] else map (\k -> Tuple ("change " <> show k.edition <> " " <> k.producer) (only st [ "change", k.producer ] [ Opinions.recordCard c k ])) known)
+          <> (if admin then map (\k -> alone [ "remove", k.producer ] (Opinions.removeCard c k)) known else [])
+          <> map (\o -> alone (Part.offerThing o.producer o.offer) (offerCard c o)) v.supply.offers
+          <> (if me == "" then [] else [ list "more" [ lines st [ line [ "propose" ] w.opinions.write "" "" ] ], alone [ "propose" ] (Opinions.writeCard c) ])
     Producers ->
       let
         voted = Array.partition (Parts.undecided me) (Array.filter (isJust <<< _.vote) v.supply.producers)

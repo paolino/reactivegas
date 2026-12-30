@@ -16,7 +16,7 @@ gruppo, non di un membro.
 | membro | member | chi ha un conto nel gruppo |
 | responsabile | admin | un membro che può anche tenere i contanti del gruppo, aprire acquisti e votare |
 | referente | buyer | il responsabile che ha aperto un acquisto |
-| produttore | producer | da chi compra il gruppo, in una lista che votano tutti i membri |
+| produttore | producer | da chi compra il gruppo; di ognuno i membri dicono cosa pensano |
 | offerta | offer | che cosa vende un produttore, e a che prezzo |
 | richiesta | request | qualcosa che un membro chiede al gruppo di comprare |
 | ordine | order | quanto vuoi di ogni articolo di un'offerta |

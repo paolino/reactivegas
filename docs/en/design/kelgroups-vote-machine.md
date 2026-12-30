@@ -210,11 +210,12 @@ group keeps them through any number of changes
 `lean:Reactivegas.Buying.books_add_up_through_versions`; laws), and the change
 itself moves no money (`lean:Reactivegas.Buying.baseHook_configured`, law).
 
-The program has three versions of the money rules, 2, 3 and 4. A new group starts with
+The program has four versions of the money rules, 2 to 5. A new group starts with
 the newest. One that is there already goes on with its own until its admins adopt a
 newer one, the next or any after it. What each changes is told in the money rules:
-[version 3](state-machine.md#a-pledge-is-the-most-a-member-pays) and
-[version 4](state-machine.md#the-common-fund-goes-back-by-what-each-member-spent).
+[version 3](state-machine.md#a-pledge-is-the-most-a-member-pays),
+[version 4](state-machine.md#the-common-fund-goes-back-by-what-each-member-spent) and
+[version 5](state-machine.md#members-say-what-they-think-of-a-producer).
 
 **What happens to a group.** One action can bring several things, in order
 (`lean:KelGroups.BaseChange`): admins or members going silent and waits ending

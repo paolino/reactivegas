@@ -5,7 +5,7 @@
 // server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { card, idle, press, said, person, ask, answer, close, byHand, propose, line } =
+  const { onRules, card, idle, press, said, person, ask, answer, close, byHand, propose, line } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   // whose browser keeps what shows a notice with the page closed
   const keeping = people(page.context().browser(), page.url(), T, problems, { parted: true, lasting: true });
@@ -68,6 +68,8 @@ async (page, people, T) => {
   for (const w of [anna, bruno, carla]) await listen(w);
   await reachable(bruno, { permission: true });
   await reachable(carla, { apple: true });
+  // where the members still vote on their producers
+  await onRules(anna, 4);
   await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await anna.p.getByRole("navigation", { name: T.parts.title, exact: true }).waitFor();
@@ -143,7 +145,7 @@ async (page, people, T) => {
 
   // Nobody is told by who has not signed in
   for (const [at, body] of [["alerts", { endpoint: "https://web.push.apple.com/a", key: "", auth: "" }], ["alerts/wake", { who: [bruno.identity] }]]) {
-    const refused = await fetch(new URL(at, link), { method: "POST", headers: { "Content-Type": "application/json", "Reactivegas-Reads": "6" }, body: JSON.stringify(body) });
+    const refused = await fetch(new URL(at, link), { method: "POST", headers: { "Content-Type": "application/json", "Reactivegas-Reads": "7" }, body: JSON.stringify(body) });
     check(refused.status === 401, at + " answers " + refused.status + " to a stranger");
   }
   check(problems.length === 0, problems.join("; "));

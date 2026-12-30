@@ -219,8 +219,8 @@ variable {auth : BackdonateAuth} {time : Nat}
 
 theorem promised_of_same {w w' : Buying} (p : Promised w) (money : w'.money = w.money)
     (supply : w'.supply = w.supply) : Promised w' := by
-  obtain ⟨m, s, c⟩ := w
-  obtain ⟨m', s', c'⟩ := w'
+  obtain ⟨m, s, c, k⟩ := w
+  obtain ⟨m', s', c', k'⟩ := w'
   cases money; cases supply
   exact ⟨p.sound, ⟨p.matched.numbers, p.matched.rows, p.matched.once, p.matched.orders,
     p.matched.held, p.matched.paid⟩⟩
@@ -755,7 +755,7 @@ theorem fold_spending {event : BuyingEvent}
   | order c lines =>
     obtain ⟨_, _, _, _, _, _, _, _, rfl⟩ := order_spec (order_of_fold h)
     rfl
-  | settle _ _ | askSharing _ | paySharing _ => cases h
+  | settle _ _ | askSharing _ | paySharing _ | producer _ => cases h
   | _ =>
     simp only [fold] at h
     (repeat' split at h) <;> cases h <;> rfl

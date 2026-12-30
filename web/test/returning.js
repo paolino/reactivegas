@@ -95,10 +95,10 @@ async (page, people, T) => {
     await inPart(T.parts.you);
     await card(anna, T.identity.title).waitFor({ state: "hidden", ...short });
     await go(T.parts.producers);
-    await line(anna, T.supply.propose);
+    await line(anna, T.opinions.write);
     await go(T.parts.money);
     await back();
-    await card(anna, T.supply.propose).waitFor(short);
+    await card(anna, T.opinions.write).waitFor(short);
     await back();
     await card(anna, T.supply.producers).waitFor(short);
     await back();
@@ -166,7 +166,7 @@ async (page, people, T) => {
     await same.other.close();
     // of what is no more, of another part, or cut anywhere, the nearest that
     // there is: a list, never an empty page
-    const lists = { [T.parts.purchases]: T.purchase.openTitle, [T.parts.producers]: T.supply.propose, [T.parts.money]: T.past.title, [T.parts.group]: T.members.title, [T.parts.you]: T.identity.title };
+    const lists = { [T.parts.purchases]: T.purchase.openTitle, [T.parts.producers]: T.opinions.write, [T.parts.money]: T.past.title, [T.parts.group]: T.members.title, [T.parts.you]: T.identity.title };
     for (const [view, part] of [
       ["&view=purchases/purchase/none", T.parts.purchases], ["&view=purchases/purchase", T.parts.purchases], ["&view=purchases/", T.parts.purchases],
       ["&view=producers/producer", T.parts.producers], ["&view=money/identity", T.parts.money], ["&view=group/nothing", T.parts.group],
