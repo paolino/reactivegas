@@ -7,6 +7,8 @@ async (page, people, T) => {
   const problems = [];
   const { card, idle, press, said, person, ask, answer, close, byHand, propose, line } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
+  // whose browser keeps what shows a notice with the page closed
+  const keeping = people(page.context().browser(), page.url(), T, problems, { parted: true, lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("telling: " + what);
   };
@@ -62,7 +64,7 @@ async (page, people, T) => {
     });
   };
 
-  const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
+  const anna = await person("anna"), bruno = await keeping.person("bruno"), carla = await person("carla");
   for (const w of [anna, bruno, carla]) await listen(w);
   await reachable(bruno, { permission: true });
   await reachable(carla, { apple: true });
@@ -146,5 +148,6 @@ async (page, people, T) => {
   }
   check(problems.length === 0, problems.join("; "));
   await close();
+  await keeping.close();
   return "a member is told on their device when something waits, and the server hears only whom";
 }
