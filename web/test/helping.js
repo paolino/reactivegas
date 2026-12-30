@@ -190,7 +190,7 @@ async (page, people, T) => {
   await line(first, T.join.already);
   await first.p.locator("header .back").click();
   await shown(first, T.join.title);
-  await line(waits, T.invite.member);
+  await line(waits, T.join.already);
   await waits.p.locator("header .back").click();
   await shown(waits, T.invite.invited);
   // an invitation is still there after a look at oneself, or at the help

@@ -416,8 +416,9 @@ closeGroupFor thing = do
 -- | answered kept.
 -- | The questions about a new group are left, also where it is not known yet
 -- | that one can be started: they would open by themselves over something else.
+-- | While a yes is waited for they are not on show, and go on where they were.
 stopStarting :: forall o m. MonadAff m => Handler o m
-stopStarting = H.get >>= \st -> when (Settings.begun st) (Settings.startStep "")
+stopStarting = H.get >>= \st -> when (Settings.begun st && (isNothing st.founding || canStart st)) (Settings.startStep "")
 
 -- | Open what a link followed in the page says.
 linked :: forall o m. MonadAff m => Handler o m
