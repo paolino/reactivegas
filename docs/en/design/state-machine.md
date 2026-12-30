@@ -694,7 +694,9 @@ flowchart LR
 - **Nothing is paid without the vote** (`lean:Reactivegas.Buying.paid_only_when_agreed`), and
   **the last answer counts** (`lean:Reactivegas.Buying.only_the_last_answer`): once the admins
   have answered a newer question about the fund, yes or no, no older yes is paid.
-  A question taken back is no answer (`lean:Reactivegas.Buying.answersNow`).
+  A question taken back is no answer (`lean:Reactivegas.Buying.answersNow`). The admins are
+  asked one thing at a time (`lean:Reactivegas.Buying.one_question_at_a_time`), so which
+  answer is the last is always plain.
 - **The fund pays** (`lean:Reactivegas.Buying.the_fund_pays`): each member has their part more
   (`lean:Reactivegas.Buying.each_has_their_part`), and nobody else has
   (`lean:Reactivegas.Buying.others_are_paid_nothing`). The part of who left since the question

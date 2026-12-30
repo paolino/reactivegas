@@ -207,7 +207,7 @@ fundCard c = card w.fund.title $
   -- the whole of it, by what each member spent since the last time
   sharing s =
     [ explain w.fund.bySpending ]
-      <> (if Array.null asked && Array.all short agreed then now s else [])
+      <> (if Array.null asked && Array.all short standing then now s else [])
       <> Array.concatMap
         ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts (at' q.question) ]
             <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
@@ -223,8 +223,10 @@ fundCard c = card w.fund.title $
                 <> offered may [ strong st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "paySharing", question: a.question }))) w.fund.shareOut ]
                 <> instead w [ may ]
         )
-        agreed
+        standing
     where
+    -- one that would pay nobody any more, for they left, is worth nothing
+    standing = Array.filter (\a -> all (at' a.question) > 0.0) agreed
     at' q = fromMaybe [] (Object.lookup q s.asked)
     all = Array.foldl (\n r -> n + r.amount) 0.0
     -- the fund went down since they said yes: they can be asked again

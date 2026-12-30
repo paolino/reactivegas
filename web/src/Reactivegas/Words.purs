@@ -1127,6 +1127,7 @@ type Refusals =
   , figuresMissing :: String
   , moreThanPledged :: String
   , nothingToShare :: String
+  , sharingAsked :: String
   , noSharingYet :: String
   , sharedSince :: String
   , answeredSince :: String

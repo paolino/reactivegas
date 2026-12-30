@@ -169,6 +169,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("figuresMissing", "Closing the purchase takes what the part of each member came to: a figure for everybody whose pledge is accepted, and for nobody else.")
         , ("moreThanPledged", "A part cannot come to more than was pledged for it. Whoever pledged can raise their pledge first.")
         , ("nothingToShare", "There is nothing to share out: the common fund is empty, or nobody has bought anything since it was last shared out.")
+        , ("sharingAsked", "The admins are already voting on sharing out the common fund.")
         , ("noSharingYet", "The rules of this group do not share out the common fund by what each member spent, until the admins adopt the newer rules.")
         , ("sharedSince", "The common fund was shared out after this was asked. Ask the admins again.")
         , ("answeredSince", "The admins answered a newer question about the common fund, and only the last answer counts.")

@@ -170,13 +170,14 @@ paid. Who left since the fund was last shared out is the first argument.
 paidParts :: [Text] -> GroupView -> Sharing -> [(Text, Integer)]
 paidParts left view what = [x | x@(u, _) <- parts what, isMember u view, not (goneSince left what u)]
 
-{- | An admin asks the admins, together, to share out the fund as it is now
-(Lean @asked@).
+{- | An admin asks the admins, together, to share out the fund as it is now:
+not while they are voting on it already (Lean @asked@).
 -}
 askSharing :: Threshold -> GroupView -> Text -> QuestionId -> Sharing -> Money -> Either Refusal Money
 askSharing threshold view signer q what s = do
     unusedId q s
     demand SignerNotAdmin (isAdmin signer view)
+    demand AskedAlready (null [() | (_, BySpending other) <- bindings s, sharingRound other == sharingRound what])
     demand NothingToShare (any ((> 0) . snd) (parts what))
     prune <$> askedAbout threshold view signer q (BySpending what) s
 
@@ -276,6 +277,8 @@ data Refusal
     | QuestionIdUsed
     | -- | The common fund, or what was spent, gives nobody a cent
       NothingToShare
+    | -- | The admins are voting on sharing out the common fund
+      AskedAlready
     | VoteRefused VoteError
     deriving stock (Eq, Ord, Show)
 

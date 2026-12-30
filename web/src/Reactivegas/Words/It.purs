@@ -1083,6 +1083,7 @@ it =
       , figuresMissing: "Scrivi quanto è costata la parte di ogni membro, anche se è 0."
       , moreThanPledged: "Una parte non può costare più di quanto impegnato. Chi si è impegnato può prima alzare il suo impegno."
       , nothingToShare: "Non c'è nulla da dividere: la cassa comune è vuota, o nessuno ha comprato nulla dall'ultima volta che è stata divisa."
+      , sharingAsked: "I responsabili stanno già votando se dividere la cassa comune."
       , noSharingYet: "In questo gruppo la cassa comune non si divide secondo quanto ognuno ha speso, finché i responsabili non adottano le regole nuove."
       , sharedSince: "La cassa comune è stata divisa dopo questa richiesta. Chiedi di nuovo ai responsabili."
       , answeredSince: "I responsabili hanno risposto a una domanda più recente sulla cassa comune, e vale solo l'ultima risposta."

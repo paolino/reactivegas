@@ -293,6 +293,7 @@ refusalName = \case
     NoAuthorization -> "noAuthorization"
     QuestionIdUsed -> "questionIdUsed"
     NothingToShare -> "nothingToShare"
+    AskedAlready -> "sharingAsked"
     VoteRefused e -> case e of
         NotResponsabile -> "voterNotAdmin"
         QuestionNotFound -> "noSuchQuestion"

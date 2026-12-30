@@ -77,6 +77,7 @@ spec = describe "what is said of a refusal" $ do
                 , NotAMember
                 , NotAnAdmin
                 , NothingToShare
+                , AskedAlready
                 , PurchaseExists
                 , NoSuchPurchase
                 , NoSuchPledge

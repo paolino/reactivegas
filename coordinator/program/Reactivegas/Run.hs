@@ -2791,6 +2791,8 @@ inShare h a = \case
                  ] of
                 (q, what) : _ -> do
                     let total = sum (map snd (Reading.partsOf (within seen) what))
+                    when (total == 0) $
+                        stop "Nobody who had a part in it is still in the group. Ask the admins again with: reactivegas share ask"
                     when (total > Money.commonFund (money seen)) $
                         stop ("That is " <> euros total <> " in all, and the common fund holds " <> euros (Money.commonFund (money seen)) <> ". Wait for a donation, or ask the admins again.")
                     writeIORef paid (partsShown h seen what)

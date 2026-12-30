@@ -376,6 +376,11 @@ spec = describe "what the group buys, and from whom" $ do
             fmap fund (new "anna" (PaySharing "q") open) `shouldBe` Right 500
             fmap fund (new "anna" (PaySharing "q") =<< money' "anna" (Money.RenounceQuestion "r") open) `shouldBe` Right 500
 
+        it "is asked about one thing at a time" $ do
+            let voting = run (bought <> gives "bruno" 6000 <> [new "anna" (AskSharing "q")])
+            new "anna" (AskSharing "r") voting `shouldBe` Left (MoneyRefused Money.AskedAlready)
+            (new "anna" (AskSharing "r") =<< money' "anna" (Money.RenounceQuestion "q") voting) `shouldSatisfy` isRight
+
         it "does not pay who left and came back, and takes nothing off what they spent since" $ do
             let gone = applyChange (Happening{threshold = half, change = Removed "carla", before = everyone, after = groupView (filter (/= "carla") people) ["anna"] people})
                 again = run (bought <> gives "bruno" 6000 <> asks "q" <> [Right . gone] <> pays 4 "salt" [("carla", 700)])
