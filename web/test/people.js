@@ -128,11 +128,16 @@
   const choose = (within, question, name) =>
     within.getByRole("group", { name: question, exact: true }).getByRole("button", { name, exact: true }).click();
 
-  // Beside one's groups, what else can be done there is one closed line each
+  // Outside a group what can be done is a line each, among one's groups or in
+  // the part about oneself: it is opened where it is
+  const home = (w) => w.p.getByRole("navigation", { name: "Reactivegas", exact: true });
+  const ofHome = [T.identity.title, T.groups.askTitle, T.letter.title, T.entrance.startTitle, T.moved.startTitle];
   const unshut = async (w, title = T.identity.title) => {
-    await card(w, title).first().waitFor();
-    const line = card(w, title).locator(":scope > details:only-child:not([open]) > summary");
-    if (await line.count()) await line.first().click();
+    if (!ofHome.includes(title)) return;
+    await w.p.locator("main section:visible, main .lines:visible").first().waitFor();
+    if ((await card(w, title).first().isVisible()) || !(await home(w).isVisible())) return;
+    await home(w).getByRole("button", { name: title === T.identity.title ? T.parts.you : T.groups.title, exact: true }).click();
+    if (!(await card(w, title).first().isVisible())) await w.p.locator(".lines > button:visible").filter({ has: w.p.locator("b").getByText(title, { exact: true }) }).click();
   };
   // From anywhere to one's groups, by the one way there is: the top of the page
   const toGroups = async (w) => {

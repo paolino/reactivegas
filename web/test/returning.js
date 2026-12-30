@@ -47,7 +47,10 @@ async (page, people, T) => {
     await named();
     if ((await p.locator("input[name=new-group]").inputValue()) !== "Cascina") throw new Error("the name written is gone");
     await back();
+    await p.getByRole("button", { name: T.start.begin, exact: true }).waitFor(short);
+    await back();
     await entrance();
+    await onward();
     await onward();
     await named();
     await onward();
@@ -56,7 +59,8 @@ async (page, people, T) => {
   await step("the page's own way back and the browser's agree", async () => {
     await press(anna, T.entrance.startTitle, T.start.back);
     await named();
-    // gone back once by the page, once more by the browser
+    // gone back once by the page, and then by the browser
+    await back();
     await back();
     await entrance();
   });

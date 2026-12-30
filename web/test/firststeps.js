@@ -661,7 +661,7 @@ async (page, people, T) => {
   ]) {
     await step("17: advice stands by each question, and nothing is chosen", async () => {
       await shows(carla, T.entrance.startTitle, unsure);
-      check((await carla.p.locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
+      check((await card(carla, T.entrance.startTitle).locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
     });
     await step("6: who has not chosen is asked to choose", async () => {
       await press(carla, T.entrance.startTitle, T.start.next);

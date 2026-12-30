@@ -241,9 +241,9 @@ it =
       , introduceBy: "Un tuo gruppo i cui membri devono riconoscerti"
       , introduceNone: "nessuno"
       , introduceNote: "I responsabili del nuovo gruppo che sono anche in quello vedono che sei tu. Per loro i due identificativi sono allora una sola persona."
-      , member: "sei un membro"
+      , member: "ne fai parte"
       , elsewhere: \address -> "su " <> address
-      , notMember: "non sei un membro"
+      , notMember: "non ne fai parte"
       , change: "Cambia gruppo"
       , unsent: "non ancora inviato al server"
       , name: "Un nome per questo gruppo, che vedi solo tu"

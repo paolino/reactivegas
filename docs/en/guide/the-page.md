@@ -16,8 +16,10 @@ stays beside what you opened.
 | **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, and **Leave the group**), **Your identity**, the language and **Explanations** |
 
 The name of the group is at the top of every screen: press it to see **Your groups**.
-There you open another one, ask to join one, or start one. Where the page of a group
-cannot be shown, as while you wait to be added, **Your groups** stands there instead.
+There you open another one, ask to join one, or start one. That page is made as a
+group's is, with two parts: **Your groups**, and **You**, with your identity, the
+language and the explanations. Where the page of a group cannot be shown, as while you
+wait to be added, what you can do stands beside **Your groups**, or alone on a phone.
 
 The back button of your phone, or of the browser, goes to the screen before: the
 part you were in, the group you came from, or the question before when you start a

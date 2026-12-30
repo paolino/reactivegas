@@ -186,7 +186,6 @@ page st o = slot
       else if server.open then [ card w.again [ folded w.againTitle (takeOver st w.againExplain) ] ]
       else if server.worn then [ card w.again [ note w.worn ] ]
       else []
-  , HH.p [ cls "note" ] [ HH.a [ HP.href "/" ] [ HH.text w.toGroups ] ]
   ]
   where
   w = st.words.owner

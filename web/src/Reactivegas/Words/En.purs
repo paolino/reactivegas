@@ -241,9 +241,9 @@ en =
       , introduceBy: "A group of yours whose members should recognise you"
       , introduceNone: "none"
       , introduceNote: "The admins of the new group who are also in that one see that it is you. To them, the two identifiers are then one person."
-      , member: "you are a member"
+      , member: "you are in it"
       , elsewhere: \address -> "on " <> address
-      , notMember: "you are not a member"
+      , notMember: "you are not in it"
       , change: "Change group"
       , unsent: "not sent to the server yet"
       , name: "A name for this group, only you see it"

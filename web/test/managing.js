@@ -20,9 +20,12 @@ async (page, strange, visitor, server, pin, T) => {
     await press(p, W.takeOver);
   };
 
+  // a line of the list, which opens one thing
+  const line = (p, title) => p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(title, { exact: true }) }).click();
   const begin = async (p) => {
     await p.goto(server.url);
     for (const step of [T.join.button, T.first.here, T.first.goOn]) await press(p, step);
+    await line(p, T.letter.title);
     await heading(p, T.letter.title).waitFor();
   };
 
@@ -118,6 +121,7 @@ async (page, strange, visitor, server, pin, T) => {
   // Whoever manages the server has nobody to ask for a group of their own: the
   // password, and the questions begin
   await page.goto(server.url);
+  await line(page, T.entrance.startTitle);
   await heading(page, T.entrance.startTitle).waitFor();
   await page.getByText(W.ownGroup, { exact: true }).waitFor();
   check((await heading(page, T.letter.title).count()) === 0, "the manager is asked for an email to themselves");
@@ -145,7 +149,7 @@ async (page, strange, visitor, server, pin, T) => {
   // from anywhere in the group, its name on top leads to one's groups
   const toGroups = async () => {
     await page.locator("header .to-groups").click();
-    await page.locator("section.shut summary").filter({ hasText: T.entrance.startTitle }).click();
+    await line(page, T.entrance.startTitle);
   };
   // one yes for one group: the next one asks for the password again, and is
   // found where one's groups are
@@ -158,6 +162,7 @@ async (page, strange, visitor, server, pin, T) => {
   await press(page, T.start.begin);
   await page.getByRole("alert").waitFor();
   await page.unroute("**/owner");
+  await page.getByRole("button", { name: T.groups.title, exact: true }).click();
   await page.locator("section .lines > button").first().click();
   await you.click();
   await toGroups();

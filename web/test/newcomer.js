@@ -25,10 +25,10 @@ async (page, asking, allow, people, T) => {
   // Before anything is known: what restores or restarts stays closed
   const newcomer = await visitor("newcomer");
   await must("the first screen asks for a saved copy's password", async () => {
-    if (await newcomer.p.locator("input[name=open-password]").isVisible()) throw new Error("open");
+    if (await newcomer.p.locator("[data-thing]:not([hidden]) input[name=open-password]").isVisible()) throw new Error("open");
   });
   await must("the first screen asks for a group's file", async () => {
-    if (await card(newcomer, T.moved.startTitle).getByRole("button", { name: T.moved.start }).isVisible())
+    if (await newcomer.p.locator("[data-thing]:not([hidden])").getByRole("button", { name: T.moved.start }).isVisible())
       throw new Error("open");
   });
 

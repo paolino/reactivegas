@@ -113,7 +113,7 @@ async (page, people, T) => {
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
   await waitingFor(bruno, T.called.title, T.why.nameless);
-  const his = [T.called.title, T.reach.title, T.identity.title, T.group.leaveTitle, T.language, T.help.explained];
+  const his = [T.called.title, T.reach.title, T.identity.title, T.language, T.help.explained, T.group.leaveTitle];
   await lists(bruno, ...his);
   // who goes by keyboard, or listens, goes on from the title of what opened,
   // and back in the list from the line it was
@@ -246,7 +246,7 @@ async (page, people, T) => {
         // the parts, the list and what is open stand in the middle: the same is
         // left on one side and on the other
         const nav = document.querySelector("nav").getBoundingClientRect(), main = document.querySelector("main").getBoundingClientRect();
-        const left = nav.width < innerWidth / 2 ? nav.left : main.left, room = document.documentElement.clientWidth;
+        const left = nav.width < innerWidth / 2 ? nav.left : main.left, room = document.body.getBoundingClientRect().right;
         return [document.documentElement.scrollWidth - innerWidth, [list.left, list.right], [one.left, one.right], (one.right - list.left) / innerWidth, left - (room - main.right)];
       });
       check(Math.abs(aside) <= 2, `on ${at} ${part} is ${Math.round(aside)} pixels out of the middle`);

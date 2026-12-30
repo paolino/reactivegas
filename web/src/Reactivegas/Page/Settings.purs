@@ -45,7 +45,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Settings, View, mostPaid, newestRules)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, folded, note, row, slot, strong, strongKeyed)
-import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup)
+import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup, startSteps)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
 import Reactivegas.Tell as Tell
@@ -359,15 +359,12 @@ questions st form =
 stepKey :: String
 stepKey = start.prefix <> "step"
 
--- | The screens in turn: the name, the three rules, what was chosen.
-steps :: Array String
-steps = [ "name", "needs", "silence", "wait", "done" ]
 
 step :: State -> String
 step st = fromMaybe "" (Object.lookup stepKey st.inputs)
 
 begun :: State -> Boolean
-begun st = Array.elem (step st) steps
+begun st = Array.elem (step st) startSteps
 
 -- | Whether the questions about a new group are being answered, or some are.
 answering :: State -> Boolean
@@ -401,7 +398,7 @@ nextQuestion = do
     -- Other is pressed, and no number of days written
     noDays = now == "silence" && other st start silence || now == "wait" && other st start waiting
   if answered then
-    for_ (Array.elemIndex now steps >>= \i -> Array.index steps (i + 1)) startStep
+    for_ (Array.elemIndex now startSteps >>= \i -> Array.index startSteps (i + 1)) startStep
   else complain (if noDays then _.problem.writeDays else _.problem.chooseFirst)
 
 -- | Before the first question: what is left to do, and after a yes that it came.
