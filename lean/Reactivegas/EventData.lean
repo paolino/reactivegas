@@ -151,7 +151,7 @@ def rowFields (rows : List (KelGroups.Key × Nat)) : List Nat :=
 def targetFields : EconomicTarget → List Nat
   | .permission c => [0, c]
   | .backdonation w => 1 :: intFields w
-  | .sharing s => 2 :: s.round :: s.fund :: s.spent.length :: rowFields s.spent
+  | .sharing s => 2 :: s.round :: s.fund :: s.left :: s.spent.length :: rowFields s.spent
 
 def eventFields : AppEvent → List Nat
   | .openPurchase c => [0, c]
@@ -215,8 +215,8 @@ def readRows : Nat → Reader (List (KelGroups.Key × Nat))
 def readTarget : Reader EconomicTarget
   | 0 :: c :: rest => some (.permission c, rest)
   | 1 :: rest => (readInt rest).map fun (w, rest) => (.backdonation w, rest)
-  | 2 :: round :: fund :: n :: rest =>
-      (readRows n rest).map fun (spent, rest) => (.sharing ⟨round, fund, spent⟩, rest)
+  | 2 :: round :: fund :: left :: n :: rest =>
+      (readRows n rest).map fun (spent, rest) => (.sharing ⟨round, fund, spent, left⟩, rest)
   | _ => none
 
 def readEvent : Reader AppEvent

@@ -56,10 +56,11 @@ def noted (view : GroupView) (s : Spending) (more : List (Key × Nat)) : Spendin
   { s with spent := more.foldl (fun rows x =>
       if GroupView.isMember x.1 view then spendMore rows x.1 x.2 else rows) s.spent }
 
-/-- Who leaves takes no part in what is shared out later. -/
+/-- Who leaves takes no part in what is shared out later, and it is noted that they
+left, for what was asked before. -/
 def leftBehind (change : KelGroups.BaseChange) (s : Spending) : Spending :=
   match departed change with
-  | some key => { s with spent := s.spent.filter (·.1 != key) }
+  | some key => { s with spent := s.spent.filter (·.1 != key), left := key :: s.left }
   | none => s
 
 /-- A version of the rules, with what is spent counted beside it. -/
@@ -86,9 +87,14 @@ def partOf (what : Sharing) (v : Nat) : Nat := what.fund * v / spentInAll what.s
 def parts (what : Sharing) : List (Key × Nat) :=
   what.spent.map fun x => (x.1, partOf what x.2)
 
-/-- The parts of those who are still members: what is paid. -/
-def paidParts (view : GroupView) (what : Sharing) : List (Key × Nat) :=
-  (parts what).filter fun x => GroupView.isMember x.1 view
+/-- Did `u` leave the group after this was asked? Who comes back later did too. -/
+def goneSince (s : Spending) (what : Sharing) (u : Key) : Bool :=
+  (s.left.take (s.left.length - what.left)).contains u
+
+/-- The parts of those who were members all the time since the question: what is
+paid. -/
+def paidParts (view : GroupView) (s : Spending) (what : Sharing) : List (Key × Nat) :=
+  (parts what).filter fun x => GroupView.isMember x.1 view && !goneSince s what x.1
 
 /-- What the admins are asked about now: the whole of the fund, and what each member
 has spent since it was last shared out. -/
@@ -96,6 +102,7 @@ def toShare (w : Buying) : Sharing where
   round := w.spending.round
   fund := (comuneBal w.money).toNat
   spent := w.spending.spent.filter fun x => decide (0 < x.2)
+  left := w.spending.left.length
 
 /-- Is there anything for anybody? -/
 def worthAsking (what : Sharing) : Bool := (parts what).any fun x => decide (0 < x.2)
@@ -115,12 +122,28 @@ def asked (threshold : KelGroups.Sovereign.ThresholdRule) (signer : Key) (view :
     | .error err => .error err
   else .error StepError.rejected
 
-/-- What the admins said yes to under this question, not paid yet. -/
-def agreed (s : State) (q : KelGroups.Vote.QuestionId) : Option Sharing :=
-  s.live.findSome? fun a =>
-    match a.target with
-    | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none
-    | _ => none
+/-- Is it an answer of the admins about sharing out the fund as it is counted now? One
+from before the fund was last shared out is not, nor a question that was taken back. -/
+def answersNow (w : Buying) (a : LiveAuth) : Bool :=
+  match a.target with
+  | .sharing what => what.round == w.spending.round
+      && w.money.votes.closed.any fun r =>
+        r.questionId == a.questionId && votesDecided r.cause
+  | _ => false
+
+/-- The last answer of the admins about it: a newer one takes the place of the older,
+a no as well as a yes. -/
+def standing (w : Buying) : Option LiveAuth := (w.money.live.filter (answersNow w)).getLast?
+
+/-- What the admins said yes to under this question, not paid yet, with no answer
+after it. -/
+def agreed (w : Buying) (q : KelGroups.Vote.QuestionId) : Option Sharing :=
+  match standing w with
+  | some a =>
+      match a.target with
+      | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none
+      | _ => none
+  | none => none
 
 def isSharing : EconomicTarget → Bool
   | .sharing _ => true
@@ -133,20 +156,23 @@ def handedOut (s : State) (rows : List (Key × Nat)) : State :=
     conti := rows.foldl (fun m x => bump m x.1 x.2) (bump s.conti comuneId (-(spentInAll rows : Int)))
     live := s.live.filter fun a => !isSharing a.target }
 
-/-- What is counted once the parts are paid: what was spent since the question. -/
+/-- What is counted once the parts are paid: what was spent since the question. Of who
+left and came back all is counted, for the count began again when they left. -/
 def countedAnew (s : Spending) (what : Sharing) : Spending where
   round := s.round + 1
-  spent := s.spent.map fun x => (x.1, x.2 - spentBy what.spent x.1)
+  spent := s.spent.map fun x =>
+    (x.1, if goneSince s what x.1 then x.2 else x.2 - spentBy what.spent x.1)
+  left := []
 
 /-- An admin pays what the admins said yes to: once, only while no other sharing out
 came between, and only when the fund still holds it. -/
 def sharedOut (signer : Key) (view : GroupView) (w : Buying)
     (q : KelGroups.Vote.QuestionId) : Option Buying := do
-  let what ← agreed w.money q
-  demand (isResponsabile view signer && what.round == w.spending.round
-    && decide ((spentInAll (paidParts view what) : Int) ≤ comuneBal w.money))
+  let what ← agreed w q
+  demand (isResponsabile view signer
+    && decide ((spentInAll (paidParts view w.spending what) : Int) ≤ comuneBal w.money))
   pure { w with
-    money := handedOut w.money (paidParts view what)
+    money := handedOut w.money (paidParts view w.spending what)
     spending := countedAnew w.spending what }
 
 /-! ## The rules -/
@@ -424,11 +450,36 @@ private theorem lookup_map (f : Key → Nat → Nat) (rows : List (Key × Nat)) 
 
 /-- **Each euro counts once**: after a sharing out what was counted for it is taken
 off, and what was spent since the question is left for the next. -/
-theorem each_euro_counts_once (s : Spending) (what : Sharing) (u : Key) :
+theorem each_euro_counts_once {s : Spending} {what : Sharing} {u : Key}
+    (stayed : goneSince s what u = false) :
     spentBy (countedAnew s what).spent u = spentBy s.spent u - spentBy what.spent u := by
   simp only [spentBy, countedAnew]
-  rw [lookup_map fun k v => v - (what.spent.lookup k).getD 0]
-  cases s.spent.lookup u <;> simp
+  rw [lookup_map fun k v => if goneSince s what k then v else v - (what.spent.lookup k).getD 0]
+  cases s.spent.lookup u <;> simp [stayed]
+
+/-- **Who left and came back loses nothing of what they spent after**: a sharing out
+asked before they left takes nothing off. -/
+theorem who_came_back_counts_anew {s : Spending} {what : Sharing} {u : Key}
+    (gone : goneSince s what u = true) :
+    spentBy (countedAnew s what).spent u = spentBy s.spent u := by
+  simp only [spentBy, countedAnew]
+  rw [lookup_map fun k v => if goneSince s what k then v else v - (what.spent.lookup k).getD 0]
+  cases s.spent.lookup u <;> simp [gone]
+
+/-- Who leaves is gone for every question asked until then. -/
+theorem who_leaves_is_gone (s : Spending) (what : Sharing) (u : Key)
+    (before : what.left ≤ s.left.length) :
+    goneSince (leftBehind (.memberRemoved u) s) what u = true := by
+  simp only [goneSince, leftBehind, departed, List.length_cons]
+  rw [Nat.succ_sub before, List.take_succ_cons]
+  simp
+
+/-- Who left has no part in what was asked before, though they came back. -/
+theorem who_left_is_paid_nothing {s : Spending} {what : Sharing} {u : Key}
+    (gone : goneSince s what u = true) : ∀ x ∈ paidParts view s what, x.1 ≠ u := by
+  intro x hx e
+  have := (List.mem_filter.mp hx).2
+  simp [e, gone] at this
 
 /-! ## Asking and paying, read back -/
 
@@ -449,31 +500,63 @@ theorem asked_spec {q : KelGroups.Vote.QuestionId}
   · cases h
 
 theorem sharedOut_spec {q : KelGroups.Vote.QuestionId} (h : sharedOut signer view w q = some w') :
-    ∃ what, agreed w.money q = some what ∧ isResponsabile view signer = true
-      ∧ what.round = w.spending.round
-      ∧ (spentInAll (paidParts view what) : Int) ≤ comuneBal w.money
-      ∧ w' = { w with money := handedOut w.money (paidParts view what),
+    ∃ what, agreed w q = some what ∧ isResponsabile view signer = true
+      ∧ (spentInAll (paidParts view w.spending what) : Int) ≤ comuneBal w.money
+      ∧ w' = { w with money := handedOut w.money (paidParts view w.spending what),
                       spending := countedAnew w.spending what } := by
   simp only [sharedOut, Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff] at h
   obtain ⟨what, ha, _, hd, h⟩ := h
   cases h
   have ok := demand_eq_true_of_some hd
-  simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at ok
-  exact ⟨what, ha, ok.1.1, ok.1.2, ok.2, rfl⟩
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
+  exact ⟨what, ha, ok.1, ok.2, rfl⟩
+
+theorem agreed_spec {q : KelGroups.Vote.QuestionId} {what : Sharing}
+    (h : agreed w q = some what) :
+    ∃ a, standing w = some a ∧ a.questionId = q ∧ a.verdict = .positive
+      ∧ a.target = .sharing what := by
+  unfold agreed at h
+  split at h
+  · next a ha =>
+    split at h
+    · next s hs =>
+      split at h
+      · next ok => cases h; exact ⟨a, ha, ok.1, ok.2, hs⟩
+      · cases h
+    · cases h
+  · cases h
 
 /-- **Nothing is paid without the admins' yes**: what is paid is what a closed
-question was about, answered yes and not used yet. -/
+question was about, answered yes by their votes and not used yet. -/
 theorem paid_only_when_agreed {q : KelGroups.Vote.QuestionId} {what : Sharing}
-    (h : agreed w.money q = some what) :
-    ∃ a ∈ w.money.live, a.questionId = q ∧ a.verdict = .positive ∧ a.target = .sharing what := by
-  obtain ⟨a, ha, hw⟩ := List.exists_of_findSome?_eq_some h
-  refine ⟨a, ha, ?_⟩
-  split at hw
-  · next s hs =>
-    split at hw
-    · next ok => cases hw; exact ⟨ok.1, ok.2, hs⟩
-    · cases hw
-  · cases hw
+    (h : agreed w q = some what) :
+    ∃ a ∈ w.money.live, a.questionId = q ∧ a.verdict = .positive ∧ a.target = .sharing what
+      ∧ ∃ r ∈ w.money.votes.closed, r.questionId = q ∧ votesDecided r.cause = true := by
+  obtain ⟨a, ha, id, yes, about⟩ := agreed_spec h
+  have mem := List.mem_filter.mp (List.mem_of_getLast? ha)
+  refine ⟨a, mem.1, id, yes, about, ?_⟩
+  have now := mem.2
+  simp only [answersNow, about, Bool.and_eq_true, List.any_eq_true, beq_iff_eq] at now
+  obtain ⟨_, r, hr, same, votes⟩ := now
+  exact ⟨r, hr, same.trans id, votes⟩
+
+/-- **The last word counts**: once the admins have answered a newer question about it,
+no older yes is paid, whether they said yes or no. -/
+theorem only_the_last_answer {q : KelGroups.Vote.QuestionId} {a : LiveAuth} {older : List LiveAuth}
+    (last : w.money.live.filter (answersNow w) = older ++ [a])
+    (other : a.questionId ≠ q ∨ a.verdict ≠ .positive) :
+    sharedOut signer view w q = none := by
+  cases h : sharedOut signer view w q with
+  | none => rfl
+  | some x =>
+    obtain ⟨what, ha, _⟩ := sharedOut_spec h
+    obtain ⟨b, hb, id, yes, _⟩ := agreed_spec ha
+    rw [standing, last, List.getLast?_append] at hb
+    simp only [List.getLast?_singleton, Option.some_or, Option.some.injEq] at hb
+    subst hb
+    rcases other with e | e
+    · exact absurd id e
+    · exact absurd yes e
 
 private theorem bal_hand (rows : List (Key × Nat)) (m : List (Key × Int)) (u : Key) :
     bal (rows.foldl (fun m x => bump m x.1 (x.2 : Int)) m) u
@@ -531,7 +614,7 @@ theorem promised_asked {q : KelGroups.Vote.QuestionId} (p : Promised w)
 
 theorem promised_sharedOut {q : KelGroups.Vote.QuestionId} (p : Promised w)
     (h : sharedOut signer view w q = some w') : Promised w' := by
-  obtain ⟨what, _, _, _, _, rfl⟩ := sharedOut_spec h
+  obtain ⟨what, _, _, _, rfl⟩ := sharedOut_spec h
   exact ⟨moneySound_handedOut p.sound _, p.matched.numbers, p.matched.rows, p.matched.once,
     p.matched.orders, p.matched.held, p.matched.paid⟩
 
@@ -572,43 +655,42 @@ theorem fundBySpending_keeps (auth : BackdonateAuth) (decode : Nat → Option Bu
 /-- **Each member has their part**, and an account moves by nothing else. -/
 theorem each_has_their_part {q : KelGroups.Vote.QuestionId} (h : sharedOut signer view w q = some w')
     {u : Key} (notFund : u ≠ comuneId) :
-    ∃ what, agreed w.money q = some what ∧ bal w'.money.conti u = bal w.money.conti u
-      + (spentInAll ((paidParts view what).filter fun x => x.1 == u) : Int) := by
-  obtain ⟨what, ha, _, _, _, rfl⟩ := sharedOut_spec h
+    ∃ what, agreed w q = some what ∧ bal w'.money.conti u = bal w.money.conti u
+      + (spentInAll ((paidParts view w.spending what).filter fun x => x.1 == u) : Int) := by
+  obtain ⟨what, ha, _, _, rfl⟩ := sharedOut_spec h
   refine ⟨what, ha, ?_⟩
   simp only [handedOut]
   rw [bal_hand, bal_bump_ne notFund]
 
 /-- **Who is in no row is paid nothing.** -/
 theorem others_are_paid_nothing {q : KelGroups.Vote.QuestionId} {what : Sharing}
-    (h : sharedOut signer view w q = some w') (ha : agreed w.money q = some what)
-    {u : Key} (notFund : u ≠ comuneId) (out : ∀ x ∈ parts what, x.1 ≠ u) :
+    (h : sharedOut signer view w q = some w') (ha : agreed w q = some what)
+    {u : Key} (notFund : u ≠ comuneId) (out : ∀ x ∈ paidParts view w.spending what, x.1 ≠ u) :
     bal w'.money.conti u = bal w.money.conti u := by
   obtain ⟨what', ha', e⟩ := each_has_their_part h notFund
   rw [ha] at ha'
   cases ha'
-  have none : (paidParts view what).filter (fun x => x.1 == u) = [] :=
-    List.filter_eq_nil_iff.mpr fun x hx => by
-      simpa using out x (List.mem_filter.mp hx).1
+  have none : (paidParts view w.spending what).filter (fun x => x.1 == u) = [] :=
+    List.filter_eq_nil_iff.mpr fun x hx => by simpa using out x hx
   rw [e, none]; simp [spentInAll]
 
 /-- **The fund pays, and never goes below zero for it**: the parts leave it, and the
-part of who is a member no more stays. -/
+part of who left since the question stays. -/
 theorem the_fund_pays {q : KelGroups.Vote.QuestionId} (h : sharedOut signer view w q = some w')
     (nobody : GroupView.isMember comuneId view = false) :
-    ∃ what, agreed w.money q = some what
-      ∧ comuneBal w'.money = comuneBal w.money - (spentInAll (paidParts view what) : Int)
+    ∃ what, agreed w q = some what
+      ∧ comuneBal w'.money
+          = comuneBal w.money - (spentInAll (paidParts view w.spending what) : Int)
       ∧ 0 ≤ comuneBal w'.money := by
-  obtain ⟨what, ha, _, _, enough, rfl⟩ := sharedOut_spec h
-  have none : (paidParts view what).filter (fun x => x.1 == comuneId) = [] :=
+  obtain ⟨what, ha, _, enough, rfl⟩ := sharedOut_spec h
+  have none : (paidParts view w.spending what).filter (fun x => x.1 == comuneId) = [] :=
     List.filter_eq_nil_iff.mpr fun x hx => by
       have here := (List.mem_filter.mp hx).2
       simp only [beq_iff_eq]
       intro e
-      rw [e, nobody] at here
-      cases here
-  have now : comuneBal (handedOut w.money (paidParts view what))
-      = comuneBal w.money - (spentInAll (paidParts view what) : Int) := by
+      simp [e, nobody] at here
+  have now : comuneBal (handedOut w.money (paidParts view w.spending what))
+      = comuneBal w.money - (spentInAll (paidParts view w.spending what) : Int) := by
     simp only [comuneBal, handedOut]
     rw [bal_hand, none, bal_bump]
     simp [spentInAll]; omega
@@ -619,27 +701,25 @@ answer about sharing out is left, and one that comes later for an older question
 of an older round. -/
 theorem older_answers_pay_nothing {q q' : KelGroups.Vote.QuestionId}
     (h : sharedOut signer view w q = some w') :
-    agreed w'.money q' = none ∧ w'.spending.round = w.spending.round + 1 := by
-  obtain ⟨what, _, _, _, _, rfl⟩ := sharedOut_spec h
+    agreed w' q' = none ∧ w'.spending.round = w.spending.round + 1 := by
+  obtain ⟨what, _, _, _, rfl⟩ := sharedOut_spec h
   refine ⟨?_, rfl⟩
-  simp only [agreed, handedOut]
-  rw [List.findSome?_eq_none_iff]
-  intro a ha
-  have := (List.mem_filter.mp ha).2
-  split
-  · next s hs => simp [hs, isSharing] at this
-  · rfl
-
-theorem an_older_round_pays_nothing {q : KelGroups.Vote.QuestionId} {what : Sharing}
-    (ha : agreed w.money q = some what) (older : what.round ≠ w.spending.round) :
-    sharedOut signer view w q = none := by
-  cases h : sharedOut signer view w q with
+  cases ha : agreed (w := { w with money := handedOut w.money (paidParts view w.spending what),
+                                   spending := countedAnew w.spending what }) q' with
   | none => rfl
-  | some x =>
-    obtain ⟨what', ha', _, same, _⟩ := sharedOut_spec h
-    rw [ha] at ha'
-    cases ha'
-    exact absurd same older
+  | some other =>
+    obtain ⟨a, mem, _, _, about, _⟩ := paid_only_when_agreed ha
+    have := (List.mem_filter.mp mem).2
+    simp [about, isSharing] at this
+
+/-- What the admins said yes to is of the sharing out that comes next, not of one
+already done. -/
+theorem an_older_round_pays_nothing {q : KelGroups.Vote.QuestionId} {what : Sharing}
+    (ha : agreed w q = some what) : what.round = w.spending.round := by
+  obtain ⟨a, hs, _, _, about⟩ := agreed_spec ha
+  have now := (List.mem_filter.mp (List.mem_of_getLast? hs)).2
+  simp only [answersNow, about, Bool.and_eq_true, beq_iff_eq] at now
+  exact now.1
 
 /-- **There is no equal share any more**, asked for or paid. -/
 theorem no_equal_share {e : AppEvent} (h : equalShare e = true) :
@@ -681,7 +761,7 @@ theorem oneRow_foldBySpending {event : BuyingEvent} (one : OneRow w.spending)
     OneRow w'.spending := by
   rcases foldBySpending_cases h with ⟨_, _, ha⟩ | ⟨_, _, hs⟩ | hf
   · obtain ⟨_, _, _, _, rfl⟩ := asked_spec ha; exact one
-  · obtain ⟨_, _, _, _, _, rfl⟩ := sharedOut_spec hs; exact oneRow_countedAnew one _
+  · obtain ⟨_, _, _, _, rfl⟩ := sharedOut_spec hs; exact oneRow_countedAnew one _
   · rw [foldMost_spending hf]; exact one
 
 /-- **Each member is counted once in every history**, whatever versions the admins

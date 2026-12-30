@@ -71,13 +71,14 @@ inductive Event where
 deriving DecidableEq, Repr
 
 /-- Sharing out the common fund, as it was when the admins were asked: which sharing
-out of the group it would be, what the fund held, and what each member had spent
-since the one before. Everybody's part follows from it (`Reactivegas.Sharing`), so
-the vote fixes the parts. -/
+out of the group it would be, what the fund held, what each member had spent since the
+one before, and how many had left the group since then. Everybody's part follows from it
+(`Reactivegas.Sharing`), so the vote fixes the parts. -/
 structure Sharing where
   round : Nat
   fund : Nat
   spent : List (KelGroups.Key × Nat)
+  left : Nat
 deriving DecidableEq, BEq, Repr
 
 /-- What one closed economic authorization may be spent on, fixed when its

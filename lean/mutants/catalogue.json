@@ -5069,7 +5069,7 @@
       "id": "buying-install-forgets-the-ended",
       "note": "what is known of a purchase stays after the money rules ended it",
       "patch": {
-        "line": 83,
+        "line": 84,
         "before": "  { w with money, supply := Supply.settle (isOpen money) paid w.supply }",
         "after": "  { w with money, supply := w.supply }"
       },
@@ -5087,7 +5087,7 @@
       "patch": {
         "after": "        if byHand w e || late time signer w e then .error StepError.rejected",
         "before": "        if opensPurchase e || byHand w e || late time signer w e then .error StepError.rejected",
-        "line": 178
+        "line": 179
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5103,7 +5103,7 @@
       "patch": {
         "after": "        if true && decide (time < closes)",
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
-        "line": 192
+        "line": 193
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5119,7 +5119,7 @@
       "patch": {
         "after": "        | some supply => .ok { money := State.empty, supply }",
         "before": "        | some supply => .ok { w with supply }",
-        "line": 185
+        "line": 186
       },
       "target": "Reactivegas.Buying.fold"
     },
@@ -5134,7 +5134,7 @@
       "id": "buying-hook-forgets-money",
       "note": "what leaving does to the money is not done",
       "patch": {
-        "line": 218,
+        "line": 219,
         "before": "    { w with money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }",
         "after": "    { w with money := w.money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }"
       },
@@ -5509,7 +5509,7 @@
       "target": "Reactivegas.Buying.repledged",
       "guard": null,
       "patch": {
-        "line": 99,
+        "line": 100,
         "before": "    accepted := col.accepted.filter (·.user != u)",
         "after": "    accepted := col.accepted"
       },
@@ -5523,7 +5523,7 @@
       "target": "Reactivegas.Buying.mayOrder",
       "guard": null,
       "patch": {
-        "line": 111,
+        "line": 112,
         "before": "    && decide (0 ≤ bal w.money.conti u + had - v)",
         "after": "    && true"
       },
@@ -5538,7 +5538,7 @@
       "target": "Reactivegas.Buying.order",
       "guard": null,
       "patch": {
-        "line": 127,
+        "line": 128,
         "before": "        conti := bump w.money.conti u (pledgedBy u col - v)",
         "after": "        conti := bump w.money.conti u (pledgedBy u col)"
       },
@@ -5553,7 +5553,7 @@
       "target": "Reactivegas.Buying.byHand",
       "guard": null,
       "patch": {
-        "line": 138,
+        "line": 139,
         "before": "  | .pledge _ c _ => isBound w.supply c",
         "after": "  | .pledge _ _ _ => false"
       },
@@ -5567,7 +5567,7 @@
       "target": "Reactivegas.Buying.givenBack",
       "guard": null,
       "patch": {
-        "line": 165,
+        "line": 166,
         "before": "  | .refusePledge u c => some (u, c)",
         "after": "  | .refusePledge _ _ => none"
       },
@@ -5581,7 +5581,7 @@
       "target": "Reactivegas.Buying.isOpen",
       "guard": null,
       "patch": {
-        "line": 79,
+        "line": 80,
         "before": "def isOpen (s : State) (c : CollId) : Bool := s.collections.any (·.id == c)",
         "after": "def isOpen (s : State) (c : CollId) : Bool := s.collections.any (·.id != c)"
       },
@@ -5595,7 +5595,7 @@
       "target": "Reactivegas.Buying.isBound",
       "guard": null,
       "patch": {
-        "line": 88,
+        "line": 89,
         "before": "def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.isSome)",
         "after": "def isBound (s : Supply.State) (c : CollId) : Bool := (s.buy? c).any (·.offer.isNone)"
       },
@@ -5989,7 +5989,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 192,
+        "line": 193,
         "before": "        if Supply.canOpen w.supply producer offer request && decide (time < closes)",
         "after": "        if Supply.canOpen w.supply producer offer request"
       },
@@ -6004,7 +6004,7 @@
       "target": "Reactivegas.Buying.mayOrder",
       "guard": null,
       "patch": {
-        "line": 107,
+        "line": 108,
         "before": "  GroupView.isMember u view && b.inTime time && b.taking && Supply.linesFit w.supply b.offer lines",
         "after": "  GroupView.isMember u view && b.taking && Supply.linesFit w.supply b.offer lines"
       },
@@ -6018,7 +6018,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 151,
+        "line": 152,
         "before": "  | .pledge _ c _ => tooLate time w.supply c",
         "after": "  | .pledge _ _ _ => false"
       },
@@ -6032,7 +6032,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 152,
+        "line": 153,
         "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge _ _ _ => false"
       },
@@ -6046,7 +6046,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 152,
+        "line": 153,
         "before": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u",
         "after": "  | .correctPledge u c _ => tooLate time w.supply c && signer == u && !hasAccepted w.money c u"
       },
@@ -6060,7 +6060,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 153,
+        "line": 154,
         "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
         "after": "  | .refusePledge _ _ => false"
       },
@@ -6074,7 +6074,7 @@
       "target": "Reactivegas.Buying.late",
       "guard": null,
       "patch": {
-        "line": 153,
+        "line": 154,
         "before": "  | .refusePledge u c => tooLate time w.supply c && signer == u",
         "after": "  | .refusePledge _ c => tooLate time w.supply c"
       },
@@ -6088,7 +6088,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 161,
+        "line": 162,
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.buyer == signer"
       },
@@ -6103,7 +6103,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 161,
+        "line": 162,
         "before": "    && (s.buy? c).any fun b => b.buyer == signer && b.closes.all fun was => decide (was < closes)",
         "after": "    && (s.buy? c).any fun b => b.closes.all fun was => decide (was < closes)"
       },
@@ -6117,7 +6117,7 @@
       "target": "Reactivegas.Buying.canCloseOn",
       "guard": null,
       "patch": {
-        "line": 160,
+        "line": 161,
         "before": "  GroupView.isMember signer view && decide (time < closes)",
         "after": "  GroupView.isMember signer view"
       },
@@ -6131,7 +6131,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 202,
+        "line": 203,
         "before": "          { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }",
         "after": "          { w with supply := w.supply.onBuy c fun b => { b with closes := none } }"
       },
@@ -6147,7 +6147,7 @@
       "target": "Reactivegas.Buying.fold",
       "guard": null,
       "patch": {
-        "line": 197,
+        "line": 198,
         "before": "                  Supply.opened w.supply signer c producer offer request (some closes) arrives }",
         "after": "                  Supply.opened w.supply signer c producer offer request none arrives }"
       },
@@ -6645,7 +6645,7 @@
       "target": "Reactivegas.Buying.partOf",
       "guard": null,
       "patch": {
-        "line": 83,
+        "line": 84,
         "before": "def partOf (what : Sharing) (v : Nat) : Nat := what.fund * v / spentInAll what.spent",
         "after": "def partOf (what : Sharing) (v : Nat) : Nat := what.fund * v / spentInAll what.spent + 1"
       },
@@ -6661,21 +6661,36 @@
       "target": "Reactivegas.Buying.leftBehind",
       "guard": null,
       "patch": {
-        "line": 62,
-        "before": "  | some key => { s with spent := s.spent.filter (·.1 != key) }",
-        "after": "  | some _ => s"
+        "line": 63,
+        "before": "  | some key => { s with spent := s.spent.filter (·.1 != key), left := key :: s.left }",
+        "after": "  | some key => { s with left := key :: s.left }"
       },
       "claimedKills": [
+        "Reactivegas.Buying.oneRow_leftBehind",
         "Reactivegas.Buying.who_leaves_is_not_counted"
       ],
       "note": "who has left is still counted among those who spent"
+    },
+    {
+      "id": "sharing-leaving-not-noted",
+      "target": "Reactivegas.Buying.leftBehind",
+      "guard": null,
+      "patch": {
+        "line": 63,
+        "before": "  | some key => { s with spent := s.spent.filter (·.1 != key), left := key :: s.left }",
+        "after": "  | some key => { s with spent := s.spent.filter (·.1 != key) }"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.who_leaves_is_gone"
+      ],
+      "note": "who left and came back is paid for the time before"
     },
     {
       "id": "sharing-anybody-asks",
       "target": "Reactivegas.Buying.asked",
       "guard": null,
       "patch": {
-        "line": 110,
+        "line": 117,
         "before": "      && isResponsabile view signer && worthAsking (toShare w) then",
         "after": "      && worthAsking (toShare w) then"
       },
@@ -6689,21 +6704,79 @@
       "target": "Reactivegas.Buying.agreed",
       "guard": null,
       "patch": {
-        "line": 122,
-        "before": "    | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none",
-        "after": "    | .sharing what => if a.questionId = q then some what else none"
+        "line": 144,
+        "before": "      | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none",
+        "after": "      | .sharing what => if a.questionId = q then some what else none"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.agreed_spec"
+      ],
+      "note": "a vote that said no pays the parts"
+    },
+    {
+      "id": "sharing-older-yes-paid",
+      "target": "Reactivegas.Buying.agreed",
+      "guard": null,
+      "patch": {
+        "line": 144,
+        "before": "      | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none",
+        "after": "      | .sharing what => if a.verdict = .positive then some what else none"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.agreed_spec"
+      ],
+      "note": "the yes to one question pays another"
+    },
+    {
+      "id": "sharing-first-answer-stands",
+      "target": "Reactivegas.Buying.standing",
+      "guard": null,
+      "patch": {
+        "line": 136,
+        "before": "def standing (w : Buying) : Option LiveAuth := (w.money.live.filter (answersNow w)).getLast?",
+        "after": "def standing (w : Buying) : Option LiveAuth := (w.money.live.filter (answersNow w)).head?"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.an_older_round_pays_nothing",
+        "Reactivegas.Buying.only_the_last_answer",
+        "Reactivegas.Buying.paid_only_when_agreed"
+      ],
+      "note": "an older answer stands before the newer"
+    },
+    {
+      "id": "sharing-older-round-stands",
+      "target": "Reactivegas.Buying.answersNow",
+      "guard": null,
+      "patch": {
+        "line": 129,
+        "before": "  | .sharing what => what.round == w.spending.round",
+        "after": "  | .sharing _ => true"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.an_older_round_pays_nothing"
+      ],
+      "note": "an answer from before the fund was last shared out still stands"
+    },
+    {
+      "id": "sharing-taken-back-stands",
+      "target": "Reactivegas.Buying.answersNow",
+      "guard": null,
+      "patch": {
+        "line": 131,
+        "before": "        r.questionId == a.questionId && votesDecided r.cause",
+        "after": "        r.questionId == a.questionId"
       },
       "claimedKills": [
         "Reactivegas.Buying.paid_only_when_agreed"
       ],
-      "note": "a vote that said no pays the parts"
+      "note": "a question that was taken back is an answer"
     },
     {
       "id": "sharing-answers-stay",
       "target": "Reactivegas.Buying.handedOut",
       "guard": null,
       "patch": {
-        "line": 134,
+        "line": 157,
         "before": "    live := s.live.filter fun a => !isSharing a.target }",
         "after": "    live := s.live }"
       },
@@ -6717,11 +6790,12 @@
       "target": "Reactivegas.Buying.handedOut",
       "guard": null,
       "patch": {
-        "line": 133,
+        "line": 156,
         "before": "    conti := rows.foldl (fun m x => bump m x.1 x.2) (bump s.conti comuneId (-(spentInAll rows : Int)))",
         "after": "    conti := rows.foldl (fun m x => bump m x.1 x.2) s.conti"
       },
       "claimedKills": [
+        "Reactivegas.Buying.each_has_their_part",
         "Reactivegas.Buying.moneySound_handedOut",
         "Reactivegas.Buying.the_fund_pays"
       ],
@@ -6732,36 +6806,53 @@
       "target": "Reactivegas.Buying.countedAnew",
       "guard": null,
       "patch": {
-        "line": 139,
-        "before": "  spent := s.spent.map fun x => (x.1, x.2 - spentBy what.spent x.1)",
-        "after": "  spent := s.spent"
+        "line": 164,
+        "before": "    (x.1, if goneSince s what x.1 then x.2 else x.2 - spentBy what.spent x.1)",
+        "after": "    (x.1, x.2)"
       },
       "claimedKills": [
-        "Reactivegas.Buying.each_euro_counts_once"
+        "Reactivegas.Buying.each_euro_counts_once",
+        "Reactivegas.Buying.oneRow_foldBySpending",
+        "Reactivegas.Buying.who_came_back_counts_anew"
       ],
       "note": "what was spent before a sharing out counts for the next one too"
     },
     {
-      "id": "sharing-older-round-paid",
+      "id": "sharing-comeback-loses-count",
+      "target": "Reactivegas.Buying.countedAnew",
+      "guard": null,
+      "patch": {
+        "line": 164,
+        "before": "    (x.1, if goneSince s what x.1 then x.2 else x.2 - spentBy what.spent x.1)",
+        "after": "    (x.1, x.2 - spentBy what.spent x.1)"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.each_euro_counts_once",
+        "Reactivegas.Buying.who_came_back_counts_anew"
+      ],
+      "note": "who came back loses what they spent after"
+    },
+    {
+      "id": "sharing-anybody-pays",
       "target": "Reactivegas.Buying.sharedOut",
       "guard": null,
       "patch": {
-        "line": 146,
-        "before": "  demand (isResponsabile view signer && what.round == w.spending.round",
-        "after": "  demand (isResponsabile view signer"
+        "line": 172,
+        "before": "  demand (isResponsabile view signer",
+        "after": "  demand (true"
       },
       "claimedKills": [
         "Reactivegas.Buying.sharedOut_spec"
       ],
-      "note": "a question asked before the fund was last shared out is paid"
+      "note": "who is no admin pays the parts"
     },
     {
       "id": "sharing-past-the-fund",
       "target": "Reactivegas.Buying.sharedOut",
       "guard": null,
       "patch": {
-        "line": 147,
-        "before": "    && decide ((spentInAll (paidParts view what) : Int) ≤ comuneBal w.money))",
+        "line": 173,
+        "before": "    && decide ((spentInAll (paidParts view w.spending what) : Int) ≤ comuneBal w.money))",
         "after": "    && true)"
       },
       "claimedKills": [
@@ -6774,13 +6865,13 @@
       "target": "Reactivegas.Buying.paidParts",
       "guard": null,
       "patch": {
-        "line": 91,
-        "before": "  (parts what).filter fun x => GroupView.isMember x.1 view",
+        "line": 97,
+        "before": "  (parts what).filter fun x => GroupView.isMember x.1 view && !goneSince s what x.1",
         "after": "  parts what"
       },
       "claimedKills": [
-        "Reactivegas.Buying.others_are_paid_nothing",
-        "Reactivegas.Buying.the_fund_pays"
+        "Reactivegas.Buying.the_fund_pays",
+        "Reactivegas.Buying.who_left_is_paid_nothing"
       ],
       "note": "who has left gets a part"
     }

@@ -46,7 +46,8 @@ def targetJson : EconomicTarget → Json
   | .permission c => tagged "purchase" [("purchase", toJson (purchaseName c))]
   | .backdonation w => tagged "share" [("amount", toJson w)]
   | .sharing s => tagged "sharing"
-      [("round", toJson s.round), ("fund", toJson s.fund), ("spent", toJson s.spent)]
+      [("round", toJson s.round), ("fund", toJson s.fund), ("spent", toJson s.spent),
+        ("left", toJson s.left)]
 
 def kindFields : QuestionKind → List (String × Json)
   | .collective => []

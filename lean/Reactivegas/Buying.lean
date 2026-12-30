@@ -24,12 +24,13 @@ namespace Reactivegas.Buying
 
 open KelGroups (Key GroupView)
 
-/-- What each member spent since the common fund was last shared out, and how many
-times it was. It follows from the actions before, and the rules that share out the
-fund by it are the only ones that read it (`Reactivegas.Sharing`). -/
+/-- What each member spent since the common fund was last shared out, how many
+times it was, and who left the group since then, the last one first. It follows from the
+actions before, and the rules that share out the fund by it are the only ones that read it (`Reactivegas.Sharing`). -/
 structure Spending where
   round : Nat := 0
   spent : List (Key × Nat) := []
+  left : List Key := []
 deriving DecidableEq, Repr
 
 structure Buying where

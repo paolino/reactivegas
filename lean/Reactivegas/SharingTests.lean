@@ -38,7 +38,8 @@ def said : List BuyingEvent :=
     .money (.openBound "d" .collective (.permission 8)),                     -- 26
     .money (.cast "d" .assent), .money (.grantPermission 8),                 -- 27, 28
     .money (.pledge "carla" 8 2000), .money (.acceptPledge "carla" 8),       -- 29, 30
-    .settle 8 [("carla", 1500)] ]                                            -- 31
+    .settle 8 [("carla", 1500)],                                             -- 31
+    .money (.cast "t" .dissent), .money (.renounce "t") ]                    -- 32, 33
 
 def decode (data : Nat) : Option BuyingEvent := said[data]?
 
@@ -142,6 +143,33 @@ def both : List (Ident × Payload) :=
 #guard outcomes (both ++ [(2, say 20), (3, say 23), (1, say 21)]) 3 == some [true, true, false]
 #guard seen both == seen shared
 
+/-! ## The last word -/
+
+-- The yes to "s" is not paid, and Bruno's 30.00 more are given. The admins are asked
+-- again, and say no: neither is paid. If they say yes, the second one is.
+def again : List (Ident × Payload) :=
+  adopted ++ [(1, say 16), (1, say 17), (2, say 17), (3, say 23), (1, say 19)]
+#guard outcomes (again ++ [(1, say 32), (2, say 32), (1, say 18), (1, say 21)]) 4
+  == some [true, true, false, false]
+#guard outcomes (again ++ [(1, say 20), (2, say 20), (1, say 18), (1, say 21)]) 4
+  == some [true, true, false, true]
+-- While they are asked, and when the second question is taken back, the first yes holds.
+#guard outcomes (again ++ [(1, say 18)]) 1 == some [true]
+#guard outcomes (again ++ [(1, say 33), (1, say 18)]) 2 == some [true, true]
+
+/-! ## Leaving and coming back -/
+
+-- Carla leaves after the question and is let in again: her part stays in the fund with
+-- what was on her account, and what she spends afterwards still counts.
+def back : List (Ident × Payload) :=
+  adopted ++ [(1, say 16), (3, .leave), (1, .add 3), (1, say 1),
+    (1, say 25), (1, say 26), (1, say 27), (2, say 27), (1, say 28),
+    (3, say 29), (1, say 30), (1, say 31)]
+#guard counted back == some (30000, 20000, 1500, 0, 0)
+#guard seen (back ++ [(1, say 17), (2, say 17), (1, say 18)])
+  == some (23000, 22000, 28500, 0, 15000)
+#guard counted (back ++ [(1, say 17), (2, say 17), (1, say 18)]) == some (0, 0, 1500, 0, 1)
+
 /-! ## The next time -/
 
 -- Carla buys 15.00 more, by the newer closing, and the next 30.00 are all hers.
@@ -164,10 +192,10 @@ def later : List (Ident × Payload) :=
 /-! ## Cents -/
 
 -- Ten euros between three who spent the same: a cent stays.
-#guard parts ⟨0, 1000, [("anna", 5), ("bruno", 5), ("carla", 5)]⟩
+#guard parts ⟨0, 1000, [("anna", 5), ("bruno", 5), ("carla", 5)], 0⟩
   == [("anna", 333), ("bruno", 333), ("carla", 333)]
 -- Less than a cent for each is not asked about.
-#guard worthAsking ⟨0, 2, [("anna", 5), ("bruno", 5), ("carla", 5)]⟩ == false
+#guard worthAsking ⟨0, 2, [("anna", 5), ("bruno", 5), ("carla", 5)], 0⟩ == false
 
 theorem all_keep : ∀ v r, all.rules v = some r → Keeps r := by
   intro v r h
