@@ -204,7 +204,15 @@ async (page, people, T) => {
     second = await create(anna, { name: "Frantoio", producer: null });
     await back();
     await card(anna, T.groups.title).getByText("Frantoio").waitFor(short);
-    // the questions are over: the next one back is the group before
+    // the questions are over and passed by. That a group can be started was a
+    // screen on the way here, and is one again once the server has said it can
+    const begin = p.getByRole("button", { name: T.start.begin, exact: true });
+    await p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(T.entrance.startTitle, { exact: true }) }).waitFor(short);
+    await back();
+    await begin.waitFor(short);
+    await back();
+    await begin.waitFor({ state: "detached", ...short });
+    await entrance();
     await back();
     await p.getByRole("heading", { level: 1, name: "Cascina", exact: true }).waitFor(short);
     await inPart(T.parts.you);
