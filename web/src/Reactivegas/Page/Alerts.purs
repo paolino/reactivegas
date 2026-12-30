@@ -56,7 +56,7 @@ keepTelling = do
   when (st.alerts == Just "on" && not st.busy && st.toldAs /= identities st) do
     H.modify_ _ { toldAs = identities st }
     noticeWords
-    void (H.fork toServer)
+    void (H.fork (void toServer))
 
 -- | Who is here, and with how many keys.
 identities :: State -> Array String

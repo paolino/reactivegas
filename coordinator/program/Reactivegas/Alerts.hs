@@ -28,7 +28,7 @@ module Reactivegas.Alerts (
 import Control.Concurrent (forkIO, killThread)
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Concurrent.STM (atomically, isFullTBQueue, newTBQueueIO, readTBQueue, writeTBQueue)
-import Control.Exception (SomeException, bracket, try)
+import Control.Exception (SomeException, bracket, fromException, try)
 import Control.Monad (forM_, forever, replicateM, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (FromJSON (..), eitherDecode, encode, object, withObject, (.:), (.=))
@@ -38,7 +38,7 @@ import Data.ByteString.Lazy qualified as LB
 import Data.IORef (atomicModifyIORef', newIORef)
 import Data.List (nub)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (listToMaybe)
+import Data.Maybe (fromMaybe, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
@@ -54,6 +54,7 @@ import Network.Wai
 import Reactivegas.Limits (refusal)
 import Reactivegas.Notice
 import Reactivegas.Sentences (Own (..))
+import System.IO (hPutStrLn, stderr)
 
 -- | Where a member asked to be told.
 data Here = Here {hereEndpoint :: Text, hereKey :: Text, hereAuth :: Text}
@@ -88,10 +89,20 @@ withAlerts histories clock names access kels use =
             sends = forever $ do
                 (browser, said) <- atomically (readTBQueue queue)
                 now <- clock
-                r <- try (send manager secret owner now browser said) :: IO (Either SomeException Int)
-                -- the browser is no longer there
-                when (r `elem'` [404, 410]) $ drop' (endpoint browser)
-            elem' r codes = either (const False) (`elem` codes) r
+                let by = T.unpack (fromMaybe "" (service (endpoint browser)))
+                    missed why = hPutStrLn stderr ("A member could not be told through " <> by <> ": " <> why)
+                try (send manager secret owner now browser said) >>= \case
+                    Left e -> missed (briefly e)
+                    Right code
+                        -- the browser is no longer there
+                        | code `elem` [404, 410] -> drop' (endpoint browser)
+                        | code >= 300 -> missed ("it answered " <> show code)
+                        | otherwise -> pure ()
+            -- not the address, which is of one browser alone
+            briefly :: SomeException -> String
+            briefly e = case fromException e of
+                Just (HTTP.HttpExceptionRequest _ why) -> takeWhile (/= ' ') (show why)
+                _ -> "no answer"
             post what = atomically $ isFullTBQueue queue >>= \full -> unless full (writeTBQueue queue what)
             -- once in a while for each, by this memory of the last times
             seldom memory every most who now = atomicModifyIORef' memory $ \times ->
@@ -135,7 +146,7 @@ withAlerts histories clock names access kels use =
                                             , Just b <- [browserFrom endpoint key auth]
                                             ]
                                     unless (null browsers) $ do
-                                        fresh <- seldom told 60000 1 one now
+                                        fresh <- seldom told 10000 1 one now
                                         when fresh $ forM_ browsers $ \b -> post (b, LB.toStrict (encode (object ["group" .= group])))
                                 -- who asked is not told who is told
                                 pure (answered ["asked" .= True])
