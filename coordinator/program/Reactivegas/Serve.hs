@@ -30,6 +30,7 @@ import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssM
 import Network.Wai.Handler.Warp qualified as Warp
 import Network.Wai.Internal (Response (ResponseFile))
 import Network.Wai.Middleware.Gzip (GzipFiles (GzipIgnore, GzipPreCompressed), defaultGzipSettings, gzip, gzipFiles)
+import Reactivegas.Alerts (withAlerts)
 import Reactivegas.Buying (judgeOf)
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
@@ -106,13 +107,13 @@ serve port listen db web contact written given = do
                     <> ioeGetErrorString e
     access <- newAccess defaultLimits (`elem` names) clock
     bracket (withRules (isJust . judgeOf) <$> openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
-        withFounders db $ \allowed -> withCopies db milliseconds access kels $ \copies -> do
+        withFounders db $ \allowed -> withCopies db milliseconds access kels $ \copies -> withAlerts db milliseconds names access kels $ \alerts -> do
             asked <- onlyFounders contact allowed kels
             door <- openDoor allowed pin
             open <- isOpen door
             sofar <- noneWritten
             let today = aDay milliseconds (\isAction signed -> (\now -> allowance now isAction signed) <$> hostedNow kels) sofar
-            handle cannotListen . Warp.runSettings (settings open) . alone . small . onlyWhoReads . copies . ownerSays milliseconds names contact door allowed . asked . today . sayWhy kels $
+            handle cannotListen . Warp.runSettings (settings open) . alone . small . onlyWhoReads . copies . alerts . ownerSays milliseconds names contact door allowed . asked . today . sayWhy kels $
                 kelApp access kels (Just (whole (packed (staticApp (pageFiles page)))))
   where
     -- No other page draws this one inside itself, to lead somebody to press

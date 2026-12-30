@@ -73,11 +73,13 @@ test-suite money
     LimitsSpec
     MoneySpec
     MovementsSpec
+    NoticeSpec
     Reactivegas.Amount
     Reactivegas.Called
     Reactivegas.Limits
     Reactivegas.Listing
     Reactivegas.Move
+    Reactivegas.Notice
     Reactivegas.Report
     ReaderSpec
     ReadingSpec
@@ -90,12 +92,14 @@ test-suite money
     , base                     >=4.18 && <5
     , bytestring               >=0.11 && <0.13
     , containers               >=0.6  && <0.8
+    , crypton                  >=1.1.1 && <2
     , hspec                    >=2.11 && <2.12
     , kelgroups
     , kelgroups:pure
     , http-types               >=0.12 && <0.13
     , keri-hs
     , QuickCheck               >=2.14 && <2.16
+    , ram                      >=0.20 && <1
     , reactivegas-coordinator
     , text                     >=2.0  && <2.2
     , wai                      >=3.2  && <3.3
@@ -197,6 +201,7 @@ executable reactivegas
   main-is:         Main.hs
   other-modules:
     Paths_reactivegas_coordinator
+    Reactivegas.Alerts
     Reactivegas.Amount
     Reactivegas.Backup
     Reactivegas.Called
@@ -209,6 +214,7 @@ executable reactivegas
     Reactivegas.Listing
     Reactivegas.Memory
     Reactivegas.Move
+    Reactivegas.Notice
     Reactivegas.Options
     Reactivegas.Proof
     Reactivegas.Reads
@@ -233,8 +239,10 @@ executable reactivegas
     , kelgroups:pure
     , keri-hs
     , opt-env-conf             >=0.9   && <1
+    , ram                      >=0.20  && <1
     , reactivegas-coordinator
     , sqlite-simple            >=0.4   && <0.5
+    , stm                      >=2.5   && <2.6
     , text                     >=2.0   && <2.2
     , time                     >=1.12  && <1.15
     , unicode-transforms       >=0.4   && <0.5
