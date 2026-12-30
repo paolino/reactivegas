@@ -459,10 +459,12 @@ start = do
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
   H.gets _.help >>= traverse_ openHelp
+  from <- H.get
   during true do
     meanwhile
     synced
-    refresh
+    -- the page could be used since then
+    refreshFrom from
     -- what the group on show says of the server is enough
     own <- maybe false _.own <$> H.gets _.loaded
     when own (H.modify_ _ { trouble = Nothing })
@@ -869,10 +871,13 @@ inView = do
   pure (st.group >>= \g -> Home.entryOf st.server g home)
 
 refresh :: forall o m. MonadAff m => Handler o m
-refresh = do
+refresh = H.get >>= refreshFrom
+
+-- | The same, where what was on show has been there for a while already.
+refreshFrom :: forall o m. MonadAff m => State -> Handler o m
+refreshFrom from = do
   meanwhile
-  from <- H.get
-  let group = from.group
+  group <- H.gets _.group
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
@@ -1020,7 +1025,7 @@ notice thorough = do
 -- | was not on show was being read.
 toldOut :: forall o m. MonadAff m => State -> Handler o m
 toldOut from = H.get >>= \st ->
-  when (isJust st.loaded || (not from.outside && isNothing from.untaken && st.part == from.part))
+  when (isJust st.loaded || (not from.outside && isNothing from.untaken && st.part == from.part && st.thing == from.thing))
     (when (st.part /= Purchases || st.thing /= []) (goTo Purchases []))
 
 -- | There is no identity here for the group in view, but there may be one kept
