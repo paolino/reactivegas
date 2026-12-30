@@ -137,9 +137,12 @@ def shared : List (Ident × Payload) := adopted ++ [(1, say 16), (1, say 17), (2
 -- Carla leaves: her account goes to the fund, and her part stays there.
 #guard seen (adopted ++ [(1, say 16), (3, .leave), (1, say 17), (2, say 17), (1, say 18)])
   == some (23000, 22000, 0, 0, 15000)
--- Two questions at once: the second one, agreed too, pays nothing after the first.
+-- One question at a time: not again while they vote, and again once it is taken back.
+#guard outcomes (adopted ++ [(1, say 16), (2, say 19)]) 2 == some [true, false]
+#guard outcomes (adopted ++ [(1, say 19), (1, say 33), (1, say 16)]) 3 == some [true, true, true]
+-- Asked again before the first is paid: the second, agreed too, pays nothing after it.
 def both : List (Ident × Payload) :=
-  adopted ++ [(1, say 16), (1, say 19), (1, say 17), (2, say 17), (1, say 20), (1, say 18)]
+  adopted ++ [(1, say 16), (1, say 17), (2, say 17), (1, say 19), (1, say 20), (1, say 18)]
 #guard outcomes (both ++ [(2, say 20), (3, say 23), (1, say 21)]) 3 == some [true, true, false]
 #guard seen both == seen shared
 

@@ -6690,7 +6690,7 @@
       "target": "Reactivegas.Buying.asked",
       "guard": null,
       "patch": {
-        "line": 117,
+        "line": 124,
         "before": "      && isResponsabile view signer && worthAsking (toShare w) then",
         "after": "      && worthAsking (toShare w) then"
       },
@@ -6704,7 +6704,7 @@
       "target": "Reactivegas.Buying.agreed",
       "guard": null,
       "patch": {
-        "line": 144,
+        "line": 148,
         "before": "      | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none",
         "after": "      | .sharing what => if a.questionId = q then some what else none"
       },
@@ -6718,7 +6718,7 @@
       "target": "Reactivegas.Buying.agreed",
       "guard": null,
       "patch": {
-        "line": 144,
+        "line": 148,
         "before": "      | .sharing what => if a.questionId = q ∧ a.verdict = .positive then some what else none",
         "after": "      | .sharing what => if a.verdict = .positive then some what else none"
       },
@@ -6732,7 +6732,7 @@
       "target": "Reactivegas.Buying.standing",
       "guard": null,
       "patch": {
-        "line": 136,
+        "line": 140,
         "before": "def standing (w : Buying) : Option LiveAuth := (w.money.live.filter (answersNow w)).getLast?",
         "after": "def standing (w : Buying) : Option LiveAuth := (w.money.live.filter (answersNow w)).head?"
       },
@@ -6745,10 +6745,10 @@
     },
     {
       "id": "sharing-older-round-stands",
-      "target": "Reactivegas.Buying.answersNow",
+      "target": "Reactivegas.Buying.ofNow",
       "guard": null,
       "patch": {
-        "line": 129,
+        "line": 114,
         "before": "  | .sharing what => what.round == w.spending.round",
         "after": "  | .sharing _ => true"
       },
@@ -6758,13 +6758,27 @@
       "note": "an answer from before the fund was last shared out still stands"
     },
     {
+      "id": "sharing-asked-twice",
+      "target": "Reactivegas.Buying.asked",
+      "guard": null,
+      "patch": {
+        "line": 123,
+        "before": "      && !(w.money.bindings.any fun b => ofNow w b.2)",
+        "after": "      && true"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.one_question_at_a_time"
+      ],
+      "note": "the admins are asked again while they vote"
+    },
+    {
       "id": "sharing-taken-back-stands",
       "target": "Reactivegas.Buying.answersNow",
       "guard": null,
       "patch": {
-        "line": 131,
-        "before": "        r.questionId == a.questionId && votesDecided r.cause",
-        "after": "        r.questionId == a.questionId"
+        "line": 136,
+        "before": "    r.questionId == a.questionId && votesDecided r.cause",
+        "after": "    r.questionId == a.questionId"
       },
       "claimedKills": [
         "Reactivegas.Buying.paid_only_when_agreed"
@@ -6776,7 +6790,7 @@
       "target": "Reactivegas.Buying.handedOut",
       "guard": null,
       "patch": {
-        "line": 157,
+        "line": 161,
         "before": "    live := s.live.filter fun a => !isSharing a.target }",
         "after": "    live := s.live }"
       },
@@ -6790,7 +6804,7 @@
       "target": "Reactivegas.Buying.handedOut",
       "guard": null,
       "patch": {
-        "line": 156,
+        "line": 160,
         "before": "    conti := rows.foldl (fun m x => bump m x.1 x.2) (bump s.conti comuneId (-(spentInAll rows : Int)))",
         "after": "    conti := rows.foldl (fun m x => bump m x.1 x.2) s.conti"
       },
@@ -6806,7 +6820,7 @@
       "target": "Reactivegas.Buying.countedAnew",
       "guard": null,
       "patch": {
-        "line": 164,
+        "line": 168,
         "before": "    (x.1, if goneSince s what x.1 then x.2 else x.2 - spentBy what.spent x.1)",
         "after": "    (x.1, x.2)"
       },
@@ -6822,7 +6836,7 @@
       "target": "Reactivegas.Buying.countedAnew",
       "guard": null,
       "patch": {
-        "line": 164,
+        "line": 168,
         "before": "    (x.1, if goneSince s what x.1 then x.2 else x.2 - spentBy what.spent x.1)",
         "after": "    (x.1, x.2 - spentBy what.spent x.1)"
       },
@@ -6837,7 +6851,7 @@
       "target": "Reactivegas.Buying.sharedOut",
       "guard": null,
       "patch": {
-        "line": 172,
+        "line": 176,
         "before": "  demand (isResponsabile view signer",
         "after": "  demand (true"
       },
@@ -6851,7 +6865,7 @@
       "target": "Reactivegas.Buying.sharedOut",
       "guard": null,
       "patch": {
-        "line": 173,
+        "line": 177,
         "before": "    && decide ((spentInAll (paidParts view w.spending what) : Int) ≤ comuneBal w.money))",
         "after": "    && true)"
       },

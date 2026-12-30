@@ -109,11 +109,18 @@ def worthAsking (what : Sharing) : Bool := (parts what).any fun x => decide (0 <
 
 /-! ## Asking and paying -/
 
-/-- An admin asks the admins, together, to share out the fund as it is now. -/
+/-- Is it about the sharing out that comes next, not about one already done? -/
+def ofNow (w : Buying) : EconomicTarget → Bool
+  | .sharing what => what.round == w.spending.round
+  | _ => false
+
+/-- An admin asks the admins, together, to share out the fund as it is now. They are
+asked one thing at a time: not while they are voting on it already. -/
 def asked (threshold : KelGroups.Sovereign.ThresholdRule) (signer : Key) (view : GroupView)
     (w : Buying) (q : KelGroups.Vote.QuestionId) : Except StepError Buying :=
   if (KelGroups.Vote.lookupQuestion q w.money.votes).isNone
       && !(w.money.votes.closed.any fun r => r.questionId == q)
+      && !(w.money.bindings.any fun b => ofNow w b.2)
       && isResponsabile view signer && worthAsking (toShare w) then
     match voteApply threshold.count view
         { w.money with bindings := (q, .sharing (toShare w)) :: w.money.bindings }
@@ -125,11 +132,8 @@ def asked (threshold : KelGroups.Sovereign.ThresholdRule) (signer : Key) (view :
 /-- Is it an answer of the admins about sharing out the fund as it is counted now? One
 from before the fund was last shared out is not, nor a question that was taken back. -/
 def answersNow (w : Buying) (a : LiveAuth) : Bool :=
-  match a.target with
-  | .sharing what => what.round == w.spending.round
-      && w.money.votes.closed.any fun r =>
-        r.questionId == a.questionId && votesDecided r.cause
-  | _ => false
+  ofNow w a.target && w.money.votes.closed.any fun r =>
+    r.questionId == a.questionId && votesDecided r.cause
 
 /-- The last answer of the admins about it: a newer one takes the place of the older,
 a no as well as a yes. -/
@@ -499,6 +503,16 @@ theorem asked_spec {q : KelGroups.Vote.QuestionId}
     · cases h
   · cases h
 
+/-- **One question at a time**: while the admins vote on sharing out the fund, nobody
+asks them again. So one answer follows another, and which one is the last is plain. -/
+theorem one_question_at_a_time {b : KelGroups.Vote.QuestionId × EconomicTarget}
+    (voting : b ∈ w.money.bindings) (now : ofNow w b.2 = true)
+    (q : KelGroups.Vote.QuestionId) :
+    asked threshold signer view w q = .error StepError.rejected := by
+  have : (w.money.bindings.any fun b => ofNow w b.2) = true :=
+    List.any_eq_true.mpr ⟨b, voting, now⟩
+  simp [asked, this]
+
 theorem sharedOut_spec {q : KelGroups.Vote.QuestionId} (h : sharedOut signer view w q = some w') :
     ∃ what, agreed w q = some what ∧ isResponsabile view signer = true
       ∧ (spentInAll (paidParts view w.spending what) : Int) ≤ comuneBal w.money
@@ -536,7 +550,7 @@ theorem paid_only_when_agreed {q : KelGroups.Vote.QuestionId} {what : Sharing}
   have mem := List.mem_filter.mp (List.mem_of_getLast? ha)
   refine ⟨a, mem.1, id, yes, about, ?_⟩
   have now := mem.2
-  simp only [answersNow, about, Bool.and_eq_true, List.any_eq_true, beq_iff_eq] at now
+  simp only [answersNow, ofNow, about, Bool.and_eq_true, List.any_eq_true, beq_iff_eq] at now
   obtain ⟨_, r, hr, same, votes⟩ := now
   exact ⟨r, hr, same.trans id, votes⟩
 
@@ -718,7 +732,7 @@ theorem an_older_round_pays_nothing {q : KelGroups.Vote.QuestionId} {what : Shar
     (ha : agreed w q = some what) : what.round = w.spending.round := by
   obtain ⟨a, hs, _, _, about⟩ := agreed_spec ha
   have now := (List.mem_filter.mp (List.mem_of_getLast? hs)).2
-  simp only [answersNow, about, Bool.and_eq_true, beq_iff_eq] at now
+  simp only [answersNow, ofNow, about, Bool.and_eq_true, beq_iff_eq] at now
   exact now.1
 
 /-- **There is no equal share any more**, asked for or paid. -/
