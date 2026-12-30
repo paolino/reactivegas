@@ -11,6 +11,7 @@ for, or is about to change the code. It says what the released program does. The
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The rules about members and admins: the server, and every reader again. The rules of the money: every reader, and not the server. |
 | What can the server do to me? | Refuse, stop answering, or show the group as it was earlier, which you are told if you had read what is missing, and can prove if the server had signed it. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
+| What does it learn when I am told something waits? | That something waits for you, from who acted, and which browser you asked to be told on. Not what it is. The service of the browser's maker learns that a notice came, and cannot read it. |
 | What do I trust it for? | The web page it serves, which handles your keys in your browser, showing the latest history, and telling nobody else who the members are. |
 
 ## The parts
@@ -21,7 +22,7 @@ flowchart TB
     cli["Command line<br/>keys in a folder"]
     server["Server<br/>checks who signs, when,<br/>and the rules about members"]
     histories[("Signed histories")]
-    aside[("Locked identity copies,<br/>allowed founders,<br/>the owner's public key")]
+    aside[("Locked identity copies,<br/>allowed founders,<br/>the owner's public key,<br/>which browsers to tell")]
     page -- "reads histories, sends actions" --> server
     cli -- "reads histories, sends actions" --> server
     server -- "appends what it accepts" --> histories

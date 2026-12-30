@@ -13,7 +13,7 @@ resta accanto a quello che hai aperto.
 | **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** e **Contanti tra responsabili** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, **La copia del gruppo** che questo browser tiene, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, e **Lascia il gruppo**), **La tua identità**, la lingua e le **Spiegazioni** |
+| **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, e **Lascia il gruppo**), **La tua identità**, **Avvisami**, la lingua e le **Spiegazioni** |
 
 Il nome del gruppo è in cima a ogni schermata: premilo per vedere **I tuoi gruppi**. Da
 lì ne apri un altro, chiedi di entrare in uno, o ne crei uno. Quella pagina è fatta come
@@ -212,6 +212,32 @@ responsabile non si dice niente: basta quello.
 
 A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
 sei responsabile**, finché non preme **Vai avanti**.
+
+## Quando qualcosa aspetta te
+
+Sotto **Tu**, **Avvisami**, puoi chiedere che questo dispositivo ti avvisi, anche a
+pagina chiusa, quando c'è qualcosa per te: un voto, un ordine da accettare in un
+acquisto che hai aperto, o il gruppo che ti ha fatto entrare. Il browser ti chiede il
+permesso. Vale per il dispositivo su cui lo premi e per tutti i tuoi gruppi su quel
+server; **Non avvisarmi più** lo toglie.
+
+L'avviso dice solo **C'è qualcosa per te**, con il nome del gruppo: niente nomi, niente
+soldi. Toccalo, e la pagina si apre su quel gruppo. Lo manda il server attraverso il
+servizio di chi ha fatto il browser (Google, Apple, Mozilla o Microsoft), chiuso in modo
+che quel servizio non lo legga. Il server sa chi avvisare, perché glielo dice la pagina di
+chi ha appena firmato, e non sa perché. Chi firma con il programma `reactivegas` non fa
+partire avvisi, e un avviso può non arrivare: quello che conta è sempre il gruppo.
+Se sostituisci la tua chiave, un dispositivo rimasto con quella vecchia non riceve più
+nulla.
+
+Puoi tenere Reactivegas tra le tue app. Su Android, nel menù di Chrome, premi **Aggiungi
+a schermata Home** o **Installa app**: la tua identità c'è già. Su iPhone e iPad è l'unico
+modo di ricevere gli avvisi, e la pagina tra le app comincia vuota:
+
+1. in **La tua identità** salva un file, o tieni una copia sul server;
+2. in Safari premi **Condividi**, poi **Aggiungi alla schermata Home**;
+3. apri Reactivegas da lì, porta la tua identità dal file o dalla copia, e premi
+   **Avvisami su questo dispositivo** in **Tu**, **Avvisami**.
 
 ## Con la pagina web
 

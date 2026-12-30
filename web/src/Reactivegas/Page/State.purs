@@ -33,6 +33,7 @@ module Reactivegas.Page.State
   , input
   , keep
   , learnNames
+  , noticeWords
   , keptAs
   , look
   , lookForFounding
@@ -104,6 +105,7 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.Subscription as HS
+import Reactivegas.Alerts as Alerts
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
 import Reactivegas.Groups (Standing(..))
@@ -115,7 +117,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Kept as Kept
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, learned, readAmount, cameAs)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupKey, learned, readAmount, cameAs)
 import Reactivegas.Moving as Moving
 import Reactivegas.Manual as Manual
 import Reactivegas.Page.Part (Part(..))
@@ -226,6 +228,11 @@ type State =
   , manualUnread :: Boolean
   -- | Without the sentences that only explain
   , lean :: Boolean
+  -- | Whether this browser is told when something waits, and if not why, once
+  -- | the browser said it: see Reactivegas.Alerts
+  , alerts :: Maybe String
+  -- | Whom the server was last asked to tell here
+  , toldAs :: Array String
   }
 
 -- | How a group is created on this server: by anybody, or by those who asked
@@ -344,6 +351,9 @@ data Action
   | CloseHelp
   -- | Show the sentences that explain, or not
   | Explained Boolean
+  -- | Be told on this device when something waits, or no more
+  | StartTelling
+  | StopTelling
   | Leaving (Maybe Departure)
   | LeaveNow Departure
   | FileChosen
@@ -424,6 +434,9 @@ prepare = do
   -- Whoever reads what is kept here writes it again: the names come first
   names <- stored "names"
   H.modify_ _ { server = server, names = fromMaybe Object.empty names }
+  void $ H.fork do
+    now <- liftAff Alerts.standing
+    H.modify_ \st -> st { alerts = st.alerts <|> Just now }
 
 -- | The page as it is opened.
 start :: forall o m. MonadAff m => Handler o m
@@ -665,6 +678,15 @@ speak :: forall o m. MonadAff m => Words -> Handler o m
 speak words = do
   liftEffect (Browser.setLanguage words.code)
   H.modify_ _ { words = words }
+  noticeWords
+
+-- | Keep what is said on this device when something waits, as the reader calls
+-- | their groups.
+noticeWords :: forall o m. MonadAff m => Handler o m
+noticeWords = H.get >>= \st -> when (st.alerts == Just "on") do
+  let
+    called = Array.mapMaybe (\e -> Tuple e.group <<< st.words.alerts.waitsIn <$> Object.lookup (groupKey e.group) st.names) st.home.entries
+  liftEffect (Alerts.remember { groups: Object.fromFoldable called, other: st.words.alerts.waits })
 
 failed :: forall o m. Trouble -> Handler o m
 failed t
@@ -845,7 +867,7 @@ atHome st
   | paged st = st
   | Array.null st.home.secrets = inPart Group ([ [ "already" ] ] <> if isJust st.joining then [] else [ [ "file" ] ]) st
   | firstly st = inPart Group [ [ "already" ] ] st
-  | st.part == You = inPart You [ [ "identity" ], [ "language" ], [ "explained" ] ] st
+  | st.part == You = inPart You [ [ "identity" ], [ "alerts" ], [ "language" ], [ "explained" ] ] st
   | isJust st.group = inPart Group [] st
   | starting st = st { part = Group, thing = [ "start" ] }
   | otherwise = inPart Group ([ [ "ask" ], [ "file" ] ] <> if isJust st.founding then [ [ "start" ] ] else []) st
@@ -1096,6 +1118,16 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
       say done
+      for_ (Array.zip (Array.fromFoldable st.loaded) (Array.fromFoldable there)) \(Tuple before now) ->
+        tellOthers entry (Alerts.newlyAwaited entry.identity before.view now.view)
+
+-- | Have the members told for whom something waits now. The server learns whom,
+-- | not why; nothing hangs on whether it does it.
+tellOthers :: forall o m. MonadAff m => Entry -> Array String -> Handler o m
+tellOthers entry who = unless (Array.null who) $ void $ H.fork do
+  st <- H.get
+  void $ liftAff $ Server.signIn st.home.secrets entry
+    >>>= \actor -> request (Browser.postAs actor.session "/alerts/wake" (stringify (encodeJson { who })))
 
 -- | The identity that would found a group here: the same one until it does,
 -- | since a server that gives permissions gives them to it. One made by an

@@ -52,6 +52,7 @@ import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Frame as Frame
+import Reactivegas.Page.Alerts as Alerts
 import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
@@ -130,6 +131,8 @@ blank =
   , manual: Object.empty
   , manualUnread: false
   , lean: false
+  , alerts: Nothing
+  , toldAs: []
   }
 
 app :: forall q i o m. MonadAff m => H.Component q i o m
@@ -148,7 +151,7 @@ handleAction action = do
   -- the answer to the last button goes when the next one is pressed
   when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing }
   before <- H.get
-  act action *> matchCaption *> meetInviter
+  act action *> matchCaption *> meetInviter *> Alerts.keepTelling
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
   attend
@@ -227,6 +230,8 @@ act = case _ of
   Explained shown -> do
     liftEffect (Browser.save "lean" (if shown then "" else "1"))
     H.modify_ _ { lean = not shown }
+  StartTelling -> working Alerts.startTelling
+  StopTelling -> working Alerts.stopTelling
   ThenOpen thing first -> do
     from <- H.get
     act first
@@ -971,6 +976,7 @@ homePage st = HH.div_ (map drawn (if unparted st then [ Group ] else [ Group, Yo
 aboutOneself :: State -> Array Html.Entry
 aboutOneself st =
   [ line [ "identity" ] w.identity.title (if keptElsewhere st then "" else w.identity.onlyHereShort) ""
+  , line [ "alerts" ] w.alerts.title "" (Alerts.short st)
   , line [ "language" ] w.language "" ""
   , line [ "explained" ] w.help.explained "" (if st.lean then w.help.off else w.help.on)
   ]
@@ -980,6 +986,7 @@ aboutOneself st =
 oneselfCards :: forall m. State -> Array { name :: String, card :: Unit -> Html m }
 oneselfCards st =
   [ { name: "identity", card: \_ -> yourIdentity st }
+  , { name: "alerts", card: \_ -> Alerts.tellMe st }
   , { name: "language", card: \_ -> card st.words.language [ language st ] }
   , { name: "explained", card: \_ -> explained st }
   ]
@@ -1334,7 +1341,7 @@ stands st l thing = thing == [] || case st.part of
   You -> case thing of
     [ "called" ] -> me /= "" && not (nameAsked st v me)
     [ "reach" ] -> me /= ""
-    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "language" ], [ "explained" ] ]
+    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "alerts" ], [ "language" ], [ "explained" ] ]
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
   request name = Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests

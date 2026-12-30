@@ -13,7 +13,7 @@ stays beside what you opened.
 | **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
 | **Money** | **Your account**, **Record cash** and **Cash between admins** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, **The copy of the group** that this browser keeps, and **Recorded and not counted** when there is something in it |
-| **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, and **Leave the group**), **Your identity**, the language and **Explanations** |
+| **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, and **Leave the group**), **Your identity**, **Tell me**, the language and **Explanations** |
 
 The name of the group is at the top of every screen: press it to see **Your groups**.
 There you open another one, ask to join one, or start one. That page is made as a
@@ -205,6 +205,31 @@ admin is the majority.
 
 Who becomes an admin is told on top of the page what they can do now: **You are an
 admin now**, until they press **Go on**.
+
+## When something waits for you
+
+Under **You**, **Tell me**, you can ask this device to tell you, even with the page
+closed, when there is something for you: a vote, an order to accept in a purchase you
+opened, or the group that let you in. The browser asks for your permission. It holds for
+the device you press it on and for all your groups on that server; **Stop telling me**
+takes it away.
+
+The notice says only **There is something for you**, with the name of the group: no
+names, no money. Tap it, and the page opens on that group. The server sends it through the
+service of who made the browser (Google, Apple, Mozilla or Microsoft), locked so that the
+service cannot read it. The server knows whom to tell, because the page of who has just
+signed says so, and does not know why. Who signs with the `reactivegas` program sets off
+no notices, and a notice may not arrive: what counts is always the group. If you replace
+your key, a device left with the old one is told nothing more.
+
+You can keep Reactivegas among your apps. On Android, in the menu of Chrome, press **Add to
+Home screen** or **Install app**: your identity is there already. On an iPhone or iPad it is
+the only way to be told, and the page among the apps starts empty:
+
+1. in **Your identity** save a file, or keep a copy on the server;
+2. in Safari press **Share**, then **Add to Home Screen**;
+3. open Reactivegas from there, bring your identity from the file or from the copy, and press
+   **Tell me on this device** in **You**, **Tell me**.
 
 ## With the web page
 

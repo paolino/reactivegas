@@ -105,7 +105,7 @@ async (page, url, loader, T) => {
     // a group that comes from another server
     T.moved.startTitle,
     // what this browser keeps
-    T.kept.cardTitle,
+    T.kept.cardTitle, T.alerts.title,
   ];
 
   // Press everything; returns how many buttons that sign were found
