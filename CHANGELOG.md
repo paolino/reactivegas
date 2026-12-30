@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0-alpha.15](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.14...v2.0.0-alpha.15) (2026-12-30)
+
+
+### Features
+
+* one template for every screen, changing group from its name, and one voice ([37b2a33](https://github.com/paolino/reactivegas/commit/37b2a330a089e9cfceb78bd59df67b139a669375))
+
+
+### Bug Fixes
+
+* only who turns out not to be in a group is led to where it says so ([df12d1b](https://github.com/paolino/reactivegas/commit/df12d1b081e17f3471fb446ca06cde25d84da865))
+* the questions about a new group go on where they were when a yes comes back ([eeeb084](https://github.com/paolino/reactivegas/commit/eeeb08489d5cab01817d72267f896f81565e198e))
+* **web:** name the line that replaces one's key by what it does ([4d14319](https://github.com/paolino/reactivegas/commit/4d143198340d6a575440a7f4214cf80319d6e2ed))
+* **web:** name the line that replaces one's key by what it does ([5f72ce1](https://github.com/paolino/reactivegas/commit/5f72ce13055e28fc3b836a2fe5e00235a6b8ef4a))
+* what is opened while the page is still starting stays open ([1656d01](https://github.com/paolino/reactivegas/commit/1656d017666d285d3aa00c1f71e607aeeb1dbe32))
+
 ## [2.0.0-alpha.14](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.13...v2.0.0-alpha.14) (2026-12-30)
 
 
