@@ -18,6 +18,7 @@ module Reactivegas.May
   , deposit
   , giveBack
   , returnShare
+  , fromFund
   , give
   , leave
   , elect
@@ -158,13 +159,14 @@ giveBack v me
 
 -- | The same amount to every member, the silent ones too.
 returnShare :: View -> String -> Number -> Offer
-returnShare v me each =
-  let
-    total = each * toNumber (Array.length v.members)
-  in
-    if not (isAdmin v me) then NotYours
-    else if v.money.commonFund < total then Lacking (FundShort total)
-    else Offered
+returnShare v me each = fromFund v me (each * toNumber (Array.length v.members))
+
+-- | An admin pays this much out of the common fund, when it is there.
+fromFund :: View -> String -> Number -> Offer
+fromFund v me total
+  | not (isAdmin v me) = NotYours
+  | v.money.commonFund < total = Lacking (FundShort total)
+  | otherwise = Offered
 
 -- | A group with members keeps an admin.
 leave :: View -> String -> Offer

@@ -398,6 +398,12 @@ What the program itself prints. Every command has its own `--help`.
 --8<-- "coordinator/test/help/share.txt"
 ```
 
+## reactivegas share show
+
+```text
+--8<-- "coordinator/test/help/share-show.txt"
+```
+
 ## reactivegas share ask
 
 ```text

@@ -1,6 +1,7 @@
 -- | The group as the rules describe it, and small questions about it.
 module Reactivegas.Model
   ( Uneven
+  , Part
   , View
   , Waiting
   , NotCounted
@@ -31,6 +32,7 @@ module Reactivegas.Model
   , sameTarget
   , closing
   , share
+  , sharingOut
   , questionsOn
   , decided
   , isAdmin
@@ -65,6 +67,7 @@ module Reactivegas.Model
   , onTheList
   , ordered
   , mostPaid
+  , bySpending
   , newestRules
   ) where
 
@@ -338,6 +341,10 @@ type View =
       -- | How many times a purchase of this name was opened
       , openings :: Array { purchase :: String, times :: Int }
       }
+  -- | Where the common fund goes back by what each member spent: what they
+  -- | spent since the last time, what each would get if the admins were asked
+  -- | now, and what each gets by a vote, by its question
+  , sharing :: Maybe { spent :: Array Part, parts :: Array Part, asked :: Object (Array Part), taken :: Array String }
   -- | How the latest vote on a producer ended, with none open since
   , endings :: Array { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int }
   -- | What each open vote on a producer lacks, by the producer
@@ -518,6 +525,10 @@ closing p = { t: "purchase", purchase: Just p, amount: Nothing }
 share :: Number -> Target
 share v = { t: "share", purchase: Nothing, amount: Just v }
 
+-- | The whole fund, by what each member spent.
+sharingOut :: Target
+sharingOut = { t: "sharing", purchase: Nothing, amount: Nothing }
+
 questionsOn :: View -> Target -> Array Question
 questionsOn v target =
   Array.filter (\q -> map (sameTarget target) q.target == Just true) v.money.questions
@@ -560,6 +571,9 @@ offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers
 onTheList :: View -> Array Producer
 onTheList v = Array.filter _.listed v.supply.producers
 
+-- | An amount of one member's.
+type Part = { member :: String, amount :: Number }
+
 -- | An accepted pledge that is not what its member's order comes to.
 type Uneven = { purchase :: String, member :: String, cost :: Number, pledged :: Number }
 
@@ -571,12 +585,16 @@ uneven v p = if mostPaid v.rules.config then [] else Array.filter (\x -> x.purch
 -- | The money rules this page makes new groups with, and proposes to the others:
 -- | the program's `newestRules`.
 newestRules :: Int
-newestRules = 3
+newestRules = 4
 
 -- | Whether a pledge is the most a member pays, so that closing a purchase says
 -- | what each part came to and gives back the rest.
 mostPaid :: Settings -> Boolean
 mostPaid c = maybe false (_ >= 3) c.rules
+
+-- | Whether the common fund goes back whole, by what each member spent.
+bySpending :: Settings -> Boolean
+bySpending c = maybe false (_ >= 4) c.rules
 
 -- | What somebody's order comes to; nothing without one.
 costOf :: Buy -> String -> Number

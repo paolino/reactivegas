@@ -60,11 +60,11 @@ the purchase, and `--silence` and `--wait` take a time, such as
 `14d`. The command line needs your identity first: see
 [Your identity in more than one place](identity.md).
 
-## Newer rules for purchases
+## Newer rules for the money
 
 Now and then a version of the program brings newer rules for the money. A group is never
 moved to them by updating the program: its admins decide. The page then shows **There are
-newer rules for purchases**, in **Group** under **Rules**, with what they change and
+newer rules for the money**, in **Group** under **Rules**, with what they change and
 **Propose the newer rules**. The admins answer under **Proposals**, as for any other rule.
 
 From the moment the vote passes, everybody in the group is on the newer rules. What was
@@ -75,9 +75,11 @@ accounts until it is updated: reloading the page is enough.
 No group can be moved to rules that do not exist yet: such a proposal is refused.
 
 The newer rules of today say that
-[a pledge is the most a member pays](buying.md#closing-a-purchase-what-was-not-spent-goes-back).
-Groups started from now on have them already. From the command line, `group new-rules`
-proposes them.
+[a pledge is the most a member pays](buying.md#closing-a-purchase-what-was-not-spent-goes-back),
+and that [the common fund goes back to who bought](money.md#the-common-fund), by how much
+each spent. A group on rules older than both takes them together, with one vote. Groups
+started from now on have them already. From the command line, `group new-rules` proposes
+them.
 
 ## Leaving or being removed
 

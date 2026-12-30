@@ -96,6 +96,9 @@ encodeTarget :: Target -> Value
 encodeTarget = \case
     ClosePermission c -> tagged "purchase" ["purchase" .= c]
     EqualShare w -> tagged "share" ["amount" .= w]
+    -- not read back: nobody signs it, it follows from the actions before
+    BySpending Sharing{sharingRound, sharingFund, sharingSpent, sharingLeft} ->
+        tagged "sharing" ["round" .= sharingRound, "fund" .= sharingFund, "spent" .= sharingSpent, "left" .= sharingLeft]
 
 encodeKind :: QuestionKind -> [Pair]
 encodeKind = \case
@@ -289,6 +292,8 @@ refusalName = \case
     PledgesPending -> "pledgesPending"
     NoAuthorization -> "noAuthorization"
     QuestionIdUsed -> "questionIdUsed"
+    NothingToShare -> "nothingToShare"
+    AskedAlready -> "sharingAsked"
     VoteRefused e -> case e of
         NotResponsabile -> "voterNotAdmin"
         QuestionNotFound -> "noSuchQuestion"

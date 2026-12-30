@@ -16,7 +16,7 @@ import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Int as Int
-import Data.Maybe (Maybe(..), maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Effect.Aff.Class (class MonadAff)
 import Foreign.Object as Object
 import Halogen as H
@@ -25,8 +25,8 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, isAdmin, readAmount, share, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, typed, keyed)
+import Reactivegas.Model (at, called, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
+import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -174,8 +174,9 @@ fundCard c = card w.fund.title $
         else []
       )
     <> instead w [ May.give v me ]
+    <> maybe [] sharing v.sharing
     <>
-      ( if admin then
+      ( if admin && isNothing v.sharing then
           [ row [ field st "share" w.fund.each, shareButton c ]
           ] <> tooMuch c
         else []
@@ -192,7 +193,7 @@ fundCard c = card w.fund.title $
           { t: "share", amount: Just x } | a.result == "yes" && admin ->
             [ row $
                 [ HH.span_ [ HH.text (w.fund.saidYes (w.amount x)) ] ]
-                  <> offered (May.returnShare v me x) [ button st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
+                  <> offered (May.returnShare v me x) [ button st (SignShown (Still.returning a.question) _.done.returned (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
             ]
               <> instead w [ May.returnShare v me x ]
           _ -> []
@@ -203,6 +204,46 @@ fundCard c = card w.fund.title $
   { st, me, admin } = c
   v = c.view
   w = c.words
+  -- the whole of it, by what each member spent since the last time
+  sharing s =
+    [ explain w.fund.bySpending ]
+      <> (if Array.null asked && Array.all short standing then now s else [])
+      <> Array.concatMap
+        ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts (at' q.question) ]
+            <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
+        )
+        asked
+      <> Array.concatMap
+        ( \a ->
+            let
+              rows = at' a.question
+              may = May.fromFund v me (all rows)
+            in
+              [ HH.p_ [ HH.text w.fund.saidYesSharing ], parts rows ]
+                <> offered may [ strong st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "paySharing", question: a.question }))) w.fund.shareOut ]
+                <> instead w [ may ]
+        )
+        standing
+    where
+    -- one that would pay nobody any more, for they left, is worth nothing
+    standing = Array.filter (\a -> all (at' a.question) > 0.0) agreed
+    at' q = fromMaybe [] (Object.lookup q s.asked)
+    all = Array.foldl (\n r -> n + r.amount) 0.0
+    -- the fund went down since they said yes: they can be asked again
+    short a = all (at' a.question) > v.money.commonFund
+  asked = Array.filter (\q -> map _.t q.target == Just "sharing") v.money.questions
+  agreed = Array.filter (\a -> a.target.t == "sharing" && a.result == "yes") v.money.authorizations
+  now s
+    | Array.null s.parts = [ note w.fund.nothingToShare ]
+    | otherwise =
+        [ HH.p_ [ HH.text w.fund.sharedNow ]
+        , HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partOf (c.name r.member) (w.amount r.amount) (w.amount (spentBy s r.member))) ]) s.parts)
+        ]
+          <>
+            if admin then [ row [ button st (AskVote (Still.sharing s.parts) "share" sharingOut) w.fund.askSharing ] ]
+            else [ note w.fund.adminsAsk ]
+  spentBy s who = maybe 0.0 _.amount (Array.find (\r -> r.member == who) s.spent)
+  parts rows = HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partFor (c.name r.member) (w.amount r.amount)) ]) rows)
 
 -- said before the admins are asked; they may still be asked, for the
 -- donation that is on its way

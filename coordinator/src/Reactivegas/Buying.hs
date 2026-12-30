@@ -22,18 +22,27 @@ module Reactivegas.Buying (
     newestRules,
     applyEvent,
     applyWithRest,
+    applyBySpending,
+
+    -- * Sharing out the common fund
+    Spending (..),
+    counting,
+    toShare,
+    sharesBySpending,
 ) where
 
 import Control.Monad (guard, unless, when)
 import Data.Bifunctor (first)
 import Data.List (find, sort)
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (..))
 import KelGroups.GroupView (GroupView, isMember)
-import KelGroups.Vote.Types (Threshold)
+import KelGroups.Vote.Types (QuestionId, Threshold, Verdict (Positive))
 import Numeric.Natural (Natural)
-import Reactivegas.Money (Money, Pledge (..), Purchase (accepted, pending), PurchaseId, noMoney, purchaseId, purchases)
+import Reactivegas.Money (Authorization (..), Money, Pledge (..), Purchase (accepted, pending), PurchaseId, Sharing (..), noMoney, purchaseId, purchases)
 import Reactivegas.Money qualified as Money
 import Reactivegas.Supply (Buy (buyBuyer, buyCloses), Name, Supply, noSupply)
 import Reactivegas.Supply qualified as Supply
@@ -41,11 +50,23 @@ import Reactivegas.Supply qualified as Supply
 data Buying = Buying
     { money :: Money
     , supply :: Supply
+    , spending :: Spending
+    }
+    deriving stock (Eq, Show)
+
+{- | What each member spent since the common fund was last shared out, how many
+times it was, and who left the group since then, the last one first. It follows
+from the actions before; only the rules that share out the fund by it read it.
+-}
+data Spending = Spending
+    { spendingRound :: Integer
+    , spent :: Map Text Integer
+    , leavers :: [Text]
     }
     deriving stock (Eq, Show)
 
 nothingYet :: Buying
-nothingYet = Buying noMoney noSupply
+nothingYet = Buying noMoney noSupply (Spending 0 Map.empty [])
 
 data Event
     = -- | Any event of the money rules but the opening of a purchase
@@ -63,6 +84,13 @@ data Event
       Only the rules where a pledge is the most a member pays know it
       -}
       Settle PurchaseId [(Text, Integer)]
+    | {- | An admin asks the admins whether to share out the common fund, whole,
+      by what each member spent. Only the rules that count it know this one and
+      the next
+      -}
+      AskSharing QuestionId
+    | -- | An admin pays what that question was about, once the admins said yes
+      PaySharing QuestionId
     | {- | The same as earlier programs wrote it: the buyer accepts their own
       pledge too, and by an offer orders pledge, or are signed apart from the
       pledges as it was at first. Read in groups that have it, never written,
@@ -98,7 +126,80 @@ data Refusal
       NoFiguresYet
     | -- | Earlier programs wrote this, and these rules do not take it
       NoMoreTaken
+    | -- | These rules do not share out the fund by what was spent
+      NoSharingYet
+    | -- | The fund was shared out after the admins were asked about this
+      SharedSince
+    | -- | The admins answered a newer question about it
+      AnsweredSince
     deriving stock (Eq, Ord, Show)
+
+{- | What an event spends when it is accepted, for each who pledged: what the
+parts came to when a purchase is paid, and nothing otherwise.
+-}
+spends :: Buying -> Event -> [(Text, Integer)]
+spends b = \case
+    OfMoney (Money.ClosePurchase c) -> [(u, max 0 v) | Pledge u v <- acceptedOn c]
+    Settle c figures -> [(u, maybe 0 (max 0) (lookup u figures)) | Pledge u _ <- acceptedOn c]
+    _ -> []
+  where
+    acceptedOn c = maybe [] accepted (find ((== c) . purchaseId) (purchases (money b)))
+
+{- | A version of the rules, with what is spent counted beside it, for who is a
+member (Lean @counting@).
+-}
+counting :: Judge -> Judge
+counting judge time threshold view signer event b = noted <$> judge time threshold view signer event b
+  where
+    more = Map.fromListWith (+) [x | x@(u, v) <- spends b event, v > 0, isMember u view]
+    noted b' = b'{spending = (spending b'){spent = Map.unionWith (+) more (spent (spending b'))}}
+
+{- | What the admins are asked about now: the whole of the fund, and what each
+member has spent since it was last shared out.
+-}
+toShare :: Buying -> Sharing
+toShare b =
+    Sharing
+        { sharingRound = spendingRound (spending b)
+        , sharingFund = max 0 (Money.commonFund (money b))
+        , sharingSpent = filter ((> 0) . snd) (Map.toAscList (spent (spending b)))
+        , sharingLeft = length (leavers (spending b))
+        }
+
+{- | The fourth version, where the common fund goes back whole, to each by what
+they spent (Lean @foldBySpending@). There is no equal share any more.
+-}
+applyBySpending :: Judge
+applyBySpending time threshold view signer event b = case event of
+    AskSharing q -> do
+        m <- first MoneyRefused (Money.askSharing threshold view signer q (toShare b) (money b))
+        pure b{money = m}
+    PaySharing q -> do
+        let now = spendingRound (spending b)
+            saidYes =
+                [ sharingRound what
+                | Authorization{authorizationQuestion, authorizationTarget = Money.BySpending what, authorizationVerdict = Positive} <- Money.answers (money b)
+                , authorizationQuestion == q
+                ]
+        what <- case (Money.agreedSharing now q (money b), saidYes) of
+            (Just what, _) -> Right what
+            (_, []) -> Left (MoneyRefused Money.NoAuthorization)
+            (_, asked : _) -> Left (if asked == now then AnsweredSince else SharedSince)
+        m <- first MoneyRefused (Money.paySharing (leavers (spending b)) view signer what (money b))
+        pure b{money = m, spending = countedAnew what (spending b)}
+    OfMoney (Money.ShareOut _) -> Left NoMoreTaken
+    OfMoney (Money.AskBound _ (Money.EqualShare _)) -> Left NoMoreTaken
+    _ -> applyWithRest time threshold view signer event b
+
+{- | What is counted once the parts are paid: what was spent since the
+question. Of who left and came back all is counted, for the count began again
+when they left (Lean @countedAnew@).
+-}
+countedAnew :: Sharing -> Spending -> Spending
+countedAnew what (Spending n rows left) = Spending (n + 1) (Map.differenceWith less rows (Map.fromList stayed)) []
+  where
+    stayed = filter (not . Money.goneSince left what . fst) (sharingSpent what)
+    less had taken = if had > taken then Just (had - taken) else Nothing
 
 {- | The third version, where a pledge is the most a member pays (Lean
 @foldMost@): only the member changes a pledge, which then waits for the buyer
@@ -155,13 +256,18 @@ first was tried out before any release: nothing is read of a group made with it.
 -}
 judgeOf :: Natural -> Maybe Judge
 judgeOf = \case
-    2 -> Just applyEvent
-    3 -> Just applyWithRest
+    2 -> Just (counting applyEvent)
+    3 -> Just (counting applyWithRest)
+    4 -> Just (counting applyBySpending)
     _ -> Nothing
 
 -- | The version that new groups are made with.
 newestRules :: Natural
-newestRules = 3
+newestRules = 4
+
+-- | Whether these rules share out the common fund by what each member spent.
+sharesBySpending :: Natural -> Bool
+sharesBySpending = (>= 4)
 
 -- | The rules of the second version (Lean @fold@).
 applyEvent :: Judge
@@ -176,7 +282,7 @@ applyEvent time threshold view signer event b = case event of
         when (tooLate c) (Left OrdersClosed)
         when (Just ls == orderOf c) (Left SameOrder)
         m <- first MoneyRefused (Money.hold view signer c (Supply.orderCost offer ls) (money b))
-        pure (Buying m s)
+        pure b{money = m, supply = s}
     OfSupply e -> do
         s <- first SupplyRefused (Supply.step view signer e (supply b))
         -- in purchases of earlier programs, where an order is signed apart
@@ -198,11 +304,13 @@ applyEvent time threshold view signer event b = case event of
         when (maybe False (>= closes) (lastDay c)) (Left DayNotLater)
         pure b{supply = Supply.onBuy c (\q -> q{buyCloses = Just closes}) (supply b)}
     Settle _ _ -> Left NoFiguresYet
+    AskSharing _ -> Left NoSharingYet
+    PaySharing _ -> Left NoSharingYet
   where
     open as c producer offer request pledging closes arrives = do
         first SupplyRefused (Supply.canOpen producer offer request (supply b))
         m <- as <$> ofMoney (Money.OpenPurchase c)
-        pure (Buying m (Supply.opened signer c producer offer request pledging closes arrives (supply b)))
+        pure b{money = m, supply = Supply.opened signer c producer offer request pledging closes arrives (supply b)}
     lastDay c = buyCloses =<< Supply.buyOf c (supply b)
     tooLate = maybe False (<= time) . lastDay
     -- a member's pledge, and a change to one's own, the buyer's too, who could
@@ -234,19 +342,22 @@ applyEvent time threshold view signer event b = case event of
 
 -- | Install new money, and let go of what is known of purchases that ended.
 install :: Maybe PurchaseId -> Buying -> Money -> Buying
-install paid b m = Buying m (Supply.settle (isOpen m) paid (supply b))
+install paid b m = b{money = m, supply = Supply.settle (isOpen m) paid (supply b)}
 
 isOpen :: Money -> PurchaseId -> Bool
 isOpen m c = any ((== c) . purchaseId) (purchases m)
 
 {- | What a change to the members does: to the money as the money rules say,
 and to the votes about producers, judged again because who counts may have
-changed (Lean @hook@).
+changed (Lean @hook@). Who leaves is not counted among those who spent.
 -}
 applyChange :: Happening -> Buying -> Buying
 applyChange happening b =
-    Buying m (Supply.sweep (after happening) (Supply.settle (isOpen m) Nothing left))
+    Buying m (Supply.sweep (after happening) (Supply.settle (isOpen m) Nothing left)) counted
   where
+    counted = case change happening of
+        Removed k -> (spending b){spent = Map.delete k (spent (spending b)), leavers = k : leavers (spending b)}
+        _ -> spending b
     m = Money.applyChange happening (money b)
     left = case change happening of
         Removed k -> Supply.without k (supply b)

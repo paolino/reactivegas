@@ -193,5 +193,5 @@ It is the same in every purchase, also by an offer: when a box is missing, or th
 transport costs less, the members do not pay for it.
 
 This is so in groups started with these rules, and in those that have
-[taken the newer rules](decisions.md#newer-rules-for-purchases). In the others the buyer
+[taken the newer rules](decisions.md#newer-rules-for-the-money). In the others the buyer
 can still change an accepted pledge, and the whole of every pledge is paid.

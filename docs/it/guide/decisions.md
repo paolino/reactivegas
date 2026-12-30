@@ -63,11 +63,11 @@ sull'acquisto, e `--silence` e `--wait` prendono un tempo, per esempio
 `14d`. La riga di comando ha prima bisogno della tua identità: vedi
 [La tua identità in più posti](identity.md).
 
-## Regole più nuove per gli acquisti
+## Regole più nuove per il denaro
 
 Ogni tanto una versione del programma porta regole più nuove per il denaro. Un gruppo non
 ci passa mai solo perché il programma è aggiornato: decidono i suoi responsabili. La pagina
-mostra allora **Ci sono regole più nuove per gli acquisti**, in **Gruppo** sotto
+mostra allora **Ci sono regole più nuove per il denaro**, in **Gruppo** sotto
 **Regole**, con quello che cambiano e **Proponi le regole nuove**. I responsabili
 rispondono sotto **Proposte**, come per ogni altra regola.
 
@@ -79,8 +79,10 @@ finché non è aggiornato: basta ricaricare la pagina.
 Nessun gruppo può passare a regole che non esistono ancora: una proposta così è rifiutata.
 
 Le regole nuove di oggi dicono che
-[l'impegno è il massimo che un membro paga](buying.md#chiudere-un-acquisto-quello-che-non-si-spende-torna-indietro).
-I gruppi creati da adesso in poi le hanno già. Dalla riga di comando le propone
+[l'impegno è il massimo che un membro paga](buying.md#chiudere-un-acquisto-quello-che-non-si-spende-torna-indietro),
+e che [la cassa comune torna a chi ha comprato](money.md#la-cassa-comune), secondo quanto
+ognuno ha speso. Un gruppo con regole più vecchie di tutte e due le prende insieme, con un
+voto solo. I gruppi creati da adesso in poi le hanno già. Dalla riga di comando le propone
 `group new-rules`.
 
 ## Andarsene o essere tolti

@@ -1,7 +1,7 @@
 // What a person is told when somebody else was quicker than they, and at the end
 // of a season: a button signs only what it showed, a refusal is explained from
 // the group as it is, cash past what an admin holds is asked twice, and a vote
-// that cannot pass, a share above the fund, quiet admins and somebody coming back
+// that cannot pass, a fund nobody can share out yet, quiet admins and somebody coming back
 // say what they are. Run with a page of a browser that has opened the server,
 // the command line as of a while ago, the words of the page, and those of the
 // page in English, which the command line speaks. Every place that says too
@@ -283,7 +283,7 @@ async (page, past, people, T, E) => {
   await must("another admin's own money is called the group's", () =>
     shows(bruno, T.between.title, id(anna) + ": " + T.between.pocket(T.amount(94800))));
 
-  // a share past what the common fund holds is said before it is asked
+  // where nobody has bought anything the common fund cannot be shared out
   await read(bruno);
   await deposit(anna, carla, "10");
   await read(carla);
@@ -291,9 +291,8 @@ async (page, past, people, T, E) => {
   await press(carla, T.fund.title, T.fund.donate);
   await said(carla, T.done.donated(T.amount(1000)));
   await read(bruno);
-  await card(bruno, T.fund.title).locator("input[name=share]").fill("3");
-  await must("a share above the common fund is asked without a word", () =>
-    shows(bruno, T.fund.title, T.fund.tooMuch(T.amount(1200))(T.amount(1000))));
+  await must("a fund that cannot be shared out is not said to be so", () =>
+    shows(bruno, T.fund.title, T.fund.nothingToShare));
 
   // the notes of somebody who is no admin any more come back as a donation
   await read(anna);

@@ -398,6 +398,12 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/share.txt"
 ```
 
+## reactivegas share show
+
+```text
+--8<-- "coordinator/test/help/share-show.txt"
+```
+
 ## reactivegas share ask
 
 ```text

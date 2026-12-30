@@ -1,0 +1,10 @@
+Usage: reactivegas share show 
+
+What each member would get now, by what they spent
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+Examples:
+  reactivegas share show

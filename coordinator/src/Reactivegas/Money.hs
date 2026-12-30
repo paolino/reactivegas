@@ -24,6 +24,9 @@ module Reactivegas.Money (
     PurchaseId,
     Pledge (..),
     Target (..),
+    Sharing (..),
+    parts,
+    paidParts,
     Authorization (..),
     Event (..),
     Refusal (..),
@@ -40,6 +43,7 @@ module Reactivegas.Money (
     answers,
     votesDecided,
     onlyAnswers,
+    onlyThisRound,
     Departure (..),
     departure,
     Consequence (..),
@@ -48,6 +52,11 @@ module Reactivegas.Money (
     -- * Steps
     applyChange,
     applyEvent,
+    askSharing,
+    lastAnswer,
+    agreedSharing,
+    goneSince,
+    paySharing,
     hold,
     comeBack,
     openedBefore,
@@ -56,7 +65,7 @@ module Reactivegas.Money (
 import Data.List (find, foldl', partition)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust, isNothing, mapMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import KelGroups.App (Change (..), Happening (..))
 import KelGroups.GroupView (
@@ -122,7 +131,91 @@ data Target
       ClosePermission PurchaseId
     | -- | Pay every member this share out of the common fund
       EqualShare Integer
+    | -- | Share out the whole common fund by what each member spent
+      BySpending Sharing
     deriving stock (Eq, Ord, Show)
+
+{- | Sharing out the common fund, as it was when the admins were asked: which
+sharing out of the group it would be, what the fund held, what each member had
+spent since the one before, and how many had left the group since then.
+Everybody's part follows from it.
+-}
+data Sharing = Sharing
+    { sharingRound :: Integer
+    , sharingFund :: Integer
+    , sharingSpent :: [(Text, Integer)]
+    , sharingLeft :: Int
+    }
+    deriving stock (Eq, Ord, Show)
+
+{- | Everybody's part: the fund, times what they spent, over what everybody
+spent, in whole cents (Lean @parts@).
+-}
+parts :: Sharing -> [(Text, Integer)]
+parts Sharing{sharingFund, sharingSpent} =
+    [(u, if inAll == 0 then 0 else sharingFund * v `div` inAll) | (u, v) <- sharingSpent]
+  where
+    inAll = sum (map snd sharingSpent)
+
+{- | Did this member leave the group after this was asked? Who came back later
+did too. The first argument is who left since the fund was last shared out, the
+last one first.
+-}
+goneSince :: [Text] -> Sharing -> Text -> Bool
+goneSince left what = (`elem` take (length left - sharingLeft what) left)
+
+{- | The parts of those who were members all the time since the question: what is
+paid. Who left since the fund was last shared out is the first argument.
+-}
+paidParts :: [Text] -> GroupView -> Sharing -> [(Text, Integer)]
+paidParts left view what = [x | x@(u, _) <- parts what, isMember u view, not (goneSince left what u)]
+
+{- | An admin asks the admins, together, to share out the fund as it is now:
+not while they are voting on it already (Lean @asked@).
+-}
+askSharing :: Threshold -> GroupView -> Text -> QuestionId -> Sharing -> Money -> Either Refusal Money
+askSharing threshold view signer q what s = do
+    unusedId q s
+    demand SignerNotAdmin (isAdmin signer view)
+    demand AskedAlready (null [() | (_, BySpending other) <- bindings s, sharingRound other == sharingRound what])
+    demand NothingToShare (any ((> 0) . snd) (parts what))
+    prune <$> askedAbout threshold view signer q (BySpending what) s
+
+{- | The last answer of the admins about sharing out the fund as it is counted
+now: a newer one takes the place of the older, a no as well as a yes. One from
+before the fund was last shared out is not, nor a question that was taken back
+(Lean @standing@).
+-}
+lastAnswer :: Integer -> Money -> Maybe Authorization
+lastAnswer now s = listToMaybe (reverse [a | a@Authorization{authorizationTarget = BySpending what} <- answers s, sharingRound what == now])
+
+{- | What the admins said yes to under this question, not paid yet, with no
+answer after it (Lean @agreed@).
+-}
+agreedSharing :: Integer -> QuestionId -> Money -> Maybe Sharing
+agreedSharing now q s = case lastAnswer now s of
+    Just Authorization{authorizationQuestion, authorizationTarget = BySpending what, authorizationVerdict = Positive}
+        | authorizationQuestion == q -> Just what
+    _ -> Nothing
+
+{- | An admin pays the parts out of the fund, when it still holds them. No
+answer about sharing out is left to be used (Lean @handedOut@).
+-}
+paySharing :: [Text] -> GroupView -> Text -> Sharing -> Money -> Either Refusal Money
+paySharing left view signer what s = do
+    demand SignerNotAdmin (isAdmin signer view)
+    demand CommonFundTooLow (commonFund s >= total)
+    pure
+        s
+            { accounts = foldl' (\m (u, v) -> bump u v m) (bump commonFundKey (negate total) (accounts s)) rows
+            , authorizations = filter (not . bySpending . authorizationTarget) (authorizations s)
+            }
+  where
+    rows = paidParts left view what
+    total = sum (map snd rows)
+    bySpending = \case
+        BySpending _ -> True
+        _ -> False
 
 -- | A closed vote not spent yet (Lean @LiveAuth@).
 data Authorization = Authorization
@@ -182,6 +275,10 @@ data Refusal
     | PledgesPending
     | NoAuthorization
     | QuestionIdUsed
+    | -- | The common fund, or what was spent, gives nobody a cent
+      NothingToShare
+    | -- | The admins are voting on sharing out the common fund
+      AskedAlready
     | VoteRefused VoteError
     deriving stock (Eq, Ord, Show)
 
@@ -568,6 +665,27 @@ answers s = filter voted (authorizations s)
 onlyAnswers :: Money -> Money
 onlyAnswers s = s{authorizations = answers s}
 
+{- | The money without the votes about sharing out the fund that decide nothing
+any more, for people to read. Where the fund is shared out by what was spent,
+the first argument, these are the ones asked before it was last shared out,
+an answer with a newer one after it, and an equal share for each.
+-}
+onlyThisRound :: Bool -> Integer -> Money -> Money
+onlyThisRound bySpending now s =
+    s
+        { votes = (votes s){openQuestions = filter (not . maybe False past . (`lookup` bindings s) . fst) (openQuestions (votes s))}
+        , bindings = filter (not . past . snd) (bindings s)
+        , authorizations = filter decides (authorizations s)
+        }
+  where
+    decides a = case authorizationTarget a of
+        BySpending _ -> Just a == lastAnswer now s
+        target -> not (past target)
+    past = \case
+        BySpending what -> sharingRound what /= now
+        EqualShare _ -> bySpending
+        ClosePermission _ -> False
+
 {- | Drop what concerns a purchase that has left, so a reused name never
 inherits it (Lean @pruneAuth@).
 -}
@@ -583,6 +701,7 @@ standing :: Money -> Target -> Bool
 standing s = \case
     ClosePermission c -> any ((== c) . purchaseId) (purchases s)
     EqualShare _ -> True
+    BySpending _ -> True
 
 -- | Spend one authorization for exactly this target and verdict.
 spend :: Target -> Verdict -> Money -> Either Refusal Money
@@ -728,6 +847,23 @@ takeCash k s =
   where
     cash = balance k (cashBoxes s)
 
+voteOn :: Threshold -> GroupView -> Text -> VoteEvent -> Money -> Either Refusal Money
+voteOn threshold view signer ev s = case applyVoteEventChecked threshold view (votes s) signer ev of
+    Left err -> Left (VoteRefused err)
+    Right vs -> Right (installVotes vs s)
+
+-- | The admins are asked together about this.
+askedAbout :: Threshold -> GroupView -> Text -> QuestionId -> Target -> Money -> Either Refusal Money
+askedAbout threshold view signer q target s =
+    voteOn threshold view signer (OpenQuestion q Collective) s{bindings = (q, target) : bindings s}
+
+-- | A question is asked under a name that was never used for one.
+unusedId :: QuestionId -> Money -> Either Refusal ()
+unusedId q s =
+    demand QuestionIdUsed $
+        isNothing (lookupQuestion q (votes s))
+            && isNothing (find ((== q) . closureQuestionId) (closed (votes s)))
+
 {- | One event signed by a member, or the reason it is refused
 (Lean @appFold@).
 -}
@@ -739,13 +875,13 @@ applyEvent threshold view signer event s =
         CastBallot q ballot -> vote (Cast q ballot) s
         RenounceQuestion q -> vote (Renounce q) s
         AskBound q target -> do
-            demand QuestionIdUsed $
-                isNothing (lookupQuestion q (votes s))
-                    && isNothing (find ((== q) . closureQuestionId) (closed (votes s)))
+            unusedId q s
             case target of
                 ClosePermission _ -> demand NoSuchPurchase (standing s target)
                 EqualShare w -> demand AmountNotPositive (w > 0)
-            vote (OpenQuestion q Collective) s{bindings = (q, target) : bindings s}
+                -- these rules do not know what was spent
+                BySpending _ -> Left NothingToShare
+            askedAbout threshold view signer q target s
         GrantPermission c -> spend (ClosePermission c) Positive s >>= economic
         DenyPermission c -> do
             demand SignerNotAdmin (isAdmin signer view)
@@ -758,6 +894,4 @@ applyEvent threshold view signer event s =
         _ -> economic s
   where
     economic = step view signer event
-    vote ev st = case applyVoteEventChecked threshold view (votes st) signer ev of
-        Left err -> Left (VoteRefused err)
-        Right vs -> Right (installVotes vs st)
+    vote = voteOn threshold view signer

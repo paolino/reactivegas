@@ -71,6 +71,8 @@ encodeBuyingEvent = \case
     CloseOn c closes -> tagged "closeOn" ["purchase" .= c, "closes" .= closes]
     Settle c spent ->
         tagged "settle" ["purchase" .= c, "spent" .= [object ["member" .= u, "amount" .= v] | (u, v) <- spent]]
+    AskSharing q -> tagged "askSharing" ["question" .= q]
+    PaySharing q -> tagged "paySharing" ["question" .= q]
     OpenBefore c producer offer request pledging ->
         tagged "openPurchase" $
             ["purchase" .= c, "producer" .= producer]
@@ -208,6 +210,8 @@ ours =
                     (,) <$> f .: "member" <*> (f .: "amount" >>= bounded)
             Settle <$> o .: "purchase" <*> (o .: "spent" >>= traverse figure)
         )
+    , ("askSharing", \o -> exactlyWith o ["question"] [] *> (AskSharing <$> o .: "question"))
+    , ("paySharing", \o -> exactlyWith o ["question"] [] *> (PaySharing <$> o .: "question"))
     , supply "arriveOn" ["purchase"] ["arrives"] $ \o ->
         Supply.ArriveOn <$> o .: "purchase" <*> day o "arrives"
     , supply "callMe" ["name"] [] $ \o -> Supply.CallMe <$> name o "name"

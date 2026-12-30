@@ -120,10 +120,11 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
 | pagare il fornitore, da referente | **Acquisti** | **Paga, e scrivi quanto è costata ogni parte**, dopo un sì: quanto si è speso per ogni membro, poi **Paga, e restituisci il resto** |
-| prendere le regole più nuove per gli acquisti (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per gli acquisti**, poi **Proponi le regole nuove** |
+| prendere le regole più nuove per il denaro (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per il denaro**, poi **Proponi le regole nuove** |
 | rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune, dal tuo conto | **Soldi** | sotto **Cassa comune**, una cifra e **Dai alla cassa comune** |
-| dividere parte della cassa comune fra tutti (*responsabili*) | **Soldi** | una cifra in **Restituisci a ogni membro**, **Chiedi il voto ai responsabili**, poi **Vota sì**, poi **Restituisci ora** |
+| vedere quanto riceveresti se la cassa comune si dividesse ora | **Soldi** | sotto **Cassa comune**, **Se si dividesse ora** |
+| dividere la cassa comune fra i membri (*responsabili*) | **Soldi** | sotto **Cassa comune**, **Chiedi ai responsabili di dividerla**, poi **Vota sì**, poi **Dividila ora** |
 | proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso il tuo denaro | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto e quanto ha pagato ciascuno |

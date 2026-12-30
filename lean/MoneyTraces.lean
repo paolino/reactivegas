@@ -45,6 +45,9 @@ def purchaseName (c : CollId) : String := s!"p{c}"
 def targetJson : EconomicTarget → Json
   | .permission c => tagged "purchase" [("purchase", toJson (purchaseName c))]
   | .backdonation w => tagged "share" [("amount", toJson w)]
+  | .sharing s => tagged "sharing"
+      [("round", toJson s.round), ("fund", toJson s.fund), ("spent", toJson s.spent),
+        ("left", toJson s.left)]
 
 def kindFields : QuestionKind → List (String × Json)
   | .collective => []
@@ -373,7 +376,9 @@ def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
       (match a.target, a.verdict with
       | .permission c, .positive => .grantPermission c
       | .permission c, _ => .denyPermission c
-      | .backdonation w, _ => .backdonate w)))
+      | .backdonation w, _ => .backdonate w
+      -- never asked under these rules
+      | .sharing _, _ => .backdonate 0)))
 
 /-- Amounts of zero and below, by signers who could otherwise move them. -/
 def emptyAmounts (g : KelGroups.Sovereign.Group) : List Move :=

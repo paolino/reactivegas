@@ -6,7 +6,7 @@ quanti sono di chi.
 | Si chiama | Che cos'è | Dove lo vedi |
 | --- | --- | --- |
 | **i tuoi soldi** | quello che puoi usare adesso: quanto hai dato, meno quanto hai speso e quanto hai impegnato | in cima alla pagina, e in **Soldi** |
-| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#regole-piu-nuove-per-gli-acquisti) si paga intero | nell'acquisto |
+| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#regole-piu-nuove-per-il-denaro) si paga intero | nell'acquisto |
 | i **contanti del gruppo** | quello che un responsabile ha in mano per gli altri | in **Soldi** |
 | la **cassa comune** | quello che è del gruppo intero, e di nessun membro | in **Soldi** |
 
@@ -51,8 +51,16 @@ va anche quello che resta sul conto di chi
 [se ne va o è tolto](decisions.md#andarsene-o-essere-tolti). Nessun altro può spostarci
 i tuoi soldi.
 
-I responsabili possono votare di restituirne la stessa cifra a ogni membro. La pagina
-dice prima se in tutto fa più di quanto c'è nella cassa.
+I responsabili possono votare di dividerla fra i membri. Va tutta ai membri, e a
+ognuno in proporzione a quanto ha speso negli acquisti dall'ultima volta che è stata
+divisa: se Anna ha speso 300 €, Bruno 200 € e Carla 100 €, e la cassa ha 60 €,
+ricevono 30 €, 20 € e 10 €. Chi non ha comprato niente non riceve niente. Sotto **Se
+si dividesse ora** tutti vedono quanto riceverebbe ognuno. Gli importi sono fissati
+quando si chiede ai responsabili, e quello che entra nella cassa dopo ci resta.
+
+Un gruppo con le regole di prima restituisce invece la stessa cifra a ogni membro,
+finché i responsabili non adottano le nuove: vedi
+[Regole più nuove per il denaro](decisions.md#regole-piu-nuove-per-il-denaro).
 
 Finché la cassa comune è sotto zero, nessun impegno nuovo si può fare o accettare,
 nessun acquisto si può pagare e nessun denaro si può restituire. Torna su quando i

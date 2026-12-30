@@ -1,13 +1,13 @@
-Usage: reactivegas share ask AMOUNT
+Usage: reactivegas share ask [--each AMOUNT]
 
-Ask the admins to vote on returning this much to each member
+Ask the admins to vote on sharing out the whole common fund, by what each member spent
 
 Available settings:
   Show this help text
   switch: -h|--help
 
-  An amount of money, for example 12.50
-  argument: AMOUNT
+  The same amount to each member, in a group on the older rules
+  option: --each AMOUNT
 
 Examples:
-  reactivegas share ask 2
+  reactivegas share ask

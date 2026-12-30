@@ -1,4 +1,4 @@
-Usage: reactivegas share pay AMOUNT
+Usage: reactivegas share pay [--each AMOUNT]
 
 Move the money after a yes vote (admins)
 
@@ -6,8 +6,8 @@ Available settings:
   Show this help text
   switch: -h|--help
 
-  An amount of money, for example 12.50
-  argument: AMOUNT
+  The same amount to each member, in a group on the older rules
+  option: --each AMOUNT
 
 Examples:
-  reactivegas share pay 2
+  reactivegas share pay

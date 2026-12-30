@@ -145,9 +145,13 @@ def ballotFields : Ballot → List Nat
   | .assent => [0]
   | .dissent => [1]
 
+def rowFields (rows : List (KelGroups.Key × Nat)) : List Nat :=
+  rows.flatMap fun x => textFields x.1 ++ [x.2]
+
 def targetFields : EconomicTarget → List Nat
   | .permission c => [0, c]
   | .backdonation w => 1 :: intFields w
+  | .sharing s => 2 :: s.round :: s.fund :: s.left :: s.spent.length :: rowFields s.spent
 
 def eventFields : AppEvent → List Nat
   | .openPurchase c => [0, c]
@@ -200,9 +204,19 @@ def readBallot : Reader Ballot
   | 1 :: rest => some (.dissent, rest)
   | _ => none
 
+def readRows : Nat → Reader (List (KelGroups.Key × Nat))
+  | 0, rest => some ([], rest)
+  | n + 1, rest => do
+      let (key, rest) ← readText rest
+      let (v, rest) ← readNat rest
+      let (rows, rest) ← readRows n rest
+      pure ((key, v) :: rows, rest)
+
 def readTarget : Reader EconomicTarget
   | 0 :: c :: rest => some (.permission c, rest)
   | 1 :: rest => (readInt rest).map fun (w, rest) => (.backdonation w, rest)
+  | 2 :: round :: fund :: left :: n :: rest =>
+      (readRows n rest).map fun (spent, rest) => (.sharing ⟨round, fund, spent, left⟩, rest)
   | _ => none
 
 def readEvent : Reader AppEvent
@@ -296,9 +310,17 @@ theorem readBallot_ballotFields (ballot : Ballot) (rest : List Nat) :
     readBallot (ballotFields ballot ++ rest) = some (ballot, rest) := by
   cases ballot <;> rfl
 
+theorem readRows_rowFields (rows : List (KelGroups.Key × Nat)) (rest : List Nat) :
+    readRows rows.length (rowFields rows ++ rest) = some (rows, rest) := by
+  induction rows with
+  | nil => rfl
+  | cons x t ih =>
+    simp only [rowFields, List.flatMap_cons, List.append_assoc, List.length_cons] at ih ⊢
+    simp [readRows, readText_textFields, readNat, ih]
+
 theorem readTarget_targetFields (target : EconomicTarget) (rest : List Nat) :
     readTarget (targetFields target ++ rest) = some (target, rest) := by
-  cases target <;> simp [targetFields, readTarget, readInt_intFields]
+  cases target <;> simp [targetFields, readTarget, readInt_intFields, readRows_rowFields]
 
 theorem readEvent_eventFields (event : AppEvent) :
     readEvent (eventFields event) = some (event, []) := by

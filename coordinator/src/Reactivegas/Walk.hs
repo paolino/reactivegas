@@ -38,7 +38,7 @@ import KelGroups.GroupView (GroupView)
 import KelGroups.Reading (Reading (..), Shown (..))
 import Reactivegas.Buying (Buying (..), applyChange, judgeOf, nothingYet)
 import Reactivegas.Buying qualified as Buying
-import Reactivegas.Money (Event (OpenPurchase), Money, PurchaseId)
+import Reactivegas.Money (Event (AskBound, OpenPurchase), Money (bindings), PurchaseId, Sharing, agreedSharing)
 import Reactivegas.Reading (Seen (Seen, reading, time))
 import Reactivegas.Supply (Supply)
 import Reactivegas.Supply qualified as Supply
@@ -59,6 +59,8 @@ data What
       Dated Text PurchaseId Integer
     | -- | The buyer closed a purchase, with what the part of each came to
       Closed Text PurchaseId [(Text, Integer)]
+    | -- | An admin shared out the common fund, by what each member spent
+      SharedOut Text Sharing
 
 data Step = Step
     { at :: Integer
@@ -98,14 +100,21 @@ between at by group counted old new what =
         , what
         }
 
--- | The opening of a purchase is one for the money, whoever it is from.
-did' :: Text -> Buying.Event -> What
-did' who = \case
+{- | The opening of a purchase is one for the money, whoever it is from, and so
+is the question about sharing out the fund, with what it was about: that is
+what the group has once it is asked, or had when it is paid.
+-}
+did' :: Text -> Buying -> Buying -> Buying.Event -> What
+did' who had has = \case
     Buying.OfMoney e -> Did who e
     Buying.OpenFrom c _ _ _ _ _ -> Did who (OpenPurchase c)
     Buying.OpenBefore c _ _ _ _ -> Did who (OpenPurchase c)
     Buying.CloseOn c closes -> Dated who c closes
     Buying.Settle c spent -> Closed who c spent
+    Buying.AskSharing q
+        | Just target <- lookup q (bindings (money has)) -> Did who (AskBound q target)
+        | otherwise -> Signed who
+    Buying.PaySharing q -> maybe (Signed who) (SharedOut who) (agreedSharing (Buying.spendingRound (Buying.spending had)) q (money had))
     Buying.OfSupply e -> Arranged who e
 
 -- | Oldest first, up to the time the group is read.
@@ -131,7 +140,7 @@ walk Seen{reading, time} = concat acted <> waited <> lapsed
                     | Just judge <- judgeOf (rulesVersion (config instant))
                     , Right judged <- judge now (stepThreshold stepped) (stepView stepped) who event money2 ->
                         ( judged
-                        , [(took (stepView stepped) money2 judged (did' who event)){signedAs = Just (moveId move)}]
+                        , [(took (stepView stepped) money2 judged (did' who money2 judged event)){signedAs = Just (moveId move)}]
                         )
                 _ -> (money2, [])
             (money4, caused') = told now (Just who) (stepGroup stepped) money3 (caused stepped)

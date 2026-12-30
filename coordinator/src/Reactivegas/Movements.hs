@@ -202,6 +202,7 @@ historyFrom steps =
             Arranged _ _ -> sofar
             Dated{} -> sofar
             Signed _ -> sofar
+            SharedOut who _ -> (moves at (Just who) Shared [] earlier after sofar){replayed = after}
             Closed who c spent ->
                 let was = find ((== c) . purchaseId) (purchases earlier)
                     gone = filter (`notElem` members (groupRoster group)) (maybe [] pledgers was)

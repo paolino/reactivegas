@@ -146,6 +146,7 @@ import KelGroups.Address (Address, addressText)
 import KelGroups.App (AppRefusal (..))
 import KelGroups.Copy (Copy (copyGroup), StartRefusal (..))
 import KelGroups.Group (
+    Config (rulesVersion),
     Group (config, groupRoster, proposals),
     Payload (..),
     Proposal (..),
@@ -170,6 +171,7 @@ import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
+import Reactivegas.Buying (sharesBySpending)
 import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
@@ -766,7 +768,7 @@ wished time reader supply kept steps =
 
 -- | A group and its money at a time, as one identity reads them.
 encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
-encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, countersigned} steps more =
+encodeGroup reader Seen{time, latest = g, money = whole, supply, sharingNow, partsOf, notCounted, countersigned} steps more =
     object $
         more
             <> [ "time" .= time
@@ -776,7 +778,8 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, counter
                , "presentAdmins" .= presentAdmins g
                , "rules" .= encodePayload (Genesis (config g) (Group.acceptedKey g))
                , "proposals" .= map proposal (proposals g)
-               , "money" .= encodeMoney (Money.onlyAnswers m)
+               , "money" .= encodeMoney m
+               , "sharing" .= sharing
                , "supply" .= encodeSupply supply
                , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll (producerName p) poll | p <- producers supply, Just poll <- [producerPoll p]]
                , "wished" .= wished time reader supply m steps
@@ -804,6 +807,24 @@ encodeGroup reader Seen{time, latest = g, money = m, supply, notCounted, counter
                , "covered" .= object [Key.fromText (purchaseId p) .= covered a | (p, a) <- askedOfOpen]
                ]
   where
+    bySpending = sharesBySpending (rulesVersion (config g))
+    m = Money.onlyThisRound bySpending (Money.sharingRound sharingNow) (Money.onlyAnswers whole)
+    -- what each would get of the fund if the admins were asked now, and of
+    -- each vote about it, by its question
+    sharing
+        | bySpending =
+            Just $
+                object
+                    [ "spent" .= rows (Money.sharingSpent sharingNow)
+                    , -- none when nobody would get a cent: it is not asked about then
+                      "parts" .= rows (if any ((> 0) . snd) (partsOf sharingNow) then partsOf sharingNow else [])
+                    , "asked" .= object [Key.fromText q .= rows (partsOf what) | (q, Money.BySpending what) <- asks]
+                    , -- the votes still open that decide nothing: their names are taken
+                      "taken" .= [q | (q, _) <- openQuestions (Money.votes whole), q `notElem` map fst (openQuestions (Money.votes m))]
+                    ]
+        | otherwise = Nothing
+    asks = Money.bindings m <> [(Money.authorizationQuestion a, Money.authorizationTarget a) | a <- Money.authorizations m]
+    rows shares = [object ["member" .= u, "amount" .= v] | (u, v) <- shares]
     past = Movements.historyFrom steps
     askedOfOpen = [(p, a) | p <- purchases m, Just a <- [asked (fixed past) supply p]]
     -- the action that opened the vote now open on each producer: the latest

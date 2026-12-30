@@ -24,12 +24,22 @@ namespace Reactivegas.Buying
 
 open KelGroups (Key GroupView)
 
+/-- What each member spent since the common fund was last shared out, how many
+times it was, and who left the group since then, the last one first. It follows from the
+actions before, and the rules that share out the fund by it are the only ones that read it (`Reactivegas.Sharing`). -/
+structure Spending where
+  round : Nat := 0
+  spent : List (Key × Nat) := []
+  left : List Key := []
+deriving DecidableEq, Repr
+
 structure Buying where
   money : State
   supply : Supply.State
+  spending : Spending := {}
 deriving DecidableEq, Repr
 
-def Buying.empty : Buying := ⟨State.empty, Supply.State.empty⟩
+def Buying.empty : Buying := { money := State.empty, supply := Supply.State.empty }
 
 inductive BuyingEvent where
   /-- Any event of the money rules but the opening of a purchase. -/
@@ -50,6 +60,12 @@ inductive BuyingEvent where
   the rules where a pledge is the most a member pays (`Reactivegas.Settling`); the
   rules of this module refuse it. -/
   | settle (purchase : CollId) (spent : List (Key × Int))
+  /-- An admin asks the admins whether to share out the common fund, whole, by what
+  each member spent. Known, like the next one, to the rules of `Reactivegas.Sharing`
+  alone; the rules of this module refuse both. -/
+  | askSharing (question : KelGroups.Vote.QuestionId)
+  /-- An admin pays what that question was about, once the admins said yes. -/
+  | paySharing (question : KelGroups.Vote.QuestionId)
 deriving DecidableEq, Repr
 
 def opensPurchase : AppEvent → Bool
@@ -65,7 +81,7 @@ def isOpen (s : State) (c : CollId) : Bool := s.collections.any (·.id == c)
 
 /-- Install new money, and let go of what is known of the purchases that ended. -/
 def install (w : Buying) (money : State) (paid : Option CollId) : Buying :=
-  { money, supply := Supply.settle (isOpen money) paid w.supply }
+  { w with money, supply := Supply.settle (isOpen money) paid w.supply }
 
 /-! ## An order and its pledge -/
 
@@ -107,7 +123,8 @@ def order (time : Nat) (view : GroupView) (w : Buying) (u : Key) (c : CollId)
   let v : Int := Supply.orderCost offer lines
   demand (mayOrder time view w u b lines (pledgedBy u col) v)
   pure
-    { money := { w.money with
+    { w with
+      money := { w.money with
         conti := bump w.money.conti u (pledgedBy u col - v)
         collections := repledged col u v :: rest }
       supply := w.supply.onBuy c fun b => b.withOrder u lines }
@@ -177,7 +194,7 @@ def fold (auth : BackdonateAuth) :
             && arrives != some "" then
           match appFold auth threshold signer view w.money (.openPurchase c) with
           | .ok money => .ok
-              { money, supply :=
+              { w with money, supply :=
                   Supply.opened w.supply signer c producer offer request (some closes) arrives }
           | .error err => .error err
         else .error StepError.rejected
@@ -185,7 +202,7 @@ def fold (auth : BackdonateAuth) :
         if canCloseOn time view w.supply signer c closes then .ok
           { w with supply := w.supply.onBuy c fun b => { b with closes := some closes } }
         else .error StepError.rejected
-    | .settle _ _ => .error StepError.rejected
+    | .settle _ _ | .askSharing _ | .paySharing _ => .error StepError.rejected
 
 def departed : KelGroups.BaseChange → Option Key
   | .memberRemoved key => some key
@@ -199,7 +216,7 @@ def hook : KelGroups.BaseHook Buying :=
     let left := match departed change with
       | some key => Supply.without key w.supply
       | none => w.supply
-    { money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }
+    { w with money, supply := Supply.sweep post (Supply.settle (isOpen money) none left) }
 
 def integration (name : KelGroups.Sovereign.Ident → Key) (auth : BackdonateAuth)
     (C : KelGroups.Sovereign.Assumptions) (skew : Nat)
@@ -228,7 +245,7 @@ theorem fold_money {auth : BackdonateAuth} {time : Nat}
     | .openFrom c _ _ _ _ _ =>
         appFold auth threshold signer view w.money (.openPurchase c) = .ok w'.money
     | .supply _ | .closeOn _ _ => w'.money = w.money
-    | .settle _ _ => False
+    | .settle _ _ | .askSharing _ | .paySharing _ => False
     | .order c lines => ∃ b offer col rest,
         w.supply.buy? c = some b ∧ b.offer.bind w.supply.offer? = some offer
           ∧ pullCollection c w.money.collections = some (col, rest)
@@ -237,7 +254,7 @@ theorem fold_money {auth : BackdonateAuth} {time : Nat}
                 (pledgedBy signer col - Supply.orderCost offer lines)
               collections := repledged col signer (Supply.orderCost offer lines) :: rest } := by
   cases event with
-  | settle _ _ => cases h
+  | settle _ _ | askSharing _ | paySharing _ => cases h
   | money e =>
     simp only [fold] at h
     split at h

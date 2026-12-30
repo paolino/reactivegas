@@ -475,7 +475,7 @@ theorem kept_pledged {s s' : State} {u k : Key} {c : CollId} {v : Int}
     · refine .inr ⟨col, pullCollection_mem hp, by simp, ?_⟩
       have apart : u ≠ k := fun e => other (e ▸ mine.symm)
       simp only [pledgedBy, placePledge]
-      split <;> simp [List.filter_append, List.filter_cons, apart]
+      split <;> simp [List.filter_append, apart]
     · exact .inr ⟨y, pullCollection_sublist hp y hy, rfl, rfl⟩
   · cases h
 
@@ -518,7 +518,7 @@ theorem nobody_else_touches_a_pledge {event : BuyingEvent} {k : Key} (m : Matche
     exact fun y hy => same y (pullCollection_sublist hp y hy)
   · have moved := fold_money hf
     cases event with
-    | settle _ _ => exact moved.elim
+    | settle _ _ | askSharing _ | paySharing _ => exact moved.elim
     | supply e => rw [moved]; exact same
     | closeOn c closes => rw [moved]; exact same
     | order c lines =>

@@ -345,7 +345,8 @@ purchase. After a yes, paying takes two recorded actions: any admin uses the yes
 which marks the purchase ready, and the buyer pays, which moves the cash. The
 page and the command that pays send both. If the second is refused, the first stays, and
 the next attempt needs no new vote. The same holds for sharing out the common
-fund: the vote fixes the amount for each member, and a second action returns it.
+fund: what each member gets is fixed when the vote is asked for, and a second action
+pays it.
 
 The buyer can pay or cancel only when no pledge is waiting for an answer. Closing
 after a no returns every pledge, waiting ones included.
@@ -445,5 +446,5 @@ program would not sign it. The model and the program differ here:
 | --- | --- | --- |
 | What a member's program makes of the history | opens what is locked, and counts an action only if its signer saw the same accounts as the reader | leaves both out |
 | Size of an amount | above 1,000,000,000,000 it is refused | no upper limit |
-| Sharing out the common fund | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |
+| Returning an equal share of the common fund, before version 4 of the money rules | a share that was voted is paid | one more check can refuse it; the compared histories set it to allow every share |
 | Reasons for a refusal | a name and a sentence or a code, from your program for the money and from the server for the rest | the money step only refuses; the group and vote layers name some reasons; the tests compare what is accepted and what follows, not reasons |

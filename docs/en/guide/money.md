@@ -6,7 +6,7 @@ it is whose.
 | It is called | What it is | Where you see it |
 | --- | --- | --- |
 | **your money** | what you can use now: what you gave, less what you spent and what you have pledged | at the top of the page, and in **Money** |
-| a **pledge** | money taken from your account and set aside for a purchase that is not paid yet. It is the most you will pay: what is not spent comes back when the purchase is closed, and all of it if the purchase is stopped. With the [older money rules](decisions.md#newer-rules-for-purchases) the whole of it is paid | in the purchase |
+| a **pledge** | money taken from your account and set aside for a purchase that is not paid yet. It is the most you will pay: what is not spent comes back when the purchase is closed, and all of it if the purchase is stopped. With the [older money rules](decisions.md#newer-rules-for-the-money) the whole of it is paid | in the purchase |
 | the **group's cash** | what an admin holds in their hands for the others | in **Money** |
 | the **common fund** | what belongs to the group as a whole, and to no one member | in **Money** |
 
@@ -51,8 +51,15 @@ holds. What is left on the account of somebody who
 [leaves or is removed](decisions.md#leaving-or-being-removed) goes there too. Nobody
 else can move your money there.
 
-The admins can vote to give the same amount of it back to every member. The page says
-beforehand when that comes to more than the fund holds.
+The admins can vote to share it out among the members. All of it goes back, and to
+each in proportion to what they spent on purchases since it was last shared out: if
+Anna spent 300 €, Bruno 200 € and Carla 100 €, and the fund holds 60 €, they get 30 €,
+20 € and 10 €. Who has bought nothing gets nothing. Everybody sees under **If it were
+shared out now** what each would get. The amounts are fixed when the admins are asked,
+and what comes into the fund after that stays in it.
+
+A group on older rules gives the same amount back to every member instead, until its
+admins take the newer ones: see [Newer rules for the money](decisions.md#newer-rules-for-the-money).
 
 While the common fund is below zero, no new pledge can be made or accepted, no purchase
 can be paid, and no money can be given back. It comes up again when members give to it.

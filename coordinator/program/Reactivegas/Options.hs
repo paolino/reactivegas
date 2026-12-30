@@ -189,10 +189,11 @@ data Spent
     deriving stock (Show)
 
 data ShareCommand
-    = AskShare Integer
-    | VoteShare Integer Bool
-    | TakeBackShare Integer
-    | PayShare Integer
+    = ShowShares
+    | AskShare (Maybe Integer)
+    | VoteShare Bool (Maybe Integer)
+    | TakeBackShare (Maybe Integer)
+    | PayShare (Maybe Integer)
     deriving stock (Show)
 
 -- | What a group fixes when it is created. Times are in seconds.
@@ -238,7 +239,7 @@ optionsParser =
                     InMoney <$> moneyParser
                 , command "purchase" "Open a purchase, pledge to it, vote on it, pay it" $
                     InPurchase <$> purchaseParser
-                , command "share" "Return part of the common fund to every member" $
+                , command "share" "Share out the common fund among the members" $
                     InShare <$> shareParser
                 , command "producer" "Choose together whom the group buys from" $
                     InProducer <$> producerParser
@@ -738,14 +739,25 @@ readLine s = case break (== '=') s of
 shareParser :: Parser ShareCommand
 shareParser =
     commands
-        [ command "ask" "Ask the admins to vote on returning this much to each member" $
-            AskShare <$> amount
-        , command "vote" "Vote on it (admins)" $ VoteShare <$> amount <*> ballot
+        [ command "show" "What each member would get now, by what they spent" $ pure ShowShares
+        , command "ask" "Ask the admins to vote on sharing out the whole common fund, by what each member spent" $
+            AskShare <$> each
+        , command "vote" "Vote on it (admins)" $ VoteShare <$> ballot <*> each
         , command "take-back" "Take back the vote you asked for, while it is open" $
-            TakeBackShare <$> amount
+            TakeBackShare <$> each
         , command "pay" "Move the money after a yes vote (admins)" $
-            PayShare <$> amount
+            PayShare <$> each
         ]
+  where
+    each =
+        optional $
+            setting
+                [ help "The same amount to each member, in a group on the older rules"
+                , reader (eitherReader readAmount)
+                , option
+                , long "each"
+                , metavar "AMOUNT"
+                ]
 
 file :: String -> Parser FilePath
 file what = setting [help what, reader str, argument, metavar "FILE"]

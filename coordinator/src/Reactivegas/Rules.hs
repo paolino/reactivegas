@@ -61,6 +61,9 @@ buyingRules judge =
         MoreThanPledged -> "moreThanPledged"
         NoFiguresYet -> "noFiguresYet"
         NoMoreTaken -> "noMoreTaken"
+        NoSharingYet -> "noSharingYet"
+        SharedSince -> "sharedSince"
+        AnsweredSince -> "answeredSince"
 
 -- | The money rules alone, which are compared with the histories of the model.
 moneyRules :: AppRules Money
