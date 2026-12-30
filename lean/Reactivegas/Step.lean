@@ -264,7 +264,8 @@ def denyByClosure (view : KelGroups.GroupView) (s : State) (c : CollId) :
             collections := cs }
 
 /-- Can `qid` be opened bound to `target`? A fresh id — neither open nor ever
-closed — and, for permission, a present collection. -/
+closed — and, for permission, a present collection. Nobody asks this way to share
+out the fund by what was spent: these rules do not know what was spent. -/
 def bindable (s : State) (qid : KelGroups.Vote.QuestionId)
     (target : EconomicTarget) : Bool :=
   (KelGroups.Vote.lookupQuestion qid s.votes).isNone
@@ -272,6 +273,7 @@ def bindable (s : State) (qid : KelGroups.Vote.QuestionId)
     && match target with
       | .permission c => s.collections.any (fun col => col.id == c)
       | .backdonation w => decide (0 < w)
+      | .sharing _ => false
 
 /-- Whether a closure is the group's answer: the votes reached the threshold,
 also where a silent admin stopped counting. A question withdrawn by the one who
@@ -323,11 +325,11 @@ def syncAuth (s : State) (votes : KelGroups.Vote.VoteState) : State :=
       (fun b => (KelGroups.Vote.lookupQuestion b.1 votes).isSome)
     live := (mintedBy s votes).foldl supersede s.live }
 
-/-- A permission target stands while its collection is present; a share
-always stands. -/
+/-- A permission target stands while its collection is present; a share, equal or
+by what was spent, always stands. -/
 def targetPresent (s : State) : EconomicTarget → Bool
   | .permission c => s.collections.any (fun col => col.id == c)
-  | .backdonation _ => true
+  | .backdonation _ | .sharing _ => true
 
 /-- Drop bindings and authorizations whose collection has left, so a reused
 collection id never inherits them. -/

@@ -630,7 +630,7 @@ with the same rows' sums once the orders that go have gone. -/
 private theorem matched_settled {w : Buying} (m : Matched w) {money : State}
     {paid : Option CollId} (gone : Option (Key × CollId))
     (c : Carried (isBound w.supply) gone w.money.collections money.collections) :
-    Matched ⟨money, Supply.settle (isOpen money) paid (dropOrder w.supply gone)⟩ := by
+    Matched ⟨money, Supply.settle (isOpen money) paid (dropOrder w.supply gone), w.spending⟩ := by
   have came : ∀ b' ∈ (Supply.settle (isOpen money) paid (dropOrder w.supply gone)).buys,
       ∃ b ∈ w.supply.buys, b'.purchase = b.purchase ∧ b'.buyer = b.buyer ∧ b'.offer = b.offer
         ∧ ((b.orders.map (·.1)).Nodup → (b'.orders.map (·.1)).Nodup)
@@ -754,10 +754,11 @@ theorem order_spec {time : Nat} {view : GroupView} {w w' : Buying} {u : Key} {c 
       ∧ b.offer.bind w.supply.offer? = some offer
       ∧ pullCollection c w.money.collections = some (col, rest)
       ∧ mayOrder time view w u b lines (pledgedBy u col) (orderCost offer lines) = true
-      ∧ w' = { money := { w.money with
-                  conti := bump w.money.conti u (pledgedBy u col - orderCost offer lines)
-                  collections := repledged col u (orderCost offer lines) :: rest }
-               supply := w.supply.onBuy c fun b => b.withOrder u lines } := by
+      ∧ w' = { w with
+          money := { w.money with
+            conti := bump w.money.conti u (pledgedBy u col - orderCost offer lines)
+            collections := repledged col u (orderCost offer lines) :: rest }
+          supply := w.supply.onBuy c fun b => b.withOrder u lines } := by
   simp only [order, Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff] at h
   obtain ⟨b, hb, offer, ho, ⟨col, rest⟩, hc, _, hd, h⟩ := h
   cases h
@@ -855,7 +856,8 @@ private theorem matched_opened {auth : BackdonateAuth}
     (m : Matched w)
     (can : Supply.canOpen w.supply producer offer request = true)
     (h : appFold auth threshold signer view w.money (.openPurchase c) = .ok money) :
-    Matched ⟨money, Supply.opened w.supply signer c producer offer request closes arrives⟩ := by
+    Matched ⟨money, Supply.opened w.supply signer c producer offer request closes arrives,
+      w.spending⟩ := by
   have shape : money.collections = ⟨c, signer, false, [], []⟩ :: w.money.collections
       ∧ ∀ col ∈ w.money.collections, col.id ≠ c := by
     unfold appFold at h
@@ -967,7 +969,7 @@ theorem matched_fold {auth : BackdonateAuth} {time : Nat} {threshold : KelGroups
     {signer : Key} {view : GroupView} {w w' : Buying} {event : BuyingEvent}
     (m : Matched w) (h : fold auth time threshold signer view w event = .ok w') : Matched w' := by
   cases event with
-  | settle _ _ => cases h
+  | settle _ _ | askSharing _ | paySharing _ => cases h
   | money e =>
     simp only [fold] at h
     split at h
@@ -1205,7 +1207,7 @@ theorem reached_moneySound {auth : BackdonateAuth} {w : Buying} (h : Reached aut
     rename_i event _
     have moved := fold_money ok
     cases event with
-    | settle _ _ => exact moved.elim
+    | settle _ _ | askSharing _ | paySharing _ => exact moved.elim
     | money e => exact moneySound_appFold ih moved
     | supply e => exact moved ▸ ih
     | order c lines => exact moneySound_order ih (order_of_fold ok)

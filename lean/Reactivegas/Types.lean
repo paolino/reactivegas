@@ -70,13 +70,25 @@ inductive Event where
   | failPurchase (author : KelGroups.Key) (c : CollId)
 deriving DecidableEq, Repr
 
+/-- Sharing out the common fund, as it was when the admins were asked: which sharing
+out of the group it would be, what the fund held, and what each member had spent
+since the one before. Everybody's part follows from it (`Reactivegas.Sharing`), so
+the vote fixes the parts. -/
+structure Sharing where
+  round : Nat
+  fund : Nat
+  spent : List (KelGroups.Key × Nat)
+deriving DecidableEq, BEq, Repr
+
 /-- What one closed economic authorization may be spent on, fixed when its
 question opens. Permission binds the collection identity; voted backdonation
 binds the per-member share `w` itself, never a label for a caller-supplied
-amount. -/
+amount. Sharing out the fund by what was spent binds what the parts follow from:
+only the rules of `Reactivegas.Sharing` ask for it. -/
 inductive EconomicTarget where
   | permission (c : CollId)
   | backdonation (w : Int)
+  | sharing (what : Sharing)
 deriving DecidableEq, BEq, Repr
 
 /-- An unspent authorization: the closure of a bound question, as the vote

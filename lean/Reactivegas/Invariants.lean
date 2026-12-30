@@ -1697,6 +1697,7 @@ deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Vote.Question
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Vote.ClosureRecord
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Vote.VoteState
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Vote.VoteEvent
+deriving instance Lean.ToJson, Lean.FromJson for Sharing
 deriving instance Lean.ToJson, Lean.FromJson for EconomicTarget
 deriving instance Lean.ToJson, Lean.FromJson for LiveAuth
 
