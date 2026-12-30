@@ -929,7 +929,7 @@ const CHECK_RECEIPT = {
     'withdraw_double_entry': 'provato',
   },
   sources: {
-    'lean/Reactivegas/Types.lean': '5768cc1894f5cd0f18fb03c1dc145f51ffad6f3dff10a4f7bc1eeb204cbed05a',
+    'lean/Reactivegas/Types.lean': '7c302178b3ab9bf1968a04dd93a5556b364c6a23ffa48ebdd82ad4c5ae7f3df7',
     'lean/Reactivegas/State.lean': '3701418a7cb91543309f708ab187c49ea6655411bc83c4fa4aa1c28f86b430b6',
     'lean/Reactivegas/Step.lean': '4ec86aed767d2a6c48bf94762f7a647cdff292b2e2422a9063c8ce427b975e77',
     'lean/Reactivegas/Predicates.lean': '661871259b70d69183e5c8fde672ac6c164dccc22432914a4f7d900b1f97458e',
@@ -963,7 +963,7 @@ const CHECK_RECEIPT = {
      must use these SHAs, never a branch. Derived independently from the
      receipt hashes; not copied from a guessed branch tip. */
   sourcePins: {
-    'lean/Reactivegas/Types.lean': '90b2c6b393d49844ad5bd4cf33a5dcfa36782e5f',
+    'lean/Reactivegas/Types.lean': '5050e88e2f45f9ce0affd8f9840d4b3d55860345',
     'lean/Reactivegas/State.lean': 'c45f58072dddcdfd6e64d043aba4d58b1fbbef85',
     'lean/Reactivegas/Step.lean': '90b2c6b393d49844ad5bd4cf33a5dcfa36782e5f',
     'lean/Reactivegas/Predicates.lean': '73b029ed3bcbf1a60fe5d561bdc3e66dc1a42e2b',
