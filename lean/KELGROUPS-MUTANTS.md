@@ -23,16 +23,16 @@ change and fails when a claim here is not what Lean reports.
 
 | | GroupContract modules | whole ledger |
 |---|---|---|
-| DISCOVERED theorem constants | 565 | 3082 |
-| EXCLUDED (generated) | 406 | 2314 |
-| HELPER | 4 | 13 |
-| REQUIRED (authored − HELPER) | 155 | 755 |
-| KILLED | 101 | 514 |
-| OPEN | 54 | 241 |
+| DISCOVERED theorem constants | 565 | 3302 |
+| EXCLUDED (generated) | 406 | 2480 |
+| HELPER | 4 | 16 |
+| REQUIRED (authored − HELPER) | 155 | 806 |
+| KILLED | 101 | 545 |
+| OPEN | 54 | 261 |
 | refusal constructors SURVIVED | 0 | |
 | refusal constructors UNEMITTED | 0 | |
 
-KILLED / REQUIRED: 101 / 155 here, 514 / 755 over the whole ledger.
+KILLED / REQUIRED: 101 / 155 here, 545 / 806 over the whole ledger.
 
 ## Theorems
 
@@ -267,7 +267,7 @@ emits it, so there is no guard to mutate.
 | `guard-vote-responsabile` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.notResponsabile` | `isResponsabile signer view` → `true` | GroupContract.Vote.Validate:60 | 11 |
 | `guard-vote-question-exists` | `KelGroups.Vote.validateVoteEvent` | `KelGroups.Vote.VoteError.questionNotFound` | `.error VoteError.questionNotFound` → `.ok ()` | GroupContract.Vote.Validate:70 | 1 |
 | `guard-app-fold-refusal` | `KelGroups.interpret` |  | `.refused err` → `.applied` | GroupContract.Integration:151 | 16 |
-| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:150 | 51 |
+| `interpret-accepted-not-counted` | `KelGroups.interpret` |  | `state, .applied` → `(told integration s.passed gs.appFold), .unreadable` | GroupContract.Integration:150 | 52 |
 | `reading-shows-refused-as-counted` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.or (some state)` | GroupContract.Reading:45 | 1 |
 | `reading-counts-nothing` | `KelGroups.rulesOf` |  | `.toOption` → `.toOption.filter (fun _ => false)` | GroupContract.Reading:45 | 2 |
 | `reading-stops-on-refused` | `KelGroups.reading` |  | `program` → `(fun v => if (List.range chain.length).any (fun i => match chain[i]? with | some a => ((interpret integration (interpretChain integration (chain.take i)) a).2 matches .refused _) | none => false) then none else program v)` | GroupContract.Reading:96 | 4 |

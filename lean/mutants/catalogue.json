@@ -346,6 +346,7 @@
         "KelGroups.counted_was_accepted",
         "KelGroups.read_one_step",
         "KelGroups.shown_counted_iff_accepted",
+        "Reactivegas.Buying.counted_once_through_versions",
         "Reactivegas.Buying.history_reached",
         "Reactivegas.Buying.promised_interpret",
         "Reactivegas.Composition.apply_app_ok",
@@ -465,6 +466,7 @@
       },
       "claimedKills": [
         "Reactivegas.Buying.carried_money",
+        "Reactivegas.Buying.promised_asked",
         "Reactivegas.Composition.apply_retains_open_questions",
         "Reactivegas.Composition.authStep_voteApply",
         "Reactivegas.Composition.oneAnswer_appFoldCore",
@@ -3341,6 +3343,7 @@
         "Reactivegas.Buying.kept_opened",
         "Reactivegas.Buying.kept_pledged",
         "Reactivegas.Buying.matched_opened@Reactivegas.OrderLaws",
+        "Reactivegas.Buying.promised_asked",
         "Reactivegas.Composition.apply_deny_refunds",
         "Reactivegas.Composition.baseHook_present",
         "Reactivegas.Composition.boundHistory_holds_backed_authorization",
@@ -5111,6 +5114,7 @@
       "claimedKills": [
         "Reactivegas.Buying.arriving_only_says",
         "Reactivegas.Buying.fold_money",
+        "Reactivegas.Buying.fold_spending",
         "Reactivegas.Buying.matched_fold"
       ],
       "guard": null,
@@ -6408,7 +6412,8 @@
       },
       "claimedKills": [
         "Reactivegas.Buying.rulesToday_keeps",
-        "Reactivegas.Buying.today_is_the_integration"
+        "Reactivegas.Buying.today_is_the_integration",
+        "Reactivegas.Sharing.Tests.nothing_for_nothing"
       ],
       "note": "whatever happens to the members empties the accounts"
     },
@@ -6888,6 +6893,66 @@
         "Reactivegas.Buying.who_left_is_paid_nothing"
       ],
       "note": "who has left gets a part"
+    },
+    {
+      "id": "sharing-spent-forgets-before",
+      "target": "Reactivegas.Buying.spendMore",
+      "guard": null,
+      "patch": {
+        "line": 52,
+        "before": "  (u, spentBy rows u + v) :: rows.filter (·.1 != u)",
+        "after": "  (u, v) :: rows.filter (·.1 != u)"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.spentBy_spendMore"
+      ],
+      "note": "a new purchase wipes out what the member spent before"
+    },
+    {
+      "id": "sharing-spent-second-row",
+      "target": "Reactivegas.Buying.spendMore",
+      "guard": null,
+      "patch": {
+        "line": 52,
+        "before": "  (u, spentBy rows u + v) :: rows.filter (·.1 != u)",
+        "after": "  (u, spentBy rows u + v) :: rows"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.oneRow_spendMore",
+        "Reactivegas.Buying.spentBy_spendMore"
+      ],
+      "note": "a member is counted in two rows"
+    },
+    {
+      "id": "sharing-total-misses-one",
+      "target": "Reactivegas.Buying.spentInAll",
+      "guard": null,
+      "patch": {
+        "line": 80,
+        "before": "def spentInAll (rows : List (Key × Nat)) : Nat := (rows.map (·.2)).sum",
+        "after": "def spentInAll (rows : List (Key × Nat)) : Nat := ((rows.map (·.2)).drop 1).sum"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.all_of_it_goes",
+        "Reactivegas.Buying.parts_fit",
+        "Reactivegas.Buying.spentInAll_cons",
+        "Reactivegas.Buying.spentInAll_parts"
+      ],
+      "note": "what one member spent is missing from the total"
+    },
+    {
+      "id": "sharing-second-row-unseen",
+      "target": "Reactivegas.Buying.oneRowB.distinctB",
+      "guard": null,
+      "patch": {
+        "line": 367,
+        "before": "    | u :: t => !t.contains u && distinctB t",
+        "after": "    | _ :: t => distinctB t"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.oneRow_corr"
+      ],
+      "note": "a member counted in two rows passes for one"
     }
   ]
 }
