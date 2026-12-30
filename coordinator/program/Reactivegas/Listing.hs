@@ -10,7 +10,10 @@ the lists and spoken to in the sentences.
 -}
 module Reactivegas.Listing (
     Reading (..),
+    readBy,
     producerList,
+    producerCalled,
+    changeState,
     offerList,
     offerShown,
     daysOver,
@@ -36,10 +39,18 @@ import Data.List (find, nub, partition)
 import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
+import KelGroups.Group (viewOf)
+import KelGroups.Group qualified as Group
 import KelGroups.GroupView (GroupView)
+import KelGroups.Vote.Types (Threshold)
 import Reactivegas.Amount (showAmount, showQuantity, showSum)
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
-import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), PurchaseId)
+import Reactivegas.Buying (knowsByOpinion, sharesBySpending)
+import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), PurchaseId, Sharing (sharingRound), onlyThisRound)
+import Reactivegas.Movements qualified as Movements
+import Reactivegas.Producers (Change (..), Entry (..), Known (..), Notebook, Opinion (..), Record (..), enough, everyone)
+import Reactivegas.Producers qualified as Producers
+import Reactivegas.Reading qualified as Seen
 import Reactivegas.Supply
 import Reactivegas.SupplyJson (Offered (..))
 
@@ -55,7 +66,30 @@ data Reading = Reading
     -- ^ Whose accepted pledge the buyer set themselves for their order
     , most :: Bool
     -- ^ Whether a pledge is the most a member pays
+    , notes :: Notebook
+    -- ^ What is written of the producers
+    , byOpinion :: Maybe Threshold
+    {- ^ The group's rule for the admins' votes, where members say what they
+    think of a producer and none is voted onto a list
+    -}
     }
+
+-- | What this member, who calls the others so, reads of a group.
+readBy :: Text -> (Text -> Text) -> Seen.Seen -> Reading
+readBy self called seen =
+    Reading
+        { self
+        , called
+        , view = viewOf (Seen.latest seen)
+        , supply = Seen.supply seen
+        , buying = onlyThisRound (sharesBySpending version) (sharingRound (Seen.sharingNow seen)) (Seen.money seen)
+        , fixed = Movements.fixed (Movements.history seen)
+        , most = version >= 3
+        , notes = Seen.notebook seen
+        , byOpinion = if knowsByOpinion version then Just (Group.thresholdOf rule) else Nothing
+        }
+  where
+    Group.Config{Group.threshold = rule, Group.rulesVersion = version} = Group.config (Seen.latest seen)
 
 -- | What somebody has pledged to a purchase, once its buyer accepted it.
 pledgedTo :: Reading -> PurchaseId -> Text -> Integer
@@ -144,10 +178,26 @@ contactList r = case memberContacts (supply r) of
 
 producerList :: Reading -> [Text]
 producerList r
+    | Just threshold <- byOpinion r = case everyone (supply r) (notes r) of
+        [] -> ["The group knows no producer yet. Write one down with: reactivegas producer propose NAME TEXT"]
+        some -> concatMap (written threshold) some
     | null (producers (supply r)) =
         ["The group knows no producer yet. Propose one with: reactivegas producer propose NAME TEXT"]
     | otherwise = concatMap shown (producers (supply r))
   where
+    written threshold k@Known{knownId, knownRecord, knownEdition, knownChange, knownOpinions} =
+        (recordName knownRecord <> ", number " <> knownId)
+            : indented
+                ( ofRecord knownRecord
+                    <> [opinion knownEdition o | o <- knownOpinions]
+                    <> maybe [] (changeState threshold r k) knownChange
+                    <> said r (AboutProducer knownId)
+                )
+    opinion edition Opinion{opinionAuthor, opinionWouldBuy, opinionWhy, opinionEdition} =
+        them r opinionAuthor
+            <> (if opinionWouldBuy then ": would buy" else ": would rather not")
+            <> (if T.null opinionWhy then "" else ": " <> opinionWhy)
+            <> (if opinionEdition < edition then " (said before what is written here changed)" else "")
     shown p =
         (producerName p <> ": " <> (if producerListed p then "on the list" else "not on the list"))
             : indented
@@ -155,6 +205,32 @@ producerList r
                     <> maybe [] (pure . voteState r p) (producerPoll p)
                     <> said r (AboutProducer (producerName p))
                 )
+
+-- | What is written of a producer, without its name.
+ofRecord :: Record -> [Text]
+ofRecord Record{recordAbout, recordEntries} =
+    [recordAbout | not (T.null recordAbout)] <> [entryTitle e <> ": " <> entryText e | e <- recordEntries]
+
+-- | What a producer is called, from the identifier it is known by.
+producerCalled :: Reading -> Name -> Text
+producerCalled r i = maybe i (recordName . knownRecord) (Producers.find i (supply r) (notes r))
+
+-- | A change proposed to what is written of a producer, and the admins' vote on it.
+changeState :: Threshold -> Reading -> Known -> Change -> [Text]
+changeState threshold r k c@Change{changeProposer, changeRecord, changeYes, changeNo} =
+    ("Change proposed by " <> them r changeProposer <> ", which the admins vote on:")
+        : indented
+            ( ["name: " <> recordName changeRecord | recordName changeRecord /= recordName (knownRecord k)]
+                <> ofRecord changeRecord
+            )
+            <> [ "Yes: "
+                    <> voters r changeYes
+                    <> ", no: "
+                    <> voters r changeNo
+                    <> ". "
+                    <> counted' (enough threshold (view r) c - length (filter (`elem` changeYes) (Producers.counted (view r) c))) "more yes is" "more yes are"
+                    <> " needed."
+               ]
 
 -- | An open vote about a producer, in a sentence.
 voteState :: Reading -> Producer -> Poll -> Text
@@ -185,7 +261,7 @@ offerList r
         ]
 
 header :: Reading -> Offer -> Text
-header r o = offerName o <> ", of " <> offerProducer o <> ", by " <> them r (offerAuthor o)
+header r o = offerName o <> ", of " <> producerCalled r (offerProducer o) <> ", by " <> them r (offerAuthor o)
 
 days :: Maybe Text -> Maybe Text -> Text
 days from until' =
@@ -304,7 +380,7 @@ requestList r
     shown q =
         ( requestName q
             <> ", from "
-            <> requestProducer q
+            <> producerCalled r (requestProducer q)
             <> maybe "" (", by the offer " <>) (requestOffer q)
             <> maybe ": open" (": answered by the purchase " <>) (requestTaken q)
         )
@@ -355,7 +431,7 @@ purchaseSource now day r c = case buyOf c (supply r) of
     Nothing -> []
     Just b ->
         ( "from "
-            <> buyProducer b
+            <> producerCalled r (buyProducer b)
             <> maybe "" (", by the offer " <>) (buyOffer b)
             <> maybe "" (", for the request " <>) (buyRequest b)
         )
@@ -375,7 +451,7 @@ ordersShown now day r c = case buyOf c (supply r) of
     Just b -> case buyOffer b >>= (`offerNamed` supply r) of
         Nothing -> [c <> " is not by an offer: members pledge a sum of money to it."]
         Just offer ->
-            [ "Orders for " <> c <> ", from " <> buyProducer b <> ", by the offer " <> offerName offer <> "."
+            [ "Orders for " <> c <> ", from " <> producerCalled r (buyProducer b) <> ", by the offer " <> offerName offer <> "."
             , if buyTaking b
                 then "The buyer takes changes."
                 else "The buyer takes no more changes."
@@ -421,9 +497,16 @@ ordersShown now day r c = case buyOf c (supply r) of
 -- | Sections of the group as a page of text, each with its title and lines.
 news :: Reading -> [(Text, [Text])]
 news r =
-    [ ("Producers", [open p poll | p <- producers s, Just poll <- [producerPoll p]])
+    [
+        ( "Producers"
+        , [open p poll | p <- producers s, Just poll <- [producerPoll p]]
+            <> [ recordName (knownRecord k) <> ": " <> T.intercalate " " (map T.strip (changeState threshold r k c))
+               | Just threshold <- [byOpinion r]
+               , k@Known{knownChange = Just c} <- everyone s (notes r)
+               ]
+        )
     , ("Requests", [request q | q <- requests s, isNothing (requestTaken q)])
-    , ("Offers", [offerName o <> ", of " <> offerProducer o | o <- offers s])
+    , ("Offers", [offerName o <> ", of " <> producerCalled r (offerProducer o) | o <- offers s])
     ,
         ( "Said to the group"
         , [ called r (statementAuthor x) <> ": " <> T.unwords (T.lines (statementText x))
@@ -444,7 +527,7 @@ news r =
     request q =
         requestName q
             <> ", from "
-            <> requestProducer q
+            <> producerCalled r (requestProducer q)
             <> ", asked by "
             <> them r (requestAsker q)
             <> ": "
@@ -508,6 +591,8 @@ next s event refusal = case refusal of
     SameArrival -> Nothing
     NamerNotAdmin -> Nothing
     ContactEmpty -> Just "reactivegas contact set KIND VALUE"
+    NoListAnyMore -> Just "reactivegas producer think NAME yes|no WHY"
+    _ -> Nothing
   where
     listOf = \case
         AddOffer{} -> "reactivegas offer list"

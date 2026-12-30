@@ -39,6 +39,8 @@ import KelGroups.Reading (Reading (..), Shown (..))
 import Reactivegas.Buying (Buying (..), applyChange, judgeOf, nothingYet)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Money (Event (AskBound, OpenPurchase), Money (bindings), PurchaseId, Sharing, agreedSharing)
+import Reactivegas.Producers (Notebook)
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading (Seen (Seen, reading, time))
 import Reactivegas.Supply (Supply)
 import Reactivegas.Supply qualified as Supply
@@ -55,6 +57,8 @@ data What
       Did Text Event
     | -- | An event about producers, offers, requests or orders that counted
       Arranged Text Supply.Event
+    | -- | An event about what the group knows of a producer that counted
+      Wrote Text Producers.Event
     | -- | The buyer moved the last day of a purchase
       Dated Text PurchaseId Integer
     | -- | The buyer closed a purchase, with what the part of each came to
@@ -80,6 +84,10 @@ data Step = Step
     -- ^ What was known of producers and purchases before the step
     , knownAfter :: Supply
     -- ^ And after it
+    , noted :: Notebook
+    -- ^ What was written of the producers before the step
+    , notedAfter :: Notebook
+    -- ^ And after it
     , what :: What
     }
 
@@ -97,6 +105,8 @@ between at by group counted old new what =
         , after = money new
         , known = supply old
         , knownAfter = supply new
+        , noted = notebook old
+        , notedAfter = notebook new
         , what
         }
 
@@ -116,6 +126,7 @@ did' who had has = \case
         | otherwise -> Signed who
     Buying.PaySharing q -> maybe (Signed who) (SharedOut who) (agreedSharing (Buying.spendingRound (Buying.spending had)) q (money had))
     Buying.OfSupply e -> Arranged who e
+    Buying.OfProducer e -> Wrote who e
 
 -- | Oldest first, up to the time the group is read.
 walk :: Seen -> [Step]

@@ -1,0 +1,13 @@
+Usage: reactivegas producer unsay NAME
+
+Take back what you said you think of a producer
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+Examples:
+  reactivegas producer unsay mill

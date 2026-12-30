@@ -1,0 +1,13 @@
+Usage: reactivegas producer remove NAME
+
+Take a producer off, with its offers, the requests for it and what was said about it (admins)
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+Examples:
+  reactivegas producer remove mill

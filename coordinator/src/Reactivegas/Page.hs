@@ -115,7 +115,7 @@ import Control.Monad (forM, guard, mfilter, unless, when)
 import Data.Aeson (
     FromJSON (parseJSON),
     ToJSON (toJSON),
-    Value (Null),
+    Value (Null, Object),
     eitherDecode,
     encode,
     object,
@@ -127,6 +127,7 @@ import Data.Aeson (
  )
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Key qualified as Key
+import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (Pair, Parser, parseEither, parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteArray.Encoding (Base (Base16), convertFromBase)
@@ -171,7 +172,7 @@ import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
-import Reactivegas.Buying (sharesBySpending)
+import Reactivegas.Buying (knowsByOpinion, sharesBySpending)
 import Reactivegas.Changes qualified as Changes
 import Reactivegas.Identity (
     Purpose (..),
@@ -193,6 +194,8 @@ import Reactivegas.Money qualified as Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..), received)
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Owner (Said (..), ownerKey, readAct, say)
+import Reactivegas.Producers (Notebook (written))
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
@@ -200,7 +203,7 @@ import Reactivegas.Sentences qualified as Sentences
 import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), broken, signedValue, worth)
 import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
 import Reactivegas.Supply qualified as Supply
-import Reactivegas.SupplyJson (encodeBuy, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
+import Reactivegas.SupplyJson (encodeBuy, encodeKnown, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, electionsStall, lacking, moot, othersDecide)
 import Reactivegas.Walk (Step, walk)
 import Reactivegas.Walk qualified as Walk
@@ -768,7 +771,7 @@ wished time reader supply kept steps =
 
 -- | A group and its money at a time, as one identity reads them.
 encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
-encodeGroup reader Seen{time, latest = g, money = whole, supply, sharingNow, partsOf, notCounted, countersigned} steps more =
+encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, sharingNow, partsOf, notCounted, countersigned} steps more =
     object $
         more
             <> [ "time" .= time
@@ -780,7 +783,18 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, sharingNow, par
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
                , "sharing" .= sharing
-               , "supply" .= encodeSupply supply
+               , "supply" .= withWritten (encodeSupply supply)
+               , "producerNames" .= names
+               , "recordVotes" .= object [Key.fromText (Producers.knownId k) .= openChange (Producers.knownId k) c | k <- written notebook, Just c <- [Producers.knownChange k]]
+               , "recordsDecided"
+                    .= [ object
+                            [ "producer" .= Movements.decidedOn d
+                            , "carried" .= Movements.decidedCarried d
+                            , "yes" .= Movements.decidedYes d
+                            , "no" .= Movements.decidedNo d
+                            ]
+                       | d <- Movements.decidedRecords past
+                       ]
                , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll (producerName p) poll | p <- producers supply, Just poll <- [producerPoll p]]
                , "wished" .= wished time reader supply m steps
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
@@ -808,6 +822,40 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, sharingNow, par
                ]
   where
     bySpending = sharesBySpending (rulesVersion (config g))
+    -- where members say what they think of a producer, what is written of each
+    -- goes with it
+    byOpinion = knowsByOpinion (rulesVersion (config g))
+    known = Producers.everyone supply notebook
+    withWritten = \case
+        Object o
+            | byOpinion ->
+                Object (KeyMap.insert "written" (toJSON (map encodeKnown known)) (KeyMap.insert "nextProducer" (toJSON (Producers.nextNumber supply notebook)) o))
+        v -> v
+    -- what the producers are called, and those taken off that somebody bought from
+    names =
+        Map.fromList [(Producers.knownId k, nameOf k) | k <- known]
+            `Map.union` Map.restrictKeys everCalled (Set.fromList [Supply.buyProducer b | Over{wasOf = Just b} <- over past])
+    nameOf = Producers.recordName . Producers.knownRecord
+    everCalled =
+        Map.fromList
+            [ (Producers.knownId k, nameOf k)
+            | step <- steps
+            , Walk.Wrote _ _ <- [Walk.what step]
+            , k <- written (Walk.notedAfter step)
+            ]
+    openChange i c =
+        object
+            [ "opened" .= Map.findWithDefault "" i changesOpened
+            , "missing" .= max 0 (Producers.enough threshold (viewOf g) c - length (filter (`elem` Producers.changeYes c) (Producers.counted (viewOf g) c)))
+            , "toVote" .= filter (`notElem` Producers.changeYes c <> Producers.changeNo c) (Producers.counted (viewOf g) c)
+            ]
+    threshold = Group.thresholdOf (Group.threshold (config g))
+    changesOpened =
+        Map.fromList
+            [ (i, digest)
+            | step@Walk.Step{Walk.signedAs = Just digest} <- steps
+            , Walk.Wrote _ (Producers.ProposeRecord i _) <- [Walk.what step]
+            ]
     m = Money.onlyThisRound bySpending (Money.sharingRound sharingNow) (Money.onlyAnswers whole)
     -- what each would get of the fund if the admins were asked now, and of
     -- each vote about it, by its question

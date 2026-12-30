@@ -40,6 +40,7 @@ library
     Reactivegas.Movements
     Reactivegas.Owner
     Reactivegas.Page
+    Reactivegas.Producers
     Reactivegas.Reading
     Reactivegas.Request
     Reactivegas.Rules
@@ -84,6 +85,7 @@ test-suite money
     ReaderSpec
     ReadingSpec
     SentenceSpec
+    ProducersSpec
     SupplySpec
     WaitingSpec
 

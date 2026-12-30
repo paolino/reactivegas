@@ -24,6 +24,7 @@ import KelGroups.Vote.Types (Ballot (..), Threshold)
 import Reactivegas.Buying (Buying (..), Event (..), Refusal (..), Spending (spent), applyChange, applyEvent, applyWithRest, judgeOf, nothingYet, toShare)
 import Reactivegas.Money (Sharing (sharingSpent))
 import Reactivegas.Money qualified as Money
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Supply (Event (..))
 import Reactivegas.Supply hiding (Event (..), Refusal (..))
 import Reactivegas.Supply qualified as Supply
@@ -574,6 +575,15 @@ genEvent =
             offer <- perhaps word
             -- orders pledge only where there is an offer
             OpenBefore <$> word <*> word <*> pure offer <*> perhaps word <*> elements (False : [True | isJust offer])
+        , OfProducer
+            <$> oneof
+                [ Producers.Introduce <$> amount <*> record
+                , Producers.Think <$> word <*> perhaps ((,) <$> elements [True, False] <*> word)
+                , Producers.ProposeRecord <$> word <*> record
+                , Producers.VoteRecord <$> word <*> elements [Assent, Dissent]
+                , Producers.WithdrawRecord <$> word
+                , Producers.TakeOff <$> word
+                ]
         , pure (OfMoney (Money.Donate 5))
         , pure (OfMoney (Money.DonateCash 5))
         , OfSupply
@@ -598,6 +608,7 @@ genEvent =
                 ]
         ]
   where
+    record = Producers.Record <$> word <*> word <*> (choose (0, 20) >>= \n -> vectorOf n (Producers.Entry <$> word <*> word))
     word = elements ["mill", "olio d'oliva", "però", "a b"]
     perhaps g = oneof [pure Nothing, Just <$> g]
     amount = choose (0, 1_000_000)

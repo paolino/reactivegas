@@ -1,6 +1,6 @@
 Usage: reactivegas producer propose NAME TEXT
 
-Make a producer known and ask for it to be on the list
+Write a producer down, so that the group knows it
 
 Available settings:
   Show this help text

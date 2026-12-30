@@ -137,24 +137,35 @@ main = hspec $ do
             says w "bruno" ["money", "history", "--fund"] "The common fund: 0.00 €"
             refuses w "bruno" ["share", "pay"] "No vote about sharing out the common fund has said yes."
 
-        it "lets the members, admins or not, decide whom the group buys from" $ withServer $ \w -> do
+        it "lets members say what they think of a producer, and the admins change what is written of it" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             refuses w "anna" ["purchase", "open", "eggs", "--from", "farm", "--until", "2099-12-31"] "noSuchProducer"
-            says w "bruno" ["producer", "propose", "farm", "Eggs from the hill"] "farm is proposed."
-            says w "carla" ["producer", "list"] "farm: not on the list"
-            says w "carla" ["producer", "list"] "proposed by bruno: yes: bruno, no: nobody. 1 more yes is needed."
-            says w "bruno" ["producer", "list"] "proposed by you: yes: you, no: nobody."
-            says w "carla" ["group", "show"] "Vote with: reactivegas producer vote farm yes|no"
-            refuses w "anna" ["purchase", "open", "eggs", "--from", "farm", "--until", "2099-12-31"] "producerNotListed"
-            refuses w "anna" ["purchase", "open", "eggs", "--from", "farm", "--until", "2099-12-31"] "Next: reactivegas producer vote farm yes|no"
-            refuses w "carla" ["producer", "withdraw", "farm"] "notYourProposal"
-            says w "carla" ["producer", "vote", "farm", "yes"] "farm is on the group's list."
+            says w "bruno" ["producer", "propose", "farm", "Eggs from the hill"] "Say what you think of it with: reactivegas producer think farm"
+            says w "carla" ["producer", "think", "farm", "no", "They came late"] "You said what you think of farm."
+            says w "bruno" ["producer", "think", "farm", "yes", "Fresh eggs"] "You said what you think of farm."
+            says w "anna" ["producer", "list"] "carla: would rather not: They came late"
+            says w "bruno" ["producer", "list"] "you: would buy: Fresh eggs"
+            -- what is thought forbids nothing
             says w "anna" ["purchase", "open", "eggs", "--from", "farm", "--until", "2099-12-31"] "open for pledges"
-            says w "bruno" ["producer", "change", "farm"] "The members can vote on farm now."
-            says w "carla" ["producer", "vote", "farm", "yes"] "farm is not on the group's list."
-            -- the purchase already open goes on, and says so
-            says w "anna" ["group", "show"] "farm is not on the group's list any more."
-            refuses w "anna" ["purchase", "open", "more-eggs", "--from", "farm", "--until", "2099-12-31"] "Next: reactivegas producer change farm"
+            refuses w "bruno" ["producer", "change", "farm"] "Say what should change"
+            says w "bruno" ["producer", "change", "farm", "--name", "Hill farm", "--line", "delivery=on Thursdays"] "The admins can vote on the change to farm now."
+            says w "anna" ["group", "show"] "Change proposed by bruno"
+            refuses w "carla" ["producer", "vote", "farm", "yes"] "signerNotAdmin"
+            refuses w "carla" ["producer", "withdraw", "farm"] "notYourProposal"
+            says w "anna" ["producer", "vote", "farm", "yes"] "You voted, and the vote is over."
+            says w "carla" ["producer", "list"] "delivery: on Thursdays"
+            says w "carla" ["producer", "list"] "(said before what is written here changed)"
+            says w "carla" ["group", "show"] "from Hill farm"
+            says w "carla" ["producer", "unsay", "Hill farm"] "You took back what you said of Hill farm."
+            says w "bruno" ["say", "The boxes were heavy", "--producer", "Hill farm"] ""
+            says w "carla" ["producer", "list"] "The boxes were heavy"
+            -- not while a purchase from it is open, and by an admin alone
+            refuses w "anna" ["producer", "remove", "Hill farm"] "stillBuying"
+            says w "anna" ["purchase", "cancel", "eggs"] "cancelled"
+            refuses w "bruno" ["producer", "remove", "Hill farm"] "signerNotAdmin"
+            says w "anna" ["producer", "remove", "Hill farm"] "Hill farm is taken off"
+            refuses w "anna" ["purchase", "open", "eggs", "--from", "Hill farm", "--until", "2099-12-31"] "noSuchProducer"
+            refuses w "anna" ["producer", "remove", "Hill farm"] "noSuchProducer"
 
         it "takes a request from a member to a purchase, and frees it when that is cancelled" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
@@ -314,8 +325,7 @@ main = hspec $ do
 
         it "suggests commands that can be pasted as they are" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
-            says w "anna" ["producer", "propose", "O'Brien farm", "Apples"] "is proposed"
-            says w "bruno" ["group", "show"] "reactivegas producer vote 'O'\\''Brien farm' yes|no"
+            says w "anna" ["producer", "propose", "O'Brien farm", "Apples"] "reactivegas producer think 'O'\\''Brien farm' yes|no"
             says w "anna" ["purchase", "open", "spring flour", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
             says w "anna" ["purchase", "stop-orders", "spring flour"] "No more changes"
             refuses w "bruno" ["purchase", "order", "spring flour", "--none"] "reactivegas purchase orders 'spring flour'"
@@ -2442,7 +2452,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["6"]
+                answered = answeredTo ["7"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -4023,8 +4033,8 @@ member w name = () <$ output w name ["join", "--server", address w]
 create :: World -> String -> IO String
 create w who = do
     group <- last . lines <$> output w who ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
-    -- a purchase is from a producer on the group's list
-    says w who ["producer", "propose", "mill", "The mill by the river"] "on the group's list"
+    -- a purchase is from a producer the group knows
+    says w who ["producer", "propose", "mill", "The mill by the river"] "is written down"
     pure group
 
 -- | Ask to join a group, and give back the request.

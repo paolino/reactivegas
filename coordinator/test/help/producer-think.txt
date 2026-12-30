@@ -1,0 +1,19 @@
+Usage: reactivegas producer think NAME yes|no WHY
+
+Say if you would buy from a producer, and why: it forbids nothing
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  The producer's name
+  argument: NAME
+
+  yes or no
+  argument: yes|no
+
+  Why, for the others to read
+  argument: WHY
+
+Examples:
+  reactivegas producer think mill yes "The flour keeps well"
