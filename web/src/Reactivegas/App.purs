@@ -151,12 +151,6 @@ handleAction action = do
   act action *> matchCaption *> meetInviter
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
-  -- who is no more in the group in view is told so wherever they were
-  H.modify_ \st ->
-    let
-      out s = s.outside || isJust s.untaken
-    in
-      if besides st && (isJust before.loaded || out st && not (out before)) then st { part = Purchases, thing = [] } else st
   attend
   showing case action of
     CloseGroup -> Browser.Backward
@@ -418,7 +412,11 @@ closeGroupFor thing = do
 -- | that one can be started: they would open by themselves over something else.
 -- | While a yes is waited for they are not on show, and go on where they were.
 stopStarting :: forall o m. MonadAff m => Handler o m
-stopStarting = H.get >>= \st -> when (Settings.begun st && (isNothing st.founding || canStart st)) (Settings.startStep "")
+stopStarting = H.get >>= \st -> when (Settings.begun st && not (awaiting st)) (Settings.startStep "")
+
+-- | A yes to start a group is waited for.
+awaiting :: State -> Boolean
+awaiting st = isJust st.founding && not (canStart st)
 
 -- | Open what a link followed in the page says.
 linked :: forall o m. MonadAff m => Handler o m
@@ -481,7 +479,7 @@ travelled = do
         at = fromMaybe { part: Group, thing: if step /= "" then [ "start" ] else [] } of'
       when (isJust st.group) leaveGroup
       goTo at.part at.thing
-      when (Settings.step st /= step) (Settings.startStep step)
+      when (Settings.step st /= step && not (awaiting st)) (Settings.startStep step)
       there <- H.gets screenOf
       reached { group: "", screen: Manual.framed help there } (isJust st.group || there /= screenOf st || help /= st.help)
       helped help

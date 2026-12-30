@@ -871,14 +871,15 @@ inView = do
 refresh :: forall o m. MonadAff m => Handler o m
 refresh = do
   meanwhile
-  group <- H.gets _.group
+  from <- H.get
+  let group = from.group
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
   -- whoever went back meanwhile sees nothing of the group they left
   here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
   here group $ inView >>= case _ of
-    Nothing -> arrived
+    Nothing -> arrived (toldOut from)
     -- it cannot be told whether one of them is a member: nothing is said of
     -- another one
     Just entry | Just t <- untold, not (Groups.replaced t) -> do
@@ -916,10 +917,14 @@ refresh = do
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
               held <- liftAff (Kept.kept entry.group)
-              here group $ H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
+              here group do
+                toldOut from
+                H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
         Left t -> do
           held <- liftAff (Kept.kept entry.group)
           here group do
+            -- a group on show stays there, with what is said of it
+            H.gets _.loaded >>= \shown -> when (isJust (untakenBy t) && isNothing shown) (toldOut from)
             H.modify_ _ { untaken = untakenBy t, held = map _.read held }
             unread entry t
   where
@@ -1010,10 +1015,18 @@ notice thorough = do
         liftEffect Browser.settle
         look
 
+-- | Who turns out not to be in the group in view reads so there, whatever they
+-- | had open. It is said once, and not over what was opened while a group that
+-- | was not on show was being read.
+toldOut :: forall o m. MonadAff m => State -> Handler o m
+toldOut from = H.get >>= \st ->
+  when (isJust st.loaded || (not from.outside && isNothing from.untaken && st.part == from.part))
+    (when (st.part /= Purchases || st.thing /= []) (goTo Purchases []))
+
 -- | There is no identity here for the group in view, but there may be one kept
 -- | for another address: the group may have moved here.
-arrived :: forall o m. MonadAff m => Handler o m
-arrived = do
+arrived :: forall o m. MonadAff m => Handler o m -> Handler o m
+arrived out = do
   st <- H.get
   let theirs = map (_ { server = st.server }) (Array.filter (\e -> st.group == Just e.group) st.home.entries)
   -- of several kept for other addresses, the one this server says most of
@@ -1036,9 +1049,11 @@ arrived = do
           | t.error == "notAMember" -> do
               liftEffect (Home.keep here)
               _ <- reload
+              out
               H.modify_ _ { loaded = Nothing, outside = true }
         Left t -> do
           held <- liftAff (Kept.kept here.group)
+          when (isJust (untakenBy t)) out
           H.modify_ _ { loaded = Nothing, untaken = untakenBy t, held = map _.read held }
           unless (t.error == Server.wrongKeys.error) (failed t)
 
@@ -1072,6 +1087,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
       stillIn entry.group do
+        when (isNothing there) (toldOut st)
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
       say done

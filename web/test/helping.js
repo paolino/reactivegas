@@ -200,6 +200,18 @@ async (page, people, T) => {
   await ask(asks);
   await about(asks, T.groups.title);
   await shown(asks, T.invite.invited);
+  // and what is opened while the server is still answering stays open
+  const slow = async (route) => {
+    if (route.request().resourceType() === "fetch") await new Promise((done) => setTimeout(done, 700));
+    await route.fallback();
+  };
+  await asks.p.route("**/*", slow);
+  await asks.p.reload();
+  await about(asks, T.parts.you);
+  await line(asks, T.identity.title);
+  await asks.p.waitForTimeout(5000);
+  await shown(asks, T.identity.title);
+  await asks.p.unroute("**/*", slow);
   await ask(home);
   await about(home, T.groups.title);
   await shown(home, T.groups.title);
