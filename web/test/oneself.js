@@ -161,7 +161,7 @@ async (first, allow, disallow, T, own) => {
   await press(phone, T.entrance.create);
   await refused(phone, T.refusals.notAllowed);
   await phone.reload();
-  await unfold(phone, T.letter.title);
+  await phone.locator("main").getByText(T.letter.title, { exact: true }).locator("visible=true").first().waitFor();
   check((await identifier(phone)) === mine, "a yes taken back made another identity");
   await allow(mine);
   await press(phone, T.letter.lookAgain);
