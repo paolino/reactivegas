@@ -58,7 +58,6 @@ type Words =
       }
   , help ::
       { title :: String
-      , about :: String
       , open :: String
       , close :: String
       , pages :: String
@@ -234,7 +233,6 @@ type Words =
   , entrance ::
       { name :: String
       , groupIdentifier :: String
-      , open :: String
       , startTitle :: String
       , firstAdmin :: String
       , create :: String
@@ -258,7 +256,7 @@ type Words =
       , introduceBy :: String
       , introduceNone :: String
       , introduceNote :: String
-      , here :: String
+      , change :: String
       , member :: String
       -- the address of the other server
       , elsewhere :: String -> String
@@ -684,7 +682,6 @@ type Words =
       , share :: String
       , copyIdentifier :: String
       , readAgain :: String
-      , another :: String
       , twice :: Array String -> String
       , leave :: String
       , leaveTitle :: String

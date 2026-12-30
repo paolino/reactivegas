@@ -4,7 +4,7 @@
 
 A purchase is always from a producer on the group's list. The list belongs to the
 members, not to the admins: in **Producers**, any member writes a name under **Propose
-a producer** and says who they are, and all the members vote **Yes** or **No**. It
+a producer** and says who they are, and all the members vote **Vote yes** or **Vote no**. It
 needs the yes of more than half of the members who are active or have already voted on
 it; once half of them say no, the vote is over and the list stays as it was. Taking
 one off the list goes the same way, from
@@ -23,7 +23,7 @@ There are three ways to a purchase, and a group can use them all:
   works out what it comes to, and one button orders and pledges it: nobody can order
   more than their account holds.
 - **From a request.** Any member writes what they need under **Ask for something**,
-  and can choose **By which offer** and how much of each thing. Others press **I want it too**. An admin who takes it on presses **Open the
+  and can choose **By which offer** and how much of each thing. Others press **Ask for it too**. An admin who takes it on presses **Open the
   purchase** and becomes its buyer, choosing the offer there if the request names
   none. If the purchase is then cancelled, the request is there again for anybody.
 
@@ -58,7 +58,7 @@ takes what the order comes to from your account; you cannot order more than your
 holds, and then the page says how much you have and shows no button. To change your mind,
 write other quantities and press **Change the order and pledge**: the difference goes
 back to your account or comes from it. The buyer then accepts your order with its money,
-and accepts it again each time you change it. **Take my order away** gives you all of it
+and accepts it again each time you change it. **Take your order away** gives you all of it
 back, also when it was accepted already. If you opened the purchase yourself, what you
 order or pledge in it waits for nobody: it is accepted the moment you sign it.
 

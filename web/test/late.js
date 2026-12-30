@@ -7,7 +7,7 @@
 // gathered.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { keep, openIt, card, idle, press, person, create, ask, add, join, close } =
+  const { toGroups, groupLine, unshut, keep, openIt, card, idle, press, person, create, ask, add, join, close } =
     people(page.context().browser(), page.url(), T, problems, { arriving: true });
   const must = async (what, look) => {
     try {
@@ -291,15 +291,16 @@ async (page, people, T) => {
     await card(anna, T.group.title).locator("input[name=group-name]").fill("The shared shop of the street");
     await press(anna, T.group.title, T.groups.sayName);
     await anna.p.setViewportSize({ width: 320, height: 700 });
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     await anna.p.reload();
     await idle(anna);
     const go = await holding(anna, "**/sessions");
     try {
       await anna.p.reload();
+      await unshut(anna, T.entrance.startTitle);
       const first = card(anna, T.entrance.startTitle).getByRole("button", { name: T.start.begin, exact: true });
       await first.waitFor(short);
-      await stay([first, named(card(anna, T.groups.title), T.entrance.open)], async () => {
+      await stay([first, groupLine(anna)], async () => {
         await go();
         await card(anna, T.groups.title).getByText(T.groups.member, { exact: true }).waitFor(short);
         await idle(anna);

@@ -228,7 +228,7 @@ The same can be done on the server, without the page:
 $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFIER --data /var/lib/reactivegas/group.db
 ```
 
-That person presses **They said yes: look again** in the page and can now create
+That person presses **You got a yes? Look again** in the page and can now create
 one group. `founder disallow` takes back a permission that was not used, and
 `founder list` shows who was allowed. The members of the groups already there
 notice nothing.

@@ -41,7 +41,7 @@ import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
 import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
-import Reactivegas.Page.Joining (anotherGroup, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
+import Reactivegas.Page.Joining (arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
@@ -778,8 +778,17 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
       ]
     else
       [ HH.div [ cls "top" ]
-          [ slot if inside then [ HH.button [ cls "back", HE.onClick (const Outward) ] [ HH.text ("‹ " <> outside) ] ] else []
-          , if paged then HH.h1 [ cls "group-name" ] [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] else HH.h1_ [ HH.text "Reactivegas" ]
+          [ slot
+              if inside then [ HH.button [ cls "back", HE.onClick (const Outward) ] [ HH.text ("‹ " <> outside) ] ]
+              else if besides then [ HH.button [ cls "back to-groups", HE.onClick (const CloseGroup) ] [ HH.text ("‹ " <> w.groups.title) ] ]
+              else []
+          -- the name of the group is the way to one's other groups, wherever one is
+          , if paged then
+              HH.h1 [ cls "group-name" ]
+                [ HH.button [ cls "to-groups", HP.title w.groups.change, HE.onClick (const CloseGroup) ]
+                    [ HH.span_ [ HH.text (groupCalled st.names (fromMaybe "" st.group)) ] ]
+                ]
+            else HH.h1_ [ HH.text "Reactivegas" ]
           , if paged then balance else language st
           , if isJust st.owner then HH.text ""
             else HH.button [ cls "ask", HP.attr (HH.AttrName "aria-label") w.help.open, HP.title w.help.open, HE.onClick (const (OpenHelp inViewHelp)) ] [ HH.text "?" ]
@@ -822,7 +831,7 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
         , slot case st.group of
             Nothing -> entrance st
             Just g -> groupView st g
-        , slot (if paged then [] else [ yourIdentity alone st ])
+        , slot (if paged then [] else [ yourIdentity true st ])
         ]
   ]
   where
@@ -839,9 +848,10 @@ render st = HH.main [ cls (String.joinWith " " ((if paged then [ "barred" ] else
     && Array.null (Home.here st.server st.home)
   -- Starting a group has the screen to itself
   starting = isNothing st.group && Settings.begun st && canStart st
-  alone = inNoGroup st
   -- The page of a group is in view, with its parts
   paged = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
+  -- A group is in view whose page is not: not read yet, or not one's own
+  besides = not paged && isJust st.group && isNothing st.owner && not (Array.null st.home.secrets)
   -- one thing of a part is open, and this is what it was opened from
   inside = paged && st.thing /= []
   outside = case Part.outer st.thing of
@@ -931,7 +941,7 @@ groupView st g = case st.untaken, st.loaded of
     _ -> []
   about =
     [ HH.code_ [ HH.text g ]
-    , row [ button st Refresh st.words.group.readAgain, button st CloseGroup (anotherGroup st) ]
+    , row [ button st Refresh st.words.group.readAgain ]
     ]
   w = st.words
   known = maybe []
@@ -946,19 +956,18 @@ groupView st g = case st.untaken, st.loaded of
           [ invitedCard st (introduceField st g)
               [ note w.moved.memberAlready
               , HH.code_ [ HH.text g ]
-              , row [ button st CloseGroup w.groups.title ]
               ]
           ]
       Just entry, Just l -> groupPage st entry.identity l
       Just entry, Nothing
         | st.outside -> asker <> [ outsideCard st entry ]
-        | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain, button st CloseGroup w.group.another ] ] ]
+        | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain ] ] ]
 
 outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
   if Home.unsent entry then card w.account.outside
     [ note w.groups.notSent
-    , row [ strong st AskToJoin w.groups.sendAgain, button st CloseGroup (anotherGroup st) ]
+    , row [ strong st AskToJoin w.groups.sendAgain ]
     ]
   else case entry.pending >>= _.request of
     Just asked -> waitingCard st entry asked
@@ -975,7 +984,6 @@ outsideCard st entry =
             , row
                 [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
                 , button st Refresh w.group.readAgain
-                , button st CloseGroup (anotherGroup st)
                 ]
             ]
       )
@@ -984,8 +992,8 @@ outsideCard st entry =
   -- who was out and has sent the request is told to send nothing
   passed = (st.joining >>= _.passed) == Just true
 
--- | Somebody in no group has the card they are here for open, and the others
--- | shut to one line each.
+-- | Somebody in no group has the card they are here for open. The others, and
+-- | for who has a group all but the list, are shut to one line each.
 inNoGroup :: State -> Boolean
 inNoGroup st = Array.all (\e -> isJust e.pending && e.identity /= e.group) (Home.here st.server st.home)
 
@@ -994,7 +1002,7 @@ entrance st =
   -- who is in no group came to start one, or has an invitation to open
   -- and after a yes the page begins with it
   (if Array.null (Home.here st.server st.home) || said then [ slot founding, groups, asking ] else [ groups, asking, slot founding ])
-    <> [ if alone then shutCard w.moved.startTitle [] (startRows st) else startCard st ]
+    <> [ shutCard w.moved.startTitle [] (startRows st) ]
   where
   w = st.words
   alone = inNoGroup st
@@ -1002,7 +1010,7 @@ entrance st =
   -- came. Until then asking to join one stands open too, people come for either
   underWay = said || Array.any (_ /= "") (Object.values (Object.filterKeys inRequest st.inputs))
   groups = if alone && noGroups st then shutCard w.groups.title [] [ note w.groups.none ] else groupsCard st
-  asking = (if alone && underWay then shutCard w.groups.askTitle [] else card w.groups.askTitle)
+  asking = (if not alone || underWay then shutCard w.groups.askTitle [] else card w.groups.askTitle)
     ( [ explain w.groups.askExplain
       , field st "join-group" w.entrance.groupIdentifier
       ]
@@ -1013,10 +1021,11 @@ entrance st =
     Just { contact: Just _, allowed: true } -> true
     _ -> false
   founding = case st.founding of
-    Just { contact: Just _, allowed: false, manages: true, founder: who } -> [ Owner.startOwn st who.identity ]
-    Just { contact: Just address, allowed: false, founder: who } -> [ letter st who.identity address ]
-    Just { contact } -> [ Settings.startOffer st (isJust contact) ]
+    Just { contact: Just _, allowed: false, manages: true, founder: who } -> begun w.entrance.startTitle (Owner.startOwn st who.identity)
+    Just { contact: Just address, allowed: false, founder: who } -> begun w.letter.title (letter st who.identity address)
+    Just { contact } -> begun w.entrance.startTitle (Settings.startOffer st (isJust contact))
     Nothing -> []
+  begun title rows = [ (if alone || underWay then card title else shutCard title []) rows ]
 
 -- | Start here a group its admins moved to this server, from its file. Where
 -- | a group moves in on request, it says whom to ask.
@@ -1053,24 +1062,25 @@ startRows st =
 noGroups :: State -> Boolean
 noGroups st = Array.null (Home.here st.server st.home) && Array.all (eq st.server <<< _.server) st.home.entries
 
--- | The person's groups on this server.
+-- | The person's groups: a line each, which opens it.
 groupsCard :: forall m. State -> Html m
 groupsCard st = card w.groups.title
   if Array.null mine && Array.null elsewhere then [ note w.groups.none ]
-  else (\rows -> map elsewhereRow elsewhere <> rows <> more) $ map
-    ( \e -> row
-        [ HH.span [ cls "who" ] [ HH.text (groupCalled st.names e.group) ]
-        , if isJust st.loaded && st.group == Just e.group then HH.span [ cls "note" ] [ HH.text w.groups.here ]
-          else button st (OpenGroup e.group) w.entrance.open
-        -- told by the server a moment later: it has its line already
-        , HH.span [ cls "note standing" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
-        ]
-    )
-    mine
+  else
+    [ if Array.null mine then HH.text "" else HH.div [ cls "lines" ] $ map
+        ( \e -> HH.button [ HP.type_ HP.ButtonButton, HE.onClick (const (OpenGroup e.group)), HP.disabled st.busy ]
+            [ HH.span_
+                [ HH.b_ [ HH.text (groupCalled st.names e.group) ]
+                -- told by the server a moment later: it has its line already
+                , HH.small [ cls "standing" ] [ HH.text (maybe "" standing (Object.lookup e.identity st.standings)) ]
+                ]
+            , HH.span [ cls "aside" ] []
+            ]
+        )
+        mine
+    ] <> map elsewhereRow elsewhere
   where
   w = st.words
-  -- where one's groups are is where one looks for a new one
-  more = if isNothing st.group then [] else [ row [ button st CloseGroup w.group.another ] ]
   -- a group once, as the identity taken for it
   mine = Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
   elsewhere = Array.nubBy (comparing _.group)
@@ -1117,8 +1127,8 @@ introduceField st asked =
 
 -- | The email that asks for a new group. It goes from the person's own mail
 -- | program: the server never sees it.
-letter :: forall m. State -> String -> String -> Html m
-letter st me address = card w.letter.title $
+letter :: forall m. State -> String -> String -> Array (Html m)
+letter st me address =
   [ note w.letter.explain
   , HH.ol [ cls "road" ] (map (\s -> HH.li_ [ HH.text s ]) w.letter.road)
   , note w.letter.keepHere
@@ -1232,11 +1242,11 @@ stands st l thing = thing == [] || case st.part of
     [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
     [ "absent" ] -> Parts.absent v me
     [ "notCounted" ] -> not (Array.null v.notCounted)
-    _ -> Array.elem thing [ [ "members" ], [ "proposals" ], [ "said" ], [ "rules" ], [ "group" ] ]
+    _ -> Array.elem thing [ [ "members" ], [ "proposals" ], [ "said" ], [ "rules" ], [ "group" ], [ "copy" ] ]
   You -> case thing of
     [ "called" ] -> me /= "" && not (nameAsked st v me)
     [ "reach" ] -> me /= ""
-    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "groups" ], [ "copy" ], [ "language" ], [ "explained" ] ]
+    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "language" ], [ "explained" ] ]
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
   request name = Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
@@ -1384,7 +1394,7 @@ groupPage kept reader l =
                         <> (if deciding then [] else [ proposals "" ])
                         <> (if Array.null v.notCounted then [] else [ line [ "notCounted" ] w.unproven.title "" (show (Array.length v.notCounted)) ])
                         <> [ line [ "said" ] w.supply.saidGroup "" (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
-                        <> [ line [ "rules" ] w.rules.title "" "", line [ "group" ] w.group.title "" "" ]
+                        <> [ line [ "rules" ] w.rules.title "" "", line [ "group" ] w.group.title "" "", line [ "copy" ] w.kept.cardTitle "" "" ]
                     )
                 ]
         ]
@@ -1393,7 +1403,7 @@ groupPage kept reader l =
           <> [ alone [ "members" ] (membersCard c), alone [ "proposals" ] (decisionsCard c) ]
           <> (if Array.null v.notCounted then [] else [ alone [ "notCounted" ] (notCountedCard c) ])
           <> [ alone [ "said" ] (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
-          <> [ alone [ "rules" ] (Settings.rulesCard st v (admin && isNothing v.movedTo)), alone [ "group" ] groupCard ]
+          <> [ alone [ "rules" ] (Settings.rulesCard st v (admin && isNothing v.movedTo)), alone [ "group" ] groupCard, alone [ "copy" ] copyCard ]
     You ->
       let
         called' why = line [ "called" ] w.called.title why (fromMaybe "" (saysCalled v me))
@@ -1408,11 +1418,8 @@ groupPage kept reader l =
                         <>
                           [ line [ "identity" ] w.identity.title (if keptElsewhere st then "" else w.identity.onlyHereShort) ""
                           , line [ "leave" ] w.group.leaveTitle "" ""
-                          , line [ "groups" ] w.groups.title "" ""
-                          , line [ "copy" ] w.kept.cardTitle "" ""
                           , line [ "language" ] w.language "" ""
                           , line [ "explained" ] w.help.explained "" (if st.lean then w.help.off else w.help.on)
-                          , line [ "help" ] w.help.title w.help.about ""
                           ]
                     )
                 ]
@@ -1422,8 +1429,6 @@ groupPage kept reader l =
           <>
             [ alone [ "leave" ] leaveCard
             , alone [ "identity" ] (yourIdentity false st)
-            , alone [ "groups" ] (groupsCard st)
-            , alone [ "copy" ] copyCard
             , alone [ "language" ] (card w.language [ language st ])
             , alone [ "explained" ] (explained st)
             ]
@@ -1628,7 +1633,7 @@ groupPage kept reader l =
   leaveCard = card w.group.leaveTitle $ whatIAm <>
     ( if l.group == reader then []
       else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
-    ) <> [ row [ button st CloseGroup w.group.another ], slot leaving ]
+    ) <> [ slot leaving ]
 
   -- what one is here, which the group's own list says of everybody; nothing
   -- while the page asks not to rely on the group yet

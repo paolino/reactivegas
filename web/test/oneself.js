@@ -64,6 +64,9 @@ async (first, allow, disallow, T, own) => {
     await press(p, T.start.next);
   };
   const toTheEnd = async (p, name) => {
+    // beside one's groups, starting one more is a closed line
+    const shut = p.locator("section.shut details:not([open]) > summary").filter({ hasText: T.entrance.startTitle });
+    if (await shut.count()) await shut.click();
     await press(p, T.start.begin);
     if (name) await p.locator("input[name=new-group]").fill(name);
     await press(p, T.start.next);

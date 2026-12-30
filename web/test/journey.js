@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { settle, settled, card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
+  const { toGroups, settle, settled, card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -185,7 +185,7 @@ async (page, people, T) => {
   await anna.p.locator(`input[name=group-name]`).fill("choir");
   await press(anna, T.group.title, T.groups.sayName);
   await said(anna, T.done.groupNamed);
-  await press(anna, T.group.leaveTitle, T.group.another);
+  await toGroups(anna);
   const club = await create(anna);
   await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));
   await row(anna, "bruno").waitFor();
@@ -205,6 +205,7 @@ async (page, people, T) => {
   // a new key is in every group
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
+  await toGroups(bruno);
   await card(bruno, T.groups.title).getByText(T.groups.member, { exact: true }).nth(1).waitFor();
   check((await bruno.p.getByRole("alert").count()) === 0, "replacing the key left something undone");
   await follow(bruno, link);

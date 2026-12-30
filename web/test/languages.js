@@ -35,7 +35,7 @@ async (page, words, sweeping, loader) => {
   await speaks(italian, it);
   // written out, so that the words the other tests take from the page are Italian
   await italian.getByRole("heading", { name: "Partecipa", exact: true }).waitFor();
-  await italian.getByRole("button", { name: "Crea la mia identità", exact: true }).waitFor();
+  await italian.getByRole("button", { name: "Crea la tua identità", exact: true }).waitFor();
   const french = await visit("fr-FR");
   await speaks(french, en);
   await choose(french, "it");
@@ -83,7 +83,7 @@ async (page, words, sweeping, loader) => {
   await italian.getByRole("alert").getByText(en.refusals.notAnIdentifier).waitFor();
 
   // every sentence differs from the English one, unless it is the same word
-  const alike = ["fund.partFor", "identity.password", "reach.email", "supply.no", "supply.whoOrdered"];
+  const alike = ["fund.partFor", "identity.password", "reach.email", "supply.whoOrdered"];
   // a sentence that takes a list is given one
   const lists = { "group.twice": ["a", "b", "c"], "unproven.confirming": ["a", "b"] };
   const given = (v, some) => (typeof v === "function" ? given(v(some), some) : v);

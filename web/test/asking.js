@@ -101,7 +101,7 @@ async (first, allow, T, own, shots) => {
   // Nothing of a group on the screen: no form, no list, no request
   const identityAlone = async (b) => {
     await b.heading(T.first.title).waitFor();
-    for (const title of [T.letter.title, T.entrance.startTitle, T.groups.title, T.groups.askTitle, T.identity.title, T.moved.startTitle])
+    for (const title of [T.letter.title, T.entrance.startTitle, T.groups.askTitle, T.identity.title, T.moved.startTitle])
       check((await b.heading(title).count()) === 0, "beside the identity, on its first screen: " + title);
     check((await b.page.locator("main section").count()) === 1, "more than one thing on the first screen");
   };
@@ -359,11 +359,10 @@ async (first, allow, T, own, shots) => {
   check((await b.heading(T.entrance.startTitle).count()) === 0, "a group is offered before the yes");
   await afterTheYes(b, shownFirst, { name: told["ask-name"], shots: true });
 
-  // the badge says that the name is still to be told
-  await b.page.getByRole("button", { name: new RegExp("^" + T.parts.you) }).click();
-  await line(b, T.group.leaveTitle);
-  await b.press(T.group.another);
+  // one's groups are behind the name of the group, wherever one is
+  await b.page.locator("header .to-groups").click();
   await b.heading(T.letter.title).waitFor();
+  await openUp(b, T.letter.title);
   check((await b.heading(T.entrance.startTitle).count()) === 0, "a second group is offered");
   check((await b.page.locator("[name=ask-name]").inputValue()) === "", "the request of the group made is offered again");
   await b.close();

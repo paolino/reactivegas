@@ -21,7 +21,7 @@ Può capitare che la pagina, in **Gruppo**, abbia una sezione **Registrato, ma n
 `group show` la stessa sezione in inglese, "Recorded and not counted". Ogni riga
 dice chi ha firmato un'azione, quanto tempo fa e che cosa non va: non si apre con
 la chiave del gruppo, chi l'ha firmata vedeva altri conti, o non rispetta le regole
-del denaro. Per esempio:
+dei soldi. Per esempio:
 
 ```text
 Recorded and not counted

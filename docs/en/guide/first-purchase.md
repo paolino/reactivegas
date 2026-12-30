@@ -27,7 +27,7 @@ You need your phone's browser and nothing else.
    **Purchases that are over**; the goods are handed over in person.
 
 A number on **Producers** in the bar at the bottom is a vote waiting for you: open it
-and press **Yes** or **No**. Your identity is only in this browser, so do not clear
+and press **Vote yes** or **Vote no**. Your identity is only in this browser, so do not clear
 what the browser stores; to keep it safe, open **You** and save it under **Your
 identity**. If you run the group, send this page to the people you invite.
 
@@ -52,7 +52,7 @@ Somebody in a group sent you a link. You need nothing but your phone's browser.
    the page: opening it again, in the same browser, shows that you are waiting, and
    **Send it again** sends the request once more. When an admin has added you, the
    page shows the group. If you open your identity on another phone before that,
-   **Send my request to an admin** sends the request from there.
+   **Send your request to an admin** sends the request from there.
 
 The admin may ask you for the first characters of your identifier: the page shows
 it while you wait. To pledge to a purchase you need money on your account: give

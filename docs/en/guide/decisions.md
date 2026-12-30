@@ -153,7 +153,7 @@ who is active, themselves included, and the others approve. In the page, open th
 person's line under **Members** in **Group**, press **Propose as the new admin**,
 and the others press **Approve** under **Proposals**. A member who has been silent
 can only be proposed by themselves: for the others to propose them, they first
-press **I am here**, under **You are silent**. With commands (`me` is
+press **Be counted again**, under **You are silent**. With commands (`me` is
 yourself):
 
 ```console

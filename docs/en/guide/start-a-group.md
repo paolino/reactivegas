@@ -4,7 +4,7 @@ First you make your identity and choose how to keep it; only then comes the grou
 
 ## First, your identity
 
-1. Press **Make my identity**. Your identity is one secret, kept in that browser:
+1. Press **Make your identity**. Your identity is one secret, kept in that browser:
    whoever has it acts as you (**Your identity** says more of it). In each group you
    are in it has a separate identifier: a long code that stands for you there,
    until you say what you are called.
@@ -15,7 +15,7 @@ First you make your identity and choose how to keep it; only then comes the grou
      these. **Show** lets you read what you are writing, and **Suggest a password**
      writes six words for you.
    - **With a file**: choose a password and press **Save to a file**.
-   - **I will see to it later**: press **Go on**. If the browser loses it before you
+   - **See to it later**: press **Go on**. If the browser loses it before you
      do, it is gone, and nobody can give it back. You find it in **You**, under
      **Your identity**.
 
@@ -43,8 +43,8 @@ Where the server gives groups only on request, you find **Ask for a new group**:
    have already talked with whoever runs the server, your identifier is under the
    form: send them that.
 3. The yes is for your identity: come back to that page with it, in the same
-   browser, or open your file or your copy there first. Press **They said yes: look
-   again**. The page says that the yes came, and what is left. If that browser
+   browser, or open your file or your copy there first. Press **You got a
+   yes? Look again**. The page says that the yes came, and what is left. If that browser
    already asked with another identity, it keeps both and uses the one with the yes.
 
 If you run the server yourself, there is nobody to ask. In the browser where you

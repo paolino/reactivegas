@@ -405,11 +405,10 @@ nextQuestion = do
   else complain (if noDays then _.problem.writeDays else _.problem.chooseFirst)
 
 -- | Before the first question: what is left to do, and after a yes that it came.
-startOffer :: forall m. State -> Boolean -> Html m
-startOffer st asked = card w.entrance.startTitle
-  ( (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
-      <> [ explain w.start.left, explain w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
-  )
+startOffer :: forall m. State -> Boolean -> Array (Html m)
+startOffer st asked =
+  (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
+    <> [ explain w.start.left, explain w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
   where
   w = st.words
 

@@ -6,7 +6,7 @@
 async (page, past, cli, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { card, again, idle, press, said, follow, person, create, ask, add, admitted, join, choose, answer, close } =
+  const { toGroups, card, again, idle, press, said, follow, person, create, ask, add, admitted, join, choose, answer, close } =
     people(page.context().browser(), url, T, problems);
   const must = async (what, look) => {
     try {
@@ -103,7 +103,7 @@ async (page, past, cli, people, T) => {
   });
 
   // -- Starting one with other answers ---------------------------------------
-  await press(anna, T.group.leaveTitle, T.group.another);
+  await toGroups(anna);
   await press(anna, start, T.start.begin);
   await next();
   for (const [name, answered] of [

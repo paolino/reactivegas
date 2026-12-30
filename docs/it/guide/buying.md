@@ -4,7 +4,7 @@
 
 Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
 non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
-produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il sì di
+produttore** e dice chi è, e tutti i membri votano **Vota sì** o **Vota no**. Serve il sì di
 più della metà dei membri attivi o che hanno già votato; quando metà dice no, il voto è finito e la
 lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
 di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
@@ -23,7 +23,7 @@ A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
   che ha sul conto.
 - **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
   qualcosa**, e può scegliere **Con quale offerta** e quanto di ogni articolo. Gli
-  altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
+  altri premono **Chiedilo anche tu**. Il responsabile che se ne occupa
   preme **Apri l'acquisto** e ne diventa il referente; se la richiesta non nomina
   un'offerta, la sceglie lì. Se poi l'acquisto è annullato, la richiesta è di nuovo lì
   per chiunque.
@@ -64,7 +64,7 @@ impegna** prende dal tuo conto quanto fa l'ordine; non puoi ordinare più di que
 sul conto, e allora la pagina dice quanto hai e il pulsante non c'è. Se cambi idea, scrivi
 altre quantità e premi **Cambia l'ordine e impegna**: la differenza torna sul tuo conto o
 ne esce. Il referente poi accetta il tuo ordine con i suoi soldi, e lo accetta di nuovo
-ogni volta che lo cambi. **Togli il mio ordine** ti restituisce tutto, anche quando era già
+ogni volta che lo cambi. **Togli il tuo ordine** ti restituisce tutto, anche quando era già
 accettato. Se l'acquisto l'hai aperto tu, quello che ordini o impegni lì non aspetta
 nessuno: è accettato nel momento in cui lo firmi.
 
@@ -154,7 +154,7 @@ I responsabili votano se fare l'acquisto, una volta sola, e non quanto si spende
 votare appena è aperto, mentre i membri si stanno ancora impegnando, e quello che si
 impegna dopo non chiede un altro voto.
 
-I membri possono impegnare denaro fino all'ultimo giorno, o finché l'acquisto non è
+I membri possono impegnare soldi fino all'ultimo giorno, o finché l'acquisto non è
 pagato o annullato. Il referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
 attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai
 responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
@@ -200,5 +200,5 @@ le due cifre, quanto avevano impegnato e quanto si è speso.
 costa meno, i membri non la pagano.
 
 Vale nei gruppi nati con queste regole, e in quelli che hanno
-[preso le regole più nuove](decisions.md#regole-piu-nuove-per-il-denaro). Negli altri il
+[preso le regole più nuove](decisions.md#regole-piu-nuove-per-i-soldi). Negli altri il
 referente può ancora cambiare un impegno accettato, e si paga l'impegno intero di ognuno.

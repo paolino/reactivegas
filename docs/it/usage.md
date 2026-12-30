@@ -86,7 +86,7 @@ identificativo. Due membri che dicono lo stesso nome, e uno che dice «io» o
 va bene anche il nome che ha detto, se lo ha detto uno solo: se sono in due, il
 comando li elenca e scrivi uno dei due nomi che mostra.
 
-## Il denaro entra
+## I soldi entrano
 
 Un responsabile registra i contanti che un membro gli dà. Vanno sul conto del
 membro, e il responsabile tiene i contanti:
@@ -142,7 +142,7 @@ $ reactivegas --home bruno contact list
 
 ## Un acquisto
 
-Anna lo apre e ne è referente. I membri impegnano denaro dal loro conto, e Anna
+Anna lo apre e ne è referente. I membri impegnano soldi dal loro conto, e Anna
 accetta ogni impegno:
 
 ```console
@@ -202,7 +202,7 @@ comandi qui sopra, Bruno ha 30.00 € sul conto, Carla 70.50 €, Anna 30.00 €
 130.50 € in contanti, che è la somma dei tre. La riga di Anna dice `me`, perché è
 lei che guarda.
 
-## Che cosa ha mosso il denaro
+## Che cosa ha mosso i soldi
 
 ```console
 $ reactivegas --home bruno money history
@@ -217,7 +217,7 @@ ricava dalla storia firmata che ogni membro legge già.
 
 ## La cassa comune
 
-Il denaro dato al gruppo nel suo insieme va nella cassa comune. Ogni membro dà dal
+I soldi dati al gruppo nel suo insieme vanno nella cassa comune. Ogni membro dà dal
 proprio conto, mai più di quello che c'è, e nessun responsabile deve fare niente.
 
 I responsabili possono votare di dividerla fra i membri. Va tutta ai membri, e a
@@ -244,7 +244,7 @@ andato resta nella cassa, e così i pochi centesimi che non si possono dividere.
 Un gruppo con le regole di prima restituisce invece la stessa cifra a ogni membro, con
 `--each`: `share ask --each 2`. I suoi responsabili possono adottare le regole nuove.
 
-Per restituire in contanti a un membro denaro del suo conto:
+Per restituire in contanti a un membro soldi del suo conto:
 
 ```console
 $ reactivegas --home anna money withdraw carla 10
@@ -275,7 +275,7 @@ ognuno `--home`, con la cartella di chi agisce.
 ## Chiedere un acquisto
 
 Un membro a cui serve qualcosa lo chiede, e gli altri dicono che cosa
-prenderebbero. Non si muove denaro e nessuno si impegna:
+prenderebbero. Non si muovono soldi e nessuno si impegna:
 
 ```console
 $ reactivegas request make bread --from mill "Farina per l'inverno"
@@ -367,6 +367,6 @@ $ reactivegas purchase arrives spring-order --not-known
 ```
 
 Un acquisto con un'offerta aperto con un programma prima di 2.0.0-alpha.7 continua com'era:
-lì un ordine non muove denaro, l'impegno sì, e quando un impegno accettato non è quanto fa
+lì un ordine non muove soldi, l'impegno sì, e quando un impegno accettato non è quanto fa
 l'ordine lo dicono `purchase orders` e `group show`, con quello che lo sistema.
 

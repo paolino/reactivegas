@@ -163,8 +163,8 @@ tell act about secret done = do
   send sent = map (_ >>= parsed) (request (Browser.post "/owner" (stringify sent)))
 
 -- | A new group for who runs the server: nobody has to say yes to them.
-startOwn :: forall m. State -> String -> Html m
-startOwn st who = card w.entrance.startTitle
+startOwn :: forall m. State -> String -> Array (Html m)
+startOwn st who =
   [ note w.owner.ownGroup
   , password st "owner-password" w.owner.password
   , row [ strongKeyed [ "owner-password" ] st (OwnerDoes (StartOwn who)) w.start.begin ]

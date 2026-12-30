@@ -7,7 +7,7 @@
 async (page, asking, allow, people, T) => {
   const problems = [];
   const open = page.url();
-  const { fromProducer, card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, keep } =
+  const { toGroups, openGroup, unshut, fromProducer, card, again, idle, press, said, visitor, person, follow, choose, answer, create, ask, add, admitted, close, byHand, onlyHere, keep } =
     people(page.context().browser(), new URL(open).origin, T, problems);
   const failed = [];
   const must = async (what, check) => {
@@ -250,7 +250,7 @@ async (page, asking, allow, people, T) => {
       Object.defineProperty(navigator, "share", { value: async () => {}, configurable: true }));
     await press(carla, T.account.outside, T.groups.askAgain);
     await hasGone();
-    await press(carla, T.account.outside, T.groups.askTitle);
+    await toGroups(carla);
     await byHand(anna);
     await anna.p.locator("input[name=add]").fill(carla.id);
     await press(anna, T.members.title, T.members.add);
@@ -270,7 +270,7 @@ async (page, asking, allow, people, T) => {
     await said(bruno, T.done.approved);
     await carla.p.reload();
     await listed(T.groups.notMember);
-    await press(carla, T.groups.title, T.entrance.open);
+    await openGroup(carla);
     await shows(carla, T.account.outside, T.groups.notAdded);
     await outside().getByRole("button", { name: T.groups.askAgain, exact: true }).waitFor({ timeout: 4000 });
   });
@@ -307,7 +307,8 @@ async (page, asking, allow, people, T) => {
     await card(tablet, T.members.title).waitFor({ timeout: 4000 });
   });
   await must("a member who asks to join again is not told they are one", async () => {
-    await press(tablet, T.group.leaveTitle, T.group.another);
+    await toGroups(tablet);
+    await unshut(tablet, T.groups.askTitle);
     await tablet.p.locator("input[name=join-group]").fill(anna.id);
     await press(tablet, T.groups.askTitle, T.groups.ask);
     await tablet.p.getByRole("status").getByText(T.done.memberThere).waitFor({ timeout: 4000 });
@@ -349,7 +350,7 @@ async (page, asking, allow, people, T) => {
   });
   await must("no other group can be started after it", async () => {
     const first = await fred.p.locator("code.mine").innerText();
-    await press(fred, T.group.leaveTitle, T.group.another);
+    await toGroups(fred);
     await createOther(fred);
     await card(fred, T.members.title).waitFor({ timeout: 4000 });
     const second = await fred.p.locator("code.mine").innerText();
@@ -372,7 +373,7 @@ async (page, asking, allow, people, T) => {
 
   // Who left that group before trying again can start another
   const gia = await unheard("gia");
-  await gia.p.getByRole("button", { name: T.entrance.open, exact: true }).first().click();
+  await openGroup(gia);
   await card(gia, T.members.title).waitFor();
   const theirs = gia.p.url();
   const hugo = await person("hugo");
@@ -389,7 +390,7 @@ async (page, asking, allow, people, T) => {
   await said(gia, T.done.left);
   await must("who founded it and left is offered a request for it", () =>
     gone(card(gia, T.account.outside).getByRole("button", { name: T.groups.askAgain, exact: true }), "offered"));
-  await press(gia, T.account.outside, T.groups.askTitle);
+  await toGroups(gia);
   // this browser has shown them the group: the next create is another one
   await must("who founded it and left cannot start another", async () => {
     await createOther(gia);
@@ -410,7 +411,7 @@ async (page, asking, allow, people, T) => {
   await fold.locator("input[name=open-password]").fill("parola dello zio");
   await press(phone, T.join.already, T.identity.openFile);
   if (!(await card(phone, T.members.title).count()))
-    await phone.p.getByRole("button", { name: T.entrance.open, exact: true }).first().click();
+    await openGroup(phone);
   await card(phone, T.members.title).waitFor();
   const vera = await person("vera");
   await add(phone, await ask(vera, phone.p.url()), T.adding.noIntroduction);
@@ -454,6 +455,7 @@ async (page, asking, allow, people, T) => {
   await unheardBy(ivo);
   await must("after it, the letter still names the identifier that made the group", async () => {
     await ivo.p.getByRole("status").getByText(T.done.groupThere).waitFor({ timeout: 4000 });
+    await unshut(ivo, T.letter.title);
     await identifier.waitFor({ timeout: 4000 });
     if ((await identifier.innerText()) === used) throw new Error("the used identifier");
   });
@@ -522,6 +524,7 @@ async (page, asking, allow, people, T) => {
   await said(other, T.done.left);
   await must("after it was left elsewhere, the letter names the identifier already used", async () => {
     await reopen(nino, root);
+    await unshut(nino, T.letter.title);
     await card(nino, T.letter.title).locator("code").waitFor({ timeout: 4000 });
     await nino.p.waitForFunction(([title, used]) => {
       const card = [...document.querySelectorAll("section")].find((s) => s.querySelector("h2, h3")?.textContent === title);
@@ -564,7 +567,8 @@ async (page, asking, allow, people, T) => {
   await press(lea, T.group.leaveTitle, T.group.leaveNow);
   await said(lea, T.done.left);
   await must("a founder who opened the group directly and left is left with its identifier", async () => {
-    await press(lea, T.account.outside, T.groups.askTitle);
+    await toGroups(lea);
+    await unshut(lea, T.letter.title);
     const hers = card(lea, T.letter.title).locator("code");
     await hers.waitFor({ timeout: 4000 });
     if ((await hers.innerText()) === spent) throw new Error("the spent identifier");

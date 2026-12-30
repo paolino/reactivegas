@@ -44,7 +44,7 @@ ciò che i gruppi firmano. Quando quel file è nuovo dice anche quello
 dovrebbero essere, fermalo e indica con `--data` il file che li contiene: un
 percorso come `gruppo.db` è un file nella cartella da cui avvii il programma.
 
-Un file fatto da una versione di prima che il denaro fosse chiuso non viene letto:
+Un file fatto da una versione di prima che i soldi fossero chiusi non viene letto:
 il server non si avvia, e dice `is not read by this version`. Si parte con un
 file nuovo: il gruppo deve ricominciare. La riga di comando non accetta nemmeno il
 file dell'identità tenuto da quella versione, e chiede un'altra cartella
@@ -230,7 +230,7 @@ Lo stesso si può fare sul server, senza la pagina:
 $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFICATIVO --data /var/lib/reactivegas/gruppo.db
 ```
 
-Quella persona preme nella pagina **Hanno detto sì: guarda di nuovo** e può ora creare un
+Quella persona preme nella pagina **Hai avuto un sì? Guarda di nuovo** e può ora creare un
 gruppo. `founder disallow` ritira un permesso non usato, e `founder list` mostra
 chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla.
 
@@ -268,7 +268,7 @@ un gruppo può ancora cambiare lì la sua chiave, al massimo 100 volte, finché 
 | Il server web | `/etc/nginx/conf.d/reactivegas.conf` |
 
 I primi tre sono quelli che una copia di sicurezza copia. I file non contengono
-password né chiavi private, e ciò che i membri scrivono sul denaro vi è chiuso:
+password né chiavi private, e ciò che i membri scrivono sui soldi vi è chiuso:
 chi li possiede può leggere chi sono i membri e i responsabili e chi ha firmato
 quando, ma non le cifre né gli acquisti, e non può firmare al posto di un membro.
 Il server non può leggere nemmeno le

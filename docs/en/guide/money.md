@@ -19,8 +19,8 @@ your order is taken away.
 
 What an admin holds may be needed by another, to pay a producer. They meet, one hands
 the cash over, and the one who receives it records it: in **Money**, under **Cash
-between admins**, they choose the other and press **They handed me the group's
-cash**. The same place says what each admin holds.
+between admins**, they choose the other and press **Record the group's
+cash they gave you**. The same place says what each admin holds.
 
 An admin has two kinds of money, which the page keeps apart:
 

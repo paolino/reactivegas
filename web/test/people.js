@@ -30,6 +30,7 @@
       await fromProducer(w);
       await openIt(w);
     } else {
+      await unshut(w, title);
       await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
       // from a request, the same two questions come after its button
       if (name === T.supply.openForIt) await sayDays(w, "request/" + title);
@@ -127,11 +128,22 @@
   const choose = (within, question, name) =>
     within.getByRole("group", { name: question, exact: true }).getByRole("button", { name, exact: true }).click();
 
-  // In no group yet, the identity and the file of a group are one closed line
+  // Beside one's groups, what else can be done there is one closed line each
   const unshut = async (w, title = T.identity.title) => {
-    await card(w, title).waitFor();
+    await card(w, title).first().waitFor();
     const line = card(w, title).locator(":scope > details:only-child:not([open]) > summary");
-    if (await line.count()) await line.click();
+    if (await line.count()) await line.first().click();
+  };
+  // From anywhere to one's groups, by the one way there is: the top of the page
+  const toGroups = async (w) => {
+    await w.p.locator("header .to-groups").click();
+    await idle(w);
+  };
+  // The line of a group among one's groups, the first where no name is given
+  const groupLine = (w, name = "") => card(w, T.groups.title).locator(".lines > button").filter({ hasText: name }).first();
+  const openGroup = async (w, name) => {
+    await groupLine(w, name).click();
+    await idle(w);
   };
 
   // What can be done with one's identity is a line each, of which one is open.
@@ -268,5 +280,5 @@
   // and what is answered: what was paid, and what went back
   const settled = (paid, back = 0) => T.done.closed(T.amount(paid))(T.amount(back));
 
-  return { settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
+  return { settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, toGroups, groupLine, openGroup, keep, door, line, back, onlyHere, close, somebody };
 }

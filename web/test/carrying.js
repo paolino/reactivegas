@@ -181,7 +181,7 @@ async (page, T) => {
   await refused(tablet, T.refusals.wrongPassword);
   await file(now, "parola della nonna");
   await said(tablet, T.done.identityHere);
-  await press(tablet, T.groups.title, T.entrance.open);
+  await card(tablet, T.groups.title).locator(".lines > button").first().click();
   check((await tablet.locator("code.mine").innerText()) === who, "somebody else came out of the file");
 
   // what the page says is chosen is what the browser holds

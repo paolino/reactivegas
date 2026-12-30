@@ -3,7 +3,7 @@
 // with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, person, visitor, create, choose, follow, close, line, back: outward } =
+  const { toGroups, groupLine, card, idle, press, person, visitor, create, choose, follow, close, line, back: outward } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const short = { timeout: 4000 };
   const step = async (what, run) => {
@@ -25,7 +25,7 @@ async (page, people, T) => {
   const inPart = (part) => p.locator("nav [aria-current=page]").getByText(part, { exact: true }).waitFor(short);
   const asked = (question) => p.getByRole("group", { name: question, exact: true }).waitFor(short);
   const named = () => p.locator("input[name=new-group]").waitFor(short);
-  const entrance = () => p.getByRole("button", { name: T.start.begin, exact: true }).waitFor(short);
+  const entrance = () => p.getByRole("heading", { name: T.groups.title, exact: true }).waitFor(short);
   const next = () => press(anna, T.entrance.startTitle, T.start.next);
 
   // Before the page there is another one: going out of this is seen
@@ -192,11 +192,11 @@ async (page, people, T) => {
     await follow(anna, first);
     await go(T.parts.you);
     await line(anna, T.group.leaveTitle);
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     await entrance();
     await back();
     await inPart(T.parts.you);
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     second = await create(anna, { name: "Frantoio", producer: null });
     await back();
     await card(anna, T.groups.title).getByText("Frantoio").waitFor(short);
@@ -209,11 +209,10 @@ async (page, people, T) => {
   const list = async () => {
     await go(T.parts.you);
     await line(anna, T.group.leaveTitle);
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     await entrance();
   };
-  const open = () => card(anna, T.groups.title).locator(".row", { hasText: "Cascina" })
-    .getByRole("button", { name: T.entrance.open, exact: true }).click();
+  const open = () => groupLine(anna, "Cascina").click();
   // What the page asks for waits until it is let through, or is lost
   const holding = async (which, end) => {
     let release;

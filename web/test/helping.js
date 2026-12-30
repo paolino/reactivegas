@@ -116,15 +116,14 @@ async (page, people, T) => {
   await go(T.parts.producers);
   await explains.waitFor();
 
-  // The help is one of the lines of You, and has room beside it on a computer
-  await go(T.parts.you);
-  await line(anna, T.help.title);
-  await reads(anna, "index");
+  // The question mark is where the help is in every part, on any screen
+  await go(T.parts.producers);
+  await ask(anna);
+  await reads(anna, "guide/buying");
   for (const [width, height] of [[768, 1024], [1440, 900]]) {
     await anna.p.setViewportSize({ width, height });
-    await reads(anna, "index");
+    await reads(anna, "guide/buying");
   }
-
 
   // It stands in the frame of the other parts, on a tablet and on a computer:
   // the same menu, the list where the lists are, and what is read where what is
@@ -143,9 +142,9 @@ async (page, people, T) => {
     await line(anna, T.supply.propose);
     const others = await places('[data-part]:not([hidden]) [data-thing=""] section', '[data-part]:not([hidden]) [data-thing="propose"]');
     check(JSON.stringify(helped) === JSON.stringify(others), `on ${at} the help is at ${helped}, and the parts at ${others}`);
-    await go(T.parts.you);
-    await line(anna, T.help.title);
-    await reads(anna, "index");
+    await go(T.parts.producers);
+    await ask(anna);
+    await reads(anna, "guide/buying");
   }
 
   if (problems.length) throw new Error(JSON.stringify(problems));
