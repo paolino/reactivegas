@@ -36,6 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # to sign, as this workflow, what it built, and to keep the signature
+      id-token: write
+      attestations: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ needs.release-please.outputs.tag_name }}
@@ -75,6 +78,18 @@ jobs:
 
       - name: Go from election to refund with the archive
         run: scripts/release/try-release-artifact "$TAG" "$RUNNER_TEMP/release"
+
+      # Which commit and which workflow made the archive and each file of the page:
+      # signed before anybody can download them, in a public log.
+      - name: List the hashes of the archive and of the page
+        run: |
+          scripts/release/release-hashes "$TAG" "$RUNNER_TEMP/release" > "$RUNNER_TEMP/hashes"
+          cat "$RUNNER_TEMP/hashes"
+
+      - name: Sign where they come from
+        uses: actions/attest@v4
+        with:
+          subject-checksums: ${{ runner.temp }}/hashes
 
       - name: Upload the bundle to the release
         run: |

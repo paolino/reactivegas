@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+#
+# Print the SHA-256 of a release archive and of each file of the web page in it,
+# as sha256sum writes them. The release workflow has this list signed, so that a
+# page can be compared with the released one file by file, wherever it is served.
+
+usage() {
+    printf 'usage: release-hashes TAG DIRECTORY\n' >&2
+    exit 64
+}
+
+[ $# -eq 2 ] || usage
+
+name="reactivegas-$1-linux-x86_64.tar.gz"
+directory=$(cd -- "$2" && pwd)
+page=reactivegas/share/reactivegas/web
+
+files=$(mktemp -d)
+trap 'rm -rf -- "$files"' EXIT
+tar -xzf "$directory/$name" -C "$files" "$page"
+[ -s "$files/$page/index.html" ] || {
+    printf 'release-hashes: no web page in %s\n' "$name" >&2
+    exit 1
+}
+
+(cd -- "$directory" && sha256sum -- "$name")
+(cd -- "$files" && find "$page" -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum --)
