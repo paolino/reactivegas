@@ -457,6 +457,7 @@ en =
       }
   , members:
       { title: "Members"
+      , you: "you"
       , newMember: "Request of a new member, or their identifier"
       , add: "Add"
       , admin: "admin"

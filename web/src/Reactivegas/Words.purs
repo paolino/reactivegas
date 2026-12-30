@@ -483,6 +483,8 @@ type Words =
       }
   , members ::
       { title :: String
+      -- the reader, where the others go by their names
+      , you :: String
       , newMember :: String
       , add :: String
       , admin :: String

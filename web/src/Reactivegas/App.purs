@@ -1457,7 +1457,8 @@ groupPage kept reader l =
   askedByName = nameAsked st v me
   deciding = Parts.deciding v me > 0
 
-  st = kept { names = seenBy reader kept.names }
+  -- the page speaks to who reads it, by name only to the others
+  st = kept { names = Object.update (\own -> Just (if own == "me" then kept.words.members.you else own)) reader (seenBy reader kept.names) }
   v = l.view
   w = st.words
   name = called st.names

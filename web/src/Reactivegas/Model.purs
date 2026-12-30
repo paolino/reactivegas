@@ -448,7 +448,7 @@ learned group v names = Array.foldl learn names
       own -> own
     looksLikeAnother n = String.contains (String.Pattern "(") n
       || Regex.test passesForAnother (Regex.replace unseen "" n)
-      || Array.elem (plain n) [ "me", "io", "you", "tu" ]
+      || Array.elem (plain n) [ "me", "io", "you", "tu", "te" ]
       || Array.any (\i -> i /= member && String.length (plain n) >= 6 && isJust (String.stripPrefix (String.Pattern (plain n)) (plain i))) everybody
   shown c = case c.name of
     Just name

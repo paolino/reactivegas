@@ -19,7 +19,7 @@
     }))) problems.push(w.name + " is left on an empty page, under " + (await w.p.locator("header").innerText()));
   };
   // What is said after a press is said to who pressed: it never names them, and
-  // the page calls them "me"
+  // it calls them "you", so the name kept for them is never seen
   const unnamed = async (w) => {
     for (const text of await w.p.locator("[role=status], [role=alert]").allInnerTexts())
       if (/(^|[^\p{L}\p{N}_-])me($|[^\p{L}\p{N}_-])/u.test(text)) problems.push(w.name + " is named after a press: " + text);

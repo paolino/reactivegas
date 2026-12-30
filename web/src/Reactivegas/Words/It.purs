@@ -462,6 +462,7 @@ it =
       }
   , members:
       { title: "Membri"
+      , you: "te"
       , newMember: "Richiesta di un nuovo membro, o il suo identificativo"
       , add: "Aggiungi"
       , admin: "responsabile"

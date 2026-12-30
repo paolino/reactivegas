@@ -40,7 +40,7 @@ const kept = [];
 }
 {
   // a name that can pass for another has some letters of the identifier
-  const people = ["Zoé", "Zoe\u0301", "Z\u043eé", "Nicolò", "D’Angelo", "Ştefan 🌸", "Анна", "Ⓐnna", "Li\u0131a", "Anna‐Maria", "CarIa", "Carla", "Anna"];
+  const people = ["Zoé", "Zoe\u0301", "Z\u043eé", "Nicolò", "D’Angelo", "Ştefan 🌸", "Анна", "Ⓐnna", "Li\u0131a", "Anna‐Maria", "CarIa", "Carla", "Anna", "Te"];
   const view = { members: people.map((_, i) => "E" + String.fromCharCode(97 + i).repeat(43)), supply: { called: [], groupName: Nothing.value } };
   view.supply.called = view.members.map((member, i) => ({ member, name: people[i] }));
   const shown = view.members.map(called(learned("group")(view)({})));
