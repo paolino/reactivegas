@@ -6953,6 +6953,49 @@
         "Reactivegas.Buying.oneRow_corr"
       ],
       "note": "a member counted in two rows passes for one"
+    },
+    {
+      "id": "sharing-equal-share-stays",
+      "target": "Reactivegas.Buying.foldBySpending",
+      "guard": null,
+      "patch": {
+        "line": 202,
+        "before": "        if equalShare e then .error StepError.rejected",
+        "after": "        if false then .error StepError.rejected"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.no_equal_share"
+      ],
+      "note": "equal shares can still be asked for and paid under the newer rules"
+    },
+    {
+      "id": "sharing-nothing-spent-listed",
+      "target": "Reactivegas.Buying.toShare",
+      "guard": null,
+      "patch": {
+        "line": 104,
+        "before": "  spent := w.spending.spent.filter fun x => decide (0 < x.2)",
+        "after": "  spent := w.spending.spent"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.nothing_spent_no_part"
+      ],
+      "note": "who spent nothing is listed among those who get a part"
+    },
+    {
+      "id": "sharing-counting-undoes",
+      "target": "Reactivegas.Buying.counting",
+      "guard": null,
+      "patch": {
+        "line": 71,
+        "before": "    | .ok w' => .ok { w' with spending := noted view w'.spending (spends w event) }",
+        "after": "    | .ok w' => .ok { w with spending := noted view w'.spending (spends w event) }"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.counting_judges_the_same",
+        "Reactivegas.Buying.counting_keeps"
+      ],
+      "note": "counting what is spent undoes what was signed"
     }
   ]
 }
