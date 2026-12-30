@@ -218,20 +218,31 @@ ricava dalla storia firmata che ogni membro legge già.
 ## La cassa comune
 
 Il denaro dato al gruppo nel suo insieme va nella cassa comune. Ogni membro dà dal
-proprio conto, mai più di quello che c'è, e nessun responsabile deve fare niente. I
-responsabili possono votare di restituirne la stessa cifra a ogni membro.
+proprio conto, mai più di quello che c'è, e nessun responsabile deve fare niente.
+
+I responsabili possono votare di dividerla fra i membri. Va tutta ai membri, e a
+ognuno in proporzione a quanto ha speso negli acquisti dall'ultima volta che è stata
+divisa; la prima volta si conta dall'inizio del gruppo. Se Anna ha speso 300 €, Bruno
+200 € e Carla 100 €, e la cassa ha 60 €, ricevono 30 €, 20 € e 10 €. Dora, che non
+ha ancora comprato niente, non riceve niente.
 
 ```console
 $ reactivegas --home carla money donate 6
-$ reactivegas --home anna share ask 2
-$ reactivegas --home anna share vote 2 yes
-$ reactivegas --home bruno share vote 2 yes
-$ reactivegas --home anna share pay 2
+$ reactivegas --home anna share show
+$ reactivegas --home anna share ask
+$ reactivegas --home anna share vote yes
+$ reactivegas --home bruno share vote yes
+$ reactivegas --home anna share pay
 ```
 
-Prima di chiedere ai responsabili, la pagina e `share ask` dicono se la quota in
-tutto supera la cassa comune. Si può chiedere lo stesso, per una donazione che sta
-arrivando, ma non si restituisce nulla finché la cassa non li ha.
+Conta come speso quello che ogni parte è costata quando un acquisto è stato pagato:
+non l'impegno in un acquisto aperto, né quello che si è versato o donato. Gli importi
+sono fissati quando si chiede ai responsabili. Quello che entra nella cassa dopo ci
+resta, e quello che si spende dopo conta per la volta seguente. La parte di chi se n'è
+andato resta nella cassa, e così i pochi centesimi che non si possono dividere.
+
+Un gruppo con le regole di prima restituisce invece la stessa cifra a ogni membro, con
+`--each`: `share ask --each 2`. I suoi responsabili possono adottare le regole nuove.
 
 Per restituire in contanti a un membro denaro del suo conto:
 

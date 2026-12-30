@@ -419,7 +419,10 @@ askVote still stem target = fresh \l -> do
     used = map _.question l.view.money.questions <> map _.question l.view.money.decisions
     free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
   signUnless (still <<< _.view) _.done.canVote
-    (money (encodeJson { t: "askMoney", question: free 1, target: targetJson target }))
+    ( money
+        if target.t == "sharing" then encodeJson { t: "askSharing", question: free 1 }
+        else encodeJson { t: "askMoney", question: free 1, target: targetJson target }
+    )
 
 pay :: forall o m. MonadAff m => Purchase -> Settled -> Handler o m
 pay p read = fresh \l -> do

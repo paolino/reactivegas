@@ -254,7 +254,7 @@ spec = describe "a group read by its members" $ do
                 `shouldBe` Right 701
 
     it "has the same fingerprint on every machine" $
-        fmap (\s -> fingerprint (Buying.Buying (money s) (supply s))) (sees bruno busy) `shouldBe` Right "FNpWB978eIbTW4BO21JuaL3gKgQBr5g6qpIt_Xmsw9gj"
+        fmap (\s -> fingerprint Buying.nothingYet{Buying.money = money s, Buying.supply = supply s}) (sees bruno busy) `shouldBe` Right "FNpWB978eIbTW4BO21JuaL3gKgQBr5g6qpIt_Xmsw9gj"
 
     it "tells a member that the buyer changed or refused their pledge, and keeps the vote" $ do
         let voted = signs anna (CastBallot "q" Assent) (signs anna (AskBound "q" (ClosePermission "oil")) pledged)

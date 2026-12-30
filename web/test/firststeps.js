@@ -508,7 +508,8 @@ async (page, people, T) => {
     await open(anna, T.parts.money);
     await anna.p.locator("select[name=cash-member]").selectOption(brunoId);
     await type(anna, "cash", "3");
-    await anna.p.locator("input[name=share]").fill("4", short);
+    await anna.p.locator("select[name=between-from]").selectOption(brunoId);
+    await anna.p.locator("input[name=between-cash]").fill("4", short);
     const button = (name) => card(anna, T.cash.title).getByRole("button", { name, exact: true });
     await button(T.cash.deposit).scrollIntoViewIfNeeded(short);
     const box = await button(T.cash.deposit).boundingBox(short);
@@ -517,15 +518,15 @@ async (page, people, T) => {
     await somethingElse("Lenticchie");
     await news(anna, "Lenticchie");
     // Enter in a field presses that field's button: not now either
-    await anna.p.locator("input[name=share]").press("Enter", short);
+    await anna.p.locator("input[name=between-cash]").press("Enter", short);
     await anna.p.waitForTimeout(1500);
-    check((await anna.p.getByText(T.done.canVote).count()) === 0, "a share of another field is asked");
+    check((await anna.p.getByRole("button", { name: T.cash.anyway, exact: true }).count()) === 0, "the cash of another field is collected");
     await button(T.cash.withdraw).focus(short);
     await anna.p.keyboard.down(" ");
     await anna.p.mouse.up();
     await anna.p.keyboard.up(" ");
     await anna.p.waitForTimeout(1500);
-    await anna.p.locator("input[name=share]").fill("", short);
+    await anna.p.locator("input[name=between-cash]").fill("", short);
     await open(bruno, T.parts.money);
     const after = await account();
     check(after === before, "recorded: " + after.replace(/\s+/g, " ").slice(0, 200));

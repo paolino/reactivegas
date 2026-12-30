@@ -1,4 +1,4 @@
-Usage: reactivegas share vote AMOUNT yes|no
+Usage: reactivegas share vote yes|no [--each AMOUNT]
 
 Vote on it (admins)
 
@@ -6,11 +6,11 @@ Available settings:
   Show this help text
   switch: -h|--help
 
-  An amount of money, for example 12.50
-  argument: AMOUNT
-
   yes or no
   argument: yes|no
 
+  The same amount to each member, in a group on the older rules
+  option: --each AMOUNT
+
 Examples:
-  reactivegas share vote 2 yes
+  reactivegas share vote yes

@@ -15,6 +15,7 @@ module Reactivegas.Still
   , open
   , ordering
   , returning
+  , sharing
   , rules
   , total
   , voting
@@ -152,6 +153,14 @@ holds name admin was v =
   in
     if amount == was then Nothing
     else Just \w -> w.changed.holds (name admin) (w.amount was) (w.amount amount)
+
+-- | The parts of the common fund are the ones on show, and no vote is open on
+-- | them.
+sharing :: Array Model.Part -> Still
+sharing shown v
+  | not (Array.null (questionsOn v Model.sharingOut)) = Just _.changed.voting
+  | map _.parts v.sharing /= Just shown = Just _.changed.partsNow
+  | otherwise = Nothing
 
 -- | The share that was voted has not been returned.
 returning :: String -> Still

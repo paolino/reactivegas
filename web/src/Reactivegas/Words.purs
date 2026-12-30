@@ -400,6 +400,7 @@ type Words =
       , silentAfter :: String -> String
       , silentWaits :: String -> String
       , mostPaid :: String
+      , bySpending :: String
       , notHere :: Int -> String
       }
   , account ::
@@ -528,6 +529,18 @@ type Words =
       , whose :: String
       -- what the share comes to in all, and what the fund holds
       , tooMuch :: String -> String -> String
+      -- where it goes back whole, by what each member spent
+      , bySpending :: String
+      , sharedNow :: String
+      -- who, what they get, and what they spent
+      , partOf :: String -> String -> String -> String
+      , partFor :: String -> String -> String
+      , nothingToShare :: String
+      , adminsAsk :: String
+      , askSharing :: String
+      , voteSharing :: String
+      , saidYesSharing :: String
+      , shareOut :: String
       }
   -- why a button signed nothing: what the group says now
   , changed ::
@@ -561,6 +574,7 @@ type Words =
       , voteTakenBack :: String
       , voting :: String
       , returned :: String
+      , partsNow :: String
       , rules :: String
       }
   , proposals ::
@@ -638,7 +652,10 @@ type Words =
       , propose :: String
       -- the newer rules for the money, while the group is on older ones
       , newer :: String
-      , newerWhat :: Array String
+      -- what a pledge becomes, for a group that has not that yet
+      , newerPledges :: Array String
+      , newerSharing :: String
+      , newerKept :: String
       , newerAdmins :: String
       , newerPropose :: String
       , newerProposed :: String
@@ -1108,6 +1125,9 @@ type Refusals =
   , samePledge :: String
   , figuresMissing :: String
   , moreThanPledged :: String
+  , nothingToShare :: String
+  , noSharingYet :: String
+  , sharedSince :: String
   , noFiguresYet :: String
   , noMoreTaken :: String
   , nameMissing :: String

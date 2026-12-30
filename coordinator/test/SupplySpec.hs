@@ -15,13 +15,14 @@ import Data.ByteString.Lazy qualified as LB
 import Data.Either (fromRight, isLeft, isRight)
 import Data.Foldable (for_)
 import Data.List (find, foldl', partition)
-import Data.Maybe (isJust, isNothing)
+import Data.Maybe (fromJust, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (Change (..), Happening (..))
 import KelGroups.GroupView (GroupView, groupView)
 import KelGroups.Vote.Types (Ballot (..), Threshold)
-import Reactivegas.Buying (Buying (..), Event (..), Refusal (..), applyChange, applyEvent, applyWithRest, nothingYet)
+import Reactivegas.Buying (Buying (..), Event (..), Refusal (..), Spending (spent), applyChange, applyEvent, applyWithRest, judgeOf, nothingYet, toShare)
+import Reactivegas.Money (Sharing (sharingSpent))
 import Reactivegas.Money qualified as Money
 import Reactivegas.Supply (Event (..))
 import Reactivegas.Supply hiding (Event (..), Refusal (..))
@@ -317,6 +318,69 @@ spec = describe "what the group buys, and from whom" $ do
             arrives (run (bread <> [arrive "anna" (Just "2027-01-31"), arrive "anna" Nothing])) `shouldBe` Nothing
             arrive "anna" Nothing (run bread) `shouldBe` Left (SupplyRefused Supply.SameArrival)
             arrive "dora" (Just "2027-01-31") (run bread) `shouldBe` Left (SupplyRefused Supply.SignerNotBuyer)
+
+    describe "the common fund shared out by what each member spent" $ do
+        let rules n = fromJust (judgeOf n)
+            with n t who e = rules n t half everyone who e
+            new = with 4 1000
+            money' who = new who . OfMoney
+            has who b = Money.balance who (Money.accounts (money b))
+            fund = Money.commonFund . money
+            buys n c spent =
+                [with n 1000 "anna" (OfMoney (Money.Deposit u v)) | (u, v) <- spent]
+                    <> [with n 1000 "anna" (OpenFrom c "mill" Nothing Nothing (Just 2000) Nothing)]
+                    <> [with n 1000 u (OfMoney (Money.MakePledge u c v)) | (u, v) <- spent]
+                    <> [with n 1000 "anna" (OfMoney (Money.AcceptPledge u c)) | (u, _) <- spent]
+                    <> [ with n 1000 "anna" (OfMoney (Money.AskBound c (Money.ClosePermission c)))
+                       , with n 1000 "anna" (OfMoney (Money.CastBallot c Assent))
+                       , with n 1000 "anna" (OfMoney (Money.GrantPermission c))
+                       ]
+            pays n c spent = buys n c spent <> [with n 5000 "anna" (if n == 2 then OfMoney (Money.ClosePurchase c) else Settle c spent)]
+            gives who v = [money' "anna" (Money.Deposit who v), money' who (Money.Donate v)]
+            asks q = [new "anna" (AskSharing q), money' "anna" (Money.CastBallot q Assent)]
+            -- made under the second version, and paid under the one after
+            bought = listed <> pays 2 "oil" [("dora", 30000), ("bruno", 10000)] <> pays 3 "wine" [("bruno", 10000), ("carla", 10000)]
+            ready = run (bought <> gives "bruno" 6000 <> asks "q")
+
+        it "pays the whole of it, to each in proportion, counting what older rules paid" $ do
+            Money.parts (toShare (run (bought <> gives "bruno" 6000))) `shouldBe` [("bruno", 2000), ("carla", 1000), ("dora", 3000)]
+            let after = new "anna" (PaySharing "q") ready
+            fmap (\b -> (has "dora" b, has "bruno" b, has "carla" b, has "anna" b, fund b)) after `shouldBe` Right (3000, 2000, 1000, 0, 0)
+            fmap (Money.conserved . money) after `shouldBe` Right True
+            fmap (spent . spending) after `shouldBe` Right mempty
+            (after >>= new "anna" (PaySharing "q")) `shouldBe` Left (MoneyRefused Money.NoAuthorization)
+
+        it "leaves in the fund what came after the question, and the cents nobody gets" $ do
+            let later = new "anna" (PaySharing "q") (run (bought <> gives "bruno" 6000 <> asks "q" <> gives "carla" 500))
+            fmap fund later `shouldBe` Right 500
+            let uneven' = run (listed <> pays 4 "oil" [("dora", 100), ("bruno", 100), ("carla", 100)] <> gives "bruno" 100 <> asks "q")
+            fmap (\b -> (has "dora" b, fund b)) (new "anna" (PaySharing "q") uneven') `shouldBe` Right (33, 1)
+
+        it "counts again from the question, not from the payment" $ do
+            let between' = run (bought <> gives "bruno" 6000 <> asks "q" <> pays 4 "salt" [("carla", 700)])
+            fmap (sharingSpent . toShare) (new "anna" (PaySharing "q") between') `shouldBe` Right [("carla", 700)]
+
+        it "pays nothing on a question asked before the last time" $ do
+            let two = run (bought <> gives "bruno" 6000 <> asks "q" <> [new "anna" (AskSharing "r"), new "anna" (PaySharing "q"), money' "anna" (Money.CastBallot "r" Assent)])
+            new "anna" (PaySharing "r") two `shouldBe` Left SharedSince
+
+        it "does not pay who has left, whose part stays in the fund" $ do
+            let without' = groupView (filter (/= "bruno") people) ["anna"] people
+                after = rules 4 5000 half without' "anna" (PaySharing "q") ready
+            fmap (\b -> (has "bruno" b, fund b)) after `shouldBe` Right (0, 2000)
+
+        it "is asked and paid by an admin, when there is something to share" $ do
+            new "bruno" (AskSharing "q") (run (bought <> gives "bruno" 6000)) `shouldBe` Left (MoneyRefused Money.SignerNotAdmin)
+            new "bruno" (PaySharing "q") ready `shouldBe` Left (MoneyRefused Money.SignerNotAdmin)
+            new "anna" (AskSharing "q") (run bought) `shouldBe` Left (MoneyRefused Money.NothingToShare)
+            new "anna" (AskSharing "q") (run (listed <> gives "bruno" 6000)) `shouldBe` Left (MoneyRefused Money.NothingToShare)
+            new "anna" (AskSharing "q") ready `shouldBe` Left (MoneyRefused Money.QuestionIdUsed)
+
+        it "takes the place of the equal shares, which older rules keep" $ do
+            let given = run (bought <> gives "bruno" 6000)
+            for_ [2, 3] $ \n -> with n 1000 "anna" (AskSharing "q") given `shouldBe` Left NoSharingYet
+            money' "anna" (Money.AskBound "q" (Money.EqualShare 10)) given `shouldBe` Left NoMoreTaken
+            money' "anna" (Money.ShareOut 10) given `shouldBe` Left NoMoreTaken
 
     describe "a pledge that is the most a member pays" $ do
         let by judge t who e = judge t half everyone who e

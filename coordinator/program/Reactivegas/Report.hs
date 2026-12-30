@@ -43,6 +43,7 @@ import KelGroups.ServerKey (serverKeyText)
 import KelGroups.Vote.State (Question (..), VoteState (..))
 import KelGroups.Vote.Types (Verdict (..))
 import Reactivegas.Amount (showSum)
+import Reactivegas.Buying (sharesBySpending)
 import Reactivegas.Changes (Changes (..), Gone (..), PledgeChange (..), Why (..))
 import Reactivegas.Listing qualified as Listing
 import Reactivegas.Money
@@ -58,7 +59,7 @@ server nothing is approved any more. The first argument gives the day of an
 instant, where the reader is.
 -}
 report :: (Integer -> Text) -> Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
-report day reader name changes gone seen@Seen{latest = g, money = m, time = now, notCounted, supply} =
+report day reader name changes gone seen@Seen{latest = g, money = whole, sharingNow, time = now, notCounted, supply} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -70,6 +71,7 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
         , section "Rules" ([rulesAreNew | rulesChanged changes] <> rules (config g))
         ]
   where
+    m = onlyThisRound (sharesBySpending (rulesVersion (config g))) (sharingRound sharingNow) whole
     listed = Listing.Reading reader name (viewOf g) supply m fixed (rulesVersion (config g) >= 3)
     Movements.History{fixed} = Movements.history seen
     them = spoken reader name
@@ -178,6 +180,15 @@ report day reader name changes gone seen@Seen{latest = g, money = m, time = now,
                | a <- answers m
                , EqualShare w <- [authorizationTarget a]
                ]
+            <> [ T.intercalate "\n    " (("all of it, by what each member spent: voting, " <> tally q) : partsOf what <> wanted Nothing q)
+               | (i, q) <- openQuestions (votes m)
+               , Just (BySpending what) <- [lookup i (bindings m)]
+               ]
+            <> [ T.intercalate "\n    " (("all of it, by what each member spent: " <> verdict (authorizationVerdict a)) : partsOf what)
+               | a <- answers m
+               , BySpending what <- [authorizationTarget a]
+               ]
+    partsOf what = [name u <> " " <> money v | (u, v) <- paidParts (viewOf g) what]
     open t =
         lookup' ((== Just t) . (`lookup` bindings m) . fst) (openQuestions (votes m))
             >>= Just . snd

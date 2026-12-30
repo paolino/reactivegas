@@ -49,7 +49,7 @@ async (page, loader, sweeping, people, T) => {
   const send = async (w, payload) => {
     const { events, seen } = await signed(w, [payload]);
     check(seen.ok, "refused: " + seen.detail);
-    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "5" }, body: JSON.stringify(events[0]) });
+    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "6" }, body: JSON.stringify(events[0]) });
     check(answer.ok, "not recorded: " + (await answer.text()));
   };
   // The button is there exactly when the rules would take what it sends

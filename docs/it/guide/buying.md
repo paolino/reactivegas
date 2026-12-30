@@ -200,5 +200,5 @@ le due cifre, quanto avevano impegnato e quanto si è speso.
 costa meno, i membri non la pagano.
 
 Vale nei gruppi nati con queste regole, e in quelli che hanno
-[preso le regole più nuove](decisions.md#regole-piu-nuove-per-gli-acquisti). Negli altri il
+[preso le regole più nuove](decisions.md#regole-piu-nuove-per-il-denaro). Negli altri il
 referente può ancora cambiare un impegno accettato, e si paga l'impegno intero di ognuno.

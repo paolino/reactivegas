@@ -476,10 +476,12 @@ rulesCard st v may = card w.rules.title $
   [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
     <> (if may then [ folded w.rules.change form ] else [])
-    <> (if mostPaid v.rules.config then [] else [ folded w.rules.newer newer ])
+    <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where
   -- the money rules this page knows and the group is not on yet
-  newer = map explain w.rules.newerWhat <> [ note w.rules.newerAdmins ] <>
+  newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> [ w.rules.newerSharing, w.rules.newerKept ])
+    <> [ note w.rules.newerAdmins ]
+    <>
     if proposedAlready then [ note w.rules.newerProposed ]
     else if may then
       [ row
@@ -488,7 +490,8 @@ rulesCard st v may = card w.rules.title $
           ]
       ]
     else []
-  proposedAlready = Array.any (\p -> maybe false (maybe false mostPaid <<< _.config) p.change.mutation) v.proposals
+  proposedAlready = Array.any (\p -> maybe false (maybe false isNewest <<< _.config) p.change.mutation) v.proposals
+  isNewest config = maybe false (_ >= newestRules) config.rules
   w = st.words
   here = change st
   proposed = answers st here

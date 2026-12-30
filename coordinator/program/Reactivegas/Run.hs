@@ -174,7 +174,7 @@ run (Options folder' command) = do
         InGroup c -> known folder >>= \h -> inGroup folder h c
         InMoney c -> known folder >>= current >>= \(h, a) -> inMoney h a c
         InPurchase c -> known folder >>= current >>= \(h, a) -> inPurchase h a c
-        InShare c -> known folder >>= current >>= \(_, a) -> inShare a c
+        InShare c -> known folder >>= current >>= \(h, a) -> inShare h a c
         InProducer c -> known folder >>= current >>= \(h, a) -> inProducer h a c
         InRequest c -> known folder >>= current >>= \(h, a) -> inRequest h a c
         -- a file is read with no group and no identity
@@ -1786,7 +1786,7 @@ inGroup folder h = \case
             , "members" .= Group.members (groupRoster (latest seen))
             , "admins" .= Group.admins (groupRoster (latest seen))
             , "silent" .= silentMembers (latest seen)
-            , "money" .= encodeMoney (Money.onlyAnswers (money seen))
+            , "money" .= encodeMoney (Money.onlyAnswers (forSharing seen))
             , "supply" .= encodeSupply (Reading.supply (within seen))
             , "notCounted" .= [object ["by" .= Reading.by n, "time" .= Reading.at n, "why" .= Reading.reasonName (Reading.why n)] | n <- Reading.notCounted (within seen)]
             , "countersigned" .= fmap Reading.signers (Reading.countersigned (within seen))
@@ -2753,14 +2753,86 @@ inPurchase h a = \case
         seen <- see a
         traverse did (choose seen)
 
-inShare :: Actor -> ShareCommand -> IO ()
-inShare a = \case
-    AskShare v -> asking a ("share-" <> asTyped v) (EqualShare v)
-    VoteShare v yes -> voting a (EqualShare v) yes
-    TakeBackShare v -> takingBack a (EqualShare v)
-    PayShare v -> do
+inShare :: Home -> Actor -> ShareCommand -> IO ()
+inShare h a = \case
+    ShowShares -> do
+        seen <- see a
+        newer seen
+        mapM_ T.putStrLn (sharesNow h seen)
+    AskShare (Just v) -> older >> asking a ("share-" <> asTyped v) (EqualShare v)
+    VoteShare yes (Just v) -> older >> voting a (EqualShare v) yes
+    TakeBackShare (Just v) -> older >> takingBack a (EqualShare v)
+    PayShare (Just v) -> do
+        older
         _ <- event' a (const (pure (ShareOut v)))
         T.putStrLn (euros v <> " returned to every member.")
+    AskShare Nothing -> do
+        _ <- sign a $ \seen -> do
+            newer seen
+            when (isJust (askedAbout seen)) $
+                stop "The admins are already voting on this."
+            mapM_ T.putStrLn (sharesNow h seen)
+            when (null (Money.paidParts (viewOf (latest seen)) (Reading.sharingNow (within seen)))) $
+                stop (sentenceFor "nothingToShare" "nothingToShare")
+            App . encodeBuyingEvent . Buying.AskSharing <$> freeQuestion "share" seen
+        T.putStrLn "The admins can vote now. Asking is not voting: your own vote counts too."
+    VoteShare yes Nothing -> votingOn a (\seen -> askedAbout seen <$ newer seen) yes
+    TakeBackShare Nothing -> takingBackOn a (\seen -> askedAbout seen <$ newer seen)
+    PayShare Nothing -> do
+        paid <- newIORef []
+        _ <- sign a $ \seen -> do
+            newer seen
+            case [ (authorizationQuestion s, what)
+                 | s@Authorization{authorizationTarget = BySpending what, authorizationVerdict = Positive} <- Money.answers (forSharing seen)
+                 ] of
+                (q, what) : _ -> do
+                    let total = sum (map snd (Money.paidParts (viewOf (latest seen)) what))
+                    when (total > Money.commonFund (money seen)) $
+                        stop ("That is " <> euros total <> " in all, and the common fund holds " <> euros (Money.commonFund (money seen)) <> ". Wait for a donation, or ask the admins again.")
+                    writeIORef paid (partsShown h seen what)
+                    pure (App (encodeBuyingEvent (Buying.PaySharing q)))
+                [] -> stop "No vote about sharing out the common fund has said yes. Ask with: reactivegas share ask"
+        T.putStrLn "The common fund is shared out:"
+        readIORef paid >>= mapM_ T.putStrLn
+  where
+    bySpending seen = Buying.sharesBySpending (Group.rulesVersion (Group.config (latest seen)))
+    older = do
+        seen <- see a
+        when (bySpending seen) $
+            stop "This group shares out the whole common fund, by what each member spent: leave --each out."
+    newer seen =
+        unless (bySpending seen) $
+            stop "This group is on older rules, where each member gets the same amount: say how much with --each AMOUNT. The admins can adopt the newer rules."
+    askedAbout seen =
+        listToMaybe
+            [q | (q, BySpending _) <- bindings (forSharing seen), isJust (lookup q (openQuestions (votes (money seen))))]
+
+-- | The money, without the votes about the common fund that decide nothing now.
+forSharing :: Seen -> Money
+forSharing seen =
+    Money.onlyThisRound
+        (Buying.sharesBySpending (Group.rulesVersion (Group.config (latest seen))))
+        (Money.sharingRound (Reading.sharingNow (within seen)))
+        (money seen)
+
+{- | What each member spent since the common fund was last shared out, and what
+they would get if the admins were asked now.
+-}
+sharesNow :: Home -> Seen -> [Text]
+sharesNow h seen =
+    ("The common fund holds " <> euros (Money.commonFund (money seen)) <> ".") : case partsShown h seen what of
+        shares
+            | null shares -> [sentenceFor "nothingToShare" "nothingToShare"]
+            | otherwise -> "Shared out now, by what each member spent since the last time:" : shares
+  where
+    what = Reading.sharingNow (within seen)
+
+-- | One line for each member who gets a part: what it is, and what they spent.
+partsShown :: Home -> Seen -> Money.Sharing -> [Text]
+partsShown h seen what =
+    [ "  " <> called (heard seen h) u <> " " <> euros v <> ", having spent " <> euros (fromMaybe 0 (lookup u (Money.sharingSpent what)))
+    | (u, v) <- Money.paidParts (viewOf (latest seen)) what
+    ]
 
 -- --------------------------------------------------------
 -- Producers, offers, requests and words
@@ -2970,23 +3042,32 @@ asking a stem target = do
                 , total > Money.commonFund (money seen) ->
                     T.putStrLn ("That is " <> euros total <> " in all, and the common fund holds " <> euros (Money.commonFund (money seen)) <> ". Nothing is returned until the fund holds it.")
             _ -> pure ()
-        let used =
-                map fst (openQuestions (votes (money seen)))
-                    <> map closureQuestionId (closed (votes (money seen)))
-            free = [q | n <- [1 :: Int ..], let q = stem <> "-" <> T.pack (show n), q `notElem` used]
-        case free of
-            q : _ -> pure (AskBound q target)
-            [] -> stop "No name is left for this question."
+        (`AskBound` target) <$> freeQuestion stem seen
     T.putStrLn "The admins can vote now. Asking is not voting: your own vote counts too."
 
+freeQuestion :: Text -> Seen -> IO Text
+freeQuestion stem seen = case free of
+    q : _ -> pure q
+    [] -> stop "No name is left for this question."
+  where
+    used =
+        map fst (openQuestions (votes (money seen)))
+            <> map closureQuestionId (closed (votes (money seen)))
+    free = [q | n <- [1 :: Int ..], let q = stem <> "-" <> T.pack (show n), q `notElem` used]
+
 voting :: Actor -> Target -> Bool -> IO ()
-voting a target yes = do
+voting a target = votingOn a (pure . questionOn target)
+
+-- | The same, on the question found in the group as it is.
+votingOn :: Actor -> (Seen -> IO (Maybe Text)) -> Bool -> IO ()
+votingOn a find' yes = do
     asked <- newIORef Nothing
-    after <- event' a $ \seen -> case questionOn target seen of
-        Nothing -> stop "There is no open vote on this."
-        Just q -> do
-            writeIORef asked (Just q)
-            pure (CastBallot q (if yes then Assent else Dissent))
+    let vote = \case
+            Nothing -> stop "There is no open vote on this."
+            Just q -> do
+                writeIORef asked (Just q)
+                pure (CastBallot q (if yes then Assent else Dissent))
+    after <- event' a (find' >=> vote)
     voted <- readIORef asked
     -- what this vote said, not an answer held from an earlier one
     let said = do
@@ -3003,14 +3084,18 @@ voting a target yes = do
 
 -- | Whoever asked for a vote takes it back, whatever was voted so far.
 takingBack :: Actor -> Target -> IO ()
-takingBack a target = do
-    _ <- event' a $ \seen -> case questionOn target seen of
-        Nothing -> stop "There is no open vote on this."
-        Just q -> do
-            let asker = questionProposer <$> lookup q (openQuestions (votes (money seen)))
-            when (asker /= Just (identity (held (me a)))) $
-                stop "Only the admin who asked for this vote can take it back."
-            pure (RenounceQuestion q)
+takingBack a target = takingBackOn a (pure . questionOn target)
+
+takingBackOn :: Actor -> (Seen -> IO (Maybe Text)) -> IO ()
+takingBackOn a find' = do
+    _ <- event' a $ \seen ->
+        find' seen >>= \case
+            Nothing -> stop "There is no open vote on this."
+            Just q -> do
+                let asker = questionProposer <$> lookup q (openQuestions (votes (money seen)))
+                when (asker /= Just (identity (held (me a)))) $
+                    stop "Only the admin who asked for this vote can take it back."
+                pure (RenounceQuestion q)
     T.putStrLn "The vote is taken back: it decides nothing. The admins can be asked again."
 
 questionOn :: Target -> Seen -> Maybe Text

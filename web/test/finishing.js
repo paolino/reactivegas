@@ -59,39 +59,78 @@ async (page, past, loader, sweeping, people, T) => {
   const commonFund = (w) => card(w, T.fund.title);
   // what is there is given by a member, out of their account
   await dina.p.locator("select[name=cash-member]").selectOption(elio.id);
-  await dina.p.locator("input[name=cash]").fill("10");
+  await dina.p.locator("input[name=cash]").fill("30");
   await press(dina, card(dina, T.cash.title), T.cash.deposit);
-  await said(dina, somebody(T.done.deposited(T.amount(1000))));
-  await again(elio);
-  await elio.p.locator("input[name=donate]").fill("10");
-  await press(elio, commonFund(elio), T.fund.donate);
-  await said(elio, T.done.donated(T.amount(1000)));
+  await said(dina, somebody(T.done.deposited(T.amount(3000))));
+  // it goes back whole, by what each spent: who bought nothing gets nothing
+  const buys = async (name, parts) => {
+    await again(dina);
+    await dina.p.locator("input[name=purchase]").fill(name);
+    await fromProducer(dina);
+    await openIt(dina);
+    await idle(dina);
+    for (const [w, amount] of parts) {
+      await again(w);
+      await w.p.locator(`input[name=pledge-${name}]`).fill(amount);
+      await press(w, card(w, name), T.purchase.pledge);
+    }
+    await again(dina);
+    for (const [w] of parts) if (w !== dina) await press(dina, card(dina, name), T.purchase.accept);
+    await press(dina, card(dina, name), T.purchase.ask);
+    await press(dina, card(dina, name), T.vote.yes);
+  };
+  const paid = async (name) => {
+    await press(dina, card(dina, name), T.purchase.toClose);
+    await press(dina, card(dina, name), T.purchase.allAsPledged);
+    await press(dina, card(dina, name), T.purchase.closeNow);
+  };
+  const gives = async (amount) => {
+    await again(elio);
+    await elio.p.locator("input[name=donate]").fill(amount);
+    await press(elio, commonFund(elio), T.fund.donate);
+    await said(elio, T.done.donated(T.amount(100 * Number(amount))));
+    await again(dina);
+  };
+  await gives("6");
+  await commonFund(dina).getByText(T.fund.nothingToShare, { exact: true }).waitFor();
+  await buys("oats", [[elio, "10"]]);
+  await paid("oats");
   await again(dina);
-  await dina.p.locator("input[name=share]").fill("2");
-  await press(dina, commonFund(dina), T.purchase.ask);
+  await commonFund(dina).getByText(T.fund.sharedNow, { exact: true }).waitFor();
+  same(await commonFund(dina).locator("li", { hasText: T.amount(600) }).filter({ hasText: T.amount(1000) }).count(), 1, "elio's part, and what elio spent");
+  await press(dina, commonFund(dina), T.fund.askSharing);
   await press(dina, commonFund(dina), T.vote.yes);
-  await press(dina, commonFund(dina), T.fund.returnIt);
+  await press(dina, commonFund(dina), T.fund.shareOut);
   await said(dina, T.done.shared);
   await again(elio);
-  same(await balance(dina), T.amount(200), "dina after the first share");
-  same(await balance(elio), T.amount(200), "elio after the first share");
-  same(await fund(elio), T.amount(600), "the fund after the first share");
+  same(await balance(dina), T.amount(0), "dina after the first share");
+  same(await balance(elio), T.amount(2000), "elio after the first share");
+  same(await fund(elio), T.amount(0), "the fund after the first share");
 
   await again(dina);
   await row(dina, elio.id).locator("summary").click();
   await press(dina, row(dina, elio.id), T.members.grant);
   await press(dina, card(dina, T.proposals.title), T.proposals.approve);
-  await dina.p.locator("input[name=share]").fill("3");
-  await press(dina, commonFund(dina), T.purchase.ask);
+  await again(elio);
+  await elio.p.locator("select[name=cash-member]").selectOption(dina.id);
+  await elio.p.locator("input[name=cash]").fill("5");
+  await press(elio, card(elio, T.cash.title), T.cash.deposit);
+  await buys("barley", [[dina, "5"], [elio, "10"]]);
+  await again(elio);
+  await press(elio, card(elio, "barley"), T.vote.yes);
+  await again(dina);
+  await paid("barley");
+  await gives("3");
+  await press(dina, commonFund(dina), T.fund.askSharing);
   await press(dina, commonFund(dina), T.vote.yes);
-  check((await commonFund(dina).getByRole("button", { name: T.fund.returnIt }).count()) === 0, "paid on one vote of two admins");
+  check((await commonFund(dina).getByRole("button", { name: T.fund.shareOut }).count()) === 0, "shared out on one vote of two admins");
   await again(elio);
   await press(elio, commonFund(elio), T.vote.yes);
-  await press(elio, commonFund(elio), T.fund.returnIt);
+  await press(elio, commonFund(elio), T.fund.shareOut);
   await said(elio, T.done.shared);
   await again(dina);
-  same(await balance(dina), T.amount(500), "dina after the second share");
-  same(await balance(elio), T.amount(500), "elio after the second share");
+  same(await balance(dina), T.amount(100), "dina after the second share");
+  same(await balance(elio), T.amount(900), "elio after the second share");
   same(await fund(dina), T.amount(0), "the fund after the second share");
 
   // electing: one's own proposal is approved only when nobody else is there

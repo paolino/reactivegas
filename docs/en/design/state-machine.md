@@ -658,6 +658,55 @@ all: a purchase opened by an offer without writing that orders are pledges, one 
 a last day to order, and a donation in cash. They are the older forms told above, and
 only groups that have them already read them.
 
+### The common fund goes back by what each member spent
+
+This is version 4 of the money rules (`lean:Reactivegas.Buying.fundBySpending`). Before
+it the admins voted an amount, and every member got the same: who joined yesterday as
+much as who had bought for years. Now the whole fund goes back, to each in proportion
+to what they spent since it was last shared out.
+
+```mermaid
+flowchart LR
+    spent["Spent since the last time:<br/>Anna 300.00, Bruno 200.00,<br/>Carla 100.00, Dora nothing"]
+    ask["An admin asks:<br/>the fund holds 60.00"]
+    vote["The admins vote on<br/>30.00, 20.00 and 10.00"]
+    pay["An admin pays:<br/>the fund is empty"]
+    again["What is spent from the<br/>asking on counts next time"]
+    spent --> ask --> vote --> pay --> again
+```
+
+- **What is counted** (`lean:Reactivegas.Buying.spends`) is what each part came to when a
+  purchase was paid; nothing else counts. It is counted beside the money under
+  every version (`lean:Reactivegas.Buying.counting`), which changes nothing they decide
+  (`lean:Reactivegas.Buying.counting_judges_the_same`). So a group that adopts this
+  version finds what its members have spent from the beginning
+  (`lean:Reactivegas.Buying.counted_once_through_versions` says that each has one count).
+  Who leaves is counted no more (`lean:Reactivegas.Buying.who_leaves_is_not_counted`).
+- **Asking fixes everything** (`lean:Reactivegas.Buying.asked_spec`). The question holds the
+  whole fund and what each member had spent
+  (`lean:Reactivegas.Buying.toShare`); nobody writes an amount.
+- **Each part** is the fund, times what the member spent, over what all spent, in whole
+  cents (`lean:Reactivegas.Buying.partOf`, `lean:Reactivegas.Buying.in_proportion`). The
+  parts never pass the fund (`lean:Reactivegas.Buying.parts_fit`), and what is left of it
+  is less than a cent for each of them (`lean:Reactivegas.Buying.all_of_it_goes`). Who
+  spent more never gets less (`lean:Reactivegas.Buying.more_spent_no_less`), and who
+  spent nothing gets nothing (`lean:Reactivegas.Buying.nothing_spent_no_part`).
+- **Nothing is paid without the vote** (`lean:Reactivegas.Buying.paid_only_when_agreed`).
+  Each member then has their part more (`lean:Reactivegas.Buying.each_has_their_part`),
+  nobody else has (`lean:Reactivegas.Buying.others_are_paid_nothing`), and the fund pays it
+  (`lean:Reactivegas.Buying.the_fund_pays`). The part of who has left meanwhile stays in the
+  fund.
+- **Every cent spent counts once** (`lean:Reactivegas.Buying.each_euro_counts_once`). What was
+  spent after the question counts for the next time. An answer to a question asked before
+  the fund was last shared out pays nothing
+  (`lean:Reactivegas.Buying.an_older_round_pays_nothing`,
+  `lean:Reactivegas.Buying.older_answers_pay_nothing`).
+- **There are no equal shares any more** (`lean:Reactivegas.Buying.no_equal_share`), and the
+  older versions do not have this one
+  (`lean:Reactivegas.Buying.not_under_older_rules`).
+- It keeps the promises that every version owes
+  (`lean:Reactivegas.Buying.fundBySpending_keeps`).
+
 **What stays outside.** Boxes, minimums and transport are written in the offer and
 shown; no rule stops a purchase that misses them. What arrived, and prices that
 change with the quantity, are not modelled

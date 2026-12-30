@@ -216,20 +216,31 @@ the signed history every member already reads.
 ## The common fund
 
 Money given to the group as a whole goes to the common fund. Each member gives from
-their own account, never more than it holds, and no admin has to do anything. The
-admins can vote to return the same amount of it to every member.
+their own account, never more than it holds, and no admin has to do anything.
+
+The admins can vote to share it out among the members. All of it goes back, and to
+each member in proportion to what they spent on purchases since it was last shared
+out; the first time counts from the beginning of the group. If Anna spent 300 €,
+Bruno 200 € and Carla 100 €, and the fund holds 60 €, they get 30 €, 20 € and
+10 €. Dora, who has bought nothing yet, gets nothing.
 
 ```console
 $ reactivegas --home carla money donate 6
-$ reactivegas --home anna share ask 2
-$ reactivegas --home anna share vote 2 yes
-$ reactivegas --home bruno share vote 2 yes
-$ reactivegas --home anna share pay 2
+$ reactivegas --home anna share show
+$ reactivegas --home anna share ask
+$ reactivegas --home anna share vote yes
+$ reactivegas --home bruno share vote yes
+$ reactivegas --home anna share pay
 ```
 
-Before the admins are asked, the page and `share ask` say when the share comes to
-more than the common fund holds. They can still be asked, for a donation that is
-on its way, but nothing is returned until the fund holds it.
+What was spent is what each part came to when a purchase was paid: not what is
+pledged to an open one, nor what was deposited or donated. The amounts are fixed
+when the admins are asked. What comes into the fund after that stays in it, and what
+is spent after that counts for the next time. The part of somebody who has left
+stays in the fund, and so do the few cents that cannot be divided.
+
+A group on older rules returns the same amount to each member instead, with
+`--each`: `share ask --each 2`. Its admins can adopt the newer rules.
 
 To give a member money from their account back in cash:
 

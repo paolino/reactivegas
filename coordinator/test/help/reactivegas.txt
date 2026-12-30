@@ -18,7 +18,7 @@ Available commands:
   group      Create a group, see it, and decide who is in it                    
   money      Deposits, withdrawals, donations, and their history                
   purchase   Open a purchase, pledge to it, vote on it, pay it                  
-  share      Return part of the common fund to every member                     
+  share      Share out the common fund among the members                        
   producer   Choose together whom the group buys from                           
   offer      The producers' lists of goods and prices                           
   request    Ask for a purchase, and join what others ask                       

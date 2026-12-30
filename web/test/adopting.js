@@ -18,7 +18,7 @@ async (page, people, T) => {
   await anna.p.evaluate(() => {
     const post = Worker.prototype.postMessage;
     Worker.prototype.postMessage = function (question, ...more) {
-      return post.call(this, typeof question === "string" ? question.replaceAll('"rules":3', '"rules":2') : question, ...more);
+      return post.call(this, typeof question === "string" ? question.replaceAll('"rules":4', '"rules":2') : question, ...more);
     };
   });
   await create(anna);
@@ -46,7 +46,7 @@ async (page, people, T) => {
   const newer = (w) => card(w, T.rules.title).locator("details").filter({ hasText: T.rules.newer });
   const read = async (w) => {
     await newer(w).locator("summary").click();
-    for (const line of T.rules.newerWhat) await newer(w).getByText(line, { exact: true }).waitFor();
+    for (const line of [...T.rules.newerPledges, T.rules.newerSharing, T.rules.newerKept]) await newer(w).getByText(line, { exact: true }).waitFor();
   };
   await read(bruno);
   same(await newer(bruno).getByRole("button").count(), 0, "a member can propose them");
@@ -64,6 +64,20 @@ async (page, people, T) => {
   await again(bruno);
   same(await card(bruno, T.account.title).locator(".big").innerText(), T.amount(1660), "bruno's account");
   same(await newer(bruno).count(), 0, "a member still reads of newer rules to come");
+  // what was spent before counts: the fund goes back whole, by it
+  await bruno.p.locator("input[name=donate]").fill("6");
+  await press(bruno, T.fund.title, T.fund.donate);
+  await said(bruno, T.done.donated(T.amount(600)));
+  await card(bruno, T.fund.title).getByText(T.fund.adminsAsk, { exact: true }).waitFor();
+  await again(anna);
+  same(await card(anna, T.fund.title).locator("input[name=share]").count(), 0, "equal shares under the newer rules");
+  await press(anna, T.fund.title, T.fund.askSharing);
+  await press(anna, T.fund.title, T.vote.yes);
+  await press(anna, T.fund.title, T.fund.shareOut);
+  await said(anna, T.done.shared);
+  await again(bruno);
+  same(await card(bruno, T.account.title).locator(".big").innerText(), T.amount(1660), "bruno's account after the share");
+  same(await card(bruno, T.fund.title).locator(".big").innerText(), T.amount(0), "the fund after the share");
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

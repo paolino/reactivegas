@@ -29,6 +29,7 @@ const rows = [
   new RegExp(`^${me}: [-0-9.,]+ €( returned| restituiti)?$`), // a pledge, or a share
   new RegExp(`^${me}: [-0-9.,]+ € \\((pledged|impegnati) [-0-9.,]+ €\\)$`), // what somebody ordered
   new RegExp(`^${me}: [-0-9.,]+ € (of|su) [-0-9.,]+ € (pledged|impegnati), [-0-9.,]+ € (back|restituiti)$`), // what a part came to
+  new RegExp(`^${me}: [-0-9.,]+ € \\((spent|spesi) [-0-9.,]+ €\\)$`), // a part of the common fund
   new RegExp(`^${me}, (pledged|impegnati) [-0-9.,]+ €$`), // where the buyer writes what a part came to
   new RegExp(`^${me}: [-0-9.,]+ €, (waiting to be accepted|in attesa di essere accettato)$`),
 ];
@@ -144,6 +145,7 @@ const view = {
     decisions: [],
     authorizations: [{ question: "share-2", target: { t: "share", purchase: nothing, amount: just(10) }, result: "yes" }],
   },
+  sharing: nothing,
 };
 
 // What leaves with each of the two admins: one holds cash and the other has
@@ -231,6 +233,24 @@ const closingBy = {
   // and one of the reader's that can be closed
   money: { ...view.money, purchases: view.money.purchases.concat([{ ...purchase("cheese", reader, { [reader]: 100, [bruno]: 100 }, {}), permitted: true }]) },
 };
+// where the common fund goes back by what each spent: as it is before the
+// admins are asked, and while they vote and once they have said yes
+const partly = either.map((member) => ({ member, amount: 100 }));
+const sharing = {
+  ...closingBy,
+  rules: { config: { ...config, rules: just(4) } },
+  sharing: just({ spent: partly, parts: partly, asked: {} }),
+  money: { ...closingBy.money, questions: [], authorizations: [] },
+};
+const sharingAsked = {
+  ...sharing,
+  sharing: just({ spent: partly, parts: partly, asked: { "share-1": partly, "share-2": partly } }),
+  money: {
+    ...sharing.money,
+    questions: [{ question: "share-1", proposer: bruno, yes: [reader], no: [], target: just({ t: "sharing", purchase: nothing, amount: nothing }) }],
+    authorizations: [{ question: "share-2", target: { t: "sharing", purchase: nothing, amount: nothing }, result: "yes" }],
+  },
+};
 const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
 
 // The reader's other identity is in every place the reader was: the one in use
@@ -253,6 +273,8 @@ const worlds = [
   { name: "more than five members", view: many, departures, names },
   { name: "ordering pledges", view: pledging, departures, names },
   { name: "the rules by which a pledge is the most", view: closingBy, departures, names },
+  { name: "the common fund by what each spent", view: sharing, departures, names },
+  { name: "the common fund, voted on", view: sharingAsked, departures, names },
   { name: "a common fund below zero", view: owing, departures, names },
   { name: "two identities", view: twice, departures: moved2(departures), names: { ...names, [reader]: "me", [other]: "me" },
     holds: (t) => word.test(t) && t !== "me", row: other.slice(0, 10) },

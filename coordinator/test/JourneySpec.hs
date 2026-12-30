@@ -118,6 +118,25 @@ main = hspec $ do
             says w "bruno" ["money", "history"] "not spent on oil"
             says w "bruno" ["purchase", "history"] "13.40 € of 20.00 € pledged, 6.60 € back"
 
+            -- the common fund goes back whole, by what each member spent
+            refuses w "anna" ["share", "ask"] "There is nothing to share out"
+            says w "carla" ["money", "donate", "4.34"] "given to the common fund"
+            says w "bruno" ["share", "show"] "me 1.34 €, having spent 13.40 €"
+            says w "bruno" ["share", "show"] "carla 3.00 €, having spent 30.00 €"
+            refuses w "anna" ["share", "pay"] "No vote about sharing out the common fund has said yes."
+            says w "anna" ["share", "ask"] "can vote now"
+            refuses w "bruno" ["share", "ask"] "already voting"
+            says w "carla" ["group", "show"] "all of it, by what each member spent: voting"
+            says w "anna" ["share", "take-back"] "it decides nothing"
+            says w "anna" ["share", "ask"] "can vote now"
+            says w "anna" ["share", "vote", "yes"] "still open"
+            says w "carla" ["share", "vote", "yes"] "said yes"
+            says w "bruno" ["share", "pay"] "carla 3.00 €"
+            says w "bruno" ["money", "history"] "share of the common fund"
+            says w "bruno" ["money", "history"] "Your account: 37.94 €"
+            says w "bruno" ["money", "history", "--fund"] "The common fund: 0.00 €"
+            refuses w "bruno" ["share", "pay"] "No vote about sharing out the common fund has said yes."
+
         it "lets the members, admins or not, decide whom the group buys from" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             refuses w "anna" ["purchase", "open", "eggs", "--from", "farm", "--until", "2099-12-31"] "noSuchProducer"
@@ -827,7 +846,7 @@ main = hspec $ do
                 $ \args -> refuses w "anna" args "oil has already been closed by you."
             refuses w "bruno" ["purchase", "pledge", "oil", "1"] "oil has already been closed by "
 
-        it "says why a vote cannot pass, and a share past the fund before it is asked" $ withServer $ \w -> do
+        it "says why a vote cannot pass, and a share of the common fund when there is nothing to share out" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "anna" ["money", "deposit", "bruno", "10"] "10.00 € deposited"
@@ -840,7 +859,8 @@ main = hspec $ do
             says w "anna" ["group", "show"] "You can cancel the purchase."
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "bruno" ["money", "donate", "1"] "1.00 € given to the common fund from your account."
-            says w "anna" ["share", "ask", "3"] "That is 9.00 € in all, and the common fund holds 1.00 €."
+            refuses w "anna" ["share", "ask"] "There is nothing to share out"
+            refuses w "anna" ["share", "ask", "--each", "3"] "leave --each out."
             -- how a former admin's notes come back, before anybody approves
             says w "anna" ["group", "make-admin", "carla"] "Proposed."
             proposal <- proposalOf w "make carla an admin"
@@ -2422,7 +2442,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["5"]
+                answered = answeredTo ["6"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -3488,7 +3508,7 @@ filled = describe "with a limit that a stranger has filled" $ do
         manager <- Http.newManager Http.defaultManagerSettings
         req <- Http.parseRequest (address w <> "/groups")
         let parts n = "[" <> LB.concat (replicate n "0,") <> "0]"
-            answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "5")]} manager
+            answerTo body = statusCode . Http.responseStatus <$> Http.httpLbs req{Http.method = "POST", Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("Reactivegas-Reads", "6")]} manager
         answerTo (parts 1_500_000) `shouldReturn` 413
         answerTo (parts 1000) `shouldReturn` 400
         -- one number of a great many digits, which takes a minute to read

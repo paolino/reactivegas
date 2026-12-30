@@ -114,10 +114,10 @@ import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
 import KelGroups.ServerKey (ServerKey)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
-import Reactivegas.Buying (Buying (Buying), judgeOf, nothingYet)
+import Reactivegas.Buying (Buying (Buying), judgeOf, nothingYet, toShare)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..))
+import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), Sharing)
 import Reactivegas.Rules (buyingRules)
 import Reactivegas.Supply (Offer (offerName), Supply (memberContacts, offers, statements))
 import Reactivegas.SupplyJson (encodeSupply)
@@ -138,11 +138,11 @@ there by name and number and signing stays quick.
 
 An action counts only where this comes out as it did for its signer, so what a
 release adds is left out until somebody uses it: else every group made before
-would lose all it holds. The openings follow from the actions before, which
-everybody has, and are left out always.
+would lose all it holds. The openings, and what each member spent, follow from
+the actions before, which everybody has, and are left out always.
 -}
 fingerprint :: Buying -> Text
-fingerprint (Buying money supply) = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
+fingerprint (Buying money supply _) = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
   where
     value =
         object
@@ -185,6 +185,8 @@ data Seen = Seen
     -- ^ Now, with who is silent by now
     , money :: Money
     , supply :: Supply
+    , sharingNow :: Sharing
+    -- ^ What the admins would be asked about if one asked to share out the fund
     , time :: Integer
     , notCounted :: [NotCounted]
     -- ^ Oldest first
@@ -421,7 +423,7 @@ seeGroupBy program me now kels checked group digest = do
     reading <- first stoppedBy (readChain program me kels checked chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
-    (latest, Buying money supply) <-
+    (latest, now'@(Buying money supply _)) <-
         maybe (Left (stoppedBy (TooOld newest digest))) Right $
             readAt program time reading
     pure
@@ -431,6 +433,7 @@ seeGroupBy program me now kels checked group digest = do
             , latest
             , money
             , supply
+            , sharingNow = toShare now'
             , time
             , notCounted =
                 [ NotCounted (signer a) (moveTime (moveOf a)) w
