@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.0.0-alpha.17](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.16...v2.0.0-alpha.17) (2026-12-30)
+
+
+### Features
+
+* a producer's page speaks to its reader, and the walks know the new screens ([8e5ef3b](https://github.com/paolino/reactivegas/commit/8e5ef3bef4f962c3c950544605d41c30686856c3))
+* members say what they think of a producer, the admins change what is written of it ([409578c](https://github.com/paolino/reactivegas/commit/409578c9647c8f8a459bc92392260148caebf44a))
+* members say what they think of a producer, the admins change what is written of it and one takes it off ([#273](https://github.com/paolino/reactivegas/issues/273)) ([373dacc](https://github.com/paolino/reactivegas/commit/373dacc5e66422cf0a4b1522e2a766e36f69ceb5))
+* the page asks what you think of a producer, and shows what is written of it ([#273](https://github.com/paolino/reactivegas/issues/273)) ([0e39a1a](https://github.com/paolino/reactivegas/commit/0e39a1a95177752398eb3683cd6e139e695da9c8))
+
+
+### Bug Fixes
+
+* room above a folded line under buttons and lists ([4e85b08](https://github.com/paolino/reactivegas/commit/4e85b086f6e1899ad44ca8d78a09e682be7f3d44))
+* the laws on producers build on those on offers, so a lemma is generated once ([164efaf](https://github.com/paolino/reactivegas/commit/164efafd23727a707f0baa5f3602d9de51a588fe))
+
 ## [2.0.0-alpha.16](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.15...v2.0.0-alpha.16) (2026-12-30)
 
 
