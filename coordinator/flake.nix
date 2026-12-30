@@ -96,6 +96,7 @@
             inviting = ../web/test/inviting.js;
             helping = ../web/test/helping.js;
             talking = ../web/test/talking.js;
+            telling = ../web/test/telling.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;

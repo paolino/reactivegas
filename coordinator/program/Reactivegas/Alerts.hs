@@ -12,13 +12,13 @@ cannot know it: who acts says whom, and nothing of why.
 
 > GET /alerts                      the key the browsers know this server by
 > POST /alerts                     {"endpoint", "key", "auth"}: tell me here
-> POST /alerts/off                 {"endpoint"}: here no more
 > POST /alerts/wake                {"who": [...]}: something waits for these
 
 All but the first want a session, and are about the group of who signed in.
 Only a member wakes others, and only members of the same group. A browser is
 told as long as the keys it signed in with are in use: a lost device hears
-nothing once the key is replaced.
+nothing once the key is replaced. Who wants to be told no more says so to their
+browser, and its service answers that it is not there.
 -}
 module Reactivegas.Alerts (
     withAlerts,
@@ -29,7 +29,7 @@ import Control.Concurrent (forkIO, killThread)
 import Control.Concurrent.MVar (newMVar, withMVar)
 import Control.Concurrent.STM (atomically, isFullTBQueue, newTBQueueIO, readTBQueue, writeTBQueue)
 import Control.Exception (SomeException, bracket, try)
-import Control.Monad (forM_, forever, replicateM, unless, when)
+import Control.Monad (forM_, forever, replicateM, unless, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (FromJSON (..), eitherDecode, encode, object, withObject, (.:), (.=))
 import Data.Aeson.Types (Pair)
@@ -60,11 +60,6 @@ data Here = Here {hereEndpoint :: Text, hereKey :: Text, hereAuth :: Text}
 
 instance FromJSON Here where
     parseJSON = withObject "where to be told" $ \o -> Here <$> o .: "endpoint" <*> o .: "key" <*> o .: "auth"
-
-newtype Off = Off Text
-
-instance FromJSON Off where
-    parseJSON = withObject "where to be told no more" $ \o -> Off <$> o .: "endpoint"
 
 newtype Wake = Wake [Text]
 
@@ -106,7 +101,7 @@ withAlerts histories clock names access kels use =
         bracket (replicateM 4 (forkIO sends)) (mapM_ killThread) $ \_ ->
             use $ \app req respond -> case (requestMethod req, pathInfo req) of
                 ("GET", ["alerts"]) -> respond (answered ["key" .= publicText secret])
-                ("POST", "alerts" : what) | what `elem` [[], ["off"], ["wake"]] -> do
+                ("POST", "alerts" : what) | what `elem` [[], ["wake"]] -> do
                     body <- strictRequestBody req
                     hosted <- hostedNow kels
                     signedIn hosted req >>= \case
@@ -127,9 +122,6 @@ withAlerts histories clock names access kels use =
                                                 "DELETE FROM alerts WHERE identity = ? AND endpoint NOT IN (SELECT endpoint FROM alerts WHERE identity = ? ORDER BY time DESC, rowid DESC LIMIT ?)"
                                                 (readerPrefix reader, readerPrefix reader, devices)
                                         pure (answered ["told" .= True])
-                            ["off"] -> with body respond $ \(Off endpoint) -> do
-                                alone (execute c "DELETE FROM alerts WHERE endpoint = ? AND identity = ?" (endpoint, readerPrefix reader))
-                                pure (answered ["told" .= False])
                             _ -> with body respond $ \(Wake who) -> do
                                 now <- clock
                                 let (group, them) = wakes hosted (readerPrefix reader) who
@@ -158,7 +150,7 @@ withAlerts histories clock names access kels use =
                 reader <- found
                 kel <- Map.lookup (readerPrefix reader) (hostedKels hosted)
                 if currentKeys kel == readerKeys reader then Just reader else Nothing
-    with body respond act = either (\e -> respond (refusal status400 NotAChange (T.pack e))) (\it -> act it >>= respond) (eitherDecode body)
+    with body respond act = either (\e -> respond (refusal status400 NotAChange (T.pack e))) (act >=> respond) (eitherDecode body)
     asText = T.pack . show
 
 {- | Whom this person can have told, of these, and in which group: the others of

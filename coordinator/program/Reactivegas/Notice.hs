@@ -104,7 +104,7 @@ lockedFor Browser{point, auth} Once{onceSecret, salt} said = do
     pure (B.concat [salt, size, B.singleton (fromIntegral (B.length ours)), ours, locked, convert tag])
   where
     ours = written (P256.toPoint onceSecret)
-    shared = convert (P256.pointDh onceSecret point) :: ByteString
+    shared = P256.pointDh onceSecret point :: ByteString
     material = mac (mac auth shared) (B.concat ["WebPush: info\0", written point, ours, B.singleton 1])
     prk = mac salt material
     key = B.take 16 (mac prk ("Content-Encoding: aes128gcm\0" <> B.singleton 1))

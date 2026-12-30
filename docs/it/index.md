@@ -77,7 +77,8 @@ si fida che sia quella vera.
 
 Ciò che i membri scrivono sui soldi è chiuso con una chiave che hanno solo i
 membri. Chi tiene il server vede chi sono i membri e i responsabili e chi ha
-firmato quando, non le cifre né gli acquisti.
+firmato quando, non le cifre né gli acquisti e, se chiedi di essere avvisato
+quando qualcosa aspetta te, quando succede e non che cosa è.
 
 ```mermaid
 flowchart TB

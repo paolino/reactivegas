@@ -264,6 +264,7 @@ un gruppo può ancora cambiare lì la sua chiave, al massimo 100 volte, finché 
 | I gruppi e tutto ciò che è stato firmato | `/var/lib/reactivegas/gruppo.db` |
 | Le copie chiuse delle identità dei membri, e l'elenco dei gruppi di ognuno | `/var/lib/reactivegas/gruppo.db.copies` |
 | Chi può creare un gruppo | `/var/lib/reactivegas/gruppo.db.founders` |
+| Su quali browser i membri hanno chiesto di essere avvisati, non nella copia di sicurezza: aprire la pagina lo riscrive | `/var/lib/reactivegas/gruppo.db.alerts` |
 | Come si avvia il server (`--name`, `--ask-at`) | `/etc/systemd/system/reactivegas.service` |
 | Il server web | `/etc/nginx/conf.d/reactivegas.conf` |
 
@@ -275,6 +276,11 @@ Il server non può leggere nemmeno le
 [copie delle identità](guide/identity.md), ma chi ha
 `gruppo.db.copies` può provarci delle password: custodisci le copie di sicurezza
 come si custodiscono le chiavi. Un certificato si può ottenere di nuovo.
+
+Per [avvisare i membri che qualcosa li aspetta](guide/the-page.md#quando-qualcosa-aspetta-te)
+il server chiama in HTTPS i servizi dei browser: `fcm.googleapis.com`,
+`updates.push.services.mozilla.com`, `*.push.apple.com` e `*.notify.windows.com`, e nessun
+altro indirizzo. Dove non li raggiunge, mancano solo gli avvisi.
 
 ## Fare una copia di sicurezza
 

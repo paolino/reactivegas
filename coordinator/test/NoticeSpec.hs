@@ -1,5 +1,6 @@
--- | A notice opens only in the browser it is for, and goes only to a service of
--- browsers.
+{- | A notice opens only in the browser it is for, and goes only to a service of
+browsers.
+-}
 module NoticeSpec (spec) where
 
 import Data.ByteArray.Encoding (Base (Base64URLUnpadded), convertFromBase, convertToBase)

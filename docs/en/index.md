@@ -79,7 +79,8 @@ whoever uses the page trusts it to serve the real one.
 
 What members write about money is locked with a key that only the members have.
 Whoever runs the server sees who the members and admins are and who signed when,
-not the amounts or the purchases.
+not the amounts or the purchases, and, if you ask to be told when something waits for you,
+when that is and not what it is.
 
 ```mermaid
 flowchart TB

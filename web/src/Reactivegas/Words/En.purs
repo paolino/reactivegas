@@ -67,6 +67,28 @@ en =
       , show: "Show them"
       , hide: "Hide them"
       }
+  , alerts:
+      { title: "Tell me"
+      , what: "When something in the group waits for you, such as a vote or an order to accept, this device tells you, even with the page closed."
+      , says: "The notice says only that there is something for you and in which group, with no names and no money. The server knows whom to tell, not why."
+      , start: "Tell me on this device"
+      , stop: "Stop telling me"
+      , on: "on"
+      , off: "off"
+      , denied: "The notifications of this site are blocked. Allow them in the settings of the browser or of the phone, then reload the page."
+      , unable: "This browser cannot tell you. Try another one, up to date."
+      , install: "On an iPhone or iPad the page can tell you only when it is among your apps."
+      , installFirst: "1. Save your identity to a file, or keep a copy on the server: the page among the apps starts empty. You find both in Your identity."
+      , installThen: "2. In Safari press Share, then Add to Home Screen."
+      , installLast: "3. Open Reactivegas from the Home Screen, bring your identity there and come back here, in You, Tell me."
+      , started: "You turned notices on, on this device."
+      , stopped: "You turned notices off, on this device."
+      , notStarted: "Notices were not turned on: the browser or the server did not answer. Try again."
+      , notAllowed: "Notices were not turned on: the browser did not get your permission. Try again, and choose Allow when it asks."
+      , notStopped: "Notices are still on. Try again."
+      , waits: "There is something for you"
+      , waitsIn: \g -> "There is something for you in " <> g
+      }
   , working: "working…"
   , choose: "choose…"
   , past: Past.en

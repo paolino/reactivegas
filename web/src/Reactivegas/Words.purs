@@ -72,6 +72,29 @@ type Words =
       , show :: String
       , hide :: String
       }
+  -- | Being told on this device that something waits
+  , alerts ::
+      { title :: String
+      , what :: String
+      , says :: String
+      , start :: String
+      , stop :: String
+      , on :: String
+      , off :: String
+      , denied :: String
+      , unable :: String
+      , install :: String
+      , installFirst :: String
+      , installThen :: String
+      , installLast :: String
+      , started :: String
+      , stopped :: String
+      , notStarted :: String
+      , notAllowed :: String
+      , notStopped :: String
+      , waits :: String
+      , waitsIn :: String -> String
+      }
   , past :: Past.Words
   , supply :: Supply.Words
   , days :: Days.Words

@@ -67,6 +67,28 @@ it =
       , show: "Mostrale"
       , hide: "Nascondile"
       }
+  , alerts:
+      { title: "Avvisami"
+      , what: "Quando nel gruppo qualcosa aspetta te, come un voto o un ordine da accettare, questo dispositivo ti avvisa anche a pagina chiusa."
+      , says: "L'avviso dice solo che c'è qualcosa per te e in quale gruppo, senza nomi né soldi. Il server sa chi avvisare, non perché."
+      , start: "Avvisami su questo dispositivo"
+      , stop: "Non avvisarmi più"
+      , on: "attivo"
+      , off: "spento"
+      , denied: "Le notifiche di questo sito sono bloccate. Permettile nelle impostazioni del browser o del telefono, poi ricarica la pagina."
+      , unable: "Questo browser non può avvisarti. Prova con un altro, aggiornato."
+      , install: "Su iPhone e iPad la pagina può avvisarti solo se è tra le tue app."
+      , installFirst: "1. Salva la tua identità in un file, o tienine una copia sul server: la pagina tra le app comincia vuota. Trovi tutto in La tua identità."
+      , installThen: "2. In Safari premi Condividi, poi Aggiungi alla schermata Home."
+      , installLast: "3. Apri Reactivegas dalla schermata Home, porta lì la tua identità e torna qui, in Tu, Avvisami."
+      , started: "Hai attivato gli avvisi su questo dispositivo."
+      , stopped: "Hai spento gli avvisi su questo dispositivo."
+      , notStarted: "Gli avvisi non si sono attivati: il browser o il server non hanno risposto. Riprova."
+      , notAllowed: "Gli avvisi non si sono attivati: il browser non ha avuto il tuo permesso. Riprova, e scegli Consenti quando te lo chiede."
+      , notStopped: "Gli avvisi sono ancora attivi. Riprova."
+      , waits: "C'è qualcosa per te"
+      , waitsIn: \g -> "C'è qualcosa per te in " <> g
+      }
   , working: "un momento…"
   , choose: "scegli…"
   , past: Past.it
