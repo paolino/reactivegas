@@ -5017,6 +5017,7 @@
     },
     {
       "claimedKills": [
+        "Reactivegas.Producers.purchases_go_on",
         "Reactivegas.Supply.offer_found_as_written"
       ],
       "guard": null,
@@ -5048,6 +5049,9 @@
     },
     {
       "claimedKills": [
+        "Reactivegas.Producers.known_is_enough",
+        "Reactivegas.Producers.nobody_else_takes_off",
+        "Reactivegas.Producers.only_the_admins_change_a_record",
         "Reactivegas.Supply.list_moves_by_majority",
         "Reactivegas.Supply.listed_changed@Reactivegas.SupplyLaws",
         "Reactivegas.Supply.one_per_member_step"
@@ -5113,6 +5117,7 @@
     {
       "claimedKills": [
         "Reactivegas.Buying.arriving_only_says",
+        "Reactivegas.Buying.foldBySpending_producers",
         "Reactivegas.Buying.fold_money",
         "Reactivegas.Buying.fold_spending",
         "Reactivegas.Buying.matched_fold"
@@ -7006,7 +7011,10 @@
         "before": "      if !record.wellFormed || number ≤ w.last || isKnown s (idOf number) then none",
         "after": "      if !record.wellFormed || isKnown s (idOf number) then none"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.a_number_is_never_used_again",
+        "Reactivegas.Producers.introduce_spec"
+      ],
       "note": "a number that was given before is given again"
     },
     {
@@ -7018,7 +7026,9 @@
         "before": "          { (w.put { id := idOf number, record }) with last := number })",
         "after": "          (w.put { id := idOf number, record }))"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.introduce_spec"
+      ],
       "note": "the number given is not remembered"
     },
     {
@@ -7030,7 +7040,9 @@
         "before": "      let others := p.opinions.filter (·.author != signer)",
         "after": "      let others := p.opinions"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.think_spec"
+      ],
       "note": "a member has two opinions of one producer"
     },
     {
@@ -7042,7 +7054,9 @@
         "before": "            others ++ [{ author := signer, wouldBuy, why, edition := p.edition }] })",
         "after": "            others ++ [{ author := signer, wouldBuy, why, edition := p.edition }], edition := p.edition + 1 })"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.think_spec"
+      ],
       "note": "an opinion passes for a change of the record"
     },
     {
@@ -7054,7 +7068,9 @@
         "before": "      if GroupView.isAdmin signer view then",
         "after": "      if true then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.vote_spec"
+      ],
       "note": "who is no admin votes on a record"
     },
     {
@@ -7066,7 +7082,9 @@
         "before": "      if c.proposer == signer then some (s, w.put { p with change := none }) else none",
         "after": "      some (s, w.put { p with change := none })"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.withdraw_spec"
+      ],
       "note": "anybody takes back what another proposed"
     },
     {
@@ -7078,7 +7096,9 @@
         "before": "      else some (s, w.put { p with change := some { proposer := signer, record, yes := [], no := [] } })",
         "after": "      else some (s, w.put { p with record, change := some { proposer := signer, record, yes := [], no := [] } })"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.propose_spec"
+      ],
       "note": "a proposal changes the record before anybody voted"
     },
     {
@@ -7090,7 +7110,9 @@
         "before": "      if GroupView.isAdmin signer view && isKnown s id && !inUse s id then",
         "after": "      if isKnown s id && !inUse s id then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.remove_spec"
+      ],
       "note": "who is no admin takes a producer off"
     },
     {
@@ -7102,7 +7124,9 @@
         "before": "      if GroupView.isAdmin signer view && isKnown s id && !inUse s id then",
         "after": "      if GroupView.isAdmin signer view && isKnown s id then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.remove_spec"
+      ],
       "note": "a producer goes while a purchase from it is open"
     },
     {
@@ -7114,7 +7138,10 @@
         "before": "        some (takenOff s id, { w with producers := w.producers.filter (·.id != id) })",
         "after": "        some (takenOff s id, w)"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.an_admin_can_take_it_off",
+        "Reactivegas.Producers.remove_spec"
+      ],
       "note": "the record of a producer taken off stays"
     },
     {
@@ -7126,7 +7153,10 @@
         "before": "    offers := s.offers.filter (·.producer != id)",
         "after": "    offers := s.offers"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.nothing_is_left",
+        "Reactivegas.Producers.purchases_go_on"
+      ],
       "note": "the offers of a producer taken off stay"
     },
     {
@@ -7138,7 +7168,9 @@
         "before": "    requests := s.requests.filter (·.producer != id)",
         "after": "    requests := s.requests"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.nothing_is_left"
+      ],
       "note": "the requests for a producer taken off stay"
     },
     {
@@ -7150,7 +7182,9 @@
         "before": "    statements := s.statements.filter fun x => !concerns s id x.about }",
         "after": "    statements := s.statements }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.nothing_is_left"
+      ],
       "note": "what was said of a producer taken off stays"
     },
     {
@@ -7162,7 +7196,9 @@
         "before": "      else if (counted view c).length < threshold (counted view c).length + saidNo view c then",
         "after": "      else if false then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.all_voted_ends"
+      ],
       "note": "a vote that cannot pass stays open"
     },
     {
@@ -7174,7 +7210,9 @@
         "before": "      else if threshold (counted view c).length ≤ saidYes view c then",
         "after": "      else if 0 ≤ saidYes view c then"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.judge_record"
+      ],
       "note": "a record changes before enough admins said yes"
     },
     {
@@ -7186,7 +7224,10 @@
         "before": "  { w with producers := w.producers.filter (·.id != p.id) ++ [p] }",
         "after": "  { w with producers := w.producers ++ [p] }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.find_put",
+        "Reactivegas.Producers.oneEach_put"
+      ],
       "note": "a producer is kept twice"
     },
     {
@@ -7198,7 +7239,9 @@
         "before": "  { s with producers := s.producers.map fun p => { p with listed := true, poll := none } }",
         "after": "  { s with producers := s.producers.map fun p => { p with poll := none } }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.known_is_enough"
+      ],
       "note": "only those on the older list can be bought from"
     },
     {
@@ -7210,7 +7253,10 @@
         "before": "    opinions := p.opinions.filter fun o => GroupView.isMember o.author view",
         "after": "    opinions := p.opinions"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.oneEach_after",
+        "Reactivegas.Producers.who_leaves_says_nothing"
+      ],
       "note": "the opinion of who has left stays"
     },
     {
@@ -7222,7 +7268,9 @@
         "before": "    change := (p.change.filter fun c => GroupView.isMember c.proposer view).map (·.of view) }",
         "after": "    change := p.change.map (·.of view) }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Producers.who_leaves_says_nothing"
+      ],
       "note": "the proposal of who has left stays"
     },
     {
@@ -7246,7 +7294,9 @@
         "before": "        if aboutTheList e then .error StepError.rejected",
         "after": "        if false then .error StepError.rejected"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.no_vote_on_a_list"
+      ],
       "note": "the older list goes on under the newer rules"
     },
     {
@@ -7258,7 +7308,9 @@
         "before": "        | some (supply, producers) => .ok { w with supply, producers }",
         "after": "        | some (supply, producers) => .ok { w with supply, producers, money := Buying.empty.money }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.foldByOpinion_cases"
+      ],
       "note": "an opinion empties the accounts"
     },
     {
@@ -7270,7 +7322,9 @@
         "before": "    { w' with producers := Producers.after threshold.count post w'.producers }",
         "after": "    { w' with producers := Producers.after threshold.count post w'.producers, money := Buying.empty.money }"
       },
-      "claimedKills": [],
+      "claimedKills": [
+        "Reactivegas.Buying.opinionsNotVotes_keeps"
+      ],
       "note": "somebody leaving empties the accounts"
     }
   ]
