@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.0-alpha.16](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.15...v2.0.0-alpha.16) (2026-12-30)
+
+
+### Features
+
+* tell a member on their device when something waits for them ([4cce447](https://github.com/paolino/reactivegas/commit/4cce44792e90042edbf32783c54dc0423da34daa))
+
 ## [2.0.0-alpha.15](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.14...v2.0.0-alpha.15) (2026-12-30)
 
 
