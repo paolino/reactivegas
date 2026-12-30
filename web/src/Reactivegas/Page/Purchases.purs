@@ -31,10 +31,11 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, mostPaid, questionsOn, readAmount, seenBy, settled, uneven)
+import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven)
 import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
+import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Parts (reasons)
@@ -375,13 +376,14 @@ voting c asker shown buyer question yes no =
 newPurchase :: forall m. Card -> Html m
 newPurchase c = card w.purchase.openTitle
   if Array.null (onTheList c.view) then
-    [ note w.supply.needsProducer
-    , row [ button st (GoTo Producers) w.supply.goPropose ]
+    [ note (if opinions then w.opinions.needed else w.supply.needsProducer)
+    , row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
     ]
   else
     [ only st [ "open" ]
         [ field st "purchase" w.purchase.name
-        , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: p.producer }) (onTheList c.view))
+        , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: producerCalled c.view p.producer }) (onTheList c.view))
+        , slot (thoughts c producer)
         , slot (offersOf c "purchase-offer" producer)
         , row [ strongKeyed [ "purchase" ] st next w.start.next ]
         ]
@@ -390,6 +392,7 @@ newPurchase c = card w.purchase.openTitle
     ]
   where
   { st } = c
+  opinions = isJust c.view.supply.written
   stem = "purchase-"
   orders = isJust offer
   w = c.words

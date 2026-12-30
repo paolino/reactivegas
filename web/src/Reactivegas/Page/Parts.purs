@@ -86,7 +86,7 @@ unvoted v me q = isAdmin v me && not (Array.elem me q.yes) && not (Array.elem me
 waiting :: View -> Object Int -> String -> Part -> Int
 waiting v seen me = case _ of
   Purchases -> count (needsMe v seen me) v.money.purchases + min 1 (Array.length (overTalked v seen me))
-  Producers -> count (undecided me) v.supply.producers
+  Producers -> count (undecided me) v.supply.producers + count (Array.elem me <<< _.toVote) (Object.values v.recordVotes)
   Money -> count (\q -> (map _.t q.target == pure "share" || map _.t q.target == pure "sharing") && unvoted v me q) v.money.questions
   Group -> deciding v me + if absent v me then 1 else 0
   You -> if me == "" || isJust (saysCalled v me) then 0 else 1

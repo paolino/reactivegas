@@ -15,6 +15,7 @@ import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
 import Reactivegas.Days.Words as Days
+import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
 
 type Words =
@@ -98,6 +99,7 @@ type Words =
   , past :: Past.Words
   , supply :: Supply.Words
   , days :: Days.Words
+  , opinions :: Opinions.Words
   , working :: String
   , choose :: String
   , amount :: Number -> String
@@ -679,6 +681,7 @@ type Words =
       -- what a pledge becomes, for a group that has not that yet
       , newerPledges :: Array String
       , newerSharing :: String
+      , newerProducers :: String
       , newerKept :: String
       , newerAdmins :: String
       , newerPropose :: String
@@ -1163,6 +1166,13 @@ type Refusals =
   , voteAlreadyOpen :: String
   , noVoteOpen :: String
   , notYourProposal :: String
+  , numberUsed :: String
+  , entryEmpty :: String
+  , sameRecord :: String
+  , noOpinionYet :: String
+  , stillBuying :: String
+  , noListAnyMore :: String
+  , noRecordsYet :: String
   , nothingSaid :: String
   , nothingToTalkAbout :: String
   , contactEmpty :: String

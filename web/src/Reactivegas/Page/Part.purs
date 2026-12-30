@@ -44,6 +44,9 @@ outer [ "talk", _, _ ] = [ "over" ]
 -- the questions about a purchase to open, one after the other
 outer [ "open", _ ] = [ "open" ]
 outer [ "request", request, "until", _ ] = [ "request", request, "until" ]
+-- what one does about a producer, opened from it
+outer [ "change", producer ] = [ "producer", producer ]
+outer [ "remove", producer ] = [ "producer", producer ]
 outer thing = if Array.length thing > 2 then Array.take 2 thing else []
 
 -- | The name of a screen in the browser's history. A name is one line, so the

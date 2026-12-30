@@ -5,7 +5,7 @@
 // browser, whose address is the server, and the words of the page.
 async (page, people, T) => {
   const problems = [];
-  const { settle, settled, card, again, press, said, person, create, join, close } =
+  const { onRules, settle, settled, card, again, press, said, person, create, join, close } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error("adopting: " + what);
@@ -15,12 +15,7 @@ async (page, people, T) => {
   // a new group starts with the newest rules: this one is made as the page before
   // them made it
   const anna = await person("anna");
-  await anna.p.evaluate(() => {
-    const post = Worker.prototype.postMessage;
-    Worker.prototype.postMessage = function (question, ...more) {
-      return post.call(this, typeof question === "string" ? question.replaceAll('"rules":4', '"rules":2') : question, ...more);
-    };
-  });
+  await onRules(anna, 2);
   await create(anna);
   await anna.p.reload();
   const bruno = await person("bruno");
@@ -46,7 +41,7 @@ async (page, people, T) => {
   const newer = (w) => card(w, T.rules.title).locator("details").filter({ hasText: T.rules.newer });
   const read = async (w) => {
     await newer(w).locator("summary").click();
-    for (const line of [...T.rules.newerPledges, T.rules.newerSharing, T.rules.newerKept]) await newer(w).getByText(line, { exact: true }).waitFor();
+    for (const line of [...T.rules.newerPledges, T.rules.newerSharing, T.rules.newerProducers, T.rules.newerKept]) await newer(w).getByText(line, { exact: true }).waitFor();
   };
   await read(bruno);
   same(await newer(bruno).getByRole("button").count(), 0, "a member can propose them");

@@ -50,13 +50,14 @@ async (page, people, T) => {
   // A purchase is from a producer: the page leads to where one is proposed
   await line(anna, T.supply.askFor);
   await cards(anna, T.supply.askFor);
-  await press(anna, T.supply.askFor, T.supply.goPropose);
+  await press(anna, T.supply.askFor, T.opinions.goWrite);
   await cards(anna, T.supply.producers);
-  await line(anna, T.supply.propose);
-  await cards(anna, T.supply.propose);
+  await line(anna, T.opinions.write);
+  await cards(anna, T.opinions.write);
   await propose(anna, "Cascina");
-  // done, it goes back to the list, and says so there; a line of it opens the
-  // producer alone
+  // done, it is there alone, to say what one thinks; a line of the list opens it
+  await cards(anna, "Cascina");
+  await back(anna);
   await cards(anna, T.supply.producers);
   await line(anna, "Cascina");
   await cards(anna, "Cascina");

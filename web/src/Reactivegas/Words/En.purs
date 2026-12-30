@@ -8,6 +8,7 @@ import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
 import Reactivegas.Days.Words as Days
+import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
@@ -94,6 +95,7 @@ en =
   , past: Past.en
   , supply: Supply.en
   , days: Days.en
+  , opinions: Opinions.en
   , amount: \n -> showAmount n <> " €"
   , you: { them: "you", listed: "you" }
   , nobody: "nobody"
@@ -639,6 +641,7 @@ en =
           , "Only whoever pledged can change their pledge, up or down, until the last day to order. Whoever opened the purchase then accepts it again, and never changes it."
           ]
       , newerSharing: "The common fund is no longer returned in equal parts. When the admins vote to share it out, all of it goes to the members, to each in proportion to what they spent on purchases since the last time. The first time counts from the beginning of the group."
+      , newerProducers: "The members no longer vote producers onto a list. Everybody can write one down and say what they think of it, and that forbids nothing: a purchase can be from any of them. The admins vote on changes to what is written of a producer, its name too, and an admin can take one off. Those the group knows now stay, on the list or not."
       , newerKept: "What was done until now stays as it is, and everybody in the group moves to the newer rules together. There is no way back to the older ones."
       , newerAdmins: "The admins vote on it. Any of them can propose it."
       , newerPropose: "Propose the newer rules"
@@ -1108,11 +1111,18 @@ en =
       , noProducerNamed: "A purchase is from a producer the members have on their list. Choose which one."
       , nameMissing: "Write a name first."
       , nameUsed: "This name is taken already. Choose another."
-      , noSuchProducer: "The group knows no producer with this name. Any member can propose one."
+      , noSuchProducer: "The group does not know this producer. Any member can write one down."
       , producerNotListed: "This producer is not on the list. Any member can propose it, and the members vote."
-      , voteAlreadyOpen: "The members are voting on this producer already. Vote there."
+      , voteAlreadyOpen: "There is an open vote on this producer already. Vote there."
       , noVoteOpen: "This vote is over."
       , notYourProposal: "Only the member who proposed this can withdraw it."
+      , numberUsed: "Somebody wrote another producer down at the same time. Try again."
+      , entryEmpty: "A line needs a heading and something under it."
+      , sameRecord: "That is what is written of this producer already."
+      , noOpinionYet: "You had not said what you think of this producer."
+      , stillBuying: "A purchase from this producer is open: it can be taken off once that is closed."
+      , noListAnyMore: "In this group producers are not voted onto a list any more: say what you think of them instead."
+      , noRecordsYet: "In this group the members still vote on which producers are on the list, until the admins adopt the newer rules."
       , nothingSaid: "Write something first."
       , nothingToTalkAbout: "What this is about is no longer in the group."
       , contactEmpty: "Say what kind of contact it is, and write it."

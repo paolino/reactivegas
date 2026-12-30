@@ -56,7 +56,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (View, offerOf)
+import Reactivegas.Model (View, offerOf, producerCalled)
 import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
@@ -307,7 +307,7 @@ them { words: w, name, reader } = Tell.them w name reader
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
 reading c@{ words: w, name, reader } =
-  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from, took }
+  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from <<< producerCalled c.view, took }
   where
   took o who = fromMaybe [] do
     b <- if Array.elem who o.covered then o.of else Nothing

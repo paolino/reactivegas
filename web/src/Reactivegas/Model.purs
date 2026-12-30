@@ -69,6 +69,11 @@ module Reactivegas.Model
   , mostPaid
   , bySpending
   , newestRules
+  , Entry
+  , Known
+  , ProducerRecord
+  , byOpinion
+  , producerCalled
   ) where
 
 import Prelude
@@ -214,6 +219,23 @@ type Producer =
   , vote :: Maybe { proposer :: String, yes :: Array String, no :: Array String }
   }
 
+-- | What the group has written of a producer: its name, what it is, and lines of
+-- | their own.
+type Entry = { title :: String, text :: String }
+
+type ProducerRecord = { name :: String, about :: String, entries :: Array Entry }
+
+-- | A producer where members say what they think of it. It is known by what never
+-- | changes; its name can.
+type Known =
+  { producer :: String
+  , record :: ProducerRecord
+  -- | How many times what is written has changed
+  , edition :: Int
+  , opinions :: Array { author :: String, wouldBuy :: Boolean, why :: String, edition :: Int }
+  , change :: Maybe { proposer :: String, record :: ProducerRecord, yes :: Array String, no :: Array String }
+  }
+
 type Request =
   { request :: String
   , asker :: String
@@ -330,6 +352,10 @@ type View =
   , covered :: Object (Array String)
   , supply ::
       { producers :: Array Producer
+      -- | Where members say what they think of the producers: all of them, and
+      -- | the number of the next one
+      , written :: Maybe (Array Known)
+      , nextProducer :: Maybe Int
       , offers :: Array Offering
       , requests :: Array Request
       , buys :: Array Buy
@@ -349,6 +375,13 @@ type View =
   , endings :: Array { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int }
   -- | What each open vote on a producer lacks, by the producer
   , producerVotes :: Object { opened :: String, missing :: Int, toVote :: Array String }
+  -- | What the producers are called, those taken off too if somebody bought from
+  -- | them
+  , producerNames :: Object String
+  -- | What each open vote of the admins on a producer lacks, by the producer
+  , recordVotes :: Object { opened :: String, missing :: Int, toVote :: Array String }
+  -- | How the latest of those votes on each ended, with none open since
+  , recordsDecided :: Array { producer :: String, carried :: Boolean, yes :: Int, no :: Int }
   -- | By the purchase: what the reader wrote in its request and has not ordered
   , wished :: Object { lines :: Array Line, cost :: Number }
   , money ::
@@ -567,6 +600,13 @@ pledgedByOrder b = b.ordersPledge == Just true
 offerOf :: View -> String -> Maybe Offering
 offerOf v o = Array.find (\x -> x.offer == o) v.supply.offers
 
+-- | What a producer is called. Two can have one name: then what tells them apart is
+-- | beside it.
+producerCalled :: View -> String -> String
+producerCalled v i = if Array.length (Array.filter (_ == name) (Object.values v.producerNames)) > 1 then name <> " (" <> i <> ")" else name
+  where
+  name = fromMaybe i (Object.lookup i v.producerNames)
+
 -- | The producers a purchase can be from.
 onTheList :: View -> Array Producer
 onTheList v = Array.filter _.listed v.supply.producers
@@ -585,7 +625,12 @@ uneven v p = if mostPaid v.rules.config then [] else Array.filter (\x -> x.purch
 -- | The money rules this page makes new groups with, and proposes to the others:
 -- | the program's `newestRules`.
 newestRules :: Int
-newestRules = 4
+newestRules = 5
+
+-- | Whether members say what they think of a producer, and no vote puts one on a
+-- | list.
+byOpinion :: Settings -> Boolean
+byOpinion c = maybe false (_ >= 5) c.rules
 
 -- | Whether a pledge is the most a member pays, so that closing a purchase says
 -- | what each part came to and gives back the rest.

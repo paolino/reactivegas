@@ -43,7 +43,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
-import Reactivegas.Model (Settings, View, mostPaid, newestRules)
+import Reactivegas.Model (Settings, View, bySpending, mostPaid, newestRules)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, folded, note, row, slot, strong, strongKeyed)
 import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup, startSteps)
 import Reactivegas.Rules (ask)
@@ -475,7 +475,7 @@ rulesCard st v may = card w.rules.title $
     <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where
   -- the money rules this page knows and the group is not on yet
-  newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> [ w.rules.newerSharing, w.rules.newerKept ])
+  newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> (if bySpending v.rules.config then [] else [ w.rules.newerSharing ]) <> [ w.rules.newerProducers, w.rules.newerKept ])
     <> [ note w.rules.newerAdmins ]
     <>
     if proposedAlready then [ note w.rules.newerProposed ]

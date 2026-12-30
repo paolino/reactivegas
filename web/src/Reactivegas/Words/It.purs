@@ -8,6 +8,7 @@ import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
 import Reactivegas.Days.Words as Days
+import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
 import Reactivegas.Words (Words)
 
@@ -94,6 +95,7 @@ it =
   , past: Past.it
   , supply: Supply.it
   , days: Days.it
+  , opinions: Opinions.it
   , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> " €"
   , nobody: "nessuno"
   , you: { them: "te", listed: "tu" }
@@ -644,6 +646,7 @@ it =
           , "Solo chi si è impegnato può cambiare il proprio impegno, in più o in meno, fino all'ultimo giorno per ordinare. Poi chi ha aperto l'acquisto lo accetta di nuovo, e non lo cambia mai."
           ]
       , newerSharing: "La cassa comune non si restituisce più in parti uguali. Quando i responsabili votano di dividerla, va tutta ai membri, a ognuno in proporzione a quanto ha speso negli acquisti dall'ultima volta. La prima volta si conta dall'inizio del gruppo."
+      , newerProducers: "I membri non votano più i produttori in una lista. Chiunque può scriverne uno e dire cosa ne pensa, e questo non vieta nulla: si può comprare da tutti. I responsabili votano le modifiche a quello che c'è scritto di un produttore, anche il nome, e un responsabile può toglierne uno. Quelli che il gruppo conosce ora restano, nella lista o no."
       , newerKept: "Quello che si è fatto finora resta com'è, e tutto il gruppo passa insieme alle regole nuove. Non si torna a quelle di prima."
       , newerAdmins: "Le votano i responsabili. Può proporle uno qualunque di loro."
       , newerPropose: "Proponi le regole nuove"
@@ -1113,11 +1116,18 @@ it =
       , noProducerNamed: "Si compra da un produttore della lista dei membri. Scegli quale."
       , nameMissing: "Scrivi prima un nome."
       , nameUsed: "Questo nome è già preso. Scegline un altro."
-      , noSuchProducer: "Il gruppo non conosce un produttore con questo nome. Chiunque può proporne uno."
+      , noSuchProducer: "Il gruppo non conosce questo produttore. Chiunque può scriverlo."
       , producerNotListed: "Questo produttore non è nella lista. Chiunque può proporlo, e i membri votano."
-      , voteAlreadyOpen: "I membri stanno già votando su questo produttore. Vota lì."
+      , voteAlreadyOpen: "Su questo produttore si sta già votando. Vota lì."
       , noVoteOpen: "Questo voto è finito."
       , notYourProposal: "Può ritirarla solo chi l'ha proposta."
+      , numberUsed: "Qualcuno ha scritto un altro produttore nello stesso momento. Riprova."
+      , entryEmpty: "A una riga servono un titolo e qualcosa sotto."
+      , sameRecord: "È quello che c'è già scritto di questo produttore."
+      , noOpinionYet: "Non avevi detto cosa pensi di questo produttore."
+      , stillBuying: "C'è un acquisto aperto da questo produttore: si può togliere quando è chiuso."
+      , noListAnyMore: "In questo gruppo i produttori non si votano più in una lista: di' invece cosa ne pensi."
+      , noRecordsYet: "In questo gruppo i membri votano ancora quali produttori sono nella lista, finché i responsabili non adottano le regole più nuove."
       , nothingSaid: "Scrivi prima qualcosa."
       , nothingToTalkAbout: "Quello di cui parli non è più nel gruppo."
       , contactEmpty: "Di' che contatto è, e scrivilo."

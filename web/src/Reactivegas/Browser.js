@@ -6,7 +6,7 @@
 const SILENCE = 60000;
 // Up to where this page reads, as the server asks of whoever signs or reads a
 // group there (Reactivegas.Reads): it goes up in both places together.
-const READS = "6";
+const READS = "7";
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
   // named only of what is sent: another server answers a plain question alone
   const headers = body === "" ? {} : { "Content-Type": "application/json", "Reactivegas-Reads": READS };

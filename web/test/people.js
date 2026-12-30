@@ -193,8 +193,24 @@
     }
   };
 
-  // Propose a producer: alone in the group, one's own yes puts it on the list
+  // A new group starts with the newest rules: from here on this browser makes
+  // one as an earlier page did
+  const onRules = (w, rules) =>
+    w.p.evaluate((rules) => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (question, ...more) {
+        return post.call(this, typeof question === "string" ? question.replace(/"rules":\d+/g, `"rules":${rules}`) : question, ...more);
+      };
+    }, rules);
+
+  // Write a producer down. Under the older rules it is proposed: alone in the
+  // group, one's own yes puts it on the list
   const propose = async (w, name, about = "") => {
+    if ((await w.p.locator("input[name=producer]").count()) === 0) {
+      await w.p.locator("input[name=producer-name]").fill(name);
+      await w.p.locator("textarea[name=producer-about]").fill(about);
+      return press(w, T.opinions.write, T.opinions.writeIt);
+    }
     await w.p.locator("input[name=producer]").fill(name);
     await w.p.locator("textarea[name=producer-about]").fill(about);
     await press(w, T.supply.propose, T.supply.proposeIt);
@@ -285,5 +301,5 @@
   // and what is answered: what was paid, and what went back
   const settled = (paid, back = 0) => T.done.closed(T.amount(paid))(T.amount(back));
 
-  return { settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, toGroups, groupLine, openGroup, keep, door, line, back, onlyHere, close, somebody };
+  return { onRules, settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, toGroups, groupLine, openGroup, keep, door, line, back, onlyHere, close, somebody };
 }

@@ -74,6 +74,10 @@ awaited v = Array.concat
       who <- Array.difference v.members (vote.yes <> vote.no)
       pure (Tuple who ("producer " <> p.producer <> " " <> vote.proposer))
   , do
+      Tuple producer lacks <- Object.toUnfoldable v.recordVotes
+      who <- lacks.toVote
+      pure (Tuple who ("record " <> producer <> " " <> lacks.opened))
+  , do
       p <- v.money.purchases
       Tuple who amount <- Object.toUnfoldable p.pending
       pure (Tuple p.referente ("pledge " <> p.purchase <> " " <> who <> " " <> show amount))

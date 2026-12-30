@@ -28,7 +28,7 @@ async (page, people, T) => {
   await bar(anna).waitFor();
   const link = anna.p.url();
   await go(anna, T.parts.producers);
-  await line(anna, T.supply.propose);
+  await line(anna, T.opinions.write);
   await propose(anna, "Cascina");
   for (const w of [bruno, carla]) {
     const request = await ask(w, link);
