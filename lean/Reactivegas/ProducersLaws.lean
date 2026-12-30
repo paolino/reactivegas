@@ -440,6 +440,22 @@ theorem all_voted_ends {p : Producer} {c : Change} (proposed : p.change = some c
 /-- Each member has one opinion of each producer. -/
 def OneEach (w : State) : Prop := ∀ p ∈ w.producers, (p.opinions.map (·.author)).Nodup
 
+/-- `OneEach`, computed. -/
+def oneEachB (w : State) : Bool := w.producers.all fun p => distinctB (p.opinions.map (·.author))
+where
+  distinctB : List Key → Bool
+    | [] => true
+    | u :: t => !t.contains u && distinctB t
+
+theorem oneEach_corr (w : State) : OneEach w ↔ oneEachB w = true := by
+  have distinct : ∀ l : List Key, l.Nodup ↔ oneEachB.distinctB l = true := by
+    intro l
+    induction l with
+    | nil => simp [oneEachB.distinctB]
+    | cons u t ih => simp [oneEachB.distinctB, List.nodup_cons, ih]
+  unfold OneEach oneEachB
+  simp only [distinct, List.all_eq_true]
+
 theorem oneEach_put {p : Producer} (one : OneEach w) (own : (p.opinions.map (·.author)).Nodup) :
     OneEach (w.put p) := by
   intro q hq
