@@ -1597,9 +1597,13 @@ inGroup folder h = \case
             let now = Group.config (latest seen)
             when (Group.rulesVersion now >= Buying.newestRules) $
                 stop "The group is on the newest rules this program has."
-            T.putStrLn "With the newer rules a pledge is the most a member pays:"
-            T.putStrLn "  only whoever pledged changes their pledge, up or down, and the buyer accepts it again;"
-            T.putStrLn "  whoever closes a purchase says what each part came to, and the rest goes back to each member."
+            unless (Group.rulesVersion now >= 3) $ do
+                T.putStrLn "With the newer rules a pledge is the most a member pays:"
+                T.putStrLn "  only whoever pledged changes their pledge, up or down, and the buyer accepts it again;"
+                T.putStrLn "  whoever closes a purchase says what each part came to, and the rest goes back to each member."
+            T.putStrLn "With the newer rules the common fund goes back to who bought:"
+            T.putStrLn "  when the admins vote to share it out, all of it goes to the members, and no longer in equal parts:"
+            T.putStrLn "  each gets their part by what they spent on purchases since the last time, the first time since the group began."
             T.putStrLn "What was done until then stays as it is. There is no way back to the rules of before."
             pure (Group.Configure now{Group.rulesVersion = Buying.newestRules})
     Options.Approve which yes -> do
@@ -2772,7 +2776,7 @@ inShare h a = \case
             when (isJust (askedAbout seen)) $
                 stop "The admins are already voting on this."
             mapM_ T.putStrLn (sharesNow h seen)
-            when (null (Money.paidParts (viewOf (latest seen)) (Reading.sharingNow (within seen)))) $
+            unless (worthSharing seen) $
                 stop (sentenceFor "nothingToShare" "nothingToShare")
             App . encodeBuyingEvent . Buying.AskSharing <$> freeQuestion "share" seen
         T.putStrLn "The admins can vote now. Asking is not voting: your own vote counts too."
@@ -2786,7 +2790,7 @@ inShare h a = \case
                  | s@Authorization{authorizationTarget = BySpending what, authorizationVerdict = Positive} <- Money.answers (forSharing seen)
                  ] of
                 (q, what) : _ -> do
-                    let total = sum (map snd (Money.paidParts (viewOf (latest seen)) what))
+                    let total = sum (map snd (Reading.partsOf (within seen) what))
                     when (total > Money.commonFund (money seen)) $
                         stop ("That is " <> euros total <> " in all, and the common fund holds " <> euros (Money.commonFund (money seen)) <> ". Wait for a donation, or ask the admins again.")
                     writeIORef paid (partsShown h seen what)
@@ -2820,18 +2824,20 @@ they would get if the admins were asked now.
 -}
 sharesNow :: Home -> Seen -> [Text]
 sharesNow h seen =
-    ("The common fund holds " <> euros (Money.commonFund (money seen)) <> ".") : case partsShown h seen what of
-        shares
-            | null shares -> [sentenceFor "nothingToShare" "nothingToShare"]
-            | otherwise -> "Shared out now, by what each member spent since the last time:" : shares
-  where
-    what = Reading.sharingNow (within seen)
+    ("The common fund holds " <> euros (Money.commonFund (money seen)) <> ".")
+        : if worthSharing seen
+            then "Shared out now, by what each member spent since the last time:" : partsShown h seen (Reading.sharingNow (within seen))
+            else [sentenceFor "nothingToShare" "nothingToShare"]
+
+-- | Would anybody get a cent if the admins were asked now?
+worthSharing :: Seen -> Bool
+worthSharing seen = any ((> 0) . snd) (Reading.partsOf (within seen) (Reading.sharingNow (within seen)))
 
 -- | One line for each member who gets a part: what it is, and what they spent.
 partsShown :: Home -> Seen -> Money.Sharing -> [Text]
 partsShown h seen what =
     [ "  " <> called (heard seen h) u <> " " <> euros v <> ", having spent " <> euros (fromMaybe 0 (lookup u (Money.sharingSpent what)))
-    | (u, v) <- Money.paidParts (viewOf (latest seen)) what
+    | (u, v) <- Reading.partsOf (within seen) what
     ]
 
 -- --------------------------------------------------------

@@ -193,7 +193,7 @@ fundCard c = card w.fund.title $
           { t: "share", amount: Just x } | a.result == "yes" && admin ->
             [ row $
                 [ HH.span_ [ HH.text (w.fund.saidYes (w.amount x)) ] ]
-                  <> offered (May.returnShare v me x) [ button st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
+                  <> offered (May.returnShare v me x) [ button st (SignShown (Still.returning a.question) _.done.returned (money (encodeJson { t: "shareOut", amount: x }))) w.fund.returnIt ]
             ]
               <> instead w [ May.returnShare v me x ]
           _ -> []
@@ -207,7 +207,7 @@ fundCard c = card w.fund.title $
   -- the whole of it, by what each member spent since the last time
   sharing s =
     [ explain w.fund.bySpending ]
-      <> (if Array.null asked && Array.null agreed then now s else [])
+      <> (if Array.null asked && Array.all short agreed then now s else [])
       <> Array.concatMap
         ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts (at' q.question) ]
             <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
@@ -217,7 +217,7 @@ fundCard c = card w.fund.title $
         ( \a ->
             let
               rows = at' a.question
-              may = May.fromFund v me (Array.foldl (\n r -> n + r.amount) 0.0 rows)
+              may = May.fromFund v me (all rows)
             in
               [ HH.p_ [ HH.text w.fund.saidYesSharing ], parts rows ]
                 <> offered may [ strong st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "paySharing", question: a.question }))) w.fund.shareOut ]
@@ -226,6 +226,9 @@ fundCard c = card w.fund.title $
         agreed
     where
     at' q = fromMaybe [] (Object.lookup q s.asked)
+    all = Array.foldl (\n r -> n + r.amount) 0.0
+    -- the fund went down since they said yes: they can be asked again
+    short a = all (at' a.question) > v.money.commonFund
   asked = Array.filter (\q -> map _.t q.target == Just "sharing") v.money.questions
   agreed = Array.filter (\a -> a.target.t == "sharing" && a.result == "yes") v.money.authorizations
   now s

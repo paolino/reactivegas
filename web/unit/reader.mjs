@@ -239,12 +239,12 @@ const partly = either.map((member) => ({ member, amount: 100 }));
 const sharing = {
   ...closingBy,
   rules: { config: { ...config, rules: just(4) } },
-  sharing: just({ spent: partly, parts: partly, asked: {} }),
+  sharing: just({ spent: partly, parts: partly, asked: {}, taken: [] }),
   money: { ...closingBy.money, questions: [], authorizations: [] },
 };
 const sharingAsked = {
   ...sharing,
-  sharing: just({ spent: partly, parts: partly, asked: { "share-1": partly, "share-2": partly } }),
+  sharing: just({ spent: partly, parts: partly, asked: { "share-1": partly, "share-2": partly }, taken: [] }),
   money: {
     ...sharing.money,
     questions: [{ question: "share-1", proposer: bruno, yes: [reader], no: [], target: just({ t: "sharing", purchase: nothing, amount: nothing }) }],

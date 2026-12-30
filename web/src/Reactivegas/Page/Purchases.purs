@@ -416,7 +416,7 @@ asksDays written = case _ of
 askVote :: forall o m. MonadAff m => Still -> String -> Target -> Handler o m
 askVote still stem target = fresh \l -> do
   let
-    used = map _.question l.view.money.questions <> map _.question l.view.money.decisions
+    used = map _.question l.view.money.questions <> map _.question l.view.money.decisions <> maybe [] _.taken l.view.sharing
     free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
   signUnless (still <<< _.view) _.done.canVote
     ( money

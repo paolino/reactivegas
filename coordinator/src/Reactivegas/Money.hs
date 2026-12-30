@@ -53,7 +53,9 @@ module Reactivegas.Money (
     applyChange,
     applyEvent,
     askSharing,
+    lastAnswer,
     agreedSharing,
+    goneSince,
     paySharing,
     hold,
     comeBack,
@@ -134,13 +136,15 @@ data Target
     deriving stock (Eq, Ord, Show)
 
 {- | Sharing out the common fund, as it was when the admins were asked: which
-sharing out of the group it would be, what the fund held, and what each member
-had spent since the one before. Everybody's part follows from it.
+sharing out of the group it would be, what the fund held, what each member had
+spent since the one before, and how many had left the group since then.
+Everybody's part follows from it.
 -}
 data Sharing = Sharing
     { sharingRound :: Integer
     , sharingFund :: Integer
     , sharingSpent :: [(Text, Integer)]
+    , sharingLeft :: Int
     }
     deriving stock (Eq, Ord, Show)
 
@@ -153,9 +157,18 @@ parts Sharing{sharingFund, sharingSpent} =
   where
     inAll = sum (map snd sharingSpent)
 
--- | The parts of those who are still members: what is paid.
-paidParts :: GroupView -> Sharing -> [(Text, Integer)]
-paidParts view = filter ((`isMember` view) . fst) . parts
+{- | Did this member leave the group after this was asked? Who came back later
+did too. The first argument is who left since the fund was last shared out, the
+last one first.
+-}
+goneSince :: [Text] -> Sharing -> Text -> Bool
+goneSince left what = (`elem` take (length left - sharingLeft what) left)
+
+{- | The parts of those who were members all the time since the question: what is
+paid. Who left since the fund was last shared out is the first argument.
+-}
+paidParts :: [Text] -> GroupView -> Sharing -> [(Text, Integer)]
+paidParts left view what = [x | x@(u, _) <- parts what, isMember u view, not (goneSince left what u)]
 
 {- | An admin asks the admins, together, to share out the fund as it is now
 (Lean @asked@).
@@ -167,20 +180,28 @@ askSharing threshold view signer q what s = do
     demand NothingToShare (any ((> 0) . snd) (parts what))
     prune <$> askedAbout threshold view signer q (BySpending what) s
 
--- | What the admins said yes to under this question, not paid yet.
-agreedSharing :: QuestionId -> Money -> Maybe Sharing
-agreedSharing q s =
-    listToMaybe
-        [ what
-        | Authorization{authorizationQuestion, authorizationTarget = BySpending what, authorizationVerdict = Positive} <- authorizations s
-        , authorizationQuestion == q
-        ]
+{- | The last answer of the admins about sharing out the fund as it is counted
+now: a newer one takes the place of the older, a no as well as a yes. One from
+before the fund was last shared out is not, nor a question that was taken back
+(Lean @standing@).
+-}
+lastAnswer :: Integer -> Money -> Maybe Authorization
+lastAnswer now s = listToMaybe (reverse [a | a@Authorization{authorizationTarget = BySpending what} <- answers s, sharingRound what == now])
+
+{- | What the admins said yes to under this question, not paid yet, with no
+answer after it (Lean @agreed@).
+-}
+agreedSharing :: Integer -> QuestionId -> Money -> Maybe Sharing
+agreedSharing now q s = case lastAnswer now s of
+    Just Authorization{authorizationQuestion, authorizationTarget = BySpending what, authorizationVerdict = Positive}
+        | authorizationQuestion == q -> Just what
+    _ -> Nothing
 
 {- | An admin pays the parts out of the fund, when it still holds them. No
 answer about sharing out is left to be used (Lean @handedOut@).
 -}
-paySharing :: GroupView -> Text -> Sharing -> Money -> Either Refusal Money
-paySharing view signer what s = do
+paySharing :: [Text] -> GroupView -> Text -> Sharing -> Money -> Either Refusal Money
+paySharing left view signer what s = do
     demand SignerNotAdmin (isAdmin signer view)
     demand CommonFundTooLow (commonFund s >= total)
     pure
@@ -189,7 +210,7 @@ paySharing view signer what s = do
             , authorizations = filter (not . bySpending . authorizationTarget) (authorizations s)
             }
   where
-    rows = paidParts view what
+    rows = paidParts left view what
     total = sum (map snd rows)
     bySpending = \case
         BySpending _ -> True
@@ -644,16 +665,19 @@ onlyAnswers s = s{authorizations = answers s}
 {- | The money without the votes about sharing out the fund that decide nothing
 any more, for people to read. Where the fund is shared out by what was spent,
 the first argument, these are the ones asked before it was last shared out,
-and an equal share for each.
+an answer with a newer one after it, and an equal share for each.
 -}
 onlyThisRound :: Bool -> Integer -> Money -> Money
 onlyThisRound bySpending now s =
     s
         { votes = (votes s){openQuestions = filter (not . maybe False past . (`lookup` bindings s) . fst) (openQuestions (votes s))}
         , bindings = filter (not . past . snd) (bindings s)
-        , authorizations = filter (not . past . authorizationTarget) (authorizations s)
+        , authorizations = filter decides (authorizations s)
         }
   where
+    decides a = case authorizationTarget a of
+        BySpending _ -> Just a == lastAnswer now s
+        target -> not (past target)
     past = \case
         BySpending what -> sharingRound what /= now
         EqualShare _ -> bySpending

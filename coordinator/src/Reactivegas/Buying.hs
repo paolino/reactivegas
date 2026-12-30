@@ -40,9 +40,9 @@ import Data.Maybe (isJust)
 import Data.Text (Text)
 import KelGroups.App (Change (Removed), Happening (..))
 import KelGroups.GroupView (GroupView, isMember)
-import KelGroups.Vote.Types (QuestionId, Threshold)
+import KelGroups.Vote.Types (QuestionId, Threshold, Verdict (Positive))
 import Numeric.Natural (Natural)
-import Reactivegas.Money (Money, Pledge (..), Purchase (accepted, pending), PurchaseId, Sharing (..), noMoney, purchaseId, purchases)
+import Reactivegas.Money (Authorization (..), Money, Pledge (..), Purchase (accepted, pending), PurchaseId, Sharing (..), noMoney, purchaseId, purchases)
 import Reactivegas.Money qualified as Money
 import Reactivegas.Supply (Buy (buyBuyer, buyCloses), Name, Supply, noSupply)
 import Reactivegas.Supply qualified as Supply
@@ -54,18 +54,19 @@ data Buying = Buying
     }
     deriving stock (Eq, Show)
 
-{- | What each member spent since the common fund was last shared out, and how
-many times it was. It follows from the actions before; only the rules that share
-out the fund by it read it.
+{- | What each member spent since the common fund was last shared out, how many
+times it was, and who left the group since then, the last one first. It follows
+from the actions before; only the rules that share out the fund by it read it.
 -}
 data Spending = Spending
     { spendingRound :: Integer
     , spent :: Map Text Integer
+    , leavers :: [Text]
     }
     deriving stock (Eq, Show)
 
 nothingYet :: Buying
-nothingYet = Buying noMoney noSupply (Spending 0 Map.empty)
+nothingYet = Buying noMoney noSupply (Spending 0 Map.empty [])
 
 data Event
     = -- | Any event of the money rules but the opening of a purchase
@@ -129,6 +130,8 @@ data Refusal
       NoSharingYet
     | -- | The fund was shared out after the admins were asked about this
       SharedSince
+    | -- | The admins answered a newer question about it
+      AnsweredSince
     deriving stock (Eq, Ord, Show)
 
 {- | What an event spends when it is accepted, for each who pledged: what the
@@ -160,6 +163,7 @@ toShare b =
         { sharingRound = spendingRound (spending b)
         , sharingFund = max 0 (Money.commonFund (money b))
         , sharingSpent = filter ((> 0) . snd) (Map.toAscList (spent (spending b)))
+        , sharingLeft = length (leavers (spending b))
         }
 
 {- | The fourth version, where the common fund goes back whole, to each by what
@@ -171,21 +175,30 @@ applyBySpending time threshold view signer event b = case event of
         m <- first MoneyRefused (Money.askSharing threshold view signer q (toShare b) (money b))
         pure b{money = m}
     PaySharing q -> do
-        what <- maybe (Left (MoneyRefused Money.NoAuthorization)) Right (Money.agreedSharing q (money b))
-        unless (sharingRound what == spendingRound (spending b)) (Left SharedSince)
-        m <- first MoneyRefused (Money.paySharing view signer what (money b))
+        let now = spendingRound (spending b)
+            saidYes =
+                [ sharingRound what
+                | Authorization{authorizationQuestion, authorizationTarget = Money.BySpending what, authorizationVerdict = Positive} <- Money.answers (money b)
+                , authorizationQuestion == q
+                ]
+        what <- case (Money.agreedSharing now q (money b), saidYes) of
+            (Just what, _) -> Right what
+            (_, []) -> Left (MoneyRefused Money.NoAuthorization)
+            (_, asked : _) -> Left (if asked == now then AnsweredSince else SharedSince)
+        m <- first MoneyRefused (Money.paySharing (leavers (spending b)) view signer what (money b))
         pure b{money = m, spending = countedAnew what (spending b)}
     OfMoney (Money.ShareOut _) -> Left NoMoreTaken
     OfMoney (Money.AskBound _ (Money.EqualShare _)) -> Left NoMoreTaken
     _ -> applyWithRest time threshold view signer event b
 
 {- | What is counted once the parts are paid: what was spent since the
-question.
+question. Of who left and came back all is counted, for the count began again
+when they left (Lean @countedAnew@).
 -}
 countedAnew :: Sharing -> Spending -> Spending
-countedAnew what (Spending n rows) =
-    Spending (n + 1) (Map.differenceWith less rows (Map.fromList (sharingSpent what)))
+countedAnew what (Spending n rows left) = Spending (n + 1) (Map.differenceWith less rows (Map.fromList stayed)) []
   where
+    stayed = filter (not . Money.goneSince left what . fst) (sharingSpent what)
     less had taken = if had > taken then Just (had - taken) else Nothing
 
 {- | The third version, where a pledge is the most a member pays (Lean
@@ -343,7 +356,7 @@ applyChange happening b =
     Buying m (Supply.sweep (after happening) (Supply.settle (isOpen m) Nothing left)) counted
   where
     counted = case change happening of
-        Removed k -> (spending b){spent = Map.delete k (spent (spending b))}
+        Removed k -> (spending b){spent = Map.delete k (spent (spending b)), leavers = k : leavers (spending b)}
         _ -> spending b
     m = Money.applyChange happening (money b)
     left = case change happening of

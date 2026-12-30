@@ -264,20 +264,39 @@ async (page, loader, sweeping, people, T) => {
     await nobody.p.context().close();
   };
 
-  // a share needs enough for every member; an empty account cannot pledge
+  // the fund is shared out when there is something in it and somebody bought; an
+  // empty account cannot pledge
   const aShare = async () => {
     const dee = await person("dee"), eli = await person("eli");
     await groupOf(dee, eli);
-    await dee.p.locator("input[name=share]").fill("3");
-    await press(dee, T.fund.title, T.purchase.ask);
-    await press(dee, T.fund.title, T.vote.yes);
-    const shareOut = app({ t: "shareOut", amount: 300 });
-    check(!(await offered(dee, T.fund.title, T.fund.returnIt, shareOut)), "share with an empty fund");
-    await says(dee, T.fund.title, T.missing.fundShort(T.amount(600)), "why it cannot be returned");
-    await cash(dee, eli, "6");
+    const askIt = app({ t: "askSharing", question: "share-1" });
+    check(!(await offered(dee, T.fund.title, T.fund.askSharing, askIt)), "share out what nobody bought from");
+    await says(dee, T.fund.title, T.fund.nothingToShare, "why it is not shared out");
+    await cash(dee, eli, "10");
+    await open(dee, "oats");
+    await pledge(eli, "oats", "4");
+    await again(dee);
+    await press(dee, "oats", T.purchase.accept);
+    await press(dee, "oats", T.purchase.ask);
+    await press(dee, "oats", T.vote.yes);
+    await ready(dee, "oats");
+    await press(dee, "oats", T.purchase.closeNow);
+    // somebody bought, and the fund is empty
+    await again(dee);
+    check(!(await offered(dee, T.fund.title, T.fund.askSharing, askIt)), "share out an empty fund");
+    await says(dee, T.fund.title, T.fund.nothingToShare, "why an empty fund is not shared out");
     await gives(eli, "6");
     await again(dee);
-    check(await offered(dee, T.fund.title, T.fund.returnIt, shareOut), "share with the fund just enough");
+    check(await offered(dee, T.fund.title, T.fund.askSharing, askIt), "share out what there is");
+    await press(dee, T.fund.title, T.fund.askSharing);
+    const payIt = app({ t: "paySharing", question: "share-1" });
+    check(!(await offered(dee, T.fund.title, T.fund.shareOut, payIt)), "shared out before the vote");
+    await press(dee, T.fund.title, T.vote.yes);
+    check(await offered(dee, T.fund.title, T.fund.shareOut, payIt), "shared out after the vote");
+    await press(dee, T.fund.title, T.fund.shareOut);
+    await said(dee, T.done.shared);
+    await gives(eli, "6");
+    await again(dee);
     await open(dee, "salt");
     await again(eli);
     check(!(await offered(eli, "salt", T.purchase.pledge, app({ t: "pledge", member: eli.id, purchase: "salt", amount: 1 }))), "pledge from nothing");

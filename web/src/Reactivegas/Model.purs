@@ -344,7 +344,7 @@ type View =
   -- | Where the common fund goes back by what each member spent: what they
   -- | spent since the last time, what each would get if the admins were asked
   -- | now, and what each gets by a vote, by its question
-  , sharing :: Maybe { spent :: Array Part, parts :: Array Part, asked :: Object (Array Part) }
+  , sharing :: Maybe { spent :: Array Part, parts :: Array Part, asked :: Object (Array Part), taken :: Array String }
   -- | How the latest vote on a producer ended, with none open since
   , endings :: Array { producer :: String, listed :: Boolean, carried :: Boolean, yes :: Int, no :: Int }
   -- | What each open vote on a producer lacks, by the producer

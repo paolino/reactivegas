@@ -171,6 +171,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("nothingToShare", "There is nothing to share out: the common fund is empty, or nobody has bought anything since it was last shared out.")
         , ("noSharingYet", "The rules of this group do not share out the common fund by what each member spent, until the admins adopt the newer rules.")
         , ("sharedSince", "The common fund was shared out after this was asked. Ask the admins again.")
+        , ("answeredSince", "The admins answered a newer question about the common fund, and only the last answer counts.")
         , ("noFiguresYet", "In this group a purchase is closed without figures, until the admins adopt the newer rules.")
         , ("noMoreTaken", "This is written as earlier programs did, and the rules of this group do not take it any more. Update the program.")
         , ("nameMissing", "Give it a name first.")

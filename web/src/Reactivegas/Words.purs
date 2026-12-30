@@ -756,6 +756,7 @@ type Words =
       , collected :: String -> String -> String
       , donated :: String -> String
       , shared :: String
+      , returned :: String
       , approved :: String
       , present :: String
       , left :: String
@@ -1128,6 +1129,7 @@ type Refusals =
   , nothingToShare :: String
   , noSharingYet :: String
   , sharedSince :: String
+  , answeredSince :: String
   , noFiguresYet :: String
   , noMoreTaken :: String
   , nameMissing :: String

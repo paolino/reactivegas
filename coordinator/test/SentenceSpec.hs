@@ -97,7 +97,7 @@ spec = describe "what is said of a refusal" $ do
         said (map Json.refusalName samples)
 
     it "has a sentence for every refusal about producers, offers, requests and orders" $
-        said ("noProducerNamed" : "orderInstead" : "sameOrder" : "ordersClosed" : "dayPassed" : "dayNotLater" : "noSharingYet" : "sharedSince" : map SupplyJson.supplyRefusalName [minBound .. maxBound :: Supply.Refusal])
+        said ("noProducerNamed" : "orderInstead" : "sameOrder" : "ordersClosed" : "dayPassed" : "dayNotLater" : "noSharingYet" : "sharedSince" : "answeredSince" : map SupplyJson.supplyRefusalName [minBound .. maxBound :: Supply.Refusal])
 
 byName :: String -> T.Text
 byName c = T.toLower (T.pack (take 1 c)) <> T.pack (drop 1 c)

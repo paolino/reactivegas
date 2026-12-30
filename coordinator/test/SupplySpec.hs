@@ -364,6 +364,25 @@ spec = describe "what the group buys, and from whom" $ do
             let two = run (bought <> gives "bruno" 6000 <> asks "q" <> [new "anna" (AskSharing "r"), new "anna" (PaySharing "q"), money' "anna" (Money.CastBallot "r" Assent)])
             new "anna" (PaySharing "r") two `shouldBe` Left SharedSince
 
+        it "counts only the last answer of the admins, a no as well as a yes" $ do
+            let more = gives "carla" 500 <> [new "anna" (AskSharing "r")]
+                answered b = run (bought <> gives "bruno" 6000 <> asks "q" <> more <> [money' "anna" (Money.CastBallot "r" b)])
+            for_ ["q", "r"] $ \q -> new "anna" (PaySharing q) (answered Dissent) `shouldSatisfy` isLeft
+            new "anna" (PaySharing "q") (answered Dissent) `shouldBe` Left AnsweredSince
+            new "anna" (PaySharing "q") (answered Assent) `shouldBe` Left AnsweredSince
+            fmap fund (new "anna" (PaySharing "r") (answered Assent)) `shouldBe` Right 1
+            -- one still open, or taken back, decides nothing
+            let open = run (bought <> gives "bruno" 6000 <> asks "q" <> more)
+            fmap fund (new "anna" (PaySharing "q") open) `shouldBe` Right 500
+            fmap fund (new "anna" (PaySharing "q") =<< money' "anna" (Money.RenounceQuestion "r") open) `shouldBe` Right 500
+
+        it "does not pay who left and came back, and takes nothing off what they spent since" $ do
+            let gone = applyChange (Happening{threshold = half, change = Removed "carla", before = everyone, after = groupView (filter (/= "carla") people) ["anna"] people})
+                again = run (bought <> gives "bruno" 6000 <> asks "q" <> [Right . gone] <> pays 4 "salt" [("carla", 700)])
+                after = new "anna" (PaySharing "q") again
+            fmap (\b -> (has "dora" b, has "bruno" b, has "carla" b, fund b)) after `shouldBe` Right (3000, 2000, 0, 1000)
+            fmap (sharingSpent . toShare) after `shouldBe` Right [("carla", 700)]
+
         it "does not pay who has left, whose part stays in the fund" $ do
             let without' = groupView (filter (/= "bruno") people) ["anna"] people
                 after = rules 4 5000 half without' "anna" (PaySharing "q") ready

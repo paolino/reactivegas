@@ -59,7 +59,7 @@ server nothing is approved any more. The first argument gives the day of an
 instant, where the reader is.
 -}
 report :: (Integer -> Text) -> Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
-report day reader name changes gone seen@Seen{latest = g, money = whole, sharingNow, time = now, notCounted, supply} =
+report day reader name changes gone seen@Seen{latest = g, money = whole, sharingNow, partsOf, time = now, notCounted, supply} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -180,15 +180,15 @@ report day reader name changes gone seen@Seen{latest = g, money = whole, sharing
                | a <- answers m
                , EqualShare w <- [authorizationTarget a]
                ]
-            <> [ T.intercalate "\n    " (("all of it, by what each member spent: voting, " <> tally q) : partsOf what <> wanted Nothing q)
+            <> [ T.intercalate "\n    " (("all of it, by what each member spent: voting, " <> tally q) : partedOf what <> wanted Nothing q)
                | (i, q) <- openQuestions (votes m)
                , Just (BySpending what) <- [lookup i (bindings m)]
                ]
-            <> [ T.intercalate "\n    " (("all of it, by what each member spent: " <> verdict (authorizationVerdict a)) : partsOf what)
+            <> [ T.intercalate "\n    " (("all of it, by what each member spent: " <> verdict (authorizationVerdict a)) : partedOf what)
                | a <- answers m
                , BySpending what <- [authorizationTarget a]
                ]
-    partsOf what = [name u <> " " <> money v | (u, v) <- paidParts (viewOf g) what]
+    partedOf what = [name u <> " " <> money v | (u, v) <- partsOf what]
     open t =
         lookup' ((== Just t) . (`lookup` bindings m) . fst) (openQuestions (votes m))
             >>= Just . snd
@@ -280,6 +280,9 @@ rules Config{silence, wait, threshold, rulesVersion} =
     ]
         <> [ "a pledge is the most a member pays, and what is not spent goes back to them (money rules " <> T.pack (show rulesVersion) <> ")"
            | rulesVersion >= 3
+           ]
+        <> [ "the common fund is shared out whole, to each by what they spent on purchases since the last time (money rules " <> T.pack (show rulesVersion) <> ")"
+           | sharesBySpending rulesVersion
            ]
   where
     part = \case

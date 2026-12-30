@@ -691,16 +691,26 @@ flowchart LR
   is less than a cent for each of them (`lean:Reactivegas.Buying.all_of_it_goes`). Who
   spent more never gets less (`lean:Reactivegas.Buying.more_spent_no_less`), and who
   spent nothing gets nothing (`lean:Reactivegas.Buying.nothing_spent_no_part`).
-- **Nothing is paid without the vote** (`lean:Reactivegas.Buying.paid_only_when_agreed`).
-  Each member then has their part more (`lean:Reactivegas.Buying.each_has_their_part`),
-  nobody else has (`lean:Reactivegas.Buying.others_are_paid_nothing`), and the fund pays it
-  (`lean:Reactivegas.Buying.the_fund_pays`). The part of who has left meanwhile stays in the
-  fund.
-- **Every cent spent counts once** (`lean:Reactivegas.Buying.each_euro_counts_once`). What was
-  spent after the question counts for the next time. An answer to a question asked before
+- **Nothing is paid without the vote** (`lean:Reactivegas.Buying.paid_only_when_agreed`), and
+  **the last answer counts** (`lean:Reactivegas.Buying.only_the_last_answer`): once the admins
+  have answered a newer question about the fund, yes or no, no older yes is paid.
+  A question taken back is no answer (`lean:Reactivegas.Buying.answersNow`).
+- **The fund pays** (`lean:Reactivegas.Buying.the_fund_pays`): each member has their part more
+  (`lean:Reactivegas.Buying.each_has_their_part`), and nobody else has
+  (`lean:Reactivegas.Buying.others_are_paid_nothing`). The part of who left since the question
+  stays in the fund, though they came back
+  (`lean:Reactivegas.Buying.who_left_is_paid_nothing`).
+- **What was paid for is taken off the count** (`lean:Reactivegas.Buying.each_euro_counts_once`),
+  and what was spent after the question is left for the next time. Who left and came back is
+  counted from their return, and nothing is taken off that
+  (`lean:Reactivegas.Buying.who_came_back_counts_anew`). An answer to a question asked before
   the fund was last shared out pays nothing
   (`lean:Reactivegas.Buying.an_older_round_pays_nothing`,
   `lean:Reactivegas.Buying.older_answers_pay_nothing`).
+- **What the rule does not stop.** The count is of what the buyer writes when closing a
+  purchase. An admin who writes more than the goods came to spends that much on paper, and
+  their part grows. The purchase, its amounts and who closed it are in everybody's
+  history, and the admins see every part before they vote.
 - **There are no equal shares any more** (`lean:Reactivegas.Buying.no_equal_share`), and the
   older versions do not have this one
   (`lean:Reactivegas.Buying.not_under_older_rules`).

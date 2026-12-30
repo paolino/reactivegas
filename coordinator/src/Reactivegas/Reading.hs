@@ -92,6 +92,7 @@ import KelGroups.Group (
     chainLocked,
     head,
     moveOf,
+    viewOf,
  )
 import KelGroups.Kel (MemberKel)
 import KelGroups.Locked (groupKey)
@@ -114,10 +115,10 @@ import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
 import KelGroups.ServerKey (ServerKey)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
-import Reactivegas.Buying (Buying (Buying), judgeOf, nothingYet, toShare)
+import Reactivegas.Buying (Buying (Buying, spending), Spending (leavers), judgeOf, nothingYet, toShare)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), Sharing)
+import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), Sharing, paidParts)
 import Reactivegas.Rules (buyingRules)
 import Reactivegas.Supply (Offer (offerName), Supply (memberContacts, offers, statements))
 import Reactivegas.SupplyJson (encodeSupply)
@@ -187,6 +188,8 @@ data Seen = Seen
     , supply :: Supply
     , sharingNow :: Sharing
     -- ^ What the admins would be asked about if one asked to share out the fund
+    , partsOf :: Sharing -> [(Text, Integer)]
+    -- ^ What each member would be paid of it now
     , time :: Integer
     , notCounted :: [NotCounted]
     -- ^ Oldest first
@@ -434,6 +437,7 @@ seeGroupBy program me now kels checked group digest = do
             , money
             , supply
             , sharingNow = toShare now'
+            , partsOf = paidParts (leavers (spending now')) (viewOf latest)
             , time
             , notCounted =
                 [ NotCounted (signer a) (moveTime (moveOf a)) w

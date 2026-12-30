@@ -97,8 +97,8 @@ encodeTarget = \case
     ClosePermission c -> tagged "purchase" ["purchase" .= c]
     EqualShare w -> tagged "share" ["amount" .= w]
     -- not read back: nobody signs it, it follows from the actions before
-    BySpending Sharing{sharingRound, sharingFund, sharingSpent} ->
-        tagged "sharing" ["round" .= sharingRound, "fund" .= sharingFund, "spent" .= sharingSpent]
+    BySpending Sharing{sharingRound, sharingFund, sharingSpent, sharingLeft} ->
+        tagged "sharing" ["round" .= sharingRound, "fund" .= sharingFund, "spent" .= sharingSpent, "left" .= sharingLeft]
 
 encodeKind :: QuestionKind -> [Pair]
 encodeKind = \case

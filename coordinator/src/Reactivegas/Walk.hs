@@ -114,7 +114,7 @@ did' who had has = \case
     Buying.AskSharing q
         | Just target <- lookup q (bindings (money has)) -> Did who (AskBound q target)
         | otherwise -> Signed who
-    Buying.PaySharing q -> maybe (Signed who) (SharedOut who) (agreedSharing q (money had))
+    Buying.PaySharing q -> maybe (Signed who) (SharedOut who) (agreedSharing (Buying.spendingRound (Buying.spending had)) q (money had))
     Buying.OfSupply e -> Arranged who e
 
 -- | Oldest first, up to the time the group is read.
