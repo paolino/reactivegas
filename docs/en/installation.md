@@ -280,7 +280,9 @@ as you would keep keys. A certificate can be obtained again.
 To [tell members that something waits for them](guide/the-page.md#when-something-waits-for-you)
 the server calls the services of the browsers over HTTPS: `fcm.googleapis.com`,
 `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, and no
-other address. Where it cannot reach them, only the notices are missing.
+other address. It needs the certificates a system usually has (the package `ca-certificates`),
+which a bare container lacks. Where it cannot reach them, only the notices are missing, and
+the server's log says so.
 
 ## Back up
 
