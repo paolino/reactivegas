@@ -1,4 +1,5 @@
 import Reactivegas.Producers
+import Reactivegas.SupplyLaws
 
 /-!
 # What is promised of the producers
