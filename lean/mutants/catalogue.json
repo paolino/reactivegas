@@ -7326,6 +7326,138 @@
         "Reactivegas.Buying.opinionsNotVotes_keeps"
       ],
       "note": "somebody leaving empties the accounts"
+    },
+    {
+      "id": "producers-anybody-writes",
+      "target": "Reactivegas.Producers.step",
+      "guard": null,
+      "patch": {
+        "line": 188,
+        "before": "  if !GroupView.isMember signer view then none else",
+        "after": "  if false then none else"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.member_of_step"
+      ],
+      "note": "who is no member writes about producers"
+    },
+    {
+      "id": "producers-saving-forgets-others",
+      "target": "Reactivegas.Producers.State.put",
+      "guard": null,
+      "patch": {
+        "line": 114,
+        "before": "  { w with producers := w.producers.filter (·.id != p.id) ++ [p] }",
+        "after": "  { w with producers := [p] }"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.find_put_other",
+        "Reactivegas.Producers.oneEach_put"
+      ],
+      "note": "writing about one producer loses all the others"
+    },
+    {
+      "id": "producers-found-after-taken-off",
+      "target": "Reactivegas.Producers.find",
+      "guard": null,
+      "patch": {
+        "line": 110,
+        "before": "  (s.producer? id).map fun p => (w.producers.find? (·.id == id)).getD (fromList p)",
+        "after": "  w.producers.find? (·.id == id)"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.find_id",
+        "Reactivegas.Producers.known_of_find",
+        "Reactivegas.Producers.oneEach_find"
+      ],
+      "note": "a producer that is not known is still found"
+    },
+    {
+      "id": "producers-change-wipes-opinions",
+      "target": "Reactivegas.Producers.judge",
+      "guard": null,
+      "patch": {
+        "line": 151,
+        "before": "        { p with record := c.record, edition := p.edition + 1, change := none }",
+        "after": "        { p with record := c.record, edition := p.edition + 1, change := none, opinions := [] }"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.judge_opinions"
+      ],
+      "note": "a change of the record wipes what members think"
+    },
+    {
+      "id": "producers-change-moves-identifier",
+      "target": "Reactivegas.Producers.judge",
+      "guard": null,
+      "patch": {
+        "line": 151,
+        "before": "        { p with record := c.record, edition := p.edition + 1, change := none }",
+        "after": "        { p with record := c.record, edition := p.edition + 1, change := none, id := c.record.name }"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.judge_id"
+      ],
+      "note": "the identifier follows the name"
+    },
+    {
+      "id": "producers-older-other-identifier",
+      "target": "Reactivegas.Producers.fromList",
+      "guard": null,
+      "patch": {
+        "line": 103,
+        "before": "  { id := p.name, record := { name := p.name, about := p.about, entries := [] } }",
+        "after": "  { id := p.about, record := { name := p.name, about := p.about, entries := [] } }"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.find_id"
+      ],
+      "note": "a producer of the older list comes with another identifier"
+    },
+    {
+      "id": "producers-mirror-allows-two-opinions",
+      "target": "Reactivegas.Producers.oneEachB.distinctB",
+      "guard": null,
+      "patch": {
+        "line": 449,
+        "before": "    | u :: t => !t.contains u && distinctB t",
+        "after": "    | _ :: t => distinctB t"
+      },
+      "claimedKills": [
+        "Reactivegas.Producers.oneEach_corr"
+      ],
+      "note": "the computed check lets a member have two opinions"
+    },
+    {
+      "id": "sharing-older-rules-take-opinions",
+      "target": "Reactivegas.Buying.foldBySpending",
+      "guard": null,
+      "patch": {
+        "line": 204,
+        "before": "    | other => foldMost auth time threshold signer view w other",
+        "after": "    | other => match other with | .producer _ => .ok w | _ => foldMost auth time threshold signer view w other"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.foldBySpending_cases",
+        "Reactivegas.Buying.opinions_not_under_older_rules",
+        "Reactivegas.Buying.producers_move_no_money"
+      ],
+      "note": "the older rules take what members say of a producer"
+    },
+    {
+      "id": "opinions-knowing-empties-accounts",
+      "target": "Reactivegas.Buying.allKnown",
+      "guard": null,
+      "patch": {
+        "line": 30,
+        "before": "def allKnown (w : Buying) : Buying := { w with supply := Producers.known w.supply }",
+        "after": "def allKnown (w : Buying) : Buying := { w with supply := Producers.known w.supply, money := Buying.empty.money }"
+      },
+      "claimedKills": [
+        "Reactivegas.Buying.opinionsNotVotes_keeps",
+        "Reactivegas.Buying.promised_allKnown"
+      ],
+      "note": "knowing every producer empties the accounts"
     }
   ]
 }
