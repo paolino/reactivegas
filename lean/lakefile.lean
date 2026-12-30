@@ -31,7 +31,8 @@ lean_lib ReactivegasContract where
     `Reactivegas.Mirrors, `Reactivegas.VoteWitnesses, `Reactivegas.Departed,
     `Reactivegas.Adoption, `Reactivegas.AdoptionTests,
     `Reactivegas.Settling, `Reactivegas.SettlingTests,
-    `Reactivegas.Sharing, `Reactivegas.SharingTests]
+    `Reactivegas.Sharing, `Reactivegas.SharingTests,
+    `Reactivegas.Opinions, `Reactivegas.OpinionsTests]
 
 lean_exe corpusExport where
   root := `Reactivegas.CorpusExport
