@@ -475,7 +475,7 @@ theorem kept_pledged {s s' : State} {u k : Key} {c : CollId} {v : Int}
     · refine .inr ⟨col, pullCollection_mem hp, by simp, ?_⟩
       have apart : u ≠ k := fun e => other (e ▸ mine.symm)
       simp only [pledgedBy, placePledge]
-      split <;> simp [List.filter_append, List.filter_cons, apart]
+      split <;> simp [List.filter_append, apart]
     · exact .inr ⟨y, pullCollection_sublist hp y hy, rfl, rfl⟩
   · cases h
 

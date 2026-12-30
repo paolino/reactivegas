@@ -329,6 +329,19 @@ theorem nothing_spent_no_part {u : Key} (h : spentBy w.spending.spent u = 0)
 /-- One row for each member. -/
 def OneRow (s : Spending) : Prop := (s.spent.map (·.1)).Nodup
 
+/-- The same, decided. -/
+def oneRowB (s : Spending) : Bool := distinctB (s.spent.map (·.1))
+where
+  distinctB : List Key → Bool
+    | [] => true
+    | u :: t => !t.contains u && distinctB t
+
+theorem oneRow_corr (s : Spending) : OneRow s ↔ oneRowB s = true := by
+  unfold OneRow oneRowB
+  induction s.spent.map (·.1) with
+  | nil => simp [oneRowB.distinctB]
+  | cons u t ih => simp [oneRowB.distinctB, List.nodup_cons, ih]
+
 theorem oneRow_spendMore {rows : List (Key × Nat)} (h : (rows.map (·.1)).Nodup) (u : Key)
     (v : Nat) : ((spendMore rows u v).map (·.1)).Nodup := by
   simp only [spendMore, List.map_cons, List.nodup_cons]

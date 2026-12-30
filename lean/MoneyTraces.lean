@@ -375,7 +375,9 @@ def likely (g : KelGroups.Sovereign.Group) (s : State) : List Move :=
       (match a.target, a.verdict with
       | .permission c, .positive => .grantPermission c
       | .permission c, _ => .denyPermission c
-      | .backdonation w, _ => .backdonate w)))
+      | .backdonation w, _ => .backdonate w
+      -- never asked under these rules
+      | .sharing _, _ => .backdonate 0)))
 
 /-- Amounts of zero and below, by signers who could otherwise move them. -/
 def emptyAmounts (g : KelGroups.Sovereign.Group) : List Move :=
