@@ -40,6 +40,8 @@ type Words =
   , opinions :: String
   , isYes :: String
   , isNo :: String
+  , youYes :: String
+  , youNo :: String
   , before :: String
   -- change what is written
   , change :: String
@@ -92,8 +94,8 @@ en =
   , think: "What do you think of it?"
   , thinkWhy: "The others read it with your name. You can change it any time."
   , why: "Why"
-  , yes: "I would buy from them"
-  , no: "I would rather not"
+  , yes: "Say you would buy"
+  , no: "Say you would rather not"
   , thought: "You said what you think."
   , yours: "What you said"
   , unsay: "Take it back"
@@ -101,7 +103,9 @@ en =
   , opinions: "What members think"
   , isYes: "would buy"
   , isNo: "would rather not"
-  , before: "said before the group changed what is written here"
+  , youYes: "You would buy"
+  , youNo: "You would rather not"
+  , before: "before the last change"
   , change: "Propose a change"
   , changeWhy: "Change what is no longer right, the name too. The admins vote on it. Leave a line empty to take it away."
   , propose: "Propose it to the admins"
@@ -151,8 +155,8 @@ it =
   , think: "Cosa ne pensi?"
   , thinkWhy: "Gli altri lo leggono con il tuo nome. Puoi cambiarlo quando vuoi."
   , why: "Perché"
-  , yes: "Comprerei da loro"
-  , no: "Preferirei di no"
+  , yes: "Di' che compreresti"
+  , no: "Di' che preferiresti di no"
   , thought: "Hai detto cosa ne pensi."
   , yours: "Cosa hai detto"
   , unsay: "Ritira quello che hai detto"
@@ -160,7 +164,9 @@ it =
   , opinions: "Cosa ne pensano i membri"
   , isYes: "comprerebbe"
   , isNo: "preferirebbe di no"
-  , before: "detto prima che il gruppo cambiasse quello che c'è scritto qui"
+  , youYes: "Compreresti"
+  , youNo: "Preferiresti di no"
+  , before: "prima dell'ultima modifica"
   , change: "Proponi una modifica"
   , changeWhy: "Cambia quello che non è più giusto, anche il nome. Votano i responsabili. Lascia vuota una riga per toglierla."
   , propose: "Proponila ai responsabili"

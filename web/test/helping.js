@@ -94,7 +94,7 @@ async (page, people, T) => {
   // Without the explanations their sentences are gone, also when the page is
   // opened again, and what concerns one's identity stays
   await go(T.parts.producers);
-  const explains = anna.p.getByText(T.supply.producersExplain, { exact: true });
+  const explains = anna.p.getByText(T.opinions.explain, { exact: true });
   await explains.waitFor();
   await go(T.parts.you);
   await line(anna, T.help.explained);

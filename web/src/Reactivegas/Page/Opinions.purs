@@ -67,7 +67,7 @@ knownCard c k = card (producerCalled v k.producer)
   , slot (map (\d -> note (decidedSaid v d w)) (Array.filter (\d -> d.producer == k.producer) v.recordsDecided))
   , slot (record w k.record)
   , slot (opinionsOf c k)
-  , slot (if me == "" then [] else [ (if isJust own then folded w.opinions.yours else HH.div_) (thinking c k own) ])
+  , slot (if me == "" then [] else if isJust own then [ folded w.opinions.yours (thinking c k own) ] else thinking c k own)
   , slot
       let
         offers = Array.filter (\o -> o.producer == k.producer) v.supply.offers
@@ -100,14 +100,16 @@ opinionsOf c k
   | otherwise = [ note w.opinions.opinions ] <> map one k.opinions
       where
       w = c.words
+      own o = o.author == c.me
       one o = HH.p_
-        [ HH.strong_ [ HH.text (c.name o.author) ]
+        [ HH.strong_ [ HH.text (if own o then said w.opinions.youYes w.opinions.youNo o else c.name o.author) ]
         , HH.text
-            ( ": " <> (if o.wouldBuy then w.opinions.isYes else w.opinions.isNo)
+            ( (if own o then "" else ": " <> said w.opinions.isYes w.opinions.isNo o)
                 <> (if o.why == "" then "" else ". " <> o.why)
                 <> (if o.edition < k.edition then " (" <> w.opinions.before <> ")" else "")
             )
         ]
+      said yes no o = if o.wouldBuy then yes else no
 
 -- | The same beside a purchase from it, for the admins who vote on that: it
 -- | forbids nothing.

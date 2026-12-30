@@ -6,11 +6,11 @@ Un acquisto è sempre da un produttore che il gruppo conosce. In **Produttori**,
 ne scrive uno sotto **Scrivi un produttore**: il nome, chi è e che cosa vende, e ogni
 riga che merita un titolo suo, come la qualità o la consegna. È subito lì per tutti.
 
-**Di' cosa ne pensi.** Apri la riga del produttore, scrivi perché, e premi **Comprerei
-da loro** o **Preferirei di no**. Gli altri lo leggono con il tuo nome; puoi cambiarlo
-quando vuoi, o ritirarlo. Da solo non decide nulla: un responsabile può aprire un
-acquisto da qualunque produttore, e i responsabili che votano quell'acquisto leggono lì
-che cosa ne pensano i membri.
+**Di' cosa ne pensi.** Apri la riga del produttore, scrivi perché, e premi **Di' che
+compreresti** o **Di' che preferiresti di no**. Gli altri lo leggono con il tuo nome;
+puoi cambiarlo quando vuoi, o ritirarlo. Da solo non decide nulla: un responsabile può
+aprire un acquisto da qualunque produttore, e i responsabili che votano quell'acquisto
+leggono lì che cosa ne pensano i membri.
 
 **Quando qualcosa cambia**, anche il nome, chiunque preme **Proponi una modifica** e
 scrive come deve diventare. La votano i responsabili, quanti ne chiede la regola del tuo

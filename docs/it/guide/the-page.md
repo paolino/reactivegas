@@ -112,7 +112,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | restituire soldi a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Registra i contanti che hai restituito** |
 | prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Contanti tra responsabili**, scrivi la cifra, **Registra i contanti del gruppo che ti ha dato** |
 | scrivere un produttore | **Produttori** | il suo nome sotto **Scrivi un produttore**, poi **Scrivilo** |
-| dire cosa pensi di un produttore | **Produttori** | la riga del produttore, perché, poi **Comprerei da loro** o **Preferirei di no** |
+| dire cosa pensi di un produttore | **Produttori** | la riga del produttore, perché, poi **Di' che compreresti** o **Di' che preferiresti di no** |
 | cambiare quello che c'è scritto di un produttore | **Produttori** | la riga del produttore, **Proponi una modifica**; poi i responsabili **Vota sì** o **Vota no** |
 | togliere un produttore (*responsabili*) | **Produttori** | la riga del produttore, **Toglilo**, poi **Toglilo per tutti** |
 | scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |

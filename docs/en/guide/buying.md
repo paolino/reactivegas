@@ -7,10 +7,10 @@ writes one down under **Write down a producer**: the name, who they are and what
 sell, and any line worth a heading of its own, such as quality or delivery. It is there
 for everybody at once.
 
-**Say what you think of it.** Open the producer's line, write why, and press **I would
-buy from them** or **I would rather not**. The others read it with your name; you can
-change it any time, or take it back. It decides nothing by itself: an admin can open a
-purchase from any producer, and the admins who vote on that purchase read there what
+**Say what you think of it.** Open the producer's line, write why, and press **Say
+you would buy** or **Say you would rather not**. The others read it with your name; you
+can change it any time, or take it back. It decides nothing by itself: an admin can open
+a purchase from any producer, and the admins who vote on that purchase read there what
 the members think.
 
 **When something about it changes**, its name too, any member presses **Propose a

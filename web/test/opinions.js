@@ -68,7 +68,7 @@ async (page, people, T, folder) => {
   await seen(bruno, "saying what one thinks");
   await press(bruno, "Mulino", O.yes);
   await said(bruno, O.thought);
-  await shows(bruno, "Mulino", O.isYes + ". La farina tiene bene la lievitazione");
+  await shows(bruno, "Mulino", O.youYes + ". La farina tiene bene la lievitazione");
 
   // Carla would rather not, and changes nothing of what the group can do
   await open(carla, "Mulino");

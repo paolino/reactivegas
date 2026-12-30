@@ -107,7 +107,7 @@ A row marked *admins* has buttons that only admins see.
 | give a member money back (*admins*) | **Money** | the same, then **Record the cash you gave back** |
 | take over cash another admin holds (*admins*) | **Money** | choose that admin under **Cash between admins**, write the amount, **Record the group's cash they gave you** |
 | write a producer down | **Producers** | its name under **Write down a producer**, then **Write it down** |
-| say what you think of a producer | **Producers** | the producer's line, why, then **I would buy from them** or **I would rather not** |
+| say what you think of a producer | **Producers** | the producer's line, why, then **Say you would buy** or **Say you would rather not** |
 | change what is written of a producer | **Producers** | the producer's line, **Propose a change**; the admins then **Vote yes** or **Vote no** |
 | take a producer off (*admins*) | **Producers** | the producer's line, **Take it off**, then **Take it off for everybody** |
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
