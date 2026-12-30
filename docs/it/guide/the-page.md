@@ -10,7 +10,7 @@ resta accanto a quello che hai aperto.
 | Parte | Che cosa c'è |
 | --- | --- |
 | **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
-| **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
+| **Produttori** | i voti sulle modifiche a un produttore, i **Produttori** con quello che ognuno offre e che cosa ne pensano i membri, **Scrivi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** e **Contanti tra responsabili** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, **La copia del gruppo** che questo browser tiene, e **Registrato, ma non conta** quando c'è qualcosa |
 | **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, e **Lascia il gruppo**), **La tua identità**, **Avvisami**, la lingua e le **Spiegazioni** |
@@ -35,7 +35,7 @@ lì:
 
 - in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
   o il tuo pagamento;
-- in **Produttori**, il tuo voto su un produttore;
+- in **Produttori**, il tuo voto su una modifica a un produttore, se sei responsabile;
 - in **Soldi**, il tuo voto sulla divisione della cassa comune;
 - in **Gruppo**, una proposta da approvare, oppure **Sei in silenzio** con il pulsante
   **Torna a contare**: per un responsabile rimasto in silenzio, e per un membro solo mentre
@@ -111,8 +111,10 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | registrare i contanti che un membro ti dà (*responsabili*) | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Registra i contanti che ti ha dato** |
 | restituire soldi a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Registra i contanti che hai restituito** |
 | prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Contanti tra responsabili**, scrivi la cifra, **Registra i contanti del gruppo che ti ha dato** |
-| proporre un produttore | **Produttori** | il suo nome sotto **Proponi un produttore**, poi **Proponi** |
-| votare su un produttore | **Produttori** | **Vota sì** o **Vota no** |
+| scrivere un produttore | **Produttori** | il suo nome sotto **Scrivi un produttore**, poi **Scrivilo** |
+| dire cosa pensi di un produttore | **Produttori** | la riga del produttore, perché, poi **Comprerei da loro** o **Preferirei di no** |
+| cambiare quello che c'è scritto di un produttore | **Produttori** | la riga del produttore, **Proponi una modifica**; poi i responsabili **Vota sì** o **Vota no** |
+| togliere un produttore (*responsabili*) | **Produttori** | la riga del produttore, **Toglilo**, poi **Toglilo per tutti** |
 | scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
 | chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
 | aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Avanti**: scegli l'ultimo giorno per ordinare, poi quando arriva la merce, e **Apri**; oppure **Apri l'acquisto** in una richiesta |
@@ -149,7 +151,8 @@ Per tornare indietro:
 
 | Per | Dove | Premi |
 | --- | --- | --- |
-| ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
+| ritirare una modifica che hai proposto a un produttore | il voto, in **Produttori** | **Ritira la proposta** |
+| ritirare quello che hai detto di pensare di un produttore | il produttore, in **Produttori** | **Ritira quello che hai detto** |
 | ritirare una proposta che hai fatto ai responsabili | **Gruppo**, sotto **Proposte** | **Ritira la proposta** |
 | ritirare una votazione che hai chiesto, su un acquisto o sulla cassa comune | la votazione, nell'acquisto o in **Soldi** | **Ritira la votazione** |
 | cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quanto ne vuoi** |

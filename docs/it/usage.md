@@ -107,21 +107,30 @@ $ reactivegas --home bruno money deposit anna 30
 
 ## Da chi si compra
 
-Un acquisto è da un solo produttore, e quel produttore deve essere
-nell'elenco del gruppo. L'elenco lo decidono tutti i membri, responsabili o no,
-con un voto a testa: più della metà dei membri attivi o che hanno già votato; la
-votazione finisce senza cambiare niente quando metà di loro dice di no. Anna propone il mulino, e
-questo vale come il suo sì; con quello di Bruno sono due su tre:
+Un acquisto è da un solo produttore che il gruppo conosce. Qualunque membro ne
+scrive uno, e chiunque dice se comprerebbe da lui, e perché. Questo non vieta
+nulla: serve ai responsabili, che votano ogni acquisto:
 
 ```console
 $ reactivegas --home anna producer propose mill "Farina del mulino sul fiume"
-$ reactivegas --home bruno producer vote mill yes
+$ reactivegas --home bruno producer think mill yes "La farina si conserva bene"
 $ reactivegas --home carla producer list
 ```
 
-Con `producer change mill` si chiede di toglierlo dall'elenco, o di rimetterlo,
-e i membri votano allo stesso modo. Un acquisto già aperto va avanti, e
-`group show` dice che il suo produttore non è più nell'elenco.
+Quello che c'è scritto di un produttore cambia con il voto dei responsabili, anche
+il nome. La modifica la propone qualunque membro, con `--name`, `--about`, una riga a
+parte con `--line TITOLO=TESTO`, o `--no-line TITOLO` per lasciarne fuori una:
+
+```console
+$ reactivegas --home bruno producer change mill --line "qualità=ottima"
+$ reactivegas --home anna producer vote mill yes
+```
+
+Un responsabile ne toglie uno da solo con `producer remove mill`, e se ne vanno
+anche le sue offerte, le richieste per lui e quello che se n'è detto; non mentre c'è un
+acquisto aperto da lui. In un gruppo ancora su regole più vecchie i membri votano invece
+un elenco, con `producer propose`, `change` e `vote`, finché i responsabili non
+adottano quelle nuove.
 
 Ogni membro può dire che cosa pensa di un produttore, di un'offerta, di una
 richiesta o di altro. Quello che si dice è firmato e resta:

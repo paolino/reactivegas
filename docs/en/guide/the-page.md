@@ -10,7 +10,7 @@ stays beside what you opened.
 | Part | What is there |
 | --- | --- |
 | **Purchases** | the open purchases, **What members ask for**, **Ask for something**, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
-| **Producers** | the votes on producers, the **Producers** with what each one offers, **Propose a producer** |
+| **Producers** | the votes on changes to a producer, the **Producers** with what each one offers and what members think, **Write down a producer** |
 | **Money** | **Your account**, **Record cash** and **Cash between admins** for an admin, **Common fund**, **What moved your account** |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, **The copy of the group** that this browser keeps, and **Recorded and not counted** when there is something in it |
 | **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, and **Leave the group**), **Your identity**, **Tell me**, the language and **Explanations** |
@@ -33,7 +33,7 @@ again when you open it. The bar shows on each part how many things wait there:
 
 - in **Purchases**, a purchase that waits for your vote, your answer to a pledge or
   your payment;
-- in **Producers**, your vote on a producer;
+- in **Producers**, your vote on a change to a producer, if you are an admin;
 - in **Money**, your vote on sharing the common fund;
 - in **Group**, a proposal to approve, or **You are silent** with the button
   **Be counted again**: for an admin who has been silent, and for a member only while no
@@ -106,8 +106,10 @@ A row marked *admins* has buttons that only admins see.
 | record cash a member gave you (*admins*) | **Money** | choose the member under **Record cash**, write the amount, **Record the cash they gave you** |
 | give a member money back (*admins*) | **Money** | the same, then **Record the cash you gave back** |
 | take over cash another admin holds (*admins*) | **Money** | choose that admin under **Cash between admins**, write the amount, **Record the group's cash they gave you** |
-| propose a producer | **Producers** | its name under **Propose a producer**, then **Propose it** |
-| vote on a producer | **Producers** | **Vote yes** or **Vote no** |
+| write a producer down | **Producers** | its name under **Write down a producer**, then **Write it down** |
+| say what you think of a producer | **Producers** | the producer's line, why, then **I would buy from them** or **I would rather not** |
+| change what is written of a producer | **Producers** | the producer's line, **Propose a change**; the admins then **Vote yes** or **Vote no** |
+| take a producer off (*admins*) | **Producers** | the producer's line, **Take it off**, then **Take it off for everybody** |
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
 | ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
 | start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Next**: choose the last day to order, then when the goods arrive, and **Open**; or **Open the purchase** in a request |
@@ -145,7 +147,8 @@ To take something back:
 
 | To | Where | Press |
 | --- | --- | --- |
-| withdraw a producer you proposed | the vote, in **Producers** | **Withdraw the proposal** |
+| withdraw a change you proposed to a producer | the vote, in **Producers** | **Withdraw the proposal** |
+| take back what you said you think of a producer | the producer, in **Producers** | **Take it back** |
 | withdraw a proposal you made to the admins | **Group**, under **Proposals** | **Withdraw the proposal** |
 | take back a vote you asked for, on a purchase or on sharing the common fund | the vote, in the purchase or in **Money** | **Take the vote back** |
 | change what you asked for in a request | the request, in **Purchases** | **Change how much you want** |
