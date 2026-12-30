@@ -204,7 +204,7 @@ async (page, people, T) => {
   // for who has asked to come in and is not in yet
   await press(asks, T.invite.invited, T.invite.ask);
   if (await asks.p.getByRole("alert").getByText(T.invite.noName).count()) await press(asks, T.invite.invited, T.invite.ask);
-  await shown(asks, T.invite.waiting);
+  await shown(asks, T.invite.oneStep);
   const slow = async (route) => {
     if (route.request().resourceType() === "fetch") await new Promise((done) => setTimeout(done, 700));
     await route.fallback();
