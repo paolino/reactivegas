@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.0.0-alpha.14](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.13...v2.0.0-alpha.14) (2026-12-30)
+
+
+### Features
+
+* the common fund goes back whole, by what each member spent, in the model ([90b2c6b](https://github.com/paolino/reactivegas/commit/90b2c6b393d49844ad5bd4cf33a5dcfa36782e5f))
+* the common fund is shared out by what each member spent ([d67fc22](https://github.com/paolino/reactivegas/commit/d67fc224a0f6cd8c3affa4aca2764ef91d48dc6a))
+* the common fund is shared out whole, by what each member spent ([2652249](https://github.com/paolino/reactivegas/commit/2652249ee90477274aea3f54a79d093e33ff5f46))
+
+
+### Bug Fixes
+
+* only the last answer about the common fund counts, and the page and the program say what they would pay ([acd890e](https://github.com/paolino/reactivegas/commit/acd890eba35f23be8ae1d159c88f6502ded1622a))
+* only the last answer about the common fund counts, and who comes back is counted anew, in the model ([5050e88](https://github.com/paolino/reactivegas/commit/5050e88e2f45f9ce0affd8f9840d4b3d55860345))
+* say that nobody who had a part has stayed in the group since ([f49ce5e](https://github.com/paolino/reactivegas/commit/f49ce5e49420a4c2f07934a0df0f2f73b94b3b32))
+* the admins are asked about the common fund one thing at a time ([a058fea](https://github.com/paolino/reactivegas/commit/a058fead44c69cf29dfbf4d2f5cd9f6bc59307ed))
+* the admins are asked about the common fund one thing at a time, in the model ([a3a7278](https://github.com/paolino/reactivegas/commit/a3a72784f2aeda8983270287392c8206e99bb4cd))
+
 ## [2.0.0-alpha.13](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.12...v2.0.0-alpha.13) (2026-12-29)
 
 
