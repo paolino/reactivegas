@@ -123,6 +123,7 @@ summary .note { grid-column: 1 / -1; }
 .group-name .to-groups { display: flex; align-items: center; gap: .55rem; max-width: 100%; min-height: 2.75rem; padding: 0; border: 0; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; }
 .group-name .to-groups::after { content: ""; flex: none; width: .45rem; height: .45rem; margin-top: -.25rem; border: solid var(--soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .top > div:has(.back) + .group-name .to-groups { margin-left: auto; padding-right: .2rem; }
+.group-name .to-groups:focus-visible { outline-offset: -3px; }
 .top > div:has(.back) + .group-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the steps still to take, said in order */
 .road { color: var(--soft); font-size: .92rem; margin: .35rem 0; padding-left: 1.3rem; }

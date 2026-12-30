@@ -16,7 +16,9 @@ resta accanto a quello che hai aperto.
 | **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, e **Lascia il gruppo**), **La tua identità**, la lingua e le **Spiegazioni** |
 
 Il nome del gruppo è in cima a ogni schermata: premilo per vedere **I tuoi gruppi**. Da
-lì ne apri un altro, chiedi di entrare in uno, o ne crei uno.
+lì ne apri un altro, chiedi di entrare in uno, o ne crei uno. Quando la pagina di un
+gruppo non si può mostrare, come mentre aspetti di essere aggiunto, al suo posto c'è
+**I tuoi gruppi**.
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un

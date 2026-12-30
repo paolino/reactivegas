@@ -337,7 +337,7 @@ en =
       , writeIdentifier: "Write the identifier of whom you want to allow."
       , wrongPassword: "This is not the password you chose when you became the manager."
       , tookOver: "You manage this server now."
-      , allowed: "Allowed. Answer the email: they can come back to the page, in the same browser, and create the group."
+      , allowed: "You gave the permission. Answer the email: they can come back to the page, in the same browser, and create the group."
       , allowedAlready: "They were allowed already."
       , disallowed: "You took the permission away."
       , usedAlready: "There is nothing to take back: it was used, or taken back before."

@@ -281,6 +281,22 @@ async (page, people, T) => {
     await sign();
     await entrance();
   });
+  await step("the name at the top waits too, and how it went is said among the groups", async () => {
+    await open();
+    await bar.waitFor(short);
+    await idle(anna);
+    await go(T.parts.you);
+    await line(anna, T.called.title);
+    await p.locator("input[name=own-name]").fill("Annina");
+    const sign = await holding((r) => r.method() === "POST", (route) => route.fallback());
+    await p.getByRole("button", { name: T.called.save, exact: true }).click();
+    await p.locator("header .to-groups").click();
+    await p.waitForTimeout(500);
+    if (!(await bar.isVisible())) throw new Error("the list is shown while a signature is on its way");
+    await sign();
+    await entrance();
+    await p.getByRole("status").getByText(T.done.called).waitFor(short);
+  });
   await step("a link to another group waits too, and what was refused is said there", async () => {
     const group = (name) => p.getByRole("heading", { level: 1, name, exact: true });
     await open();

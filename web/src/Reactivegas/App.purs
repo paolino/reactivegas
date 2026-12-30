@@ -210,8 +210,6 @@ act = case _ of
   FileChosen -> pure unit
   Notice thorough -> notice thorough
   Hush -> pure unit
-  -- of the lines in You one leads out of the group's page
-  Open [ "help" ] -> openHelp "index"
   Open thing -> H.gets _.part >>= \part -> goTo part thing
 
   Outward -> H.get >>= \st -> goTo st.part (Part.outer st.thing)
@@ -270,10 +268,7 @@ act = case _ of
     chooseGroup id
     refresh
     look
-  CloseGroup -> onlyReading do
-    leaveGroup
-    showing Browser.Backward
-    look
+  CloseGroup -> closeGroup
   -- What was on show when it was said, not what has come since
   GoOn -> H.gets _.loaded >>= traverse_ \l -> do
     liftEffect (Memory.goOn l.group l.view.actions)
@@ -384,6 +379,18 @@ leaveGroup = do
   liftEffect (Browser.save "group" "")
   forgetPasswords
   H.modify_ \s -> s { group = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+
+-- | To one's groups. What is being signed is for the group in view: that
+-- | finishes first, and how it went is said there.
+closeGroup :: forall o m. MonadAff m => Handler o m
+closeGroup = do
+  st <- H.get
+  if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> closeGroup
+  else telling st $ onlyReading do
+    leaveGroup
+    showing Browser.Backward
+    liftEffect (Browser.toTop "" "")
+    look
 
 -- | Open what a link followed in the page says.
 linked :: forall o m. MonadAff m => Handler o m
@@ -1025,7 +1032,8 @@ entrance st =
     Just { contact: Just address, allowed: false, founder: who } -> begun w.letter.title (letter st who.identity address)
     Just { contact } -> begun w.entrance.startTitle (Settings.startOffer st (isJust contact))
     Nothing -> []
-  begun title rows = [ (if alone || underWay then card title else shutCard title []) rows ]
+  -- what is written in it never changes its shape: the field would be drawn again
+  begun title rows = [ (if alone || said then card title else shutCard title []) rows ]
 
 -- | Start here a group its admins moved to this server, from its file. Where
 -- | a group moves in on request, it says whom to ask.

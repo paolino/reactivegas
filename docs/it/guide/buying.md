@@ -29,7 +29,7 @@ A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
   per chiunque.
 
 Un'offerta non obbliga nessuno, non si può cambiare, e vale per tutti gli acquisti che
-volete. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
+vuoi. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
 un'offerta**:
 
 - **Dal listino del produttore, con un'intelligenza artificiale**: premi **Copia le
@@ -76,7 +76,7 @@ cartoni, trasporto. Quando qualche ordine è coperto da un impegno accettato,
 confronta quello che andrebbe ora al produttore: quanto manca all'ordine minimo,
 poi quanto manca al trasporto gratis, oppure che il trasporto è gratis. Il costo è
 detto solo dove lo si pagherebbe. A quello che paghi non si aggiunge niente: come
-dividere il trasporto lo decidete tra voi. Di un'offerta passata l'ultimo giorno si dice che i suoi
+dividere il trasporto lo decidi con gli altri. Di un'offerta passata l'ultimo giorno si dice che i suoi
 giorni sono passati, dove la scegli e nell'acquisto. Sotto una quantità in chili o
 litri di una cosa venduta a cartoni la pagina dice che parte di un cartone è.
 

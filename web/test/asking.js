@@ -101,7 +101,7 @@ async (first, allow, T, own, shots) => {
   // Nothing of a group on the screen: no form, no list, no request
   const identityAlone = async (b) => {
     await b.heading(T.first.title).waitFor();
-    for (const title of [T.letter.title, T.entrance.startTitle, T.groups.askTitle, T.identity.title, T.moved.startTitle])
+    for (const title of [T.letter.title, T.entrance.startTitle, T.groups.title, T.groups.askTitle, T.identity.title, T.moved.startTitle])
       check((await b.heading(title).count()) === 0, "beside the identity, on its first screen: " + title);
     check((await b.page.locator("main section").count()) === 1, "more than one thing on the first screen");
   };
@@ -365,6 +365,10 @@ async (first, allow, T, own, shots) => {
   await openUp(b, T.letter.title);
   check((await b.heading(T.entrance.startTitle).count()) === 0, "a second group is offered");
   check((await b.page.locator("[name=ask-name]").inputValue()) === "", "the request of the group made is offered again");
+  // the first letter leaves the field where it is, and the next ones go in it
+  await b.page.locator("[name=ask-name]").click();
+  await b.page.keyboard.type("Another", { delay: 30 });
+  check((await b.page.locator("[name=ask-name]").inputValue()) === "Another", "what is typed goes nowhere after the first letter");
   await b.close();
 
   // Kept in a copy on the server, before there is any group

@@ -337,7 +337,7 @@ it =
       , writeIdentifier: "Scrivi l'identificativo di chi vuoi autorizzare."
       , wrongPassword: "Non è la password che hai scelto quando sei diventato gestore."
       , tookOver: "Ora gestisci tu questo server."
-      , allowed: "Hai dato l'autorizzazione. Rispondi all'email: il gruppo si crea da questa pagina, nello stesso browser da cui è stato chiesto."
+      , allowed: "Hai dato l'autorizzazione. Rispondi all'email: chi ha chiesto può tornare alla pagina, nello stesso browser, e creare il gruppo."
       , allowedAlready: "L'autorizzazione c'era già."
       , disallowed: "Hai tolto l'autorizzazione."
       , usedAlready: "Non c'è nulla da togliere: l'autorizzazione è stata usata o tolta prima."
