@@ -4,7 +4,7 @@ Prima crei la tua identità e scegli come conservarla; solo dopo viene il gruppo
 
 ## Prima, la tua identità
 
-1. Premi **Crea la mia identità**. La tua identità è un solo segreto, tenuto in
+1. Premi **Crea la tua identità**. La tua identità è un solo segreto, tenuto in
    quel browser: chi lo ha agisce al tuo posto (in **La tua identità** c'è il resto).
    In ogni gruppo di cui fai parte ha un identificativo diverso: un codice lungo che
    lì sta per te, finché non dici come ti chiami.
@@ -15,7 +15,7 @@ Prima crei la tua identità e scegli come conservarla; solo dopo viene il gruppo
      tenere queste. **Mostra** ti fa leggere quello che scrivi, e **Suggerisci una
      password** scrive sei parole al posto tuo.
    - **Con un file**: scegli una password e premi **Salva in un file**.
-   - **Ci penso dopo**: premi **Avanti**. Se il browser la perde prima che tu lo
+   - **Pensaci dopo**: premi **Avanti**. Se il browser la perde prima che tu lo
      faccia, è persa, e nessuno può ridartela. La trovi in **Tu**, sotto **La tua
      identità**.
 
@@ -24,17 +24,16 @@ scegliere, torna a questa schermata con la stessa identità.
 
 ## Poi, il gruppo
 
-Finché non sei in nessun gruppo, la pagina tiene aperto quello per cui sei lì. Il
-resto è una riga ciascuno, che si apre quando la premi: **Fai ripartire un gruppo
-dal suo file**, **La tua identità**, che dice quando è solo in questo browser, e,
-quando una richiesta è in corso, **Chiedi di entrare in un gruppo**. Prima di
-allora, chiedere di entrare in un gruppo e chiederne uno nuovo sono aperti tutti
-e due.
+La pagina ha due parti, come un gruppo ne ha cinque: **I tuoi gruppi**, e **Tu**, con
+la tua identità, la lingua e le spiegazioni. Finché non sei in nessun gruppo, **I tuoi
+gruppi** ha una riga per ogni cosa che puoi fare, che si apre quando la premi:
+**Chiedi di entrare in un gruppo**, un gruppo tuo, e **Fai ripartire un gruppo dal suo
+file**.
 
-Dove chiunque può creare un gruppo, la pagina offre **Crea un nuovo gruppo**: passa
-a [una domanda alla volta](#una-domanda-alla-volta).
+Dove chiunque può creare un gruppo, la riga è **Crea un nuovo gruppo**: aprila e
+passa a [una domanda alla volta](#una-domanda-alla-volta).
 
-Dove il server dà un gruppo solo su richiesta, trovi **Chiedi un nuovo gruppo**:
+Dove il server dà un gruppo solo su richiesta, la riga è **Chiedi un nuovo gruppo**:
 
 1. Vi presentate con un'email, chi gestisce il server risponde, e poi torni e scegli
    tre regole del gruppo.
@@ -44,8 +43,9 @@ Dove il server dà un gruppo solo su richiesta, trovi **Chiedi un nuovo gruppo**
    rispondono. Se hai già parlato con chi gestisce il server, sotto il modulo c'è il
    tuo identificativo: manda quello.
 3. Il sì è per la tua identità: torna a quella pagina con lei, nello stesso browser,
-   oppure prima apri lì il tuo file o la tua copia. Premi **Hanno detto sì: guarda
-   di nuovo**. La pagina dice che il sì è arrivato e che cosa manca. Se quel
+   oppure prima apri lì il tuo file o la tua copia. Premi **Hai avuto un
+   sì? Guarda di nuovo**. La pagina dice che il sì è arrivato e che cosa manca; finché il
+   gruppo non c'è, viene per primo in **I tuoi gruppi**, sotto **Tocca a te**. Se quel
    browser aveva già chiesto con un'altra identità, le tiene tutte e due e usa
    quella che ha il sì.
 

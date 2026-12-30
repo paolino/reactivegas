@@ -8,7 +8,7 @@
 // page of a browser that has opened the server's address.
 async (page, flood, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close, keep } =
+  const { toGroups, unshut, card, again, idle, press, said, visitor, person, follow, create, ask, add, admitted, askToJoin, close, keep } =
     people(page.context().browser(), page.url(), T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
@@ -117,8 +117,8 @@ async (page, flood, people, T) => {
     }
     await card(hana, T.members.title).waitFor({ timeout: 3000 });
     check((await card(hana, T.invite.waiting).count()) === 0, "a request is shown");
-    await press(hana, T.group.leaveTitle, T.group.another);
-    const listed = card(hana, T.groups.title).getByRole("button", { name: T.entrance.open, exact: true });
+    await toGroups(hana);
+    const listed = card(hana, T.groups.title).locator(".lines > button");
     check((await listed.count()) === 1, "the group is listed more than once");
   });
 
@@ -166,7 +166,7 @@ async (page, flood, people, T) => {
     await ivo.p.getByRole("alert").getByText(T.refusals.status429).waitFor({ timeout: 3000 });
     check((await card(ivo, T.invite.waiting).count()) === 0, "a request is shown as waiting");
     check((await card(ivo, T.account.outside).count()) === 0, "told that no admin has added them");
-    await press(ivo, T.group.title, T.group.another);
+    await toGroups(ivo);
     const row = card(ivo, T.groups.title);
     check((await row.getByText(T.groups.notMember).count()) === 0, "listed as not a member");
   });
@@ -179,7 +179,7 @@ async (page, flood, people, T) => {
     const shown = await ivo.p.locator("main").innerText();
     const [one, other] = [ivo.id, ivosPhone.id].map((id) => id.slice(0, 10));
     check(shown.includes(T.group.twice([one, other])) || shown.includes(T.group.twice([other, one])), "not said");
-    const pledged = T.code === "en" ? "Money in a pledge is not on the account" : "denaro impegnato in un acquisto non è sul conto";
+    const pledged = T.code === "en" ? "Money in a pledge is not on the account" : "soldi impegnati in un acquisto non sono sul conto";
     check(shown.includes(pledged), "nothing of pledges");
   });
 
@@ -258,7 +258,7 @@ async (page, flood, people, T) => {
     await card(lea, T.moved.untakenTitle).getByText(T.moved.keyReplaced).waitFor({ timeout: 3000 });
     check((await lea.p.getByRole("button", { name: T.groups.askAgain, exact: true }).count()) === 0, "the request is offered");
     check((await card(lea, T.invite.waiting).count()) === 0, "a request is shown as waiting");
-    await press(lea, T.moved.untakenTitle, T.groups.askTitle);
+    await toGroups(lea);
     check((await card(lea, T.groups.title).getByText(T.groups.notMember).count()) === 0, "listed as not a member");
   });
   // A third device asks too and is added: two will get the new key
@@ -270,7 +270,7 @@ async (page, flood, people, T) => {
   await again(lea);
   await must("a new key is said to be everywhere when the member's was not replaced", async () => {
     await again(lea);
-    if (await card(lea, T.moved.untakenTitle).count()) await press(lea, T.moved.untakenTitle, T.groups.askTitle);
+    if (await card(lea, T.moved.untakenTitle).count()) await toGroups(lea);
     await keep(lea, T.identity.lost);
     await press(lea, T.identity.title, T.identity.replace);
     await lea.p.getByRole("alert").getByText(leasPhone.id.slice(0, 10)).waitFor({ timeout: 3000 });
@@ -333,7 +333,8 @@ async (page, flood, people, T) => {
   });
   const lamp = await restore("lamp", ginoFile);
   await must("who lost the place cannot ask to join again from a saved file", async () => {
-    await press(lamp, T.moved.notHereTitle, T.groups.askTitle);
+    await toGroups(lamp);
+    await unshut(lamp, T.groups.askTitle);
     await lamp.p.locator("input[name=join-group]").fill(anna.id);
     await press(lamp, T.groups.askTitle, T.groups.ask);
     const asked = card(lamp, T.invite.waiting);

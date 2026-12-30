@@ -19,7 +19,7 @@
     }))) problems.push(w.name + " is left on an empty page, under " + (await w.p.locator("header").innerText()));
   };
   // What is said after a press is said to who pressed: it never names them, and
-  // the page calls them "me"
+  // it calls them "you", so the name kept for them is never seen
   const unnamed = async (w) => {
     for (const text of await w.p.locator("[role=status], [role=alert]").allInnerTexts())
       if (/(^|[^\p{L}\p{N}_-])me($|[^\p{L}\p{N}_-])/u.test(text)) problems.push(w.name + " is named after a press: " + text);
@@ -30,6 +30,7 @@
       await fromProducer(w);
       await openIt(w);
     } else {
+      await unshut(w, title);
       await card(w, title).getByRole("button", { name, exact: true }).nth(nth).click();
       // from a request, the same two questions come after its button
       if (name === T.supply.openForIt) await sayDays(w, "request/" + title);
@@ -127,11 +128,27 @@
   const choose = (within, question, name) =>
     within.getByRole("group", { name: question, exact: true }).getByRole("button", { name, exact: true }).click();
 
-  // In no group yet, the identity and the file of a group are one closed line
+  // Outside a group what can be done is a line each, among one's groups or in
+  // the part about oneself: it is opened where it is
+  const home = (w) => w.p.getByRole("navigation", { name: "Reactivegas", exact: true });
+  const ofHome = [T.identity.title, T.groups.askTitle, T.letter.title, T.entrance.startTitle, T.moved.startTitle];
   const unshut = async (w, title = T.identity.title) => {
-    await card(w, title).waitFor();
-    const line = card(w, title).locator(":scope > details:only-child:not([open]) > summary");
-    if (await line.count()) await line.click();
+    if (!ofHome.includes(title)) return;
+    await w.p.locator("main section:visible, main .lines:visible").first().waitFor();
+    if ((await card(w, title).first().isVisible()) || !(await home(w).isVisible())) return;
+    await home(w).getByRole("button", { name: title === T.identity.title ? T.parts.you : T.groups.title, exact: true }).click();
+    if (!(await card(w, title).first().isVisible())) await w.p.locator(".lines > button:visible").filter({ has: w.p.locator("b").getByText(title, { exact: true }) }).click();
+  };
+  // From anywhere to one's groups, by the one way there is: the top of the page
+  const toGroups = async (w) => {
+    await w.p.locator("header .to-groups").click();
+    await idle(w);
+  };
+  // The line of a group among one's groups, the first where no name is given
+  const groupLine = (w, name = "") => card(w, T.groups.title).locator(".lines > button").filter({ hasText: name }).first();
+  const openGroup = async (w, name) => {
+    await groupLine(w, name).click();
+    await idle(w);
   };
 
   // What can be done with one's identity is a line each, of which one is open.
@@ -268,5 +285,5 @@
   // and what is answered: what was paid, and what went back
   const settled = (paid, back = 0) => T.done.closed(T.amount(paid))(T.amount(back));
 
-  return { settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, keep, door, line, back, onlyHere, close, somebody };
+  return { settle, settled, promote, fromProducer, openIt, sayDays, propose, card, again, idle, press, said, visitor, person, follow, create, ask, askToJoin, byHand, add, admitted, join, choose, answer, unshut, toGroups, groupLine, openGroup, keep, door, line, back, onlyHere, close, somebody };
 }

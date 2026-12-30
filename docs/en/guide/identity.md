@@ -16,8 +16,8 @@ server cannot open the copy. But passwords can be tried on both for as long as
 somebody likes, without you knowing. A short password is found. Several random words
 are not, and the page can suggest six. Nobody can recover a password you forget.
 
-Elsewhere, open it with **Bring here the identity I have elsewhere**, on the first
-page under **I already have an identity**, or with the commands. If the identity you
+Elsewhere, open it with **Bring here the identity you have elsewhere**, on the first
+page under **You already have an identity**, or with the commands. If the identity you
 had is not there, it may be in another browser: messaging and mail apps often open
 pages in a browser of their own.
 
@@ -38,7 +38,7 @@ from the computer or browser where you asked, or ask anew from a new folder
 
 The server keeps nothing of a waiting place it has given away. So the page, opened at
 the group's address with such a file, says that the server has no trace of your
-identity. Either your place went to somebody else: press **Send my request to an admin**.
+identity. Either your place went to somebody else: press **Send your request to an admin**.
 Or the group is not on that server, because the admins have just moved it there: start
 it from its file.
 
@@ -90,7 +90,7 @@ This replaces your key in every group. If it cannot in one of them, say because 
 server does not answer, it says which: run it again when it can. The lost device
 signs nothing from then on where the key was replaced. Copy the file again: the
 earlier copy no longer works either. In the web page the same is in **You**, under
-**Your identity**: open **If you lost a device** and press **Replace my key**. If
+**Your identity**: open **If you lost a device** and press **Replace your key**. If
 you have left a copy on the server, first write its name and its password there,
 above the button: the copy gets the new key, and without them nothing is replaced.
 If you are waiting for a group, the page replaces the key of the identity you asked

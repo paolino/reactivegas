@@ -93,7 +93,7 @@ async (page, url, loader, T) => {
   };
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
+  const local = [T.group.readAgain, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
     T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
     T.supply.copyList, T.newAdmin.understood, T.join.openLink, T.purchase.toClose, T.purchase.allAsPledged,
     // on to the next question about a purchase to open

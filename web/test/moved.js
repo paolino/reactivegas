@@ -106,8 +106,8 @@ async (page, people, T) => {
   const over = card(bruno, T.past.overTitle).locator("li");
   same(await over.count(), 2, "purchases over");
   const flour = await over.nth(0).innerText(), oil = await over.nth(1).innerText();
-  // the page writes one's own name as "me"
-  const me = "me";
+  // the page speaks to who reads it
+  const me = T.members.you;
   for (const part of ["flour", T.past.byBuyer("anna"), T.past.returned(me)(T.amount(300))])
     check(flour.includes(part), "flour lacks " + part + ": " + flour);
   for (const part of ["oil", me + ": " + T.amount(2340) + T.past.rest(T.amount(2500))(T.amount(160))])

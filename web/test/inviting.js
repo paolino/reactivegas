@@ -5,7 +5,7 @@
 // opened the server, and the words of the page.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, again, idle, press, said, visitor, person, ask, answer, close } =
+  const { toGroups, unshut, card, again, idle, press, said, visitor, person, ask, answer, close } =
     people(page.context().browser(), page.url(), T, problems, { arriving: true, parted: true, opened: true });
   const must = async (what, promise) => {
     try {
@@ -306,7 +306,8 @@ async (page, people, T) => {
     check((await recognised.inputValue(short)) === "", "it is chosen already");
     // nor with a group asked for by its identifier, once that one is closed
     await recognised.selectOption({ index: 1 }, short);
-    await carla.p.getByRole("button", { name: T.groups.title, exact: true }).click(short);
+    await toGroups(carla);
+    await unshut(carla, T.groups.askTitle);
     await carla.p.locator("input[name=join-group]").waitFor(short);
     check((await recognised.inputValue(short)) === "", "it is chosen already for a group asked for by its identifier");
   });

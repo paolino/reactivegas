@@ -644,8 +644,8 @@ async (page, people, T) => {
     check((await dino.p.getByText(T.done.requestReady).count()) === 0, "the page still says to send it");
     await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.invite.sendAgain, exact: true }).waitFor(short);
   });
-  await step("14: who is in no group, also while waiting for one, is offered to ask to join a group", async () => {
-    await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.groups.askTitle, exact: true }).waitFor(short);
+  await step("14: who is in no group, also while waiting for one, has the way to ask to join another", async () => {
+    await dino.p.locator("header .to-groups").getByText(T.groups.title).waitFor(short);
   });
 
   // ------------------------------------------------- the three questions
@@ -661,7 +661,7 @@ async (page, people, T) => {
   ]) {
     await step("17: advice stands by each question, and nothing is chosen", async () => {
       await shows(carla, T.entrance.startTitle, unsure);
-      check((await carla.p.locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
+      check((await card(carla, T.entrance.startTitle).locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
     });
     await step("6: who has not chosen is asked to choose", async () => {
       await press(carla, T.entrance.startTitle, T.start.next);

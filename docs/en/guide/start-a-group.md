@@ -4,7 +4,7 @@ First you make your identity and choose how to keep it; only then comes the grou
 
 ## First, your identity
 
-1. Press **Make my identity**. Your identity is one secret, kept in that browser:
+1. Press **Make your identity**. Your identity is one secret, kept in that browser:
    whoever has it acts as you (**Your identity** says more of it). In each group you
    are in it has a separate identifier: a long code that stands for you there,
    until you say what you are called.
@@ -15,7 +15,7 @@ First you make your identity and choose how to keep it; only then comes the grou
      these. **Show** lets you read what you are writing, and **Suggest a password**
      writes six words for you.
    - **With a file**: choose a password and press **Save to a file**.
-   - **I will see to it later**: press **Go on**. If the browser loses it before you
+   - **See to it later**: press **Go on**. If the browser loses it before you
      do, it is gone, and nobody can give it back. You find it in **You**, under
      **Your identity**.
 
@@ -24,16 +24,16 @@ choosing, it comes back to this screen with the same identity.
 
 ## Then, the group
 
-While you are in no group, the page keeps open what you are there for. The rest is
-one line each, which opens when you press it: **Start a group from its file**,
-**Your identity**, which says when it is only in this browser, and, once a request
-is under way, **Ask to join a group**. Before that, asking to join a group and
-asking for a new one are both open.
+The page has two parts, as a group has five: **Your groups**, and **You**, with
+your identity, the language and the explanations. While you are in no group,
+**Your groups** has one line for each thing you can do, which opens when you press
+it: **Ask to join a group**, a group of your own, and **Start a group from its
+file**.
 
-Where anybody can start a group, the page offers **Start a new group**: go on to
-[one question at a time](#one-question-at-a-time).
+Where anybody can start a group, the line is **Start a new group**: open it and go
+on to [one question at a time](#one-question-at-a-time).
 
-Where the server gives groups only on request, you find **Ask for a new group**:
+Where the server gives groups only on request, the line is **Ask for a new group**:
 
 1. You introduce yourselves by email, whoever runs the server answers, and then you
    come back and choose three rules of the group.
@@ -43,8 +43,9 @@ Where the server gives groups only on request, you find **Ask for a new group**:
    have already talked with whoever runs the server, your identifier is under the
    form: send them that.
 3. The yes is for your identity: come back to that page with it, in the same
-   browser, or open your file or your copy there first. Press **They said yes: look
-   again**. The page says that the yes came, and what is left. If that browser
+   browser, or open your file or your copy there first. Press **You got a
+   yes? Look again**. The page says that the yes came, and what is left; until the group
+   is there, it comes first in **Your groups**, under **Waiting for you**. If that browser
    already asked with another identity, it keeps both and uses the one with the yes.
 
 If you run the server yourself, there is nobody to ask. In the browser where you

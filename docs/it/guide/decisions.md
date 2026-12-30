@@ -63,11 +63,11 @@ sull'acquisto, e `--silence` e `--wait` prendono un tempo, per esempio
 `14d`. La riga di comando ha prima bisogno della tua identità: vedi
 [La tua identità in più posti](identity.md).
 
-## Regole più nuove per il denaro
+## Regole più nuove per i soldi
 
-Ogni tanto una versione del programma porta regole più nuove per il denaro. Un gruppo non
+Ogni tanto una versione del programma porta regole più nuove per i soldi. Un gruppo non
 ci passa mai solo perché il programma è aggiornato: decidono i suoi responsabili. La pagina
-mostra allora **Ci sono regole più nuove per il denaro**, in **Gruppo** sotto
+mostra allora **Ci sono regole più nuove per i soldi**, in **Gruppo** sotto
 **Regole**, con quello che cambiano e **Proponi le regole nuove**. I responsabili
 rispondono sotto **Proposte**, come per ogni altra regola.
 
@@ -90,7 +90,7 @@ voto solo. I gruppi creati da adesso in poi le hanno già. Dalla riga di comando
 Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dopo.
 Quello che era scritto prima lo poteva leggere, e può averlo tenuto.
 
-Prima sistema il denaro. La pagina, prima di chiedere conferma, e `group leave`
+Prima sistema i soldi. La pagina, prima di chiedere conferma, e `group leave`
 dicono quanto passa alla cassa comune, quali acquisti vengono annullati e quali
 impegni restano negli acquisti di altri. Se restano impegni, `group leave` chiede
 prima di scrivere yes, a meno di dare `--yes`. Se nel frattempo le cifre cambiano, la
@@ -108,7 +108,7 @@ scrivere yes, a meno di dare `--yes`.
   cassa comune. Restituiscilo prima con `money withdraw`.
 - Un impegno nell'acquisto di un altro resta in quell'acquisto. Se torna indietro
   quando chi l'ha preso non è più tra i membri, perché l'acquisto è annullato o
-  l'impegno rifiutato o ridotto, va alla cassa comune, e la storia del denaro dice
+  l'impegno rifiutato o ridotto, va alla cassa comune, e la storia dei soldi dice
   di chi era. Chi nel frattempo è tornato membro lo ritrova sul suo conto. Così i
   conti, la cassa comune e gli acquisti aperti fanno sempre il totale dei contanti
   che i responsabili tengono.
@@ -122,7 +122,7 @@ scrivere yes, a meno di dare `--yes`.
   li riceve li registra sul conto di un membro, e quel membro li dà alla cassa
   comune: **Dai alla cassa comune**, oppure `money donate`.
 - Finché la cassa comune è sotto zero non si possono fare né accettare impegni
-  nuovi, pagare acquisti o restituire denaro a un membro. Un impegno già fatto si
+  nuovi, pagare acquisti o restituire soldi a un membro. Un impegno già fatto si
   può ancora cambiare, anche al rialzo. Si possono ancora registrare contanti,
   annullare acquisti e fare donazioni, ed è così che torna sopra zero.
 
@@ -158,7 +158,7 @@ propone uno attivo, anche se stesso, e gli altri approvano. Nella pagina si apre
 riga di quella persona sotto **Membri** in **Gruppo**, si preme **Proponi come nuovo
 responsabile**, e gli altri premono **Approva** sotto **Proposte**. Un membro che è
 rimasto in silenzio può essere proposto solo da sé stesso: perché lo propongano gli
-altri, prima preme **Ci sono**, sotto **Sei in silenzio**. Con i comandi
+altri, prima preme **Torna a contare**, sotto **Sei in silenzio**. Con i comandi
 (`me` sei tu):
 
 ```console

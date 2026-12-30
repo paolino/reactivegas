@@ -9,7 +9,13 @@ module Reactivegas.Page.State
   , Overdrawn
   , Periods
   , State
+  , atHome
+  , besides
   , canStart
+  , firstly
+  , paged
+  , starting
+  , startSteps
   , chooseGroup
   , chooseLanguage
   , clearPasswords
@@ -53,6 +59,7 @@ module Reactivegas.Page.State
   , keepWritten
   , ofNewGroup
   , setAside
+  , screenOf
   , showing
   , signers
   , waitingFor
@@ -452,10 +459,12 @@ start = do
     H.modify_ \s -> s { inputs = Object.delete "start step" s.inputs }
   showing Browser.Here
   H.gets _.help >>= traverse_ openHelp
+  from <- H.get
   during true do
     meanwhile
     synced
-    refresh
+    -- the page could be used since then
+    refreshFrom from
     -- what the group on show says of the server is enough
     own <- maybe false _.own <$> H.gets _.loaded
     when own (H.modify_ _ { trouble = Nothing })
@@ -795,9 +804,55 @@ canStart st = case st.founding of
 -- | Say to the browser which screen is in view, so that its back button finds
 -- | it again. The page of who runs the server is one screen, at its address.
 showing :: forall o m. MonadAff m => Browser.Way -> Handler o m
-showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.showing way case st.group of
-  Just group -> { group, screen: Manual.framed st.help (Part.screen st.part st.thing) }
-  Nothing -> { group: "", screen: Manual.framed st.help (if canStart st then fromMaybe "" (Object.lookup "start step" st.inputs) else "") }
+showing way = H.get >>= \st -> when (isNothing st.owner) $ liftEffect $ Browser.showing way
+  { group: fromMaybe "" st.group, screen: Manual.framed st.help (screenOf st) }
+
+-- | The name of the screen in view: the questions about a new group have one each.
+screenOf :: State -> String
+screenOf st
+  | isJust st.group = Part.screen st.part st.thing
+  | starting st = fromMaybe "" (Object.lookup "start step" st.inputs)
+  | otherwise = let here = atHome st in Part.screen here.part here.thing
+
+-- | The page of a group is in view, with its parts.
+paged :: State -> Boolean
+paged st = isJust st.loaded && isJust (st.group >>= \g -> Home.entryOf st.server g st.home)
+
+-- | A group is in view whose page is not: not read yet, or not one's own.
+besides :: State -> Boolean
+besides st = not (paged st) && isJust st.group && isNothing st.owner && not (Array.null st.home.secrets)
+
+-- | A new identity is seen to before anything of a group, unless a link brought
+-- | the person here.
+firstly :: State -> Boolean
+firstly st = st.choosing && isNothing st.group && isNothing st.joining && (isNothing st.asked || isNothing st.adding)
+  && not (Array.null st.home.secrets) && Array.null (Home.here st.server st.home)
+
+-- | The questions before a group is started, in turn, and what was chosen.
+startSteps :: Array String
+startSteps = [ "name", "needs", "silence", "wait", "done" ]
+
+-- | They are being asked: they are what is open.
+starting :: State -> Boolean
+starting st = isNothing st.group && st.part /= You && canStart st
+  && Array.elem (fromMaybe "" (Object.lookup "start step" st.inputs)) startSteps
+
+-- | Outside a group the page has two parts, one's groups and oneself, and is
+-- | drawn as a group is: which one is in view, and what is open in it. What is
+-- | not there, or is no more, is not open.
+atHome :: State -> State
+atHome st
+  | paged st = st
+  | Array.null st.home.secrets = inPart Group ([ [ "already" ] ] <> if isJust st.joining then [] else [ [ "file" ] ]) st
+  | firstly st = inPart Group [ [ "already" ] ] st
+  | st.part == You = inPart You [ [ "identity" ], [ "language" ], [ "explained" ] ] st
+  | isJust st.group = inPart Group [] st
+  | starting st = st { part = Group, thing = [ "start" ] }
+  | otherwise = inPart Group ([ [ "ask" ], [ "file" ] ] <> if isJust st.founding then [ [ "start" ] ] else []) st
+
+-- | This part in view, with what is open in it if it is one of these.
+inPart :: Part -> Array Part.Thing -> State -> State
+inPart part there st = st { part = part, thing = if Array.elem st.thing there then st.thing else [] }
 
 chooseGroup :: forall o m. MonadAff m => String -> Handler o m
 chooseGroup id = do
@@ -816,7 +871,11 @@ inView = do
   pure (st.group >>= \g -> Home.entryOf st.server g home)
 
 refresh :: forall o m. MonadAff m => Handler o m
-refresh = do
+refresh = H.get >>= refreshFrom
+
+-- | The same, where what was on show has been there for a while already.
+refreshFrom :: forall o m. MonadAff m => State -> Handler o m
+refreshFrom from = do
   meanwhile
   group <- H.gets _.group
   untold <- maybe (pure Nothing) settle group
@@ -825,7 +884,7 @@ refresh = do
   -- whoever went back meanwhile sees nothing of the group they left
   here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
   here group $ inView >>= case _ of
-    Nothing -> arrived
+    Nothing -> arrived (toldOut from)
     -- it cannot be told whether one of them is a member: nothing is said of
     -- another one
     Just entry | Just t <- untold, not (Groups.replaced t) -> do
@@ -863,10 +922,14 @@ refresh = do
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
               held <- liftAff (Kept.kept entry.group)
-              here group $ H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
+              here group do
+                toldOut from
+                H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
         Left t -> do
           held <- liftAff (Kept.kept entry.group)
           here group do
+            -- a group on show stays there, with what is said of it
+            H.gets _.loaded >>= \shown -> when (isJust (untakenBy t) && isNothing shown) (toldOut from)
             H.modify_ _ { untaken = untakenBy t, held = map _.read held }
             unread entry t
   where
@@ -957,10 +1020,18 @@ notice thorough = do
         liftEffect Browser.settle
         look
 
+-- | Who turns out not to be in the group in view reads so there, whatever they
+-- | had open. It is said once, and not over what was opened while a group that
+-- | was not on show was being read.
+toldOut :: forall o m. MonadAff m => State -> Handler o m
+toldOut from = H.get >>= \st ->
+  when (isJust st.loaded || (not from.outside && isNothing from.untaken && st.part == from.part && st.thing == from.thing))
+    (when (st.part /= Purchases || st.thing /= []) (goTo Purchases []))
+
 -- | There is no identity here for the group in view, but there may be one kept
 -- | for another address: the group may have moved here.
-arrived :: forall o m. MonadAff m => Handler o m
-arrived = do
+arrived :: forall o m. MonadAff m => Handler o m -> Handler o m
+arrived out = do
   st <- H.get
   let theirs = map (_ { server = st.server }) (Array.filter (\e -> st.group == Just e.group) st.home.entries)
   -- of several kept for other addresses, the one this server says most of
@@ -983,9 +1054,11 @@ arrived = do
           | t.error == "notAMember" -> do
               liftEffect (Home.keep here)
               _ <- reload
+              out
               H.modify_ _ { loaded = Nothing, outside = true }
         Left t -> do
           held <- liftAff (Kept.kept here.group)
+          when (isJust (untakenBy t)) out
           H.modify_ _ { loaded = Nothing, untaken = untakenBy t, held = map _.read held }
           unless (t.error == Server.wrongKeys.error) (failed t)
 
@@ -1019,6 +1092,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
       stillIn entry.group do
+        when (isNothing there) (toldOut st)
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
       say done

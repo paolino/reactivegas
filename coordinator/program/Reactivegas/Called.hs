@@ -52,7 +52,7 @@ learned gid said groupName members names =
          in Label{member, name, more = if maybe False (looksLikeAnother member) name then 1 else 0}
     looksLikeAnother member name =
         T.any (\c -> c == '(' || passesForAnother c) name
-            || alike name `elem` ["me", "io", "you", "tu"]
+            || alike name `elem` ["me", "io", "you", "tu", "te"]
             || (T.length (alike name) >= 6 && any (\other -> other /= member && alike name `T.isPrefixOf` alike other) everybody)
     apart labels
         | any clashes labels = apart [if clashes l then l{more = more l + 1} else l | l <- labels]
