@@ -70,10 +70,17 @@ anna money deposit carla 100.50
 echo '--- producers'
 refused noSuchProducer anna purchase open oil --from mill --until 2099-12-31
 anna producer propose mill 'Oil and flour from the mill by the river'
+bruno producer think mill yes 'The flour keeps well'
+bruno producer change mill --name 'New mill' --line 'delivery=on Thursdays'
+anna producer vote mill yes
 bruno producer vote mill yes
+carla producer list | grep -q 'New mill'
+anna producer propose joke 'Nobody sells this'
+refused signerNotAdmin carla producer remove joke
+anna producer remove joke
 
 echo '--- pledge'
-anna purchase open oil --from mill --until 2099-12-31
+anna purchase open oil --from 'New mill' --until 2099-12-31
 refused balanceTooLow bruno purchase pledge oil 900
 bruno purchase pledge oil 20
 carla purchase pledge oil 30
@@ -90,7 +97,7 @@ echo '--- purchase'
 anna purchase pay oil bruno=18.50 carla=30
 
 echo '--- refund'
-anna purchase open wine --from mill --until 2099-12-31
+anna purchase open wine --from 'New mill' --until 2099-12-31
 carla purchase pledge wine 10
 anna purchase accept wine carla
 anna purchase cancel wine
