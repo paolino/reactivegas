@@ -4,7 +4,7 @@
 // this journey uses and stops, and the words of the page.
 async (page, server, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, close } =
+  const { card, again, idle, press, said, person, create, join, keep, close } =
     people(page.context().browser(), server.url, T, problems, { lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("gone: " + what);
@@ -256,6 +256,50 @@ async (page, server, people, T) => {
   await press(bruno, T.account.outside, T.kept.removeAnyway);
   await said(bruno, T.kept.removed);
   check((await card(bruno, T.account.outside).getByRole("button", { name: T.kept.save }).count()) === 0, "it is still there");
+
+  // A server put back to before somebody changed key has every action, and not
+  // that key: who had read the change goes on with what the server has
+  const carla = await person("carla");
+  await join(anna, carla);
+  await again(anna);
+  await server.stop();
+  server.aside("before");
+  await server.start();
+  await again(carla);
+  await keep(carla, T.identity.replace);
+  await press(carla, T.identity.title, T.identity.replaceNow);
+  await again(anna);
+  await server.stop();
+  server.back("before");
+  await server.start();
+  const records = async (amount) => {
+    await again(anna);
+    await anna.p.locator("select[name=cash-member]").selectOption(carla.id);
+    await anna.p.locator("input[name=cash]").fill(amount);
+    await press(anna, T.cash.title, T.cash.deposit);
+    await said(anna, new RegExp(T.done.deposited(T.amount(100 * amount))("\n").split("\n")[0]));
+  };
+  await records("9");
+
+  // A copy that is damaged is as none, and the next reading takes its place
+  const spoil = (how) => anna.p.evaluate((how) => new Promise((done, fail) => {
+    const opening = indexedDB.open("reactivegas", 1);
+    opening.onsuccess = () => {
+      const all = opening.result.transaction("groups", "readwrite"), groups = all.objectStore("groups");
+      groups.openCursor().onsuccess = ({ target: { result: at } }) => {
+        if (!at) return;
+        const { histories, ...rest } = at.value;
+        at.update(how === "none" ? rest : { ...rest, histories: { ...histories, [Object.keys(histories)[0]]: null } });
+        at.continue();
+      };
+      all.oncomplete = () => (opening.result.close(), done());
+      all.onabort = fail;
+    };
+  }), how);
+  await spoil("null");
+  await records("8");
+  await spoil("none");
+  await records("6");
 
   unheard();
   await close();

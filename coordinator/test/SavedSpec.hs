@@ -12,7 +12,7 @@ import Data.Aeson.KeyMap qualified as KeyMap
 import Data.ByteString qualified as B
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust, isNothing)
+import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Checkpoint (canonicalJson)
@@ -56,7 +56,7 @@ spec = describe "what a checkpoint keeps" $ do
 -- | The same with one field more, in each object that has fields of its own.
 withMore :: Value -> [Value]
 withMore = \case
-    v@(Object o)
+    Object o
         | any (`KeyMap.member` o) ["money", "producers", "last"] ->
             Object (KeyMap.insert "later" Null o)
                 : [Object (KeyMap.insert k x o) | (k, y) <- KeyMap.toList o, x <- withMore y]

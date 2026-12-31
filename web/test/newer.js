@@ -23,8 +23,9 @@ async (page, people, T, history, request) => {
   await told(anna, "a request");
 
   // what the server shows
+  const events = JSON.parse(history);
   const shown = (route) =>
-    route.fulfill({ json: { head: "", kels: [{ prefix: "newer" }], news: { newer: JSON.parse(history) } } });
+    route.fulfill({ json: { head: "", kels: [{ prefix: "newer", tip: events.at(-1).event.d }], news: { newer: events } } });
   await anna.p.context().route("**/groups/*/news", shown);
   await again(anna);
   await told(anna, "the history a server shows");

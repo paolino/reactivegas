@@ -1,5 +1,5 @@
-{-# LANGUAGE GADTs #-}
 {-# LANGUAGE TupleSections #-}
+{-# OPTIONS_GHC -Werror=incomplete-patterns #-}
 
 {- |
 Module      : Reactivegas.Saved
@@ -9,7 +9,8 @@ License     : BSD-3-Clause
 
 Whatever is left out here is lost for a group that goes on from a checkpoint.
 So each type is described once, for writing and for reading alike, by its
-constructor: a field added to a type does not compile until it is said here.
+constructor: a field or a constructor added to a type does not compile until it
+is said here.
 
 All admins have to write the same bytes, also with programs of different age.
 What is new in a type is written only where it is used ('sometimes'), so that
@@ -27,7 +28,6 @@ import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Aeson.Types (FromJSON, Pair, Parser, ToJSON, parseMaybe)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (listToMaybe, mapMaybe)
 import Data.Text (Text)
 import KelGroups.Vote.State (ClosureRecord (..), Question (..), VoteState (..))
 import KelGroups.Vote.Types (ClosureCause (..), QuestionKind (..), Verdict (..))
@@ -134,21 +134,15 @@ oneOf xs word = Way (toJSON . word) $ \v -> do
     w <- parseJSON v
     maybe unknown pure (lookup w [(word x, x) | x <- xs])
 
--- | One constructor of a type that has several, by its word.
-data Case a where
-    Case :: Text -> (a -> Maybe b) -> (b -> a) -> Way b -> Case a
-
-cases :: [Case a] -> Way a
-cases cs =
-    Way (\x -> maybe Null object (listToMaybe (mapMaybe (written x) cs))) $
+{- | A type with several constructors, each by its word: how all of them are
+written, and how each is read.
+-}
+cases :: (a -> (Text, Value)) -> [(Text, Value -> Parser a)] -> Way a
+cases said readers =
+    Way (\x -> let (w, v) = said x in object [(Key.fromText w, v)]) $
         withObject "saved" $ \o -> case KeyMap.toList o of
-            [(k, v)] -> maybe unknown ($ v) (listToMaybe (mapMaybe (loaded (Key.toText k)) cs))
+            [(k, v)] -> maybe unknown ($ v) (lookup (Key.toText k) readers)
             _ -> fail "not one of several"
-  where
-    written x (Case w is _ way) = (\y -> [(Key.fromText w, write way y)]) <$> is x
-    loaded k (Case w _ make way)
-        | k == w = Just (fmap make . load way)
-        | otherwise = Nothing
 
 -- ----------------------------------------------------------
 -- The state
@@ -207,9 +201,14 @@ pledge =
 target :: Way Target
 target =
     cases
-        [ Case "close" (\case ClosePermission p -> Just p; _ -> Nothing) ClosePermission text
-        , Case "equal" (\case EqualShare n -> Just n; _ -> Nothing) EqualShare number
-        , Case "spending" (\case BySpending s -> Just s; _ -> Nothing) BySpending sharing
+        ( \case
+            ClosePermission p -> ("close", write text p)
+            EqualShare n -> ("equal", write number n)
+            BySpending s -> ("spending", write sharing s)
+        )
+        [ ("close", fmap ClosePermission . load text)
+        , ("equal", fmap EqualShare . load number)
+        , ("spending", fmap BySpending . load sharing)
         ]
 
 sharing :: Way Sharing
@@ -248,8 +247,12 @@ question =
 kind :: Way QuestionKind
 kind =
     cases
-        [ Case "collective" (\case Collective -> Just (); _ -> Nothing) (const Collective) plain
-        , Case "permission" (\case Permission x -> Just x; _ -> Nothing) Permission text
+        ( \case
+            Collective -> ("collective", write plain ())
+            Permission x -> ("permission", write text x)
+        )
+        [ ("collective", fmap (\() -> Collective) . load plain)
+        , ("permission", fmap Permission . load text)
         ]
 
 closure :: Way ClosureRecord
@@ -402,11 +405,18 @@ statement =
 about :: Way About
 about =
     cases
-        [ Case "group" (\case AboutGroup -> Just (); _ -> Nothing) (const AboutGroup) plain
-        , Case "producer" (\case AboutProducer x -> Just x; _ -> Nothing) AboutProducer text
-        , Case "offer" (\case AboutOffer x -> Just x; _ -> Nothing) AboutOffer text
-        , Case "request" (\case AboutRequest x -> Just x; _ -> Nothing) AboutRequest text
-        , Case "purchase" (\case AboutPurchase x n -> Just (x, n); _ -> Nothing) (uncurry AboutPurchase) (pairOf text number)
+        ( \case
+            AboutGroup -> ("group", write plain ())
+            AboutProducer x -> ("producer", write text x)
+            AboutOffer x -> ("offer", write text x)
+            AboutRequest x -> ("request", write text x)
+            AboutPurchase x n -> ("purchase", write (pairOf text number) (x, n))
+        )
+        [ ("group", fmap (\() -> AboutGroup) . load plain)
+        , ("producer", fmap AboutProducer . load text)
+        , ("offer", fmap AboutOffer . load text)
+        , ("request", fmap AboutRequest . load text)
+        , ("purchase", fmap (uncurry AboutPurchase) . load (pairOf text number))
         ]
 
 contact :: Way Contact

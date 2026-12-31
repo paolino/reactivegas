@@ -284,7 +284,7 @@ look actor shown signed = do
 -- | comes after that.
 type Given =
   { head :: String
-  , kels :: Array { prefix :: String }
+  , kels :: Array { prefix :: String, tip :: String }
   , movedTo :: Maybe String
   , waits :: Maybe String
   , said :: Maybe Json
@@ -316,8 +316,9 @@ read before saidBefore actor here signed =
         -- A server put back to an older file may have gone on otherwise: what is
         -- here and what it says next are then no one history. Or it has only
         -- less: the reading takes all that is here, and what the server lacks
-        -- shows by where it says the group ends. Nothing is kept of either
-        _ | not (Object.isEmpty here) && not (agrees index.head answer) -> read before saidBefore actor Object.empty signed
+        -- shows by where it says the group and every history end: a change of
+        -- key is no action of the group. Nothing is kept of either
+        _ | not (Object.isEmpty here) && not (agrees index copy.histories answer) -> read before saidBefore actor Object.empty signed
         -- A group that waits, or that the person has not yet said yes
         -- to, takes the place of nothing they have
         Right found@{ loaded: { view, question } }
@@ -347,9 +348,11 @@ read before saidBefore actor here signed =
           pure (Right found { loaded = found.loaded { copied = isJust there, holding = holding } })
         _ -> pure answer
   where
-  agrees end = case _ of
+  agrees index joined = case _ of
     Left t -> not (Array.elem t.error [ "groupNotBelievable", "historyNotBelievable" ])
-    Right { loaded } -> map fst (Array.last loaded.view.actions) == Just end
+    Right { loaded } -> map fst (Array.last loaded.view.actions) == Just index.head
+      && Array.all (\k -> (digest =<< Array.last =<< Object.lookup k.prefix joined) == Just k.tip) index.kels
+  digest event = hush (decodeJson event) <#> \(it :: { event :: { d :: String } }) -> it.event.d
 
 -- | What the rules make of the signed histories of a group.
 rebuilt

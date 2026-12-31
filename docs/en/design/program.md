@@ -78,9 +78,10 @@ says someone is not a member does not take their copy away.
 The page asks the server only for what came after what it has. In one request it says
 how much of each member's history is in the browser, and it gets the rest, all of the
 same moment. What was there and what came are then judged together from the first
-action, as if all of it had just come. Where the two make no one history, or end at
-another action than the server names, the server lost something or went on otherwise:
-nothing is kept of that reading, and the group is read again from the server alone.
+action, as if all of it had just come. Where the two make no one history, or the group
+or the history of anybody in it ends elsewhere than the server says, the server lost
+something or went on otherwise: nothing is kept of that reading, and the group is read
+again from the server alone.
 
 ## Who reads what
 
