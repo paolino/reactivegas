@@ -76,7 +76,7 @@ import Data.List (find)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text.Encoding qualified as TE
-import KelGroups.Kel (KelRefusal (NoQuantumKey), MemberKel, currentKeys, kelEvents, kelPrefix, replayKel, signaturesMeet, tip)
+import KelGroups.Kel (KelRefusal (NoQuantumKey), MemberKel, Standing (..), currentKeys, kelEvents, kelPrefix, replayKel, signaturesMeet, standsFrom, tip)
 import KelGroups.Locked (quantumOf)
 import Keri.Cesr.DerivationCode (DerivationCode (..))
 import Keri.Cesr.Encode qualified as Cesr
@@ -300,15 +300,16 @@ isCurrent kel seed = fst (currentKeys kel) == [publicKeyText seed]
 -- | What the last inception or rotation committed to.
 committed :: MemberKel -> [Text]
 committed kel =
-    foldl (\before e -> fromMaybe before (next (event e))) [] (kelEvents kel)
+    foldl (\before e -> fromMaybe before (next (event e))) (maybe [] standingNextKeys (standsFrom kel)) (kelEvents kel)
   where
     next = \case
         Inception InceptionData{nextKeys} -> Just nextKeys
         Rotation RotationData{nextKeys} -> Just nextKeys
         _ -> Nothing
 
+-- | The events before what a checkpoint says of it are not here.
 nextNumber :: MemberKel -> Int
-nextNumber = (+ 1) . eventSequenceNumber . event . last . kelEvents
+nextNumber kel = 1 + foldl (\_ e -> eventSequenceNumber (event e)) (maybe (-1) standingSn (standsFrom kel)) (kelEvents kel)
 
 -- | Sign a text with one key, whichever the history has in use.
 signWith :: Seed -> ByteString -> Text

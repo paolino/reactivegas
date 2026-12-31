@@ -527,10 +527,16 @@ seesWith checked p w@World{kels, end, count, program} = do
                             shown = joined (encodeGroup who early past []) (encodeGroup who later' (pastOn who told timed) [])
                          in [(n, "the actions") | map fst (actionsOf later') /= [d | (d, _) <- drop n (actionsOf seen)]]
                                 <> [(n, Key.toText k) | (k, v) <- KeyMap.toList (fieldsOf (encodeGroup who seen everything [])), KeyMap.lookup k shown /= Just v]
+                                <> [(n, "what is signed next") | signedOn known (Just later') /= signedOn kels (Just seen)]
                                 <> [(n, "what is put away next") | either (const Nothing) (Just . encodeKept) (keptOf who known later' told) /= either (const Nothing) (Just . encodeKept) (keptOf who kels seen signedAll)]
         | otherwise = []
       where
         signedAll = pastOn who noPast (fst (walkOn seen))
+        signedOn histories' here =
+            [ anchorOn payload >>= \a -> pure (LB.toStrict . encodingToLazyByteString . encodeSignedEvent <$> interaction (seedsOf p) a (histories' Map.! who))
+            | payload <- [Present, App (written (Deposit (idOf bruno) 100)), Propose (Remove (idOf bruno))]
+            , let anchorOn = first (T.pack . show) . signedAnchor (readerOf who (seedsOf p)) histories' ((idOf anna,) <$> here) (fresh w) moment
+            ]
         everything = pastOn who signedAll (snd (walkOn seen))
         late = Set.fromList (map fst (drop n (actionsOf seen)))
         before = Map.map (\kel -> replayed' (takeWhile ((`Set.notMember` late) . Keri.eventDigest . event) (kelEvents kel))) kels
