@@ -3,9 +3,9 @@ import Reactivegas.DiskPurchases
 /-!
 # The money rules on the disk
 
-Every action of the money rules but the sharing out of the common fund, which
-is about everyone, done from the lines it is about: at most one purchase and
-the accounts its money goes to or comes from.
+Every action of the money rules done from the lines it is about: at most one
+purchase and the accounts its money goes to or comes from. Sharing out the
+common fund is about everyone, and goes from one account to the next.
 -/
 
 set_option linter.unusedSimpArgs false
@@ -46,14 +46,25 @@ theorem Books.Hold.refund (ps : List Pledge) : ∀ {b : Books} {s : State}, b.Ho
   | nil => exact fun h => h
   | cons p ps ih => exact fun h => ih (h.conto p.user p.amount)
 
+/-- The same money to each of some accounts, one after the other. -/
+def Books.each (b : Books) (us : List Key) (w : Int) : Books :=
+  us.foldl (fun b u => b.conto u w) b
+
+theorem Books.Hold.each (us : List Key) (w : Int) : ∀ {b : Books} {s : State}, b.Hold s →
+    (b.each us w).Hold { s with conti := us.foldl (fun acc u => bump acc u w) s.conti } := by
+  induction us with
+  | nil => exact fun h => h
+  | cons u us ih => exact fun h => ih (h.conto u w)
+
 /-- The books hold a state by its accounts and cash boxes alone. -/
 theorem Books.Hold.of {b : Books} {s s' : State} (h : b.Hold s) (e : s'.conti = s.conti)
     (e' : s'.casse = s.casse) : b.Hold s' :=
   ⟨e ▸ h.conti, h.contiLt, e' ▸ h.casse, h.casseLt⟩
 
-/-- What the program does for an action, from the lines it is about; the sharing
-out of the common fund and the votes are not for it. -/
-def Sheet.act (view : KelGroups.GroupView) (d : Sheet) (signer : Key) :
+/-- What the program does for an action, from the lines it is about; the votes are
+not for it. `may` is the word of whoever is asked before the common fund is
+shared out. -/
+def Sheet.act (view : KelGroups.GroupView) (may : Int → Bool) (d : Sheet) (signer : Key) :
     AppEvent → Option (Option Sheet)
   | .openPurchase c => some <|
     if isResponsabile view signer && !(d.buys c).isSome then
@@ -121,6 +132,12 @@ def Sheet.act (view : KelGroups.GroupView) (d : Sheet) (signer : Key) :
       if isResponsabile view signer && x.referente == signer && x.pending.isEmpty then
         some { d.over c with
           books := d.books.refund (toPayees view (x.accepted ++ x.pending)) } else none
+  | .backdonate w => some <|
+    let members := memberKeys view
+    let n : Int := members.length
+    if isResponsabile view signer && decide (0 < w)
+        && decide (amount (d.books.conti comuneId) ≥ n * w) && may w then
+      some { d with books := (d.books.conto comuneId (-(n * w))).each members w } else none
   | e => (d.books.act view signer e).map fun r => r.map fun b => { d with books := b }
 
 /-- What came of an action on the disk is what came of it in the model. -/
@@ -138,9 +155,10 @@ theorem placePledge_id (x : Collection) (u : Key) (v : Int) : (placePledge x u v
 
 /-- **The money rules are taken from the disk as the model takes them**, and an
 action the model refuses is refused. -/
-theorem sheet_right (view : KelGroups.GroupView) (auth : BackdonateAuth) {d : Sheet}
+theorem sheet_right (view : KelGroups.GroupView) (auth : BackdonateAuth) (may : Int → Bool) {d : Sheet}
     {s : State} (h : d.Hold s) (signer : Key) (e : AppEvent) (r : Option Sheet)
-    (hr : d.act view signer e = some r) : Alike r (step view s signer e auth) := by
+    (asked : ∀ w, auth s w = may w)
+    (hr : d.act view may signer e = some r) : Alike r (step view s signer e auth) := by
   have fund : d.books.short = decide (stalled s) := by
     simp only [Books.short, stalled, comuneBal, bal_on_disk h.books.conti]
   have line : ∀ u, amount (d.books.conti u) = bal s.conti u :=
@@ -186,7 +204,12 @@ theorem sheet_right (view : KelGroups.GroupView) (auth : BackdonateAuth) {d : Sh
     simp only [Sheet.act, Books.act, Option.map_some, Option.some.injEq] at hr
     exact plain _ rfl hr.symm fun s' e => by
       simp only [step] at e; split at e <;> simp at e; subst e; rfl
-  case backdonate w => simp [Sheet.act, Books.act] at hr
+  case backdonate w =>
+    simp only [Sheet.act, Option.some.injEq] at hr; subst hr
+    simp only [step, comuneBal, line, asked]
+    split
+    · exact ⟨(h.books.conto comuneId _).each _ w, h.buys, h.lt⟩
+    · trivial
   case openQuestion => simp [Sheet.act, Books.act] at hr
   case cast => simp [Sheet.act, Books.act] at hr
   case renounce => simp [Sheet.act, Books.act] at hr
