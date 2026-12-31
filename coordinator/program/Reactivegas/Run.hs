@@ -1343,7 +1343,8 @@ signedOn a choose = go tries []
             -- An earlier attempt may be the one recorded
             Right there -> pure (digest, fromMaybe seen (lookup digest tried), there)
             Left (Refused name _)
-                | name `elem` ["prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem"], n > 1 -> do
+                | name `elem` ["prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem"]
+                , n > 1 -> do
                     -- one part in 256 of the longest wait, as many times as chance says
                     part <- maybe 0 (fromIntegral . fst) . B.uncons <$> getRandomBytes 1
                     threadDelay (part * min 2_000_000 (150_000 * 2 ^ (tries - n)) `div` 256)
