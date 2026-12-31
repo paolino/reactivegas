@@ -209,7 +209,17 @@ async (page, server, people, T) => {
   server.aside("whole");
   await server.start();
   await bruno.p.addInitScript(() => {
-    if (sessionStorage.getItem("full")) IDBObjectStore.prototype.put = function () { this.transaction.abort(); };
+    // a disk that is full is said once the page has asked for all it wants
+    if (sessionStorage.getItem("full")) IDBObjectStore.prototype.put = function () {
+      const { transaction } = this;
+      queueMicrotask(() => {
+        try {
+          transaction.abort();
+        } catch {
+          // it was already
+        }
+      });
+    };
   });
   await bruno.p.evaluate(() => sessionStorage.setItem("full", "yes"));
   await again(bruno);
