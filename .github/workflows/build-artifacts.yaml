@@ -54,6 +54,10 @@ jobs:
           PART: 2/2
         run: scripts/release/try-release-artifact "$TAG" "$RUNNER_TEMP/release"
 
+      # A release has these signed: here only that they can be listed
+      - name: List the hashes of the archive and of the page
+        run: scripts/release/release-hashes "$TAG" "$RUNNER_TEMP/release"
+
       - name: Upload the packaged bundle
         uses: actions/upload-artifact@v6
         with:

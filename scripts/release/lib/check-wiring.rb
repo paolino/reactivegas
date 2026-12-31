@@ -161,6 +161,19 @@ if release
            "release.yml: job #{publish_name} must check the released commit before the upload")
       want(before.any? { |run| run.include?('scripts/release/try-release-artifact') },
            "release.yml: job #{publish_name} must try the archive before the upload")
+
+      # An archive that could not be signed is not uploaded, and what is signed is
+      # the list made from that archive.
+      steps = steps_of(publish_job)
+      listed = steps.index { |step| step['run'].to_s.include?('scripts/release/release-hashes') }
+      signed = steps.index { |step| step['uses'].to_s.start_with?('actions/attest@') }
+      uploaded = steps.index { |step| step['run'].to_s.include?('gh release upload') }
+      want(listed && signed && uploaded && listed < signed && signed < uploaded &&
+           steps[signed]['with'].is_a?(Hash) && steps[signed]['with']['subject-checksums'].to_s.end_with?('/hashes'),
+           "release.yml: job #{publish_name} must sign the hashes of the archive and of the page before the upload")
+      permissions = publish_job['permissions'].is_a?(Hash) ? publish_job['permissions'] : {}
+      want(permissions['id-token'] == 'write' && permissions['attestations'] == 'write',
+           "release.yml: job #{publish_name} must be allowed to sign: id-token and attestations, write")
     end
   end
 end

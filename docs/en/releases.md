@@ -81,6 +81,42 @@ extra, or prefix/suffix-colliding record all rejected. It also fails on any
 unrelated extra file in the directory, because "a matching asset is present" is
 a weaker claim than "this asset is all there is".
 
+### Whether it is what GitHub built
+
+The validator says that the archive is the one of its tag. Two more commands say where
+it comes from. They need GitHub's `gh` and nothing of this repository:
+
+```console
+$ gh release verify-asset "$TAG" "$ASSET" --repo paolino/reactivegas
+$ gh attestation verify "$ASSET" --repo paolino/reactivegas \
+    --signer-workflow paolino/reactivegas/.github/workflows/release.yml \
+    --source-ref refs/heads/master
+```
+
+- The first says that this is the file published under that tag. It holds for the
+  releases published while *immutable releases* is on in the settings of the
+  repository: neither their files nor their tag can be replaced afterwards.
+- The second says that the `Release` workflow of this repository built it. The workflow
+  signs the hash of the archive in a public log before it uploads it.
+
+For older releases both find no attestation and fail; for one uploaded by hand the second does.
+Neither says that the program is good: whoever can write to the repository can publish
+another release. With the setting on, they cannot put another file under the same name.
+
+The hash of each file of the web page is signed as well, so the page a server sends can
+be compared with the released one, file by file:
+
+```console
+$ curl -sSfo index.js https://gas.example.org/index.js
+$ gh attestation verify index.js --repo paolino/reactivegas \
+    --signer-workflow paolino/reactivegas/.github/workflows/release.yml \
+    --source-ref refs/heads/master
+```
+
+This passes for a file of any signed release. It checks what the server sent to that
+command: it can send something else to a browser.
+`scripts/release/release-hashes "$TAG" .` prints the same list from an archive.
+
 ## The version authority
 
 `.release-please-manifest.json` is the **sole** source of the release version.
@@ -149,8 +185,10 @@ nothing.
 
 4. **Wait for the publish job.** `publish-linux` runs only when Release
    Please reports `release_created == 'true'`. It checks out the emitted
-   `tag_name` — not `master` — packages the bundle, checks and tries it, uploads
-   it, and only then shows the release, as the latest one.
+   `tag_name` — not `master` — packages the bundle, checks and tries it, signs the
+   hashes of the archive and of the page in it, uploads it, and only then shows the
+   release, as the latest one. With *immutable releases* on, that is when its files
+   and its tag are locked: what is wrong afterwards takes a new version.
 
 ## If the publish job fails
 
@@ -172,6 +210,9 @@ without its archive. Do not show the draft by hand before the archive is on it.
   $ gh release edit "$TAG" --draft=false --prerelease=false --latest
   ```
 
+  An archive uploaded this way is not signed by the workflow, and `gh attestation
+  verify` says so.
+
 - A failure in the program itself: the tag stays where it is. Delete the draft
   with `gh release delete "$TAG"`, repair on `master`, and publish the next
   version the same way.
@@ -181,8 +222,8 @@ without its archive. Do not show the draft by hand before the archive is on it.
 The `Release` workflow has no `pull_request` trigger, so a pull request can
 never publish; the publish job is gated on `release_created`, so a `master` push
 that creates no release uploads nothing; the asset is built from the emitted
-tag, so its provenance is immutable; and the release is a draft until the asset
-is on it.
+tag, so its provenance is immutable; its hashes are signed before it is uploaded;
+and the release is a draft until the asset is on it.
 `scripts/release/check-release-wiring` asserts each of these structurally on
 every CI run, and `--self-test` seeds a deliberate defect against each assertion
 to prove it can still fail.
