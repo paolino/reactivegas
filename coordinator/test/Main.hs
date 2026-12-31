@@ -9,6 +9,7 @@ import NoticeSpec qualified
 import ProducersSpec qualified
 import ReaderSpec qualified
 import ReadingSpec qualified
+import SavedSpec qualified
 import SentenceSpec qualified
 import SupplySpec qualified
 import Test.Hspec (hspec)
@@ -22,6 +23,7 @@ main = hspec $ do
     NoticeSpec.spec
     ReaderSpec.spec
     ReadingSpec.spec
+    SavedSpec.spec
     LeanSpec.spec
     LimitsSpec.spec
     SentenceSpec.spec

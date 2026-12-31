@@ -52,7 +52,7 @@ import KelGroups.Group qualified as Payload (Payload (..))
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
 import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)
-import KelGroups.Replay (lineOf)
+import KelGroups.Replay (From (Founding), lineOf)
 import KelGroups.Said (Answer (Last), Said (saidText), say)
 import KelGroups.ServerKey (ServerSigner, signerFrom, signerKey)
 import KelGroups.Vote.Types (Ballot (..))
@@ -230,7 +230,7 @@ spec = describe "a group read by its members" $ do
         let three = with [carla] together
             added = right (anchorOf' anna (Add (idOf carla)) three)
             wrong@World{kels} = record anna (spoiltFor (idOf carla) added) three
-            a = last (chainActions (right (lineOf kels (idOf anna) (lastAction wrong))))
+            a = last (chainActions (right (lineOf Founding kels (idOf anna) (lastAction wrong))))
             before = listToMaybe (readKeys (reading (right (sees bruno together))))
             -- the name of a wrong one, which no program keeps: it shows
             -- that the copies are not looked at

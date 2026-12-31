@@ -23,11 +23,12 @@ async (page, people, T, history, request) => {
   await told(anna, "a request");
 
   // what the server shows
-  const shown = (route) => route.fulfill({ contentType: "application/json", body: history });
-  await anna.p.context().route("**/kel/*", shown);
+  const shown = (route) =>
+    route.fulfill({ json: { head: "", kels: [{ prefix: "newer" }], news: { newer: JSON.parse(history) } } });
+  await anna.p.context().route("**/groups/*/news", shown);
   await again(anna);
   await told(anna, "the history a server shows");
-  await anna.p.context().unroute("**/kel/*", shown);
+  await anna.p.context().unroute("**/groups/*/news", shown);
 
   // the browser's own copy, when the server does not answer
   await again(anna);

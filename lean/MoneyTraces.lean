@@ -224,6 +224,8 @@ def moveJson : Move → Json
   | .group _ (.app _) => Json.null
   -- no history of the money takes a group to another server
   | .group _ (.come _ _) => Json.null
+  -- nor has an admin sign what a checkpoint of it holds
+  | .group _ (.vouch _ _) => Json.null
 
 def sorted (l : List String) : List String :=
   (l.toArray.qsort (· < ·)).toList

@@ -35,6 +35,8 @@ instance : Lean.ToJson Payload where
     | .present => Lean.Json.str "present"
     | .come to key => Lean.Json.mkObj
         [("come", Lean.toJson to), ("server", Lean.toJson key)]
+    | .vouch at_ print => Lean.Json.mkObj
+        [("vouch", Lean.toJson at_), ("print", Lean.toJson print)]
     | .app data =>
         match decodeEvent data with
         | some event => Lean.Json.mkObj [("app", Lean.toJson event)]
@@ -62,7 +64,10 @@ instance : Lean.FromJson Payload where
             | .error _ =>
                 match j.getObjValAs? Nat "withdraw" with
                 | .ok i => .ok (.withdraw i)
-                | .error _ => .error s!"unknown payload {j.compress}"
+                | .error _ =>
+                    match j.getObjValAs? Nat "vouch" with
+                    | .ok at_ => (j.getObjValAs? Nat "print").map (.vouch at_)
+                    | .error _ => .error s!"unknown payload {j.compress}"
 
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.Sovereign.Action
 deriving instance Lean.ToJson, Lean.FromJson for KelGroups.GroupState
@@ -115,6 +120,11 @@ here and not left to the round trip. -/
 #guard (Lean.toJson ([.leave, .present, .add 1, .propose (.remove 2),
     .approve 3] : List Payload)).compress ==
   "[\"leave\",\"present\",{\"add\":1},{\"propose\":{\"remove\":{\"x\":2}}},{\"approve\":3}]"
+
+#guard (Lean.toJson (Payload.vouch 5 6)).compress == "{\"print\":6,\"vouch\":5}"
+
+#guard (Lean.fromJson? (Lean.toJson (Payload.vouch 5 6))).toOption ==
+  some (Payload.vouch 5 6)
 
 #guard (Lean.toJson (Fixtures.app (.deposit "bob" 40))).compress ==
   "{\"app\":{\"deposit\":{\"user\":\"bob\",\"v\":40}}}"

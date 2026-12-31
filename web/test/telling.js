@@ -145,7 +145,7 @@ async (page, people, T) => {
 
   // Nobody is told by who has not signed in
   for (const [at, body] of [["alerts", { endpoint: "https://web.push.apple.com/a", key: "", auth: "" }], ["alerts/wake", { who: [bruno.identity] }]]) {
-    const refused = await fetch(new URL(at, link), { method: "POST", headers: { "Content-Type": "application/json", "Reactivegas-Reads": "7" }, body: JSON.stringify(body) });
+    const refused = await fetch(new URL(at, link), { method: "POST", headers: { "Content-Type": "application/json", "Reactivegas-Reads": "8" }, body: JSON.stringify(body) });
     check(refused.status === 401, at + " answers " + refused.status + " to a stranger");
   }
   check(problems.length === 0, problems.join("; "));

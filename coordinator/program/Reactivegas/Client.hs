@@ -242,18 +242,20 @@ ofNewerProgram = \case
 historyAt :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyAt Session{server, token} path prefix = do
     answer <- request server (Just token) path Nothing
-    pure $ do
-        body <- answer
-        events <- believe (eitherDecode body >>= traverse decodeSignedEvent)
-        kel <- case events of
-            [] -> believe (Left "an empty history")
-            e : es -> case replayKel e es of
-                -- What a newer program wrote is not said to be wrong
-                Left NewerKind -> Left (CannotRead newerSaid)
-                replayed -> believe (first show replayed)
-        if kelPrefix kel == prefix
-            then Right kel
-            else believe (Left "the history of somebody else")
+    pure $ answer >>= believe . eitherDecode >>= historyOf prefix
+
+historyOf :: Text -> [Value] -> Either Problem MemberKel
+historyOf prefix given = do
+    events <- believe (traverse decodeSignedEvent given)
+    kel <- case events of
+        [] -> believe (Left "an empty history")
+        e : es -> case replayKel e es of
+            -- What a newer program wrote is not said to be wrong
+            Left NewerKind -> Left (CannotRead newerSaid)
+            replayed -> believe (first show replayed)
+    if kelPrefix kel == prefix
+        then Right kel
+        else believe (Left "the history of somebody else")
 
 -- | The history of the identity signed in.
 ownHistory :: Session -> IO (Either Problem MemberKel)
@@ -265,7 +267,7 @@ and whom an admin is letting in.
 historyIn :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyIn session gid who = historyAt session ("/groups/" <> gid <> "/kel/" <> who) who
 
-data Index = Index Text [Text] (Maybe Text) (Maybe Text) (Maybe Said)
+data Index = Index Text [Text] (Maybe Text) (Maybe Text) (Maybe Said) (Map Text [Value])
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
@@ -275,6 +277,7 @@ instance FromJSON Index where
             <*> o .:? "movedTo"
             <*> o .:? "waits"
             <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
+            <*> o .: "news"
 
 newtype Key = Key ServerKey
 
@@ -300,26 +303,22 @@ fetchGroup ::
     Integer ->
     Text ->
     IO (Either Problem (Map Text MemberKel, Text, Maybe Address, Maybe Address, Maybe Said, Seen))
-fetchGroup session@Session{server, token} me checks now gid = do
-    answer <- request server (Just token) ("/groups/" <> gid) Nothing
-    case answer >>= believe . eitherDecode of
-        Left e -> pure (Left e)
-        Right (Index headDigest prefixes moved waits said) -> do
-            fetched <-
-                traverse
-                    (historyIn session gid)
-                    prefixes
-            pure $ do
-                -- a false history is told before one that a newer program
-                -- wrote, whatever their order, as kelgroups tells a file
-                kels <- maybe (sequence fetched) Left (find (not . ofNewerProgram) (lefts fetched))
-                let known = Map.fromList [(kelPrefix k, k) | k <- kels]
-                seen <- first notRead (seeGroup me now known checks gid headDigest)
-                let voted = place (latest seen)
-                unless (isNothing moved || moved == fmap addressText voted) $
-                    believe (Left "it says that the group has moved where its admins did not vote")
-                there <- traverse (either (believe . Left . T.unpack) Right . placeOf) waits
-                pure (known, headDigest, voted <* moved, there, said, seen)
+fetchGroup Session{server, token} me checks now gid = do
+    -- nothing of the group is here: all of each history is asked for
+    answer <- request server (Just token) ("/groups/" <> gid <> "/news") (Just (encode (object ["have" .= object []])))
+    pure $ do
+        Index headDigest prefixes moved waits said news <- answer >>= believe . eitherDecode
+        let read' = [historyOf p (Map.findWithDefault [] p news) | p <- prefixes]
+        -- a false history is told before one that a newer program
+        -- wrote, whatever their order, as kelgroups tells a file
+        kels <- maybe (sequence read') Left (find (not . ofNewerProgram) (lefts read'))
+        let known = Map.fromList [(kelPrefix k, k) | k <- kels]
+        seen <- first notRead (seeGroup me now known checks gid headDigest)
+        let voted = place (latest seen)
+        unless (isNothing moved || moved == fmap addressText voted) $
+            believe (Left "it says that the group has moved where its admins did not vote")
+        there <- traverse (either (believe . Left . T.unpack) Right . placeOf) waits
+        pure (known, headDigest, voted <* moved, there, said, seen)
   where
     notRead e = case e of
         Reading.NotBelievable _ -> NotBelievable (unreadable e)
