@@ -183,11 +183,11 @@ has, and says what accounts they saw, so if it opens and agrees for the newcomer
 that admin signed for both. The page and the command that shows the group say how
 many have and who is missing, until it is enough. The newcomer is held back in
 nothing. This is
-[proved of the model](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/lean/KelGroups/Sovereign/Countersigned.lean),
+[proved of the model](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/lean/KelGroups/Sovereign/Countersigned.lean),
 as long as at most half of the admins would sign for what is false.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -430,7 +430,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
