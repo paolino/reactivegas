@@ -76,14 +76,16 @@ opens the next time. If the server takes nothing more from the page that is kept
 page says so and offers to wait for the whole new release and open it. A
 group shown from the browser's copy is judged by the same rules, and nothing can be
 signed on it. A server that shows less than the browser has does not replace the
-copy until the member chooses to go on with what the server has, and a server that
-says someone is not a member does not take their copy away.
+copy. No member goes on with less alone: more than half of the admins they knew have
+to stand by it, and then they are asked. A server that says someone is not a member
+does not take their copy away.
 
 The page asks the server only for what came after what it has. In one request it says
 how much of each member's history is in the browser, and it gets the rest, all of the
 same moment. The rules go on from what the group had come to, and take the new actions
 one after the other; the outcome is the one of the whole history
-(`lean:KelGroups.Sovereign.same_as_with_the_history`), and the tests read every group they build both
+([proved of the library's model](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/lean/KelGroups/Sovereign/Checkpoint.lean#L210)),
+and the tests read every group they build both
 ways and compare all that the page is told. Then the new state and its rows are written
 together, or not at all, and the new actions are forgotten. Two windows of one browser
 write only on the state they began from: the one that comes second reads again. Where the
