@@ -849,6 +849,14 @@ type Words =
       -- the address it came to, which is not this one, and the day
       , cameThere :: String -> String -> String
       , lacks :: String
+      , nothingLost :: String
+      -- how many actions, and the day of the first
+      -- which actions are missing, where it is known, or nothing
+      , which :: Int -> String -> String
+      , waitsWithout :: String -> String
+      , chosen :: String -> String
+      , dropped :: String
+      , stillHere :: String
       , adminsThen :: String -> String
       , gone :: String -> String
       , nothingReplaced :: String
@@ -906,10 +914,9 @@ type Words =
       , withheld :: String
       , withheldByAnother :: String
       , who :: String
-      , nothing :: String
-      , goOn :: String
+      , kept :: String
+      , notKept :: String
       , nothingSigned :: String
-      , wentOn :: String
       , before :: String -> String
       }
   , parts ::

@@ -291,17 +291,16 @@ type Waiting =
   -- | more must
   , said :: Array String
   , needed :: Int
-  -- | The newest action of what was brought there
-  , carried :: Maybe String
   }
 
 -- | The group come somewhere by its admins' own signatures: when, where to, and
 -- | the digest of the signature that completed it.
 type Arrival = { at :: Number, url :: String, digest :: String }
 
--- | A question to ask: what a yes to it is kept as, whether what the person had
--- | seen is not all here, and the arrival it is about, if it is about one.
-type Asked = { key :: String, lacks :: Boolean, arrival :: Maybe Arrival }
+-- | A question to ask: what a yes to it is kept as, if there is a yes to give,
+-- | the arrival it is about, if it is about one, and whether something the person
+-- | had seen is not there.
+type Asked = { key :: Maybe String, arrival :: Maybe Arrival, lacks :: Boolean }
 
 type View =
   { time :: Number

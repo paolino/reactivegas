@@ -1,4 +1,4 @@
-Usage: reactivegas group come [--server URL]
+Usage: reactivegas group come [--server URL] [--yes]
 
 Say, as an admin, that the group goes on at the server where it waits
 
@@ -8,6 +8,10 @@ Available settings:
 
   Where the group waits (default: where your identity is kept)
   option: --server URL
+
+  Do not ask when what waits there lacks actions you have seen
+  switch: --yes
+  default: False
 
 Examples:
   reactivegas group come

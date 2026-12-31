@@ -323,7 +323,7 @@ async (page, people, T) => {
   await again(anna);
   check(given && (await missingCard.count()) === 0, "one old reading is taken for lost actions");
   await anna.p.unroute(readingGroup, onceOld);
-  // answered so every time, it is said, and nothing is signed until one goes on
+  // answered so every time, it is said, and nothing is signed until it has them again
   const restored = asBefore;
   await anna.p.route(readingGroup, restored);
   // a button drawn before the server was put back: that actions are missing is
@@ -346,13 +346,15 @@ async (page, people, T) => {
   const [, , howMany, lastSigned] = signedBefore.text.split("\n");
   check(Number(howMany) > actionsShownNow.length && !actionsShownNow.includes(lastSigned), "the proof proves nothing");
   await said(anna, T.server.proofSaved);
-  await record();
-  await refused(anna, T.lost.nothingSigned);
-  await press(anna, T.lost.title, T.lost.goOn);
-  await said(anna, T.lost.wentOn);
+  // the group is shown as it was last read, and there is nothing to sign with
+  check((await anna.p.locator("select[name=cash-member]").count()) === 0, "cash can be recorded while actions are missing");
+  // nobody goes on without them alone: the server has to have them again
+  await missingCard.getByText(T.lost.who).waitFor();
   await again(anna);
-  check((await missingCard.count()) === 0, "who went on is told again");
+  await missingCard.waitFor();
   await anna.p.unroute(readingGroup, restored);
+  await again(anna);
+  check((await missingCard.count()) === 0, "what the server has again is said to be missing");
   // a server that signs nothing is said to be so, until it signs again
   const unsigned = async (route) => {
     const response = await route.fetch();

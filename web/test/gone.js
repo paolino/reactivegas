@@ -145,17 +145,24 @@ async (page, server, people, T) => {
   check((await tooOld.count()) === 0, "the new page is said to be old");
   await slowly();
 
-  // the last copy is not removed with one press, and can be put back from what
-  // is on show
+  // the last copy is not removed with one press, and is put back from the server
   await press(bruno, T.kept.cardTitle, T.kept.remove);
   await card(bruno, T.kept.cardTitle).getByText(T.kept.lastOne).waitFor();
   await press(bruno, T.kept.cardTitle, T.kept.leaveIt);
   await press(bruno, T.kept.cardTitle, T.kept.remove);
   await press(bruno, T.kept.cardTitle, T.kept.removeAnyway);
   await said(bruno, T.kept.removed);
-  check(inOrder(await saves(bruno, T.kept.title, T.kept.save)) === inOrder(given), "the group on show cannot be saved");
+  // what is on show is not the group any more: there is nothing to save
+  for (const [title, name] of [[T.kept.title, T.kept.save], [T.kept.cardTitle, T.kept.allow]])
+    check((await card(bruno, title).getByRole("button", { name, exact: true }).count()) === 0, "a copy that was removed can still be used");
+  await server.start();
+  await again(bruno);
   await press(bruno, T.kept.cardTitle, T.kept.allow);
   await said(bruno, T.kept.keptNow);
+  await again(bruno);
+  await server.stop();
+  await again(bruno);
+  await own.waitFor();
   // asked again, it still does not answer
   await press(bruno, T.kept.title, T.group.readAgain);
   await own.waitFor();
@@ -198,6 +205,9 @@ async (page, server, people, T) => {
   await server.start();
   await again(bruno);
   await deposit("3");
+  await server.stop();
+  server.aside("whole");
+  await server.start();
   await bruno.p.addInitScript(() => {
     if (sessionStorage.getItem("full")) IDBObjectStore.prototype.put = function () { this.transaction.abort(); };
   });
@@ -211,8 +221,7 @@ async (page, server, people, T) => {
   await missing.getByText(T.kept.hasSome).waitFor();
   check((await missing.getByText(T.kept.hasMissing).count()) === 0, "a copy that has a part is said to have all");
   check(inOrder(await saves(bruno, T.lost.title, T.kept.save)) === inOrder(whole), "the part that is here cannot be saved");
-  await press(bruno, T.lost.title, T.lost.goOn);
-  await said(bruno, T.lost.wentOn);
+  check((await missing.getByRole("button").count()) === 1, "one alone can go on without what is missing");
 
   // The server was started with nothing: this browser has the group
   await server.stop();
@@ -221,7 +230,7 @@ async (page, server, people, T) => {
   await again(bruno);
   const nowhere = T.moved.notHereTitle;
   await card(bruno, nowhere).waitFor();
-  check(inOrder(await saves(bruno, nowhere, T.kept.save)) === inOrder(given), "the group is not saved where the server has nothing");
+  check(inOrder(await saves(bruno, nowhere, T.kept.save)) === inOrder(whole), "the group is not saved where the server has nothing");
   await server.stop();
   server.back("whole");
   await server.start();
@@ -244,8 +253,6 @@ async (page, server, people, T) => {
 
   // Whom the server lets in no more has the group they had read
   await again(anna);
-  // the server has not what they had recorded last
-  await press(anna, T.lost.title, T.lost.goOn);
   // two admins, so that one of them can be removed by the others
   const dora = await person("dora");
   await join(anna, dora);

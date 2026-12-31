@@ -40,7 +40,6 @@ module Reactivegas.Kept (
     resumed,
 ) where
 
-import Control.Monad ((>=>))
 import Data.Aeson (Value, toJSON)
 import Data.Aeson.Types (parseMaybe)
 import Data.List (foldl')
@@ -58,7 +57,7 @@ import Reactivegas.Buying (Buying (Buying, money, notebook, supply))
 import Reactivegas.Changes (Changes (..), Gone (..), PledgeChange (..), Why (..), changesOn, noChanges)
 import Reactivegas.Money (Money (purchases), Purchase (purchaseId))
 import Reactivegas.Money qualified as Money
-import Reactivegas.Movements (Decided (..), Ended (..), History (..), Line (..), Movement (..), historyOn, noHistory)
+import Reactivegas.Movements (Decided (..), Ended (..), History (..), Line (..), Movement (..), Over (..), historyOn, noHistory)
 import Reactivegas.Producers (Known (..), Notebook (written))
 import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading (Earlier (..), Seen (Seen, begun, chain, countersigned, reading), buyingProgram, earlierWith)
@@ -78,6 +77,8 @@ data Past = Past
     -- ^ With the group after the last step
     , everCalled :: Map Text Text
     -- ^ What each producer written down was last called, also those taken off
+    , boughtFrom :: Set Text
+    -- ^ The producers of the purchases that are over
     , recordAsked :: Map Text Text
     -- ^ The action that opened the latest vote on what is written of each
     , producerAsked :: Map Text Text
@@ -89,7 +90,7 @@ data Past = Past
     }
 
 noPast :: Past
-noPast = Past noHistory (emptyGroup, noChanges) Map.empty Map.empty Map.empty Set.empty False
+noPast = Past noHistory (emptyGroup, noChanges) Map.empty Set.empty Map.empty Map.empty Set.empty False
 
 -- | One step after the other, for this reader.
 pastOn :: Text -> Past -> [Step] -> Past
@@ -97,6 +98,7 @@ pastOn reader past steps =
     (foldl' one past steps)
         { history = after
         , changes = changesOn reader (changes past) steps
+        , boughtFrom = boughtFrom past <> Set.fromList [Supply.buyProducer b | Over{wasOf = Just b} <- over after]
         , moved = moved past || any (any ((== reader) . account) . entries) (movements after)
         }
   where
@@ -153,6 +155,7 @@ keptOf who kels seen@Seen{chain, reading, countersigned} past = do
             , keptPast =
                 past
                     { history = (history past){movements = [], over = []}
+                    , everCalled = Map.restrictKeys (everCalled past) (boughtFrom past <> Set.fromList (map knownId (written notebook)))
                     , recordAsked = Map.restrictKeys (recordAsked past) (Set.fromList [knownId k | k <- written notebook, Just _ <- [knownChange k]])
                     , producerAsked = Map.restrictKeys (producerAsked past) (Set.fromList [Supply.producerName p | p <- Supply.producers supply, Just _ <- [Supply.producerPoll p]])
                     , ordered = Set.intersection (ordered past) (Set.fromList (map purchaseId (purchases money)))
@@ -225,11 +228,7 @@ theEarlier =
             <$> always "count" earlierCount count'
             <*> always "last" earlierLast (perhaps text)
             <*> always "signed" earlierSigned number
-            <*> always "carried" earlierCarried (perhaps text)
             <*> always "in" earlierIn truth
-            <*> always "coming" earlierComing (listOf place)
-  where
-    place = Way (write text . addressText) (load text >=> either (fail . show) pure . address)
 
 theCountersigned :: Way Countersigned
 theCountersigned =
@@ -247,6 +246,7 @@ thePast =
             <$> always "history" history theHistory
             <*> always "changes" changes (Way (write theChanges . snd) (fmap (emptyGroup,) . load theChanges))
             <*> always "called" everCalled (byName text)
+            <*> always "boughtFrom" boughtFrom plain
             <*> always "recordAsked" recordAsked (byName text)
             <*> always "producerAsked" producerAsked (byName text)
             <*> always "ordered" ordered plain

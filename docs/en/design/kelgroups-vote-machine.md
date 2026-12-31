@@ -246,8 +246,11 @@ copy holding all that was recorded has the same accounts
 (`lean:KelGroups.moved_money_is_the_same`). Both are laws of the model's server,
 which, given a copy the admins did not move to it, waits for them to say that the
 group comes. The program's server waits in the same way, with one exception:
-`reactivegas recover`, run by whoever runs the server, serves such a group at
-once. That step is not in the model, and neither law speaks of it.
+`reactivegas recover`, run by whoever runs the server, serves at once a group the
+server does not have, or a copy holding all it had. That step is not in the
+model, and neither law speaks of it. With `--over`, for a copy that lacks some
+of what the server had, the server waits, and the admins say that the group
+comes.
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
 empty chain. Along a history the group keeps an admin while it has members

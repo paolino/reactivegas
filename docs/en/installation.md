@@ -310,10 +310,13 @@ with it. Take the copy with `sudo`, and keep it where only you can read it.
 ## Restore a backup
 
 A backup holds what was signed up to the moment it was made. What was signed
-afterwards is not in it, and is signed again: tell members from which day.
-Members added afterwards are added again, and permissions to create a group are
-given again. Members who had seen what is missing are told so by their own page
-or command: see [When actions are missing](guide/server.md#when-actions-are-missing).
+afterwards is not in it, and members who had seen it sign nothing until the server
+has it again: their own page or command says so. Whoever has the group with those
+actions, an admin above all, gives it to you in a file, and you load it with
+`reactivegas recover` before anything else is signed. If nobody has them, the admins
+choose to go on without: see [When actions are
+missing](guide/server.md#when-actions-are-missing). Permissions to create a group are
+given again.
 
 ```console
 $ sudo systemctl stop reactivegas

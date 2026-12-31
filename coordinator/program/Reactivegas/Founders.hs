@@ -27,7 +27,10 @@ module Reactivegas.Founders (
     anIdentifier,
     openDoor,
     isOpen,
+    Recovery (..),
     recovering,
+    putAway,
+    letGo,
     onlyFounders,
     ownerSays,
 ) where
@@ -38,6 +41,7 @@ import Control.Monad (join, when)
 import Crypto.Hash (Digest, SHA256, hashlazy)
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (eitherDecode, encode, object, (.=))
+import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Types (Pair, parseEither)
 import Data.ByteString (ByteString)
 import Data.ByteString.Lazy qualified as LB
@@ -49,10 +53,11 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
-import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (StillServed), decodeCopy)
+import KelGroups.Address (Address, address, addressText)
+import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (Diverges, LacksRecorded, StillServed), decodeCopy, encodeCopy)
 import KelGroups.Group (Action (..), Hosted (..), Payload (Genesis), decodeAction, movedAway)
 import KelGroups.Kel.Codec (decodeSignedEvent)
-import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), hostedNow, lookupGroup, startFrom)
+import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), hostedNow, lookupGroup, startFrom, startOver)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (fitsACopy, largestCopy, passOver, refusal, refused, replay, skew, upTo)
@@ -75,6 +80,9 @@ withFounders histories use =
         execute_ c "PRAGMA busy_timeout = 30000"
         execute_ c "CREATE TABLE IF NOT EXISTS founders (identity TEXT PRIMARY KEY, created TEXT)"
         execute_ c "CREATE TABLE IF NOT EXISTS recoveries (copy TEXT PRIMARY KEY)"
+        -- What a server starts over from and where, and what it had before
+        execute_ c "CREATE TABLE IF NOT EXISTS fresh_starts (copy TEXT PRIMARY KEY, address TEXT NOT NULL)"
+        execute_ c "CREATE TABLE IF NOT EXISTS put_away (id INTEGER PRIMARY KEY, held TEXT NOT NULL, copy BLOB NOT NULL)"
         -- One at most: the key that speaks for the owner
         execute_ c "CREATE TABLE IF NOT EXISTS owner (one INTEGER PRIMARY KEY CHECK (one = 1), key TEXT NOT NULL)"
         -- The PINs that were used, and what the owner said in the last minutes
@@ -223,14 +231,39 @@ anIdentifier i = T.length i == 44 && T.all (\x -> isAscii x && isAlphaNum x || x
 answered :: [Pair] -> Response
 answered = responseLBS status200 [(hContentType, "application/json")] . encode . object
 
-{- | During the action, the server starts this copy of a group wherever its
-history ends. Only who runs the server can write this here.
+-- | What whoever runs the server asks of it with a copy.
+data Recovery
+    = {- | To start it wherever its history ends, or to have again what the
+      server lost of a group that it serves
+      -}
+      GiveBack
+    | {- | To put away what it has of the group, and to wait at this address for
+      the admins to say that the group goes on from the copy
+      -}
+      StartOver Address
+
+{- | During the action, the server does this with this copy of a group. Only who
+runs the server can write this here.
 -}
-recovering :: Founders -> LB.ByteString -> IO a -> IO a
-recovering (Founders c) body =
-    bracket_
-        (execute c "INSERT OR IGNORE INTO recoveries (copy) VALUES (?)" (Only (digestOf body)))
-        (execute c "DELETE FROM recoveries WHERE copy = ?" (Only (digestOf body)))
+recovering :: Founders -> Recovery -> LB.ByteString -> IO a -> IO a
+recovering (Founders c) how body = case how of
+    GiveBack ->
+        bracket_
+            (execute c "INSERT OR IGNORE INTO recoveries (copy) VALUES (?)" (Only (digestOf body)))
+            (execute c "DELETE FROM recoveries WHERE copy = ?" (Only (digestOf body)))
+    StartOver there ->
+        bracket_
+            (execute c "INSERT OR REPLACE INTO fresh_starts (copy, address) VALUES (?, ?)" (digestOf body, addressText there))
+            (execute c "DELETE FROM fresh_starts WHERE copy = ?" (Only (digestOf body)))
+
+{- | What the server had of a group before it started over, oldest first, until
+it is let go.
+-}
+putAway :: Founders -> Text -> IO [(Int, LB.ByteString)]
+putAway (Founders c) g = query c "SELECT id, copy FROM put_away WHERE held = ? ORDER BY id" (Only g)
+
+letGo :: Founders -> Int -> IO ()
+letGo (Founders c) = execute c "DELETE FROM put_away WHERE id = ?" . Only
 
 digestOf :: LB.ByteString -> Text
 digestOf body = T.pack (show (hashlazy body :: Digest SHA256))
@@ -249,13 +282,15 @@ groups are made here: by anyone, or by asking at this email address.
 @POST /groups?group=<identifier>@ takes in a group from its copy. What the
 admins voted is judged by kelgroups; here, only whether it is let in. A large
 body is read only from a group that was named and allowed, and none is kept for
-a group that is served here: who knows its identifier could fill the memory.
+a group that is served here, unless whoever runs the server is giving it one:
+who knows its identifier could fill the memory.
 -}
 onlyFounders :: Maybe Text -> Founders -> MemberKels s -> IO Middleware
 onlyFounders contact fs@(Founders c) kels = do
     -- What was interrupted when the program stopped
     founders fs >>= mapM_ (settle . identity)
     execute_ c "DELETE FROM recoveries"
+    execute_ c "DELETE FROM fresh_starts"
     lock <- newMVar ()
     pure $ \app req respond -> case (requestMethod req, pathInfo req) of
         ("GET", ["new-groups"]) -> respond (answer ["contact" .= contact])
@@ -277,7 +312,8 @@ onlyFounders contact fs@(Founders c) kels = do
                 _ -> app again respond
         ("POST", ["groups"]) -> do
             let named = join (lookup "group" (queryToQueryText (queryString req)))
-            here <- maybe (pure False) served named
+            given <- recoveries
+            here <- if given then pure False else maybe (pure False) served named
             may <- maybe (pure False) mayStart named
             if
                 | here -> passOver largestCopy req >> respond (refused status409 "stillServed" (whyNot (CopyRefused StillServed)))
@@ -292,12 +328,20 @@ onlyFounders contact fs@(Founders c) kels = do
             then respond (refusal status413 TooLarge "This has more parts than a copy of a group can have.")
             else withMVar lock $ \() -> do
                 [Only asked] <- query c "SELECT count(*) FROM recoveries WHERE copy = ?" (Only (digestOf body))
+                over <- query c "SELECT address FROM fresh_starts WHERE copy = ?" (Only (digestOf body))
                 case eitherDecode body >>= decodeCopy of
                     Right copy
+                        | [Only there] <- over
+                        , Right here <- address there ->
+                            startOver kels here (keepAway (copyGroup copy)) copy >>= \case
+                                Right _ -> respond (answer ["group" .= copyGroup copy])
+                                Left why -> respond (refusal status422 NotStarted (whyNot why))
                         | asked > (0 :: Int) ->
                             startFrom kels Nothing Recover copy >>= \case
                                 Right _ -> respond (answer ["group" .= copyGroup copy])
-                                Left why -> respond (refusal status422 NotStarted (whyNot why))
+                                Left why -> do
+                                    serves <- served (copyGroup copy)
+                                    respond (refusal status422 NotStarted (whyNot why <> (if serves && chosen why then toStartOver else "")))
                         | isJust contact -> do
                             -- Written down first, as for a creation
                             can <- if Just (copyGroup copy) == named then mayCreate (copyGroup copy) (copyGroup copy) else pure False
@@ -305,15 +349,25 @@ onlyFounders contact fs@(Founders c) kels = do
                                 then app again respond `finally` settle (copyGroup copy)
                                 else respond notTakenIn
                     _ -> app again respond
+    keepAway g old = execute c "INSERT INTO put_away (held, copy) VALUES (?, ?)" (g, encodingToLazyByteString (encodeCopy old))
+    -- Of two histories only the admins choose one
+    chosen = \case
+        CopyRefused LacksRecorded -> True
+        CopyRefused (Diverges _) -> True
+        _ -> False
+    toStartOver = " Nothing was changed. If the admins choose to go on from this copy, start the group over from it: add --over FILE, and what the server has now is written to that file."
+    recoveries = do
+        [Only n] <- query_ c "SELECT (SELECT count(*) FROM recoveries) + (SELECT count(*) FROM fresh_starts)"
+        pure (n > (0 :: Int))
     -- Neither waiting for its admins nor gone: kelgroups refuses its copy
     served g = do
         now <- hostedNow kels
         pure (Map.member g (hostedChains now) && Map.notMember g (hostedWaits now) && isNothing (movedAway now g))
     mayStart g = do
-        [Only recoveries] <- query_ c "SELECT count(*) FROM recoveries"
+        given <- recoveries
         here <- lookupGroup kels g
         allowed <- maybe (pure False) unused =<< find fs g
-        pure (recoveries > (0 :: Int) || isJust here || allowed)
+        pure (given || isJust here || allowed)
     notTakenIn =
         refusal
             status403

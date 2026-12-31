@@ -1,6 +1,6 @@
-Usage: reactivegas recover COPY --data FILE --server URL
+Usage: reactivegas recover COPY --data FILE --server URL [--over FILE]
 
-Start a group on your server from a copy, if its old server is gone
+Give your server a group back from a copy: one its old server lost with itself, or actions yours has lost
 
 Available settings:
   Show this help text
@@ -16,6 +16,9 @@ Available settings:
   Address of the server, for example https://gas.example.org
   option: --server URL
   env: REACTIVEGAS_SERVER URL
+
+  Start the group over from this copy, and write what the server has of it to this file. It waits until more than half of its admins say that it goes on from the copy (reactivegas group come)
+  option: --over FILE
 
 Examples:
   reactivegas recover choir.group --data group.db --server http://localhost:8080

@@ -1162,11 +1162,11 @@ main = hspec $ do
                     says w "anna" ["group", "list"] "you are a member"
                 pure ()
 
-        it "says, to who had seen them, that the server lost actions, and lets them go on" $
+        it "says, to who had seen them, that the server lost actions, until it has them again" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
                 let backedUp = folder </> "backup"
-                    later = folder </> "later"
+                    whole = folder </> "whole"
                     lost = "The server no longer has actions you have seen"
                     quiet w who = do
                         out <- output w who ["group", "show"]
@@ -1186,6 +1186,7 @@ main = hspec $ do
                     () <$ output w "anna" ["group", "add", asked, "--yes"]
                     () <$ output w "dora" ["group", "show"]
                     says w "bruno" ["group", "show"] "14.00"
+                    says w "bruno" ["group", "download", whole] "The whole group is in"
                 serving port backedUp $ \restored -> do
                     let w = restored{folderOf = folder}
                         warned who args = do
@@ -1205,7 +1206,8 @@ main = hspec $ do
                     (out, err) <- warned "bruno" ["group", "show"]
                     out `shouldSatisfy` ("12.00" `isInfixOf`)
                     err `shouldSatisfy` ("2 actions, the first signed on " `isInfixOf`)
-                    err `shouldSatisfy` ("reactivegas group go-on" `isInfixOf`)
+                    err `shouldSatisfy` ("reactivegas recover" `isInfixOf`)
+                    err `shouldSatisfy` ("Only more than half of the admins can choose" `isInfixOf`)
                     -- the server had signed what it lost: the proof is in a file
                     err `shouldSatisfy` ("the server had signed that the group had " `isInfixOf`)
                     let proof = last (words err)
@@ -1215,7 +1217,7 @@ main = hspec $ do
                     says w "bruno" ["group", "list"] "you had seen actions it no longer has"
                     -- who had not seen them is not alarmed
                     quiet w "carla"
-                    -- nothing is signed until one says so
+                    -- nothing is signed until it has them again
                     refuses w "anna" ["money", "deposit", "bruno", "1"] "Nothing was signed"
                     refuses w "anna" ["money", "deposit", "bruno", "1"] lost
                     (_, after) <- warned "bruno" ["group", "show"]
@@ -1223,28 +1225,11 @@ main = hspec $ do
                     -- who was added meanwhile is not told more than is known
                     refuses w "dora" ["group", "show"] "no admin has added you yet, or you are no longer in it"
                     refuses w "dora" ["group", "show"] "if nobody removed you, the server has lost actions you had seen"
-                    -- going on
-                    says w "anna" ["group", "go-on"] "You go on with what the server has now"
+                    -- the copy of one of them gives it back all that it lost
+                    _ <- readProcess "reactivegas" (["recover", whole, "--data", backedUp </> "group.db"] <> serverOf w) ""
+                    mapM_ (quiet w) ["anna", "bruno", "carla", "dora"]
                     () <$ output w "anna" ["money", "deposit", "bruno", "1"]
-                    says w "anna" ["group", "show"] "13.00"
-                    says w "anna" ["group", "go-on"] "Nothing you had seen is missing"
-                    -- the others are still told, until they say so too
-                    _ <- warned "bruno" ["group", "show"]
-                    (kept, _, why) <- readProcessWithExitCode "reactivegas" ["backup", "--data", backedUp </> "group.db", "--to", later] ""
-                    (kept, why) `shouldBe` (ExitSuccess, "")
-                    -- signed after bruno was told: not shown to bruno
-                    () <$ output w "anna" ["money", "deposit", "bruno", "1"]
-                    says w "bruno" ["group", "go-on"] "You go on with what the server has now"
-                    -- a new computer cannot know
-                    let file = folder </> "bruno.identity"
-                    (saved, _, _) <- commandWith "secret\nsecret\n" w "bruno" ["identity", "save", file]
-                    saved `shouldBe` ExitSuccess
-                    (loaded, _, _) <- commandWith "secret\n" w "elsewhere" ["identity", "load", file, "--server", address w]
-                    loaded `shouldBe` ExitSuccess
-                    quiet w "elsewhere"
-                -- going on took only what had been shown: without what was
-                -- signed afterwards, nothing bruno saw is missing
-                serving port later $ \again -> quiet again{folderOf = folder} "bruno"
+                    says w "bruno" ["group", "show"] "15.00"
 
         it "does not take for lost what another reading of one's own saw meanwhile" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -1341,7 +1326,7 @@ main = hspec $ do
             err `shouldSatisfy` ("no admin has added you yet" `isInfixOf`)
             err `shouldNotSatisfy` ("lost actions" `isInfixOf`)
 
-        it "does not go on with what was shown of an earlier loss" $ withServer $ \w -> do
+        it "goes back with no server that answers as it did before" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             let deposit n = () <$ output w "anna" ["money", "deposit", "bruno", n]
             answers <- newMVar Map.empty
@@ -1375,14 +1360,12 @@ main = hspec $ do
                     second' <- readMVar answers
                     deposit "3"
                     _ <- show'
-                    before first' >> warned
-                    now' >> show'
-                    -- another loss, of less: what was shown then is not this
-                    before second'
-                    refuses w "bruno" ["group", "go-on"] "Look at the group"
-                    warned
-                    says w "bruno" ["group", "go-on"] "You go on"
-                    says w "bruno" ["group", "show"] "14.00"
+                    for_ [first', second'] $ \then' -> do
+                        before then' >> warned
+                        refuses w "bruno" ["group", "present"] "Nothing was signed"
+                        now' >> show'
+                    says w "bruno" ["group", "present"] "taking part"
+                    says w "bruno" ["group", "show"] "17.00"
 
         it "remembers nothing of an action the server never had" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
@@ -2452,7 +2435,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["8"]
+                answered = answeredTo ["9"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -2707,7 +2690,7 @@ main = hspec $ do
             kept <- listDirectory (folderOf w </> "dora" </> "copies")
             kept `shouldSatisfy` ((== 1) . length)
 
-        it "goes on nowhere without being told of an action that is not there" $ withServer $ \w -> do
+        it "goes on without an action that is not there only where more than half of the admins chose it" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
                 there = serverOf w
                 following = ["group", "follow"] <> there
@@ -2718,14 +2701,68 @@ main = hspec $ do
             says w "bruno" (["group", "start", copy] <> there) "waits on"
             says w "bruno" following "0 of its 3 admins"
             says w "bruno" ["group", "come"] "1 of its 3 admins has said so"
+            -- it waits for them, and says what it has not
+            says w "dora" following "What waits there lacks actions you have seen: 1 action, signed on "
             says w "carla" following "1 of its 3 admins"
             says w "carla" ["group", "come"] "now"
-            refuses w "dora" following "actions you have seen are not there"
-            refuses w "dora" following "Nothing here was changed"
-            -- nothing was: the old server is still the one asked
-            refuses w "dora" ["group", "show"] "nobody listens there"
-            says w "dora" (following <> ["--anyway", "--yes"]) ("You go on with this group on " <> address w)
-            says w "dora" ["group", "show"] "Members"
+            (code, shown, why) <- command w "dora" following
+            code `shouldBe` ExitFailure 1
+            shown `shouldSatisfy` ("Actions you have seen are not there: 1 action, signed on " `isInfixOf`)
+            shown `shouldSatisfy` ("The admins chose to go on without them" `isInfixOf`)
+            why `shouldSatisfy` ("nothing to read your yes from" `isInfixOf`)
+            refuses w "dora" ["group", "present"] "The admins chose that"
+            says w "dora" (following <> ["--yes"]) ("You go on with this group on " <> address w)
+            shows <- output w "dora" ["group", "show"]
+            shows `shouldSatisfy` ("Members" `isInfixOf`)
+            shows `shouldNotSatisfy` ("7.00" `isInfixOf`)
+            says w "dora" ["group", "present"] "taking part"
+            -- the admin who had signed what is not there is asked as well
+            refuses w "anna" following "nothing to read your yes from"
+            says w "anna" (following <> ["--yes"]) "You go on with this group"
+            says w "anna" ["money", "deposit", "dora", "3"] "3.00 € deposited"
+            says w "dora" ["group", "show"] "3.00"
+
+        it "starts a forked group over from the copy the admins chose, and keeps what was there" $ withServer $ \w -> do
+            let early = folderOf w </> "early"
+                before = folderOf w </> "before"
+                old = folderOf w </> "old"
+                there = serverOf w
+                recover file more = ["recover", file, "--data", folderOf w </> "group.db"] <> there <> more
+                run args = readProcessWithExitCode "reactivegas" args ""
+            _ <- start w "anna" ["bruno", "dora"]
+            says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
+            says w "anna" ["money", "deposit", "dora", "5"] "deposited"
+            says w "bruno" ["group", "download", early] "The whole group is in"
+            says w "anna" ["money", "deposit", "dora", "2"] "deposited"
+            says w "dora" ["group", "show"] "7.00"
+            says w "anna" ["group", "download", before] "The whole group is in"
+            -- less than the server has is not given back: the admins choose it
+            (plain, _, why) <- run (recover early [])
+            plain `shouldBe` ExitFailure 1
+            why `shouldSatisfy` ("add --over FILE" `isInfixOf`)
+            says w "dora" ["group", "show"] "7.00"
+            (over, said, wrong) <- run (recover early ["--over", old])
+            (over, wrong) `shouldBe` (ExitSuccess, "")
+            said `shouldSatisfy` (("What the server had of the group is in " <> old) `isInfixOf`)
+            said `shouldSatisfy` ("2 of its 2 admins must" `isInfixOf`)
+            -- all that was there is in the file
+            (==) <$> (decodeFileStrict old :: IO (Maybe Value)) <*> decodeFileStrict before >>= (`shouldBe` True)
+            -- the same file is not written over
+            (again, _, no) <- run (recover early ["--over", old])
+            again `shouldBe` ExitFailure 1
+            no `shouldSatisfy` ("is already there" `isInfixOf`)
+            refuses w "anna" ["money", "deposit", "dora", "1"] "waits"
+            says w "bruno" ["group", "come"] "1 of its 2 admins has said so"
+            knowingly w "anna" ["group", "come", "--yes"] "now"
+            -- bruno had seen nothing that is not here
+            says w "bruno" ["group", "present"] "taking part"
+            for_ ["anna", "dora"] $ \who -> do
+                refuses w who ["group", "present"] "the group goes on"
+                says w who ["group", "follow", "--yes"] "You go on with this group"
+                says w who ["group", "present"] "taking part"
+            says w "dora" ["group", "show"] "5.00"
+            says w "anna" ["money", "deposit", "dora", "1"] "deposited"
+            says w "dora" ["group", "show"] "6.00"
 
         it "names the admins a member knew who are not there, where the admins brought the group" $ withServer $ \w -> do
             let copy = folderOf w </> "choir"
@@ -2739,10 +2776,15 @@ main = hspec $ do
                 says g "dora" ["group", "show"] "bruno"
             -- the copy from before bruno was made an admin
             says w "anna" (["group", "start", copy] <> there) "waits on"
-            says w "anna" (following <> ["--anyway"]) "0 of its 1 admin"
-            says w "anna" ["group", "come"] "now"
+            says w "anna" following "0 of its 1 admin"
+            knowingly w "anna" ["group", "come", "--yes"] "now"
+            -- dora knew two admins, and one of them alone chose this
             refuses w "dora" following "actions you have seen are not there"
-            (_, asked, _) <- command w "dora" (following <> ["--anyway"])
+            refuses w "dora" following "Nothing here was changed"
+            -- the other is no admin here, and stands by it by signing on
+            says w "bruno" (following <> ["--yes"]) "You go on with this group"
+            says w "bruno" ["group", "present"] "taking part"
+            (_, asked, _) <- command w "dora" following
             asked `shouldSatisfy` ("Admins you knew who are not among them: " `isInfixOf`)
 
         it "asks the founder's permission for a copy that waits, and takes a longer one in its place" $
@@ -2795,8 +2837,9 @@ main = hspec $ do
             (code, out, err) <- on w [copy]
             (code, err) `shouldBe` (ExitSuccess, "")
             out `shouldSatisfy` ("with 2 members" `isInfixOf`)
-            (_, _, twice) <- on w [copy]
-            twice `shouldSatisfy` ("already" `isInfixOf`)
+            -- the same copy again gives it nothing, and does no harm
+            (again, _, twice) <- on w [copy]
+            (again, twice) `shouldBe` (ExitSuccess, "")
             for_ ["bruno", "anna"] $ \who ->
                 says w who (["group", "follow"] <> serverOf w) "You go on with this group"
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
@@ -2844,10 +2887,12 @@ main = hspec $ do
             says w "bruno" ["group", "download", late] "The whole group is in"
             _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf new </> "group.db"] <> serverOf new) ""
             refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf new) "actions you have seen are not there"
-            refuses w "bruno" (["group", "follow", "--copy", late, "--anyway"] <> serverOf new) "the last actions are missing"
             says w "bruno" ["group", "show"] "20.00"
             refuses w "bruno" (["group", "follow"] <> serverOf new) "actions you have seen are not there"
-            says w "bruno" (["group", "follow", "--anyway"] <> serverOf new) "the last actions are missing"
+            -- until whoever runs it has the later copy
+            _ <- readProcess "reactivegas" (["recover", late, "--data", folderOf new </> "group.db"] <> serverOf new) ""
+            says w "bruno" (["group", "follow"] <> serverOf new) ("on " <> address new)
+            says w "bruno" ["group", "show"] "20.00"
 
         it "finds the new address in a copy when the old server is gone" $ withServer $ \new -> do
             let copy = folderOf new </> "copy"
@@ -2871,15 +2916,8 @@ main = hspec $ do
             says w "anna" ["money", "deposit", "bruno", "7"] "deposited"
             says w "anna" ["group", "follow"] ("on " <> address rescue)
             -- nor does a copy with actions that are not here, and no other vote
-            -- following says what was seen and is not there, and goes on
-            -- only when asked to
+            -- following says what was seen and is not there, and goes nowhere
             refuses w "anna" (["group", "follow"] <> serverOf new) "not there: 1 action, signed on "
-            says w "anna" (["group", "follow", "--anyway"] <> serverOf new) "not there: 1 action, signed on "
-            says w "anna" ["group", "present"] "taking part"
-            says w "anna" ["group", "download", copy <> "2"] "The whole group is in"
-            refuses w "anna" (["group", "follow"] <> serverOf rescue) "Nothing here was changed"
-            says w "anna" (["group", "follow", "--anyway"] <> serverOf rescue) "missing"
-            refuses w "anna" ["group", "follow", "--copy", copy <> "2"] ("What is on " <> address rescue)
             says w "anna" ["group", "show"] "37.00"
 
         it "goes straight to the last address in a copy" $ withServer $ \w -> withServer $ \last' -> do
@@ -2900,6 +2938,9 @@ main = hspec $ do
                 late = folderOf w </> "late"
             _ <- start w "anna" ["bruno"]
             says w "anna" ["group", "download", early] "The whole group is in"
+            -- Bruno goes on elsewhere, before anything else is signed
+            _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf rescue </> "group.db"] <> serverOf rescue) ""
+            says w "bruno" (["group", "follow"] <> serverOf rescue) ("on " <> address rescue)
             withServer $ \away -> do
                 says w "anna" ["group", "move", address away] "Proposed and approved."
                 says w "anna" ["group", "follow"] ("on " <> address away)
@@ -2907,11 +2948,10 @@ main = hspec $ do
                 says w "anna" ["group", "move", address w] "Proposed and approved."
                 says w "anna" ["group", "download", late] "The whole group is in"
                 says w "anna" ["group", "follow"] ("on " <> address w)
-            -- Bruno went on elsewhere, with what was known before
-            _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf rescue </> "group.db"] <> serverOf rescue) ""
-            says w "bruno" (["group", "follow"] <> serverOf rescue) ("on " <> address rescue)
             says w "bruno" ["group", "follow", "--copy", late] ("on " <> address w)
             says w "bruno" ["group", "show"] "30.00"
+            -- who has seen that is not taken back to where it is not
+            refuses w "bruno" (["group", "follow"] <> serverOf rescue) "actions you have seen are not there"
 
         it "finishes a move that was stopped half way" $ withServer $ \w -> withServer $ \new -> do
             _ <- start w "anna" ["bruno"]
@@ -2953,10 +2993,13 @@ main = hspec $ do
             says w "bruno" ["group", "follow"] ("on " <> address new)
             -- a file older than what the server in use has adds nothing to it
             refuses w "anna" (["group", "follow"] <> serverOf w) "actions you have seen are not there"
-            says w "anna" (["group", "follow", "--anyway"] <> serverOf w) ("on " <> address new)
-            says w "anna" ["group", "follow", "--copy", early] ("on " <> address new)
+            refuses w "anna" (["group", "follow", "--copy", early] <> serverOf w) "actions you have seen are not there"
             -- through the old server, whose history is shorter than the copy
             refuses w "bruno" (["group", "follow", "--copy", late] <> serverOf w) "the last actions are missing"
+            -- the new one takes in what was done elsewhere, and all go on there
+            _ <- readProcess "reactivegas" (["recover", late, "--data", folderOf new </> "group.db"] <> serverOf new) ""
+            says w "anna" (["group", "follow"] <> serverOf new) ("on " <> address new)
+            says w "bruno" ["group", "show"] "20.00"
 
         it "takes in a group only when whoever runs the server allows it" $ withServer $ \w ->
             withSystemTempDirectory "reactivegas" $ \folder -> do
@@ -3079,10 +3122,10 @@ arrivals = describe "a group its admins brought to another server" $ do
             (code, _, err) <- command w "dora" ["group", "present"]
             code `shouldBe` ExitFailure 1
             err `shouldSatisfy` (("What is on " <> address w <> " does not have everything you had seen") `isInfixOf`)
-            err `shouldSatisfy` (("group follow --server " <> address w <> " --anyway") `isInfixOf`)
             err `shouldNotSatisfy` ("no longer has" `isInfixOf`)
             says w "dora" ["group", "list"] "does not have everything you had seen"
-            says w "dora" ["group", "follow", "--server", address w, "--anyway"] "You go on with this group"
+            -- the file says that dora has said yes to it there
+            says w "dora" (there other ["group", "follow"]) "You go on with this group"
             says w "dora" ["group", "present"] "taking part"
 
     it "lets an admin who had seen more than the file given go on, and sign there" $
@@ -3092,16 +3135,22 @@ arrivals = describe "a group its admins brought to another server" $ do
             _ <- output w "erin" ["group", "start", file, "--server", address other]
             (code, _, err) <- command w "anna" (there other ["group", "come"])
             code `shouldBe` ExitFailure 1
-            err `shouldSatisfy` (("What is on " <> address other <> " does not have everything you had seen") `isInfixOf`)
-            err `shouldSatisfy` (("group follow --server " <> address other <> " --anyway") `isInfixOf`)
-            says w "anna" (there other ["group", "follow", "--anyway"]) "0 of its 2 admins have said so"
+            err `shouldSatisfy` (("What waits on " <> address other <> " lacks actions you have seen: 1 action, signed on ") `isInfixOf`)
+            err `shouldSatisfy` ("nothing to read your yes from" `isInfixOf`)
+            -- following from where the group is gives the one that waits what it
+            -- had not, while nobody has signed there
+            says w "anna" (there other ["group", "follow"]) "0 of its 2 admins have said so"
             says w "anna" (there other ["group", "come"]) "1 of its 2 admins has said so"
-            _ <- signedThere w other "bruno"
-            -- who signed there has said what there is to say of it
-            says w "anna" (there other ["group", "follow"]) "You go on with this group"
+            -- until the others agree, theirs is the group as they saw it
+            says w "anna" ["group", "present"] "taking part"
+            -- what is signed there meanwhile is not where the group waits
+            says w "bruno" (there other ["group", "follow"]) "What waits there lacks actions you have seen: 1 action, signed on "
+            knowingly w "bruno" (there other ["group", "come", "--yes"]) "now"
+            refuses w "anna" (there other ["group", "follow"]) "nothing to read your yes from"
+            says w "anna" (there other ["group", "follow", "--yes"]) "You go on with this group"
             says w "anna" ["group", "present"] "taking part"
 
-    it "asks again where other admins have the group than were shown at the yes" $
+    it "goes on without what was seen by no vote of admins who were not known" $
         withSystemTempDirectory "reactivegas" $ \folder -> withServer $ \other -> withServer $ \further -> do
             port <- freePort
             let early = folder </> "early"
@@ -3109,30 +3158,33 @@ arrivals = describe "a group its admins brought to another server" $ do
             (w, eve) <- serving port folder $ \w -> do
                 _ <- start w "anna" ["bruno", "dora", "eve"]
                 _ <- output w "anna" ["group", "download", early]
+                -- another device of anna, that sees nothing of what follows
+                done (typed w "anna" "a b c" ["identity", "save", folder </> "anna.file"]) "Your identity is in"
                 bruno <- identifier w "bruno"
                 says w "anna" ["group", "make-admin", bruno] "Proposed and approved."
                 _ <- output w "dora" ["group", "show"]
                 (w,) <$> identifier w "eve"
             _ <- output w "erin" ["group", "start", early, "--server", address other]
-            says w "dora" (there other ["group", "follow", "--anyway"]) "waits on"
+            says w "dora" (there other ["group", "follow"]) "waits on"
             -- another server, from the older copy, where eve becomes an admin
             -- and the admins move the group to where it waits
             _ <- readProcess "reactivegas" (["recover", early, "--data", folderOf further </> "group.db"] <> serverOf further) ""
-            _ <- output w "anna" (there further ["group", "follow", "--anyway"])
-            says w "anna" ["group", "make-admin", eve] "Proposed and approved."
-            says w "anna" ["group", "move", address other] "Proposed."
-            says w "eve" (there further ["group", "follow", "--anyway", "--yes"]) "You go on with this group"
-            proposal <- proposalOf w{address = address further} "move the group to"
+            done (typed w "tablet" "a b c" (["identity", "load", folder </> "anna.file"] <> serverOf further)) "Your identity is here."
+            says w "tablet" ["group", "make-admin", eve] "Proposed and approved."
+            says w "tablet" ["group", "move", address other] "Proposed."
+            says w "eve" (there further ["group", "follow"]) "You go on with this group"
+            shows <- output w "tablet" ["group", "show"]
+            [proposal] <- pure [p | line <- lines shows, "move the group to" `isInfixOf` line, p : _ <- [words line]]
             says w "eve" ["group", "approve", proposal] "has moved to"
-            says w "anna" ["group", "download", later] "The whole group is in"
+            says w "tablet" ["group", "download", later] "The whole group is in"
             _ <- output w "erin" ["group", "start", later, "--server", address other]
-            -- it is open there now, by a vote, and dora said yes to another
+            -- it is open there now, by a vote: nobody dora knew chose to go on
+            -- without what she saw
             refuses w "dora" ["group", "present"] ("What is on " <> address other <> " does not have everything you had seen")
             (code, _, err) <- command w "dora" ["group", "follow"]
             code `shouldBe` ExitFailure 1
             err `shouldSatisfy` (\said -> any ((`isInfixOf` said) . ("The admins there: " <>)) ["eve, anna.", "anna, eve."])
-            says w "dora" ["group", "follow", "--anyway"] "You go on with this group"
-            says w "dora" ["group", "present"] "taking part"
+            err `shouldSatisfy` ("Nothing here was changed" `isInfixOf`)
 
     it "does not ask who was let in after the group arrived" $
         withServer $ \w -> withServer $ \other -> do
@@ -3161,8 +3213,8 @@ arrivals = describe "a group its admins brought to another server" $ do
             let elsewhere (_, _, err) = do
                     err `shouldSatisfy` (("What is on " <> address other <> " does not have everything you had seen") `isInfixOf`)
                     err `shouldNotSatisfy` ("no longer has" `isInfixOf`)
-            command w "anna" (there other ["group", "come"]) >>= elsewhere
-            says w "anna" (there other ["group", "follow", "--anyway"]) "0 of its 3 admins have said so"
+            refuses w "anna" (there other ["group", "come"]) ("What waits on " <> address other <> " lacks actions you have seen")
+            says w "anna" (there other ["group", "follow"]) "0 of its 3 admins have said so"
             _ <- signedThere w other "bruno"
             _ <- signedThere w other "carla"
             command w "anna" ["group", "show"] >>= elsewhere
@@ -3985,6 +4037,14 @@ output w who args = do
     (code, out, err) <- command w who args
     (code, err) `shouldBe` (ExitSuccess, "")
     pure out
+
+-- | As 'says', where they are told as well what they had seen and is not there.
+knowingly :: World -> String -> [String] -> String -> Expectation
+knowingly w who args part = do
+    (code, out, err) <- command w who args
+    code `shouldBe` ExitSuccess
+    out `shouldSatisfy` (part `isInfixOf`)
+    err `shouldSatisfy` ("lacks actions you have seen" `isInfixOf`)
 
 says, refuses :: World -> String -> [String] -> String -> Expectation
 says w who args want = do

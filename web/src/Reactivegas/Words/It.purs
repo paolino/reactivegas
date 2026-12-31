@@ -809,10 +809,16 @@ it =
       , came: \day -> "Questo gruppo è arrivato qui il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
       , cameFrom: \day from -> "Questo gruppo è arrivato qui il " <> day <> " da " <> from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
       , cameThere: \url day -> "Questo gruppo è arrivato su " <> url <> " il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava. Da lì poi si è spostato."
-      , lacks: "Qui non c'è tutto quello che avevi visto."
+      , lacks: "Qui non c'è tutto quello che avevi visto: non si può firmare nulla finché manca, o finché più di metà dei responsabili non sceglie di andare avanti senza."
       , adminsThen: \names -> "L'ultima volta che l'hai visto, i responsabili erano: " <> names <> "."
       , gone: \names -> "Qui non sono responsabili: " <> names <> "."
       , nothingReplaced: "Niente di tuo viene sostituito se non continui. Se non sei sicuro, chiedi a un responsabile che conosci, fuori da questa pagina."
+      , nothingLost: "Niente di tuo viene sostituito."
+      , which: \count day -> ": " <> howMany count day
+      , waitsWithout: \which -> "Gli mancano azioni che hai visto" <> which <> ". Se i responsabili firmano, il gruppo va avanti senza."
+      , chosen: \which -> "Qui mancano azioni che hai visto" <> which <> ". I responsabili hanno scelto di andare avanti senza: se servono ancora, chi le aveva firmate le firma di nuovo."
+      , dropped: "Dei tuoi soldi, questo non fa più parte del gruppo:"
+      , stillHere: "Questo browser le ha ancora. Se vai avanti, la sua copia segue il gruppo: salva in un file quella che ha adesso, se vuoi tenerla."
       , goOn: "Continua lo stesso"
       , notThisOne: "Scegli un altro gruppo"
       , nothingSigned: "Non hai firmato nulla: leggi prima quello che è detto di questo gruppo."
@@ -859,22 +865,21 @@ it =
       , notThere: "Questo browser non ha nessuna copia del gruppo."
       , held: \day -> "Questo browser ha ancora tutto il gruppo, come l'ha letto il " <> day <> ". I responsabili possono farlo ripartire da lì."
       , notYet: "Il server non ha ancora risposto"
-      , hasMissing: "Questo browser ha ancora il gruppo con le azioni che mancano: salvalo in un file prima di proseguire, perché poi la sua copia segue il server."
-      , hasSome: "Questo browser ha il gruppo con una parte delle azioni che mancano, non le ultime: salvalo in un file prima di proseguire, perché poi la sua copia segue il server."
+      , hasMissing: "Questo browser ha ancora il gruppo con le azioni che mancano: salvalo in un file e dallo a chi gestisce il server."
+      , hasSome: "Questo browser ha il gruppo con una parte delle azioni che mancano, non le ultime: salvalo in un file, per il caso che nessuno le abbia tutte."
       , lastOne: "Potrebbe essere l'ultima copia rimasta. Prima salvala in un file."
       , removeAnyway: "Toglila lo stesso"
       , leaveIt: "Lasciala qui"
       }
   , lost:
       { title: "Mancano delle azioni"
-      , missing: \count day -> "Il server non ha più azioni che hai visto: " <> (if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day) <> "."
+      , missing: \count day -> "Il server non ha più azioni che hai visto: " <> howMany count day <> "."
       , withheld: "Il server ha firmato di averla registrata, e mostra il gruppo senza. La sua firma è la prova."
       , withheldByAnother: "Il server che l'ha registrata qui non risponde più: ne risponde un altro, che mostra il gruppo senza."
-      , who: "Chi gestisce il server, o un altro membro, potrebbe averle. Se il gruppo si è spostato, aprilo al nuovo indirizzo."
-      , nothing: "Non si può firmare nulla finché non prosegui con quello che il server ha adesso."
-      , goOn: "Prosegui senza"
+      , who: "Il server deve riaverle. Chi le ha, soprattutto un responsabile, salva il gruppo in un file e lo dà a chi gestisce il server, che lo carica con il comando reactivegas recover. Solo più di metà dei responsabili può scegliere di andare avanti senza. Se il gruppo si è spostato, aprilo al nuovo indirizzo."
+      , kept: "Il tuo browser non torna indietro da solo: qui vedi il gruppo come questo browser l'ha letto l'ultima volta, e non si può firmare nulla finché il server non ha di nuovo quelle azioni."
+      , notKept: "Il tuo browser non torna indietro da solo: qui vedi quello che il server ha adesso, e non si può firmare nulla finché non ha di nuovo quelle azioni."
       , nothingSigned: "Non hai firmato nulla: mancano azioni che hai visto. Leggi prima quello che se ne dice."
-      , wentOn: "Ora vedi quello che il server ha adesso. Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo."
       , before: \day -> "Hai già letto questo gruppo, fino al " <> day <> ": se nessuno ti ha tolto, il server ha perso azioni che avevi visto. Chi gestisce il server, o un altro membro, potrebbe averle."
       }
   , parts:
@@ -1159,3 +1164,4 @@ it =
   }
   where
   counted n one many = show n <> " " <> if n == 1 then one else many
+  howMany count day = if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day

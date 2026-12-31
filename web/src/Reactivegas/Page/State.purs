@@ -331,7 +331,6 @@ data Action
   | ThenOpen Part.Thing Action
   -- | Take away what is said
   | Hush
-  | GoOn
   | SaveProof Json
   | NameMember String
   -- | Say to the group the name written in a field

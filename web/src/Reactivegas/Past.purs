@@ -8,6 +8,7 @@ module Reactivegas.Past
   , Line
   , Reading
   , movements
+  , rowsOf
   , fundMovements
   , purchasesOver
   , onDay

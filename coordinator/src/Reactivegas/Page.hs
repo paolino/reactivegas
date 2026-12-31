@@ -28,6 +28,7 @@ asked here, by one JSON question with one JSON answer. The answer is
 > {"ask": "replace", "secrets": [..], "tag": .., "history": [<event>]}
 > {"ask": "sign", "history": [<event>], "secrets": [..], "tag": .., "time": n,
 >  "place": {"group": .., "head": ..} | null, "payload": <group payload>,
+>  "from": <what was kept> | null,
 >  "histories": {<id>: [<event>]}, "random": [<64 hex>, <64 hex>]}
 > {"ask": "prove", "secrets": [..], "tag": .., "host": .., "reader": ..,
 >  "challenge": .., "attempt": n}
@@ -42,14 +43,18 @@ opened now, if the server says that it moved and its admins voted that
 address; a server that says anything else is not believed. Where the server
 waits for the admins to say that the group comes to it, @waiting@ has where
 that is, how old what it holds is, which admins have said so and how many
-more must, and as @carried@ the newest action of what was brought there.
+more must.
 @question@ is what there is to ask before anything here takes the place of what
 the person had, see 'questionOn': @key@ is what a yes is kept as, to be given
-as @agreed@ the next time; @lacks@ says that the action given as @had@, the
-last one they had seen, is not there; @arrival@ is the last time the group came
-somewhere by the admins' own signatures, after what was @remembered@ and @had@,
-without theirs: when, where to, and the digest of the signature that completed
-it. It is asked only of who @knew@ the group by some record. Its @server@ is what
+as @agreed@ the next time. There is none, and no yes to give, where an action
+they had seen is not there and the @admins@ they knew do not stand by an
+arrival. After such a yes, @gaveUp@ has what they had seen and is not there: it
+is given as @givenUp@ from then on. @arrival@ is the last
+time the group came somewhere by the admins' own signatures, after what was
+@remembered@ and @had@, without theirs: when, where to, and the digest of the
+signature that completed it. It is asked only of who @knew@ the group by some
+record. What the group has come to is given as @kept@, to go on from it the next
+time, only where nothing they had seen is missing. Its @server@ is what
 the signature of the server is worth, see "Reactivegas.ServerWord": @said@ is
 there to be kept, and given as @saidBefore@ the next time. What is @missing@ has
 a @proof@ when the server had signed it. @place@ reads the
@@ -111,6 +116,7 @@ module Reactivegas.Page (
     encodeGroup,
 ) where
 
+import Control.Applicative ((<|>))
 import Control.Monad (forM, guard, mfilter, unless, when)
 import Data.Aeson (
     FromJSON (parseJSON),
@@ -136,9 +142,11 @@ import Data.ByteString.Lazy (ByteString)
 import Data.ByteString.Lazy qualified as LB
 import Data.Either (fromLeft, lefts)
 import Data.Foldable (asum, find, toList)
+import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe, mapMaybe)
+import Data.Ord (Down (..))
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -189,7 +197,7 @@ import Reactivegas.Identity (
     signWith,
  )
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Kept (Kept (keptPoint, keptReader), Past (everCalled, moved, ordered, producerAsked, recordAsked), decodeKept, encodeKept, keptFrom, keptHave, keptOf, keptTips, pastOn, resumed)
+import Reactivegas.Kept (Kept (keptPoint, keptReader), Past (boughtFrom, everCalled, moved, ordered, producerAsked, recordAsked), decodeKept, encodeKept, keptFrom, keptHave, keptOf, keptTips, pastOn, resumed)
 import Reactivegas.Kept qualified as Kept
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
@@ -221,7 +229,6 @@ waitingThere seen there =
         [ "url" .= Whole.urlOf there
         , "address" .= addressText there
         , "signedUpTo" .= signedUpTo seen
-        , "carried" .= carriedUpTo seen
         , "said" .= said
         , "needed" .= max 0 (length (admins (groupRoster g)) `div` 2 + 1 - length said)
         ]
@@ -229,9 +236,10 @@ waitingThere seen there =
     g = latest seen
     said = saidToCome g there
 
-questionOf :: Question -> Value
-questionOf Question{yesTo, askedLacking, askedArrival} =
-    object ["key" .= yesTo, "lacks" .= askedLacking, "arrival" .= fmap arrivalOf askedArrival]
+-- | With whether something they had seen is not there.
+questionOf :: Bool -> Question -> Value
+questionOf lacks Question{yesTo, askedArrival} =
+    object ["key" .= yesTo, "arrival" .= fmap arrivalOf askedArrival, "lacks" .= lacks]
   where
     arrivalOf Arrival{arrivedAt, arrivedTo, arrivalDigest} =
         object ["at" .= arrivedAt, "url" .= Whole.urlOf arrivedTo, "digest" .= arrivalDigest]
@@ -267,6 +275,9 @@ parse = withObject "question" $ \o -> do
             served <- o .:? "movedTo"
             waits <- o .:? "waits"
             had <- o .:? "had"
+            hadTime <- o .:? "hadTime"
+            givenUp <- o .:? "givenUp" .!= []
+            knewAdmins <- o .:? "admins" .!= []
             before <- o .:? "remembered" .!= []
             knew <- o .:? "knew" .!= False
             agreed <- o .:? "agreed"
@@ -286,13 +297,23 @@ parse = withObject "question" $ \o -> do
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
                 there <- traverse (either (const (Left (refused NotAnAddress))) Right . Whole.placeOf) (waits :: Maybe Text)
                 let shown = map fst (actionsOf seen) <> toList (earlierLast (earlier seen))
-                    notHere = mfilter (`notElem` shown) (had :: Maybe Text)
+                    shown' = Set.fromList shown
+                    gone' = [a | a@(d, _) <- before, d `notElem` shown']
+                    lastGone = guard (isNothing kept) *> listToMaybe (map fst (sortOn (Down . snd) gone'))
+                    hadGone = mfilter (`notElem` shown) (had :: Maybe Text)
+                    -- What an identity file says was seen, and nothing else does
+                    heard = guard (isJust hadGone && hadGone /= lastGone) *> hadTime
                     asked' =
                         questionOn
                             who
-                            (Before (Set.fromList (map fst before <> toList had)) notHere knew agreed)
+                            (Before (Set.fromList (map fst before <> toList had <> givenUp)) (hadGone <|> lastGone) knew agreed knewAdmins heard)
                             (Held (isJust there) (isJust (served :: Maybe Text)))
                             seen
+                    -- A server the group left has rightly less
+                    -- What the person gives up with their yes is lost no more
+                    goesBack = isNothing served && isJust (hadGone <|> lastGone) && isNothing asked'
+                    lost = guard (isNothing served && isNothing kept && not goesBack) *> missingFrom before (actionsOf seen)
+                    whole = isNothing lost && notElem Nothing (yesTo <$> asked')
                 pure $
                     encodeGroup
                         who
@@ -305,12 +326,12 @@ parse = withObject "question" $ \o -> do
                             <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
                                , "actions" .= actionsOf seen
                                , "waiting" .= fmap (waitingThere seen) there
-                               , "question" .= fmap questionOf asked'
+                               , "question" .= fmap (questionOf (isJust (hadGone <|> lastGone))) asked'
                                , "checked" .= checksOf seen
                                , "count" .= (earlierCount (earlier seen) + length (actionsOf seen))
-                               , "kept" .= either (const Null) (keeping past seen) (keptOf who kels seen past)
-                               , -- A server the group left has rightly less
-                                 "missing" .= (gone (brokenAfter (earlier seen) group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> (guard (isNothing kept) *> missingFrom before (actionsOf seen))))
+                               , "kept" .= (if whole then either (const Null) (keeping past seen) (keptOf who kels seen past) else Null)
+                               , "gaveUp" .= (if goesBack then map fst gone' <> toList hadGone else [])
+                               , "missing" .= (gone (brokenAfter (earlier seen) group wordBefore word (actionsOf seen)) <$> lost)
                                , "server" .= wordOf (worthAfter (earlier seen) (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
                                ]
                             <> [ "votedWithout" .= Changes.votedWithout changes
@@ -878,7 +899,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
     -- what the producers are called, and those taken off that somebody bought from
     names =
         Map.fromList [(Producers.knownId k, nameOf k) | k <- known]
-            `Map.union` Map.restrictKeys (everCalled told) (Set.fromList [Supply.buyProducer b | Over{wasOf = Just b} <- over past])
+            `Map.union` Map.restrictKeys (everCalled told) (boughtFrom told)
     nameOf = Producers.recordName . Producers.knownRecord
     openChange i c =
         object

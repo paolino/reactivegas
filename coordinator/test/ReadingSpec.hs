@@ -71,6 +71,7 @@ import Reactivegas.Kept
 import Reactivegas.Money
 import Reactivegas.Move qualified as Move
 import Reactivegas.Page (answer, encodeGroup)
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading
 import Reactivegas.Request (Request (..), newcomer, writeRequest)
 import Reactivegas.ServerWord
@@ -293,6 +294,38 @@ spec = describe "a group read by its members" $ do
                 then (elected left, elected (left + 1)) `shouldBe` (Right [idOf bruno], Right [])
                 else elected 1 `shouldBe` Right []
 
+    it "is the same to who put it away at any action, whatever was written of the producers" $ do
+        let known = Producers.Record "The mill" "Down the road" []
+            better = known{Producers.recordAbout = "Up the hill"}
+            notes p = put p . App . encodeBuyingEvent . Buying.OfProducer
+            opens p c offer request = put p (App (encodeBuyingEvent (Buying.OpenFrom c "1" offer request (Just 90000) Nothing)))
+            pasta = Supply.Good "p" "Pasta" Supply.Piece 95 1 400 Nothing
+            some = [Supply.Line "p" 2]
+            settings = Config{silence = 86400, wait = 3600, threshold = MoreThan 1 2, rulesVersion = 5}
+            started = put anna (Add (idOf bruno)) (put anna (Genesis settings (signerKey theServer)) nobody)
+            steps =
+                [ notes bruno (Producers.Introduce 1 known)
+                , notes anna (Producers.Think "1" (Just (True, "On time")))
+                , notes bruno (Producers.ProposeRecord "1" better)
+                , notes anna (Producers.VoteRecord "1" Assent)
+                , notes bruno (Producers.ProposeRecord "1" known)
+                , notes anna (Producers.VoteRecord "1" Dissent)
+                , put anna (App (encodeEvent (Deposit (idOf bruno) 1000)))
+                , arranges anna (Supply.AddOffer "spring" "1" Nothing Nothing "" Supply.noTerms [pasta])
+                , arranges bruno (Supply.AskFor "bread" "1" (Just "spring") "Who joins?" (Supply.Wish "" some))
+                , opens anna "bread" (Just "spring") (Just "bread")
+                , arranges bruno (Supply.PlaceOrder "bread" some)
+                , arranges bruno (Supply.PlaceOrder "bread" [])
+                , put anna Present
+                , put anna (App (encodeEvent (FailPurchase "bread")))
+                , notes bruno (Producers.ProposeRecord "1" known)
+                , notes anna (Producers.TakeOff "1")
+                , put anna Present
+                ]
+            worlds = scanl (flip ($)) started steps
+        for_ [(p, w) | p <- [anna, bruno], w <- worlds] $ \(p, w) ->
+            first (const ()) (() <$ seesCutAt (\n -> [1 .. n]) Set.empty p w) `shouldBe` Right ()
+
     it "tells who the members chose as an admin, until the reader signs again" $ do
         let quiet = later 90000 together
             proposed = put bruno (Propose (Elect (idOf bruno))) quiet
@@ -300,6 +333,8 @@ spec = describe "a group read by its members" $ do
         fmap chosen (changed anna proposed) `shouldBe` Right []
         fmap chosen (changed anna chose) `shouldBe` Right [idOf bruno]
         fmap chosen (changed bruno chose) `shouldBe` Right [idOf bruno]
+        -- also when others have signed since
+        fmap chosen (changed anna (put bruno Present (put bruno Present chose))) `shouldBe` Right [idOf bruno]
         fmap chosen (changed bruno (signs bruno (OpenPurchase "rice") chose))
             `shouldBe` Right []
 
@@ -500,7 +535,11 @@ at is also read by somebody who had put its history away half way, and just
 before the end, and nothing may differ.
 -}
 seesWith :: Set Text -> Person -> World -> Either Text Seen
-seesWith checked p w@World{kels, end, count, program} = do
+seesWith = seesCutAt (\n -> Set.toList (Set.fromList [n `div` 2, n - 1, n]))
+
+-- | The same, put away after each of these numbers of actions, by how many there are.
+seesCutAt :: (Int -> [Int]) -> Set Text -> Person -> World -> Either Text Seen
+seesCutAt cutsOf checked p w@World{kels, end, count, program} = do
     seen <- seesOnce checked p w
     case [d | n <- cutsOf (length (actionsOf seen)), d <- goingOnFrom n seen] of
         [] -> Right seen
@@ -509,7 +548,6 @@ seesWith checked p w@World{kels, end, count, program} = do
     who = idOf p
     moment = 1000 + count
     whole known digest = seeGroupBy program (readerOf who (seedsOf p)) moment known checked (idOf anna) digest
-    cutsOf n = Set.toList (Set.fromList [n `div` 2, n - 1, n])
     -- what somebody is told who reads the first actions, puts them away, and
     -- reads the rest later, beside what is told of the whole
     goingOnFrom n seen
@@ -527,6 +565,7 @@ seesWith checked p w@World{kels, end, count, program} = do
                             shown = joined (encodeGroup who early past []) (encodeGroup who later' (pastOn who told timed) [])
                          in [(n, "the actions") | map fst (actionsOf later') /= [d | (d, _) <- drop n (actionsOf seen)]]
                                 <> [(n, Key.toText k) | (k, v) <- KeyMap.toList (fieldsOf (encodeGroup who seen everything [])), KeyMap.lookup k shown /= Just v]
+                                <> [(n, "what the server's word is worth") | (word, asWhole) <- words', worthAfter (earlier later') (signerKey theServer) (idOf anna) (actionsOf later') (Just word) /= asWhole]
                                 <> [(n, "what is signed next") | signedOn known (Just later') /= signedOn kels (Just seen)]
                                 <> [(n, "what is put away next") | either (const Nothing) (Just . encodeKept) (keptOf who known later' told) /= either (const Nothing) (Just . encodeKept) (keptOf who kels seen signedAll)]
         | otherwise = []
@@ -534,8 +573,14 @@ seesWith checked p w@World{kels, end, count, program} = do
         signedAll = pastOn who noPast (fst (walkOn seen))
         signedOn histories' here =
             [ anchorOn payload >>= \a -> pure (LB.toStrict . encodingToLazyByteString . encodeSignedEvent <$> interaction (seedsOf p) a (histories' Map.! who))
-            | payload <- [Present, App (written (Deposit (idOf bruno) 100)), Propose (Remove (idOf bruno))]
-            , let anchorOn = first (T.pack . show) . signedAnchor (readerOf who (seedsOf p)) histories' ((idOf anna,) <$> here) (fresh w) moment
+            | let anchorOn = first (T.pack . show) . signedAnchor (readerOf who (seedsOf p)) histories' ((idOf anna,) <$> here) (fresh w) moment
+            , payload <- [Present, App (written (Deposit (idOf bruno) 100)), Propose (Remove (idOf bruno))]
+            ]
+        -- the server names the last action, or another in its place
+        words' =
+            [ (word, worth (signerKey theServer) (idOf anna) (actionsOf seen) (Just word))
+            | named <- [fst (last (actionsOf seen)), fst (head (actionsOf seen))]
+            , let word = say theServer (Last (idOf anna) (length (actionsOf seen)) named 9000)
             ]
         everything = pastOn who signedAll (snd (walkOn seen))
         late = Set.fromList (map fst (drop n (actionsOf seen)))

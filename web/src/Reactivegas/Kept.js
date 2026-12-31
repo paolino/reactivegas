@@ -106,15 +106,15 @@ export const keptImpl = (nothing) => (just) => (group) => (done) => () => {
 // All that one reading changes is put away together or not at all, and only on
 // what that reading went on from: another tab may have gone on meanwhile, and
 // then this answers "moved", and nothing was written. A reading of the whole
-// history takes the place of what is there, if it is of no fewer actions. Where
-// nobody has made the key yet by which the group goes on, a whole copy is kept.
-export const keepImpl = (group) => ({ begun, base, rows, whole, log }) => (done) => () => {
+// history takes the place of what is there, if it is of no fewer actions, or if
+// the person gave up what is there because the admins chose another. Where nobody has made the key yet by which the group goes on, a whole copy is kept.
+export const keepImpl = (group) => ({ begun, givenUp, base, rows, whole, log }) => (done) => () => {
   within(["kept", "rows", "log", "groups"], "readwrite", (store, tell) => {
     const asked = store("kept").get(group);
     asked.onsuccess = () => {
       const there = sound(asked.result) ? asked.result : null;
       const afresh = begun === "";
-      if (afresh ? there && there.count > base.count : there?.latest !== begun) return tell(false);
+      if (afresh ? there && there.count > base.count && !givenUp.includes(there.latest) : there?.latest !== begun) return tell(false);
       if (base.from === null) {
         const { latest, news, read, movedTo, checked } = base;
         store("groups").put({ head: latest, histories: news, read, movedTo, checked }, group);

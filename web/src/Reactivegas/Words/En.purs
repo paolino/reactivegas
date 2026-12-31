@@ -804,10 +804,16 @@ en =
       , came: \day -> "This group came here on " <> day <> " by its admins' own signatures, not by a vote on the server where it was."
       , cameFrom: \day from -> "This group came here on " <> day <> " from " <> from <> " by its admins' own signatures, not by a vote on the server where it was."
       , cameThere: \url day -> "This group came to " <> url <> " on " <> day <> " by its admins' own signatures, not by a vote on the server where it was. It has moved from there since."
-      , lacks: "What is here does not have everything you had seen."
+      , lacks: "What is here does not have everything you had seen: nothing can be signed here until it does, or until more than half of the admins choose to go on without it."
       , adminsThen: \names -> "When you last saw it, its admins were: " <> names <> "."
       , gone: \names -> "Not admins here: " <> names <> "."
       , nothingReplaced: "Nothing of yours is replaced unless you go on. If you are not sure, ask an admin you know, outside this page."
+      , nothingLost: "Nothing of yours is replaced."
+      , which: \count day -> ": " <> howMany count day
+      , waitsWithout: \which -> "Actions you have seen are missing from it" <> which <> ". If the admins sign, the group goes on without them."
+      , chosen: \which -> "Actions you have seen are missing here" <> which <> ". The admins chose to go on without them: if they are still wanted, whoever signed them signs them again."
+      , dropped: "Of your money, this is not in the group any more:"
+      , stillHere: "This browser still has them. If you go on, its copy follows the group: save the one it has now to a file, if you want to keep it."
       , goOn: "Go on anyway"
       , notThisOne: "Choose another group"
       , nothingSigned: "You signed nothing: read first what is said about this group."
@@ -854,22 +860,21 @@ en =
       , notThere: "This browser has no copy of the group."
       , held: \day -> "This browser still has the whole group, as it read it on " <> day <> ". The admins can start it again from there."
       , notYet: "The server has not answered yet"
-      , hasMissing: "This browser still has the group with the actions that are missing: save it to a file before you go on, because its copy then follows the server."
-      , hasSome: "This browser has the group with some of the actions that are missing, not the latest: save it to a file before you go on, because its copy then follows the server."
+      , hasMissing: "This browser still has the group with the actions that are missing: save it to a file and give it to whoever runs the server."
+      , hasSome: "This browser has the group with some of the actions that are missing, not the latest: save it to a file, for the case that nobody has them all."
       , lastOne: "This may be the last copy there is. Save it to a file first."
       , removeAnyway: "Remove it anyway"
       , leaveIt: "Leave it here"
       }
   , lost:
       { title: "Actions are missing"
-      , missing: \count day -> "The server no longer has actions you have seen: " <> (if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day) <> "."
+      , missing: \count day -> "The server no longer has actions you have seen: " <> howMany count day <> "."
       , withheld: "The server signed that it recorded this, and shows the group without it. Its signature is the proof."
       , withheldByAnother: "The server that recorded this no longer answers here: another one does, and it shows the group without it."
-      , who: "Whoever runs the server, or another member, may have them. If the group has moved, open it at its new address."
-      , nothing: "Nothing can be signed until you go on with what the server has now."
-      , goOn: "Go on without them"
+      , who: "The server has to get them back. Whoever has them, an admin above all, saves the group to a file and gives it to whoever runs the server, who loads it with the command reactivegas recover. Only more than half of the admins can choose to go on without them. If the group has moved, open it at its new address."
+      , kept: "Your browser does not go back by itself: here you see the group as this browser last read it, and nothing can be signed until the server has those actions again."
+      , notKept: "Your browser does not go back by itself: here you see what the server has now, and nothing can be signed until it has those actions again."
       , nothingSigned: "You signed nothing: actions you have seen are missing. Read what is said about them first."
-      , wentOn: "Now you see what the server has. What is missing is not part of the group: if it is still wanted, sign it again."
       , before: \day -> "You have read this group before, up to " <> day <> ": if nobody removed you, the server has lost actions you had seen. Whoever runs the server, or another member, may have them."
       }
   , parts:
@@ -1154,3 +1159,4 @@ en =
   }
   where
   counted n one many = show n <> " " <> if n == 1 then one else many
+  howMany count day = if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day

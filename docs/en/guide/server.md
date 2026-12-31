@@ -82,7 +82,9 @@ the old page. The file carries what her browser had seen there, and the page
 compares. The group came by the admins' signatures and not by a vote, so before
 going on she reads, once: from which server it came and when, who the admins are
 there, and who of the admins she knew is not. She presses **Go on anyway** or
-**Choose another group**. If something she had seen is not there, she reads that too.
+**Choose another group**. If something she had seen is not there, she reads that too,
+and can go on only if [more than half of the admins she knew](#when-actions-are-missing)
+chose it.
 Nothing of hers is replaced unless she goes on. A file saved by an earlier release
 says only which server the group was on: there is nothing to compare, and she
 reads the rest all the same.
@@ -91,18 +93,15 @@ The question is about the arrival. It is asked even if a vote has since moved th
 group on, and not of somebody who was first let in after it. On the server the group has
 left by a vote nothing is asked: there is nothing to go on with there.
 
-A yes given while the group still waits is only about what is missing, from the
-copy brought there. Once the group is open, she is asked about the arrival. If it
-opened there by a vote instead, from another copy than the one she was shown, she
-is asked again about what is missing. An admin who has signed there for the group
-to come is not.
+While the group still waits she is asked nothing. She reads there how far it is, and
+what the copy brought there lacks of what she had seen.
 
 ```console
 $ reactivegas group follow --server https://new.example.org
 ```
 
 The command asks the same before it goes on (`--yes` answers for you). It refuses
-when actions you have seen are not there, unless you give `--anyway`, and it keeps
+when actions you have seen are not there and the admins you knew did not choose it, and it keeps
 a whole copy of the group as `group download` writes it.
 
 **What nothing can prevent.** Anybody who was an admin in some copy of the group
@@ -125,15 +124,43 @@ the server, or another member, may have them.
 
 Only the server where you saw them is said to have lost them. Another one, for
 example after you open a file saved at a new address, is said not to have
-everything you had seen: the page asks before going on, and the command line goes on
-there with `reactivegas group follow --server ADDRESS --anyway`.
+everything you had seen.
 
-Nothing is signed until you go on with what the server has now:
+Nothing is signed until the server has them again, or until the admins choose to go
+on without them. No browser goes back by itself, and nobody can make one go back
+alone: neither you, nor one admin, nor whoever runs the server.
 
-- in the page, **Go on without them**;
-- with the command line, `reactivegas group go-on`.
+**The server has less than before, and nothing was signed since.** Somebody who has
+the actions gives the group in a file to whoever runs the server, who loads it:
 
-What is missing is not part of the group: if it is still wanted, sign it again.
+```console
+$ reactivegas recover choir.group --data group.db --server https://gas.example.org
+```
+
+The server takes a copy that has everything it has, and more. Nobody is asked
+anything: everything is there again.
+
+**Something was signed on what was left, or nobody has the actions any more.** Then
+there are two histories, or one that is shorter for good, and the admins choose which
+one the group goes on with. Whoever runs the server starts the group over from the copy
+they chose, and writes what the server had to a file, so that nothing is thrown away:
+
+```console
+$ reactivegas recover chosen.group --data group.db --server https://gas.example.org --over before.group
+```
+
+The server then waits. More than half of the admins of that copy must sign that the group
+goes on from there: in the page **Sign: the group goes on here**, with the commands
+`reactivegas group come`. Whoever is missing something reads it before signing.
+
+Then everybody who had seen what is not there is asked once: how many actions, from
+which day, what of their own money was in them, and who the admins are. They go on with
+**Go on anyway**, or `reactivegas group follow`. You are asked only if more than half of the admins **you
+knew** stand by it, having signed for it or signed something after it. Otherwise your
+browser stays with what it has, and says why.
+
+What is left out is not part of the group any more. Nobody signs it again for you: if
+it is still wanted, whoever had signed it signs it again.
 
 If the server had signed that the group had those actions, that signature is the
 proof that it lost them or hides them. In the page press **Save the proof**; the
@@ -149,8 +176,8 @@ first server, which proves that the actions were there.
 
 Your browser may still [have the group with those actions](#take-a-copy-of-the-whole-group).
 An admin's browser keeps them all, and the page then says so: press **Save the group
-to a file** before you go on, and give the file to whoever runs the server. After **Go on without them** the copy in
-the browser follows the server.
+to a file** and give the file to whoever runs the server. If you go on with what the admins
+chose, the copy in the browser follows the group: save the one it has first, if you want to keep it.
 
 - Reading a group for the first time, or from a new browser or computer, you
   cannot know that something is missing, and nothing is said.
@@ -159,8 +186,8 @@ the browser follows the server.
 - A group that its admins moved is not missing anything: open it at its new
   address.
 - `reactivegas group follow` onto a server that holds less than you had seen says
-  so, how many actions and from which day, and goes on there only with
-  `--anyway`.
+  so, how many actions and from which day, and goes on there only if the admins
+  you knew chose it.
 
 ## Moving a group to another server
 
@@ -276,7 +303,9 @@ $ reactivegas recover choir.group --data group.db --server https://gas.example.o
 
 Members then go on with `reactivegas group follow --server https://gas.example.org`,
 or open that address and their identity file. What was signed after the copy was
-downloaded is not in it.
+downloaded is not in it: whoever had seen it does not go on until somebody gives the server
+a later copy, or until the admins sign that the group [goes on without
+it](#when-actions-are-missing).
 
 That server signs with a key the group has not accepted, and the page and the
 command say so until the admins accept it. Ask whoever runs the server whether the

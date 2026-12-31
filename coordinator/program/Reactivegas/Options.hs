@@ -49,7 +49,7 @@ data Command
     = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) (Maybe Text) [Text]
     | Backup FilePath FilePath
     | InFounders FilePath FounderCommand
-    | Recovering FilePath FilePath Text
+    | Recovering FilePath FilePath Text (Maybe FilePath)
     | Joining Text (Maybe Text) (Maybe Text)
     | WhoAmI
     | NewKey
@@ -126,7 +126,6 @@ data GroupCommand
     | Show' Bool
     | Add Text Bool
     | List'
-    | GoOn
     | Remove Text Bool
     | MakeAdmin Text
     | UnmakeAdmin Text Bool
@@ -144,11 +143,11 @@ data GroupCommand
     | {- | Even where actions seen are not there; and without asking where
       the admins brought the group by themselves
       -}
-      Follow (Maybe Text) (Maybe FilePath) Bool Bool
+      Follow (Maybe Text) (Maybe FilePath) Bool
     | -- | The copy of a group, and the server to give it to
       Start FilePath Text
     | -- | Where the group waits, if not where one's identity is kept
-      Come (Maybe Text)
+      Come (Maybe Text) Bool
     deriving stock (Show)
 
 data MoneyCommand
@@ -276,11 +275,20 @@ optionsParser =
                             , metavar "FOLDER"
                             ]
                 , command "founder" "Choose who can create a group on your server" founderParser
-                , command "recover" "Start a group on your server from a copy, if its old server is gone" $
+                , command "recover" "Give your server a group back from a copy: one its old server lost with itself, or actions yours has lost" $
                     Recovering
                         <$> setting [help "The file written by group download", reader str, argument, metavar "COPY"]
                         <*> dataSetting "The file the server keeps, as given to serve"
                         <*> serverSetting
+                        <*> optional
+                            ( setting
+                                [ help "Start the group over from this copy, and write what the server has of it to this file. It waits until more than half of its admins say that it goes on from the copy (reactivegas group come)"
+                                , reader str
+                                , option
+                                , long "over"
+                                , metavar "FILE"
+                                ]
+                            )
                 ]
 
 serveParser :: Parser Command
@@ -458,7 +466,6 @@ groupParser =
                     , long "yes"
                     , value False
                     ]
-        , command "go-on" "Sign again after the server lost actions you had seen" $ pure GoOn
         , command "download" "Write the whole group to a file, to start it again on any server" $
             DownloadGroup <$> file "The file to write; it must not exist"
         , command "move" "Propose to move the group to another server (admins vote)" $
@@ -486,12 +493,6 @@ groupParser =
                         , metavar "FILE"
                         ]
                     )
-                <*> setting
-                    [ help "Go on even where actions you have seen are not there"
-                    , switch True
-                    , long "anyway"
-                    , value False
-                    ]
                 <*> unasked "Do not ask when the group came there by its admins' own signatures"
         , command "start" "Start a group again from its file, on a server where its admins then say it goes on" $
             Start
@@ -508,6 +509,7 @@ groupParser =
                         , metavar "URL"
                         ]
                     )
+                <*> unasked "Do not ask when what waits there lacks actions you have seen"
         ]
 
 rulesParser :: Parser Rules

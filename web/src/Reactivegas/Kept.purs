@@ -117,6 +117,9 @@ noOlder = { own: none, fund: none, over: none, notCounted: none, talked: [] }
 
 type Put =
   { begun :: String
+  -- | The actions given up with another history: what stands at one of them gives
+  -- | way to a shorter one
+  , givenUp :: Array String
   , base :: Base
   , rows :: { movements :: Array Json, over :: Array Json, notCounted :: Array Json, actions :: Json }
   , whole :: Boolean
@@ -144,11 +147,12 @@ wanted group = isNothing <$> liftEffect (Browser.load (refused group))
 -- | nothing: the second, and the rows it found settled. `admin` keeps the
 -- | events too. Nothing is written where the member wants none, or where the
 -- | browser stores nothing: a full disk leaves what was there.
-keep :: String -> Boolean -> Base -> Base -> Object (Array Json) -> Rows -> Aff Kept
-keep group admin before base read rows = wanted group >>= if _ then said <$> waitFor (keepImpl group put) else pure Not
+keep :: String -> Array String -> Boolean -> Base -> Base -> Object (Array Json) -> Rows -> Aff Kept
+keep group givenUp admin before base read rows = wanted group >>= if _ then said <$> waitFor (keepImpl group put) else pure Not
   where
   put =
     { begun: if goesOn before then before.latest else ""
+    , givenUp
     , base
     , rows: { movements: rows.movements, over: rows.over, notCounted: rows.notCounted, actions: encodeJson rows.actions }
     , whole: admin

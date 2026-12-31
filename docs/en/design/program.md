@@ -307,7 +307,8 @@ show somebody as silent, or a vote as decided, before anything has recorded it.
 
 A reader checks signatures and rules, and remembers the actions it has read of
 each group. When the server no longer has one of them, it says so and nothing is
-signed until the person goes on (see
+signed until the server has it again, or until more than half of the admins the
+person knew choose to go on without it (see
 [When actions are missing](../guide/server.md#when-actions-are-missing)). A first
 reading, or one from a new browser or computer, has nothing to compare with.
 
