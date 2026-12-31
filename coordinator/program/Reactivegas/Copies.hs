@@ -15,7 +15,7 @@ with a password, and open it from another browser. The server cannot open it.
 > POST /copies          a signed change, see "Reactivegas.Locked"
 
 The place comes from the name and the password: who does not know them does
-not find the copy. A member with a history here has one copy at most, and only
+not find the copy, and can try only so often ("Reactivegas.Tries"). A member with a history here has one copy at most, and only
 their present key replaces or deletes it. A change says which one it was made
 from, and is refused if there was another since. The copies are in a file
 beside the signed histories: losing them loses no group.
@@ -46,6 +46,7 @@ import Network.Wai
 import Reactivegas.Limits (neverActed, refusal, skew)
 import Reactivegas.Locked (Change (..), ListChange (..), signedChange, signedListChange)
 import Reactivegas.Sentences (Own (..))
+import Reactivegas.Tries (Tries, addressOf, noTries, spent, wrong)
 
 {- | Keep copies and lists of groups beside these histories, by this clock, in
 milliseconds. Who writes a list is told by the session, if there is one.
@@ -57,17 +58,21 @@ withCopies histories clock access kels use =
         execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
         execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL, writer TEXT)"
         lock <- newMVar ()
+        tries <- noTries
         let alone :: forall x. IO x -> IO x
             alone = withMVar lock . const
-        use (copies c alone clock kels . lists c alone clock access kels)
+        use (copies c alone clock tries kels . lists c alone clock access kels)
 
-copies :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> MemberKels s -> Middleware
-copies c alone clock kels app req respond = case (requestMethod req, pathInfo req) of
+copies :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> Tries -> MemberKels s -> Middleware
+copies c alone clock tries kels app req respond = case (requestMethod req, pathInfo req) of
     ("GET", ["copies", place]) -> do
-        found <- alone $ query c "SELECT copy FROM copies WHERE place = ?" (Only place)
-        respond $ case found of
-            Only copy : _ -> answer ["copy" .= (copy :: Text)]
-            [] -> refusal status404 NoCopy "There is no copy for this name and password."
+        now <- clock
+        -- one at a time, so that many at once are counted each
+        found <- alone . limited now $ do
+            query c "SELECT copy FROM copies WHERE place = ?" (Only place) >>= \case
+                Only copy : _ -> pure (answer ["copy" .= (copy :: Text)])
+                [] -> refusal status404 NoCopy "There is no copy for this name and password." <$ wrong tries now from
+        respond found
     ("GET", ["copies", "of", who]) -> do
         found <- alone $ query c "SELECT time, copy IS NOT NULL FROM copies WHERE identity = ?" (Only who)
         respond . answer $ case found of
@@ -85,14 +90,26 @@ copies c alone clock kels app req respond = case (requestMethod req, pathInfo re
                     else
                         if abs (changeTime change - now) > skew
                             then respond wrongTime
-                            else keep (maybe True neverActed kel) change >>= respond
+                            else keep now (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
     answer = answered
+    from = addressOf req
+    limited now act =
+        spent tries now from >>= \case
+            True -> pure (refusal status429 TooManyTries "Too many wrong names or passwords came from here in an hour.")
+            False -> act
 
     {- What was deleted leaves its time, so that an older change sent again
-    does not bring it back. -}
-    keep stranger Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} = alone . withImmediateTransaction c $ do
+    does not bring it back. Who moves a copy from one name and password to
+    another is told whether they are taken: that is a try too. -}
+    keep now stranger change@Change{changeIdentity, changePlace, changeCopy} = alone . withImmediateTransaction c $ do
+        places <- query c "SELECT place FROM copies WHERE identity = ?" (Only changeIdentity)
+        if isJust changeCopy && not (null places) && places /= [Only (Just changePlace)]
+            then limited now (wrong tries now from *> put stranger change)
+            else put stranger change
+
+    put stranger Change{changeIdentity, changeTime, changeAfter, changePlace, changeCopy} = do
         taken <- query c "SELECT identity FROM copies WHERE place = ? AND identity <> ?" (changePlace, changeIdentity)
         before <- maybe 0 fromOnly . listToMaybe <$> query c "SELECT time FROM copies WHERE identity = ?" (Only changeIdentity)
         others <- if stranger && isJust changeCopy then othersThan changeIdentity else pure 0

@@ -74,6 +74,7 @@ import Reactivegas.Page (answer, encodeGroup)
 import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading
 import Reactivegas.Request (Request (..), newcomer, writeRequest)
+import Reactivegas.Rows (decodeRow, encodeRow, listsOf, rowsOf)
 import Reactivegas.ServerWord
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuyingEvent)
@@ -565,12 +566,15 @@ seesCutAt cutsOf checked p w@World{kels, end, count, program} = do
                             shown = joined (encodeGroup who early past []) (encodeGroup who later' (pastOn who told timed) [])
                          in [(n, "the actions") | map fst (actionsOf later') /= [d | (d, _) <- drop n (actionsOf seen)]]
                                 <> [(n, Key.toText k) | (k, v) <- KeyMap.toList (fieldsOf (encodeGroup who seen everything [])), KeyMap.lookup k shown /= Just v]
+                                <> [(n, "the rows put away") | inLists (rowsOf (history past) (notCounted early) <> rowsOf (history told) (notCounted later')) /= inLists (rowsOf (history signedAll) (notCounted seen))]
                                 <> [(n, "what the server's word is worth") | (word, asWhole) <- words', worthAfter (earlier later') (signerKey theServer) (idOf anna) (actionsOf later') (Just word) /= asWhole]
                                 <> [(n, "what is signed next") | signedOn known (Just later') /= signedOn kels (Just seen)]
                                 <> [(n, "what is put away next") | either (const Nothing) (Just . encodeKept) (keptOf who known later' told) /= either (const Nothing) (Just . encodeKept) (keptOf who kels seen signedAll)]
         | otherwise = []
       where
         signedAll = pastOn who noPast (fst (walkOn seen))
+        -- each as it is read again
+        inLists rows = Map.fromListWith (flip (<>)) [(list, [fmap encodeRow (decodeRow (encodeRow r))]) | r <- rows, list <- listsOf r]
         signedOn histories' here =
             [ anchorOn payload >>= \a -> pure (LB.toStrict . encodingToLazyByteString . encodeSignedEvent <$> interaction (seedsOf p) a (histories' Map.! who))
             | let anchorOn = first (T.pack . show) . signedAnchor (readerOf who (seedsOf p)) histories' ((idOf anna,) <$> here) (fresh w) moment

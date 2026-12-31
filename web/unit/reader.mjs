@@ -102,6 +102,7 @@ const view = {
   arrival: nothing,
   lacks: false,
   actions: [],
+  ends: {},
   missing: nothing,
   movements,
   over,
@@ -291,10 +292,11 @@ worlds.push({ ...worlds[0], name: "only the reader's actions do not count", view
   holds: (t) => /who signed them|chi le ha firmate/.test(t) });
 // a server that lost actions, the group that waits without them, and the group the
 // admins brought without them, once they are asked
-const gone = just({ count: 2, since: 999000, signed: nothing });
+const gone = just({ count: 2, keys: [], since: 999000, signed: nothing });
 const arrived = just({ at: 999500, url: "https://gas.example.org", digest: "D" });
 const asking = (key) => just({ key, arrived, from: just("https://old.example.org"), knew: just([reader, bruno, carla]), lacks: true });
 worlds.push(
+  { ...worlds[0], name: "a server where old keys are back", view: { ...view, missing: just({ ...gone.value0, count: 0, keys: [reader, bruno] }) }, loaded: { copied: true, holding: All.value } },
   { ...worlds[0], name: "a server that lost actions", view: { ...view, missing: gone }, loaded: { copied: true, holding: All.value } },
   { ...worlds[0], name: "a group that waits without some actions", loaded: { copied: true, holding: Some.value },
     view: { ...view, missing: gone, waiting: just({ url: "https://gas.example.org", address: "gas", signedUpTo: 999000, said: [bruno], needed: 1 }) } },

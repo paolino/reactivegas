@@ -852,7 +852,7 @@ type Words =
       , nothingLost :: String
       -- how many actions, and the day of the first
       -- which actions are missing, where it is known, or nothing
-      , which :: Int -> String -> String
+      , which :: Int -> String -> String -> String
       , waitsWithout :: String -> String
       , chosen :: String -> String
       , dropped :: String
@@ -910,6 +910,8 @@ type Words =
       }
   , lost ::
       { title :: String
+      , keyTitle :: String
+      , keys :: String -> String
       , missing :: Int -> String -> String
       , withheld :: String
       , withheldByAnother :: String
@@ -1062,6 +1064,7 @@ type Refusals =
   , nameTaken :: String
   , olderChange :: String
   , tooManyCopies :: String
+  , tooManyTries :: String
   , signerNotAdmin :: String
   , signerNotReferente :: String
   , signerNotOwner :: String

@@ -814,7 +814,7 @@ it =
       , gone: \names -> "Qui non sono responsabili: " <> names <> "."
       , nothingReplaced: "Niente di tuo viene sostituito se non continui. Se non sei sicuro, chiedi a un responsabile che conosci, fuori da questa pagina."
       , nothingLost: "Niente di tuo viene sostituito."
-      , which: \count day -> ": " <> howMany count day
+      , which: \count day keys -> ": " <> howGone count day keys
       , waitsWithout: \which -> "Gli mancano azioni che hai visto" <> which <> ". Se i responsabili firmano, il gruppo va avanti senza."
       , chosen: \which -> "Qui mancano azioni che hai visto" <> which <> ". I responsabili hanno scelto di andare avanti senza: se servono ancora, chi le aveva firmate le firma di nuovo."
       , dropped: "Dei tuoi soldi, questo non fa più parte del gruppo:"
@@ -873,6 +873,8 @@ it =
       }
   , lost:
       { title: "Mancano delle azioni"
+      , keyTitle: "È tornata una chiave vecchia"
+      , keys: \who -> "Hai visto il cambio di chiave di " <> who <> ", e il server non ce l'ha più: probabilmente è stato riportato a una copia più vecchia. Chi ha la chiave vecchia lì potrebbe usarla per firmare."
       , missing: \count day -> "Il server non ha più azioni che hai visto: " <> howMany count day <> "."
       , withheld: "Il server ha firmato di averla registrata, e mostra il gruppo senza. La sua firma è la prova."
       , withheldByAnother: "Il server che l'ha registrata qui non risponde più: ne risponde un altro, che mostra il gruppo senza."
@@ -1017,6 +1019,7 @@ it =
       , nameTaken: "Scegli un altro nome o un'altra password."
       , olderChange: "Nel frattempo un altro dispositivo ha cambiato la copia. Riprova."
       , tooManyCopies: "Questo server non tiene altre copie per chi non ha ancora firmato nulla in un gruppo. Prima firma qualcosa nel tuo, o tieni l'identità in un file."
+      , tooManyTries: "Da dove sei sono arrivati troppi nomi o password sbagliati, quindi per ora il server non apre nessuna copia. Aspetta un'ora e riprova. Un'identità tenuta in un file si apre subito."
       , signerNotAdmin: "Lo può fare solo un responsabile. Chiedi a uno di loro."
       , signerNotReferente: "Lo può fare solo il responsabile che ha aperto l'acquisto. Chiedi a lui."
       , signerNotOwner: "Lo può fare solo il membro che ha fatto l'impegno."
@@ -1165,3 +1168,8 @@ it =
   where
   counted n one many = show n <> " " <> if n == 1 then one else many
   howMany count day = if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day
+
+  howGone count day keys
+    | count == 0 = "il cambio di chiave di " <> keys
+    | keys == "" = howMany count day
+    | otherwise = howMany count day <> "; il cambio di chiave di " <> keys

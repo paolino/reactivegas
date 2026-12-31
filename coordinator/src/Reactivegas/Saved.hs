@@ -33,6 +33,7 @@ module Reactivegas.Saved (
     pairOf,
     byName,
     cases,
+    buy,
 ) where
 
 import Control.Monad ((>=>))

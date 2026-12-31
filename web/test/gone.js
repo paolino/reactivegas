@@ -289,8 +289,9 @@ async (page, server, people, T) => {
   await said(bruno, T.kept.removed);
   check((await card(bruno, T.account.outside).getByRole("button", { name: T.kept.save }).count()) === 0, "it is still there");
 
-  // A server put back to before somebody changed key has every action, and not
-  // that key: who had read the change goes on with what the server has
+  // A server put back to before somebody changed key has every action, and
+  // takes what the old key signs: who had read the change says so and signs
+  // nothing there, until the server has the change again
   const carla = await person("carla");
   await join(anna, carla);
   await again(anna);
@@ -308,8 +309,22 @@ async (page, server, people, T) => {
   await press(carla, T.identity.title, T.identity.replaceNow);
   await again(anna);
   await server.stop();
+  server.aside("changed");
   server.back("before");
   await server.start();
+  await again(anna);
+  const old = card(anna, T.lost.keyTitle);
+  await old.getByText(T.lost.keys(await called(anna, carla))).waitFor();
+  check((await card(anna, T.cash.title).count()) === 0 || (await card(anna, T.cash.title).getByRole("button", { name: T.cash.deposit }).count()) === 0, "money is recorded where an old key is back");
+  if (process.env.SHOTS) await anna.p.screenshot({ path: process.env.SHOTS + "/old-key.png", fullPage: true });
+  // it does not pass by looking again
+  await again(anna);
+  await old.waitFor();
+  await server.stop();
+  server.back("changed");
+  await server.start();
+  await again(anna);
+  check((await old.count()) === 0, "the change of key is there, and is still said to be gone");
   const records = async (amount) => {
     await again(anna);
     await anna.p.locator("select[name=cash-member]").selectOption(carla.id);

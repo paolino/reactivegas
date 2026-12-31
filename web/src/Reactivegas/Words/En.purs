@@ -809,7 +809,7 @@ en =
       , gone: \names -> "Not admins here: " <> names <> "."
       , nothingReplaced: "Nothing of yours is replaced unless you go on. If you are not sure, ask an admin you know, outside this page."
       , nothingLost: "Nothing of yours is replaced."
-      , which: \count day -> ": " <> howMany count day
+      , which: \count day keys -> ": " <> howGone count day keys
       , waitsWithout: \which -> "Actions you have seen are missing from it" <> which <> ". If the admins sign, the group goes on without them."
       , chosen: \which -> "Actions you have seen are missing here" <> which <> ". The admins chose to go on without them: if they are still wanted, whoever signed them signs them again."
       , dropped: "Of your money, this is not in the group any more:"
@@ -868,6 +868,8 @@ en =
       }
   , lost:
       { title: "Actions are missing"
+      , keyTitle: "An old key is back"
+      , keys: \who -> "You have seen the change of key of " <> who <> ", and the server no longer has it: it was probably put back from an older copy. Whoever has the old key could sign there with it."
       , missing: \count day -> "The server no longer has actions you have seen: " <> howMany count day <> "."
       , withheld: "The server signed that it recorded this, and shows the group without it. Its signature is the proof."
       , withheldByAnother: "The server that recorded this no longer answers here: another one does, and it shows the group without it."
@@ -1012,6 +1014,7 @@ en =
       , nameTaken: "Choose another name or another password."
       , olderChange: "The copy was changed from another device meanwhile. Try again."
       , tooManyCopies: "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file."
+      , tooManyTries: "Too many wrong names or passwords came from where you are, so the server opens no copy there now. Wait an hour and try again. An identity kept in a file opens at once."
       , signerNotAdmin: "Only an admin can do this. Ask one."
       , signerNotReferente: "Only the admin who opened the purchase can do this. Ask them."
       , signerNotOwner: "Only the member who made the pledge can do this."
@@ -1160,3 +1163,8 @@ en =
   where
   counted n one many = show n <> " " <> if n == 1 then one else many
   howMany count day = if count == 1 then "1 action, signed on " <> day else show count <> " actions, the first signed on " <> day
+
+  howGone count day keys
+    | count == 0 = "the change of key of " <> keys
+    | keys == "" = howMany count day
+    | otherwise = howMany count day <> "; the change of key of " <> keys

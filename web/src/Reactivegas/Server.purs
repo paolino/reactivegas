@@ -240,7 +240,7 @@ answered actor = map (const unit) <$> tip actor
 
 -- | The newest action of the group, and where the group went: whether there is
 -- | anything new to read.
-type Tip = { head :: String, movedTo :: Maybe String }
+type Tip = { head :: String, movedTo :: Maybe String, kels :: Array { prefix :: String, tip :: String } }
 
 -- | What the server said of where the group is: gone, or not here yet.
 type Placed = { movedTo :: Maybe String, waits :: Maybe String }
@@ -282,7 +282,7 @@ news secrets known entry loaded thorough = case known of
     Left t, _ -> pure (without (Just actor) t)
     Right _, Nothing -> pure Otherwise
     Right newest, Just l
-      | not thorough && (not l.own || isJust l.view.missing) && newest.head == l.head && newest.movedTo == l.view.movedTo -> pure (Same (Just actor))
+      | not thorough && (not l.own || isJust l.view.missing) && newest.head == l.head && newest.movedTo == l.view.movedTo && Array.all (\k -> Object.lookup k.prefix l.view.ends == Just k.tip) newest.kels -> pure (Same (Just actor))
       | otherwise -> either (without (Just actor)) (Newer actor <<< _.loaded) <$> look actor (Just l) ""
   -- who waits to be let in is told nothing until they are
   without actor t
@@ -404,6 +404,7 @@ read many before saidBefore actor here signed =
         seen <- Memory.remembered group
         when (map fst (Array.last seen) == Just index.head) $ traverse_ (Memory.keepSaid group) view.server.said
         Memory.keepAdmins group view.admins
+        Memory.keepEnds group view.ends
         Memory.dropHad group
         Memory.dropFrom group
       -- one that was put away by another tab is in no reading that goes on
@@ -543,6 +544,7 @@ rebuilt secrets entry now base waits { signed, before, said, saidBefore } = do
   gone <- liftEffect (Memory.givenUp entry.group)
   had <- Array.find (\h -> not (Array.elem h.head gone)) <<< Array.fromFoldable <$> liftEffect (Memory.had entry.group)
   knew <- liftEffect (Memory.admins entry.group)
+  ends <- liftEffect (Memory.ends entry.group)
   agreed <- liftEffect (Memory.agreed entry.group)
   known <- liftEffect (Memory.remembered entry.group)
   -- what somebody knew of the group elsewhere, or in a page of before, may be
@@ -572,6 +574,7 @@ rebuilt secrets entry now base waits { signed, before, said, saidBefore } = do
         ~> "had" := Array.find unsettled (Array.fromFoldable (map _.head had))
         ~> "hadTime" := map _.time had
         ~> "admins" := (map _.admins had <|> knew)
+        ~> "ends" := ends
         ~> "givenUp" := gone
         ~> "remembered" := Array.filter (unsettled <<< fst) (if Kept.goesOn base then known else before)
         -- who never saw it, by any record there is of it, is not asked of an

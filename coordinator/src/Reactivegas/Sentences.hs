@@ -40,6 +40,7 @@ data Own
     | NameTaken
     | OlderChange
     | TooManyCopies
+    | TooManyTries
     | NotAllowed
     | NotTheOwner
     | WrongPin
@@ -257,6 +258,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NameTaken -> "Choose another name or another password."
         OlderChange -> "The copy was changed from another device meanwhile. Try again."
         TooManyCopies -> "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file."
+        TooManyTries -> "Too many wrong names or passwords came from where you are, so the server opens no copy there now. Wait an hour and try again. An identity kept in a file opens at once."
         NotAllowed -> "On this server a new group is asked for by email. Create it when you are told that you can."
         NotTheOwner -> "This is not signed with the key that speaks for the owner of this server. Check the password. If another browser took over since, start the server with a new PIN and take over from this one."
         WrongPin -> "This is not the PIN the server was started with."

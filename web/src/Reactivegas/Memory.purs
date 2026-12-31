@@ -13,6 +13,8 @@ module Reactivegas.Memory
   , forget
   , Had
   , admins
+  , ends
+  , keepEnds
   , keepAdmins
   , had
   , bringHad
@@ -36,6 +38,7 @@ import Data.Maybe (Maybe, fromMaybe, isNothing, maybe)
 import Data.Set as Set
 import Data.Tuple (Tuple, fst)
 import Effect (Effect)
+import Foreign.Object (Object)
 import Reactivegas.Browser as Browser
 
 type Actions = Array (Tuple String Number)
@@ -50,6 +53,14 @@ admins group = stored ("admins:" <> group)
 
 keepAdmins :: String -> Array String -> Effect Unit
 keepAdmins group = Browser.save ("admins:" <> group) <<< stringify <<< encodeJson
+
+-- | The last event read of each one's own history, then: who replaced a key has
+-- | replaced it for good.
+ends :: String -> Effect (Maybe (Object String))
+ends group = stored ("ends:" <> group)
+
+keepEnds :: String -> Object String -> Effect Unit
+keepEnds group = Browser.save ("ends:" <> group) <<< stringify <<< encodeJson
 
 had :: String -> Effect (Maybe Had)
 had group = stored ("had:" <> group)

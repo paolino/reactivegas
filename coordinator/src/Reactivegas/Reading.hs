@@ -51,6 +51,9 @@ module Reactivegas.Reading (
     actionsOf,
     Missing (..),
     missingFrom,
+    Ends,
+    endsOf,
+    goneEnds,
 
     -- * Signing
     freshFrom,
@@ -103,7 +106,7 @@ import KelGroups.Group (
     moveOf,
     viewOf,
  )
-import KelGroups.Kel (MemberKel)
+import KelGroups.Kel (MemberKel, Standing (standingTip), kelEvents, standsFrom, tip)
 import KelGroups.Locked (groupKey)
 import KelGroups.Reading (
     Countersigned (..),
@@ -122,6 +125,8 @@ import KelGroups.Reading (
  )
 import KelGroups.Replay (From (Founding, Own), ReplayError (ReplayRuleBroken), lineOf)
 import Keri.Crypto.Digest (computeSaid)
+import Keri.Event (eventDigest)
+import Keri.Kel (SignedEvent (event))
 import Numeric.Natural (Natural)
 import Reactivegas.Buying (Buying (Buying, spending), Spending (leavers), judgeOf, knowsByOpinion, nothingYet, toShare)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
@@ -385,17 +390,36 @@ data Missing = Missing
     { missingSince :: Integer
     -- ^ When the first of them was signed
     , missingCount :: Int
+    , missingKeys :: [Text]
+    -- ^ Whose change of key is gone, where that was all they did
     }
     deriving stock (Eq, Show)
 
+-- | The last event of each one's own history, by its digest.
+type Ends = Map Text Text
+
+endsOf :: Map Text MemberKel -> Ends
+endsOf = Map.map tip
+
+{- | Whose history has not the last event that was read of it. A change of key is
+an event there and no action of the group: a server put back to an older file
+can have every action and take what the replaced key signs (Lean
+@a_replaced_key_stays_replaced@). Nobody signs as who is shown no more.
+-}
+goneEnds :: Ends -> Map Text MemberKel -> [(Text, Text)]
+goneEnds known kels = [(who, end) | (who, (end, kel)) <- Map.toList (Map.intersectionWith (,) known kels), not (holds end kel)]
+  where
+    holds end kel = tip kel == end || any ((== end) . eventDigest . event) (kelEvents kel) || fmap standingTip (standsFrom kel) == Just end
+
 {- | What of the actions seen before is not among those of now. A server put
 back to an older file holds fewer: a group only grows otherwise, and takes
-them all with it where it moves.
+them all with it where it moves. Nor is a change of key gone, of 'goneEnds'.
 -}
-missingFrom :: Actions -> Actions -> Maybe Missing
-missingFrom before now = case [t | (d, t) <- before, d `Set.notMember` held] of
-    [] -> Nothing
-    times -> Just (Missing (minimum times) (length times))
+missingFrom :: Actions -> Actions -> [(Text, Text)] -> Maybe Missing
+missingFrom before now ends = case ([t | (d, t) <- before, d `Set.notMember` held], [who | (who, d) <- ends, d `notElem` map fst before]) of
+    ([], []) -> Nothing
+    ([], keys) -> Just (Missing 0 0 keys)
+    (times, keys) -> Just (Missing (minimum times) (length times) keys)
   where
     held = Set.fromList (map fst now)
 

@@ -56,10 +56,10 @@ import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionsSt
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
 server nothing is approved any more. The first argument gives the day of an
-instant, where the reader is.
+instant, where the reader is. Before the group go the pledges that a buyer set.
 -}
-report :: (Integer -> Text) -> Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
-report day reader name changes gone seen@Seen{latest = g, money = whole, sharingNow, partsOf, time = now, notCounted} =
+report :: (Integer -> Text) -> Text -> (Text -> Text) -> Changes -> Bool -> [(PurchaseId, Text)] -> Seen -> [Text]
+report day reader name changes gone fixed seen@Seen{latest = g, money = whole, sharingNow, partsOf, time = now, notCounted} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -72,7 +72,7 @@ report day reader name changes gone seen@Seen{latest = g, money = whole, sharing
         ]
   where
     m = onlyThisRound (sharesBySpending (rulesVersion (config g))) (sharingRound sharingNow) whole
-    listed = Listing.readBy reader name seen
+    listed = Listing.readBy reader name fixed seen
     them = spoken reader name
     elected x
         | x == reader = "You have been chosen as an admin."
