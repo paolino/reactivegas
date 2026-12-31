@@ -12,7 +12,7 @@ import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json, jsonEmptyObject, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
-import Data.Either (Either(..), either)
+import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, traverse_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
@@ -57,7 +57,7 @@ import Reactivegas.Page.Alerts as Alerts
 import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, note, offered, only, outermost, reading, row, shownLink, slot, strong, thereLink, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, movedRows, note, offered, only, outermost, reading, rest, row, shownLink, slot, strong, thereLink, typed, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
@@ -290,7 +290,7 @@ act = case _ of
     H.modify_ _ { loaded = Just l { view = l.view { missing = Nothing } }, trouble = Nothing }
     -- what the browser kept had what the server has no more
     liftAff (Kept.drop l.group)
-    keepCopy
+    refresh
     say _.lost.wentOn
   SaveProof proof -> do
     H.gets _.loaded >>= traverse_ \l ->
@@ -302,21 +302,31 @@ act = case _ of
     -- still this page: the other did not arrive
     failed { error: "noAnswer", detail: "" }
   SaveCopy -> H.gets _.group >>= traverse_ \group -> do
-    copy <- liftAff (Kept.kept group)
-    shown <- H.gets (map _.histories <<< _.loaded)
-    case Kept.fuller copy shown of
+    here <- liftAff (Kept.logged group)
+    -- who keeps only what the group has come to asks the server for the rest
+    there <- case here of
+      Just _ -> pure here
+      Nothing -> do
+        secrets <- H.gets _.home.secrets
+        inView >>= case _ of
+          Just entry -> hush <$> liftAff (Server.signIn secrets entry >>>= Server.everything)
+          Nothing -> pure Nothing
+    case there of
       Nothing -> complain _.kept.notThere
       Just histories -> do
         liftEffect (Browser.saveFile ("reactivegas-group-" <> String.take 10 group <> ".json") (Kept.file group histories))
         say _.kept.saved
   AskRemoveCopy asked -> H.modify_ _ { removingCopy = asked }
+  Earlier -> H.gets _.loaded >>= traverse_ \l -> inView >>= traverse_ \entry -> do
+    more <- liftAff (Server.withOlder entry.identity (2 * l.older.many) l)
+    H.modify_ \s -> s { loaded = s.loaded <#> \now -> if now.group == l.group && now.head == l.head then more else now }
   RemoveCopy -> H.gets _.group >>= traverse_ \group -> do
     liftAff (Kept.refuse group)
     H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = false }, held = Nothing, removingCopy = false }
     say _.kept.removed
   AllowCopy -> do
     H.gets _.group >>= traverse_ (liftEffect <<< Kept.allow)
-    keepCopy
+    refresh
     there <- maybe false _.copied <$> H.gets _.loaded
     if there then say _.kept.keptNow else complain _.kept.cannot
   DownloadGroup -> working do
@@ -464,33 +474,37 @@ travelled = do
   st <- H.get
   -- the owner's page and the others share nothing
   if isJust st.owner then liftEffect Browser.openAgain
-  else liftEffect Browser.wanted >>= traverse_ \to -> let { help, screen } = Manual.unframed to.screen in case Part.called screen of
-    Just at | to.group /= "" && st.group == Just to.group -> do
-      goTo at.part at.thing
-      helped help
-      reached to (at.part /= st.part || at.thing /= st.thing || help /= st.help)
-    _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
-    Just at | to.group /= "" -> telling st $ onlyReading do
-      chooseGroup to.group
-      goTo at.part at.thing
-      helped help
-      reached to true
-      refresh
-      look
-    of' -> telling st do
-      let
-        asked = Array.elem screen startSteps
-        -- the questions about a new group are there while there is something
-        -- answered: once it is created they are over
-        step = if asked && canStart st && Settings.answering st then screen else ""
-        at = fromMaybe { part: Group, thing: if step /= "" then [ "start" ] else [] } of'
-      when (isJust st.group) leaveGroup
-      goTo at.part at.thing
-      when (Settings.step st /= step && not (awaiting st)) (Settings.startStep step)
-      there <- H.gets screenOf
-      reached { group: "", screen: Manual.framed help there } (isJust st.group || there /= screenOf st || help /= st.help)
-      helped help
-      when (isJust st.group) (onlyReading look)
+  else liftEffect Browser.wanted >>= traverse_ \to ->
+    let
+      { help, screen } = Manual.unframed to.screen
+    in
+      case Part.called screen of
+        Just at | to.group /= "" && st.group == Just to.group -> do
+          goTo at.part at.thing
+          helped help
+          reached to (at.part /= st.part || at.thing /= st.thing || help /= st.help)
+        _ | st.busy && not st.reading -> liftAff (delay (Milliseconds 50.0)) *> travelled
+        Just at | to.group /= "" -> telling st $ onlyReading do
+          chooseGroup to.group
+          goTo at.part at.thing
+          helped help
+          reached to true
+          refresh
+          look
+        of' -> telling st do
+          let
+            asked = Array.elem screen startSteps
+            -- the questions about a new group are there while there is something
+            -- answered: once it is created they are over
+            step = if asked && canStart st && Settings.answering st then screen else ""
+            at = fromMaybe { part: Group, thing: if step /= "" then [ "start" ] else [] } of'
+          when (isJust st.group) leaveGroup
+          goTo at.part at.thing
+          when (Settings.step st /= step && not (awaiting st)) (Settings.startStep step)
+          there <- H.gets screenOf
+          reached { group: "", screen: Manual.framed help there } (isJust st.group || there /= screenOf st || help /= st.help)
+          helped help
+          when (isJust st.group) (onlyReading look)
   where
   helped = maybe (H.modify_ _ { help = Nothing }) openHelp
   reached to changed = liftEffect (Browser.reached to changed)
@@ -802,7 +816,6 @@ createGroup = do
                   -- and what is said first is that the group is there
                   if named == "" then say _.done.groupStarted
                   else sign _.done.groupStarted (money (encodeJson { t: "callGroup", name: named }))
-
 
 -- ----------------------------------------------------------
 -- What is shown
@@ -1161,7 +1174,8 @@ groupsList :: forall m. State -> Html m
 groupsList st = HH.section [ cls "bare" ]
   [ HH.h2 [ cls "part" ] [ HH.text w.groups.title ]
   , if Array.null mine && Array.null elsewhere then note w.groups.none
-    else HH.div [ cls "lines" ] $ map
+    else HH.div [ cls "lines" ] $
+      map
         ( \e -> HH.button
             ( [ HP.type_ HP.ButtonButton, HE.onClick (const (OpenGroup e.group)), HP.disabled st.busy ]
                 <> if st.group == Just e.group then [ HP.attr (HH.AttrName "aria-current") "true" ] else []
@@ -1183,12 +1197,14 @@ groupsList st = HH.section [ cls "bare" ]
   elsewhere = Array.nubBy (comparing _.group)
     (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
   -- an address that is none of the web's opens nothing, and is no link
-  elsewhereLine e = (case Browser.webOrigin e.server of
-      "" -> HH.div [ cls "still" ]
-      server -> HH.a [ HP.href (server <> "/#group=" <> e.group) ])
-    [ HH.span_ [ HH.b_ [ HH.text (groupCalled st.names e.group) ], HH.small_ [ HH.text (w.groups.elsewhere e.server) ] ]
-    , HH.span [ cls "aside" ] []
-    ]
+  elsewhereLine e =
+    ( case Browser.webOrigin e.server of
+        "" -> HH.div [ cls "still" ]
+        server -> HH.a [ HP.href (server <> "/#group=" <> e.group) ]
+    )
+      [ HH.span_ [ HH.b_ [ HH.text (groupCalled st.names e.group) ], HH.small_ [ HH.text (w.groups.elsewhere e.server) ] ]
+      , HH.span [ cls "aside" ] []
+      ]
   standing = case _ of
     Member -> w.groups.member
     NotMember -> w.groups.notMember
@@ -1276,10 +1292,11 @@ letter st me address =
   body = String.joinWith "\n\n"
     ( map (\(Tuple what text) -> what <> ":\n" <> text) told
         -- a link for whoever runs the server, who signs in with their own key
-        <> [ w.letter.comeBack <> ":\n" <> st.server <> "/"
-           , w.letter.toAllow <> ":\n" <> st.server <> "/#allow=" <> me
-           , w.letter.firstAdmin <> ":\n" <> me
-           ]
+        <>
+          [ w.letter.comeBack <> ":\n" <> st.server <> "/"
+          , w.letter.toAllow <> ":\n" <> st.server <> "/#allow=" <> me
+          , w.letter.firstAdmin <> ":\n" <> me
+          ]
     )
 
 -- | What was written about a purchase counts as read once it is on the screen.
@@ -1291,10 +1308,12 @@ attend = do
     let kept = "talk:" <> group
     read <- if st.talk.group == Just group then pure st.talk.read else fromMaybe Object.empty <$> stored kept
     let
-      open = if isJust st.help then Nothing else st.loaded >>= \l -> case st.thing of
-        [ "purchase", name, "talk" ] -> Just { name, time: boughtTime l.view name, view: l.view }
-        [ "talk", name, time ] -> { name, time: _, view: l.view } <$> Int.fromString time
-        _ -> Nothing
+      open =
+        if isJust st.help then Nothing
+        else st.loaded >>= \l -> case st.thing of
+          [ "purchase", name, "talk" ] -> Just { name, time: boughtTime l.view name, view: l.view }
+          [ "talk", name, time ] -> { name, time: _, view: l.view } <$> Int.fromString time
+          _ -> Nothing
       now = open <#> \o -> { key: talkKey o.name o.time, there: Array.length (talkedOf o.view o.name o.time) }
       had key = fromMaybe 0 (Object.lookup key read)
       opened = now <#> \n -> case st.talk.opened of
@@ -1325,7 +1344,7 @@ stands st l thing = thing == [] || case st.part of
     [ "open", which ] -> admin && asksDays (typed st) [ which ]
     [ "open", which, next ] -> admin && asksDays (typed st) [ which, next ]
     [ "over" ] -> true
-    [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime v o) == time) v.over
+    [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime o) == time) v.over
     _ -> false
   Producers -> case thing of
     [ "vote", name ] | Just known <- v.supply.written -> Array.any (\k -> k.producer == name && isJust k.change) known
@@ -1402,7 +1421,7 @@ groupPage kept reader l =
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
   , HK.div_ $ map (\p -> Tuple (Part.key p) (Frame.pane { key: Part.key p, shown: p == st.part, pick: if st.thing == [] then Just w.parts.pick else Nothing } (inPart p)))
-          [ Purchases, Producers, Money, Group, You ]
+      [ Purchases, Producers, Money, Group, You ]
   ]
   where
 
@@ -1428,18 +1447,21 @@ groupPage kept reader l =
               <> titled w.parts.more
                 ( (if me == "" then [] else [ line [ "ask" ] w.supply.askFor "" "" ])
                     <> (if admin then [ line [ "open" ] w.purchase.openTitle "" "" ] else [])
-                    <> (if Array.null talked then [ line [ "over" ] w.past.overTitle "" (show (Array.length v.over)) ] else [])
+                    <> (if Array.null talked then [ line [ "over" ] w.past.overTitle "" (show (l.older.over + Array.length v.over)) ] else [])
                 )
         ]
           <> map (\p -> Tuple ("purchase " <> p.purchase) (outermost st [ "purchase", p.purchase ] (purchaseCard c p))) v.money.purchases
           <> map (\r -> let thing = [ "request", r.request ] in Tuple (String.joinWith "\n" thing) (outermost st thing (requestCard c r))) waited
           <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
           <> (if admin then [ Tuple "open" (outermost st [ "open" ] (newPurchase c)) ] else [])
-          <> [ alone [ "over" ] (Past.purchasesOver (reading c) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime v o)) o.purchase (overTime v o) ] ]) v.over) ]
+          <> [ alone [ "over" ] (Past.purchasesOver (reading c) (rest c l.older.over) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime o)) o.purchase (overTime o) ] ]) v.over) ]
           <>
             -- only the one that is open: there may be many
-            ( Array.filter (\o -> st.thing == Part.talkOver o.purchase (overTime v o)) v.over <#> \o -> let time = overTime v o in
-                alone (Part.talkOver o.purchase time) (card o.purchase (talk c { name: o.purchase, time, buyer: o.buyer }))
+            ( Array.filter (\o -> st.thing == Part.talkOver o.purchase (overTime o)) v.over <#> \o ->
+                let
+                  time = overTime o
+                in
+                  alone (Part.talkOver o.purchase time) (card o.purchase (talk c { name: o.purchase, time, buyer: o.buyer }))
             )
     Producers | Just known <- v.supply.written ->
       let
@@ -1492,7 +1514,7 @@ groupPage kept reader l =
             ]
         ]
           <> (if admin then [ alone [ "cash" ] (cashCard c), alone [ "between" ] (betweenCard c) ] else [])
-          <> [ alone [ "fund" ] (fundCard c), alone [ "moves" ] (Past.movements (reading c) reader v.movements) ]
+          <> [ alone [ "fund" ] (fundCard c), alone [ "moves" ] (movedRows c _.own reader Past.movements) ]
     Group ->
       let
         asker = if isNothing v.movedTo then askerCard st { members: v.members, namesakes: namesakes v st.names, admin } else []
@@ -1509,7 +1531,7 @@ groupPage kept reader l =
                 [ lines st
                     ( [ line [ "members" ] w.members.title "" (show (Array.length v.members)) ]
                         <> (if deciding then [] else [ proposals "" ])
-                        <> (if Array.null v.notCounted then [] else [ line [ "notCounted" ] w.unproven.title "" (show (Array.length v.notCounted)) ])
+                        <> (if Array.null v.notCounted then [] else [ line [ "notCounted" ] w.unproven.title "" (show (l.older.notCounted + Array.length v.notCounted)) ])
                         <> [ line [ "said" ] w.supply.saidGroup "" (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
                         <> [ line [ "rules" ] w.rules.title "" "", line [ "group" ] w.group.title "" "", line [ "copy" ] w.kept.cardTitle "" "" ]
                     )
@@ -1518,7 +1540,7 @@ groupPage kept reader l =
           <> map (alone [ "asker" ]) asker
           <> (if absent then [ alone [ "absent" ] absentCard ] else [])
           <> [ alone [ "members" ] (membersCard c), alone [ "proposals" ] (decisionsCard c) ]
-          <> (if Array.null v.notCounted then [] else [ alone [ "notCounted" ] (notCountedCard c) ])
+          <> (if Array.null v.notCounted then [] else [ alone [ "notCounted" ] (notCountedCard c l.older.notCounted) ])
           <> [ alone [ "said" ] (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
           <> [ alone [ "rules" ] (Settings.rulesCard st v (admin && isNothing v.movedTo)), alone [ "group" ] groupCard, alone [ "copy" ] copyCard ]
     You ->
@@ -1585,7 +1607,7 @@ groupPage kept reader l =
             else if Array.null v.admins then []
             else [ note (w.kept.talkTo (listed c v.admins)) ]
           )
-        <> [ row [ strong st Refresh w.group.readAgain, button st SaveCopy w.kept.save ] ]
+        <> [ row ([ strong st Refresh w.group.readAgain ] <> if Kept.whole l.base then [ button st SaveCopy w.kept.save ] else []) ]
     )
 
   -- the group as this server has it, waiting for its admins
@@ -1638,14 +1660,14 @@ groupPage kept reader l =
 
   -- the only place that still has the group, or some of it, is not emptied with
   -- one press
-  last = l.own || st.unanswered || isJust v.missing
+  last = Kept.whole l.base && (l.own || st.unanswered || isJust v.missing)
   copyCard = card w.kept.cardTitle
     if l.copied && last && st.removingCopy then
       [ note w.kept.lastOne
       , row [ button st SaveCopy w.kept.save, danger st RemoveCopy w.kept.removeAnyway, button st (AskRemoveCopy false) w.kept.leaveIt ]
       ]
     else if l.copied then
-      [ explain w.kept.here, row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
+      [ explain (if Kept.whole l.base then w.kept.hereWhole else w.kept.here), row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
     else
       [ note w.kept.none, row [ button st AllowCopy w.kept.allow ] ]
 
@@ -1742,10 +1764,12 @@ groupPage kept reader l =
       <> [ slot download ]
       <> (if admin then [ move ] else [])
 
-  leaveCard = card w.group.leaveTitle $ whatIAm <>
-    ( if l.group == reader then []
-      else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
-    ) <> [ slot leaving ]
+  leaveCard = card w.group.leaveTitle $ whatIAm
+    <>
+      ( if l.group == reader then []
+        else [ note w.groups.yourIdentifier, HH.code [ cls "mine" ] [ HH.text reader ] ]
+      )
+    <> [ slot leaving ]
 
   -- what one is here, which the group's own list says of everybody; nothing
   -- while the page asks not to rely on the group yet
@@ -1796,12 +1820,6 @@ groupPage kept reader l =
       [ note (w.moved.before there.url) ]
         <> (if isJust there.key then [] else [ note (w.server.keyNotKnown there.url), field st "move-key" w.server.itsKey ])
         <> [ row [ strong st (MoveNow there) w.moved.confirm, button st NotMove w.moved.notNow ] ]
-
--- | The group on show is kept in this browser, unless the member wants none.
-keepCopy :: forall o m. MonadAff m => Handler o m
-keepCopy = H.gets _.loaded >>= traverse_ \l -> unless (isJust l.view.missing) do
-  copied <- liftAff (Kept.keep l.group { read: l.read, head: l.head, movedTo: fromMaybe "" l.view.movedTo, histories: l.histories, checked: l.checked })
-  H.modify_ \s -> s { loaded = s.loaded <#> _ { copied = copied } }
 
 -- | The copy of a group whose server does not show it, or not to this member:
 -- | often the last there is, so it is removed only after asking.

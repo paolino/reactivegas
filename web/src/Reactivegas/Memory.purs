@@ -7,6 +7,7 @@ module Reactivegas.Memory
   , said
   , keepSaid
   , keep
+  , renew
   , goOn
   , forget
   , Had
@@ -109,6 +110,11 @@ keep group actions = do
   let held = Set.fromFoldable (map fst before)
   let more = Array.filter (\a -> not (Set.member (fst a) held)) actions
   unless (Array.null more) $ write group (before <> more)
+
+-- | The group was put away up to its last action: that alone is remembered beside
+-- | it.
+renew :: String -> Effect Unit
+renew group = remembered group >>= write group <<< Array.takeEnd 1
 
 -- | The person goes on with what they were shown, and what the server had
 -- | signed of the rest is no longer asked of it.

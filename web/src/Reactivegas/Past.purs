@@ -4,6 +4,7 @@ module Reactivegas.Past
   ( dayWritten
   , Movement
   , Over
+  , Rest
   , Line
   , Reading
   , movements
@@ -63,6 +64,8 @@ type Over =
   { purchase :: String
   , buyer :: String
   , time :: Number
+  -- | Which it was of those of its name, the first being 1
+  , nth :: Int
   , by :: Maybe String
   , why :: Maybe String
   , shares :: Array { member :: String, amount :: Number, toFund :: Boolean }
@@ -108,17 +111,23 @@ note :: forall w i. String -> HH.HTML w i
 note text = HH.p [ cls "note" ] [ HH.text text ]
 
 -- | The first ones, and the rest behind their number.
-long :: forall w i. Reading -> Array (HH.HTML w i) -> Array (HH.HTML w i)
-long r rows =
+long :: forall w i. Reading -> Rest w i -> Array (HH.HTML w i) -> Array (HH.HTML w i)
+long r rest rows =
   [ HH.ul [ cls "past" ] (Array.take shown rows) ]
     <>
       if Array.length rows <= shown then []
       else
         [ HH.details_
-            [ HH.summary_ [ HH.text (r.words.earlier (Array.length rows - shown)) ]
-            , HH.ul [ cls "past" ] (Array.drop shown rows)
-            ]
+            ( [ HH.summary_ [ HH.text (r.words.earlier (Array.length rows - shown + rest.many)) ]
+              , HH.ul [ cls "past" ] (Array.drop shown rows)
+              ]
+                <> if rest.many > 0 then [ rest.button (r.words.evenEarlier rest.many) ] else []
+            )
         ]
+
+-- | How many rows are only on the disk, before those given, and the button that
+-- | brings more of them.
+type Rest w i = { many :: Int, button :: String -> HH.HTML w i }
 
 -- | What moved one account, latest first.
 rowsOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
@@ -171,25 +180,25 @@ happened r m = case m.what of
   about you they = if m.who == Just r.reader then you else they (r.name (fromMaybe "" m.who))
 
 -- | The card of the reader's own account.
-movements :: forall w i. Reading -> String -> Array Movement -> HH.HTML w i
-movements r reader all = card r.words.title case rowsOf r reader all of
+movements :: forall w i. Reading -> Rest w i -> String -> Array Movement -> HH.HTML w i
+movements r rest reader all = card r.words.title case rowsOf r reader all of
   [] -> [ note r.words.nothing ]
-  rows -> long r rows
+  rows -> long r rest rows
 
 -- | What moved the common fund, folded: for its card.
-fundMovements :: forall w i. Reading -> String -> Array Movement -> HH.HTML w i
-fundMovements r fund all = HH.details_
+fundMovements :: forall w i. Reading -> Rest w i -> String -> Array Movement -> HH.HTML w i
+fundMovements r rest fund all = HH.details_
   ( [ HH.summary_ [ HH.text r.words.fundTitle ] ] <> case rowsOf r fund all of
       [] -> [ note r.words.fundNothing ]
-      rows -> long r rows
+      rows -> long r rest rows
   )
 
 -- | The card of the purchases that are over, latest first, with what more
 -- | there is to do with one.
-purchasesOver :: forall w i. Reading -> (Over -> Array (HH.HTML w i)) -> Array Over -> HH.HTML w i
-purchasesOver r more all = card w.overTitle
+purchasesOver :: forall w i. Reading -> Rest w i -> (Over -> Array (HH.HTML w i)) -> Array Over -> HH.HTML w i
+purchasesOver r left more all = card w.overTitle
   if Array.null all then [ note w.noneOver ]
-  else long r (map purchase (Array.reverse all))
+  else long r left (map purchase (Array.reverse all))
   where
   w = r.words
   purchase o = HH.li_

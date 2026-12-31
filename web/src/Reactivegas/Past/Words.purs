@@ -9,13 +9,13 @@ module Reactivegas.Past.Words
 
 import Prelude
 
-
 type Words =
   { title :: String
   , nothing :: String
   , fundTitle :: String
   , fundNothing :: String
   , earlier :: Int -> String
+  , evenEarlier :: Int -> String
   , after :: String -> String
   , deposit :: String -> String
   , withdrawal :: String -> String
@@ -71,6 +71,7 @@ en =
   , fundTitle: "What moved the common fund"
   , fundNothing: "Nothing has moved the common fund yet."
   , earlier: \n -> "Earlier (" <> show n <> ")"
+  , evenEarlier: \n -> "Show earlier ones (" <> show n <> " left)"
   , after: \amount -> "then " <> amount
   , deposit: \by -> "Cash in, recorded by " <> by
   , withdrawal: \by -> "Cash given back, recorded by " <> by
@@ -123,6 +124,7 @@ it =
   , fundTitle: "Cosa ha mosso la cassa comune"
   , fundNothing: "Niente ha ancora mosso la cassa comune."
   , earlier: \n -> "Precedenti (" <> show n <> ")"
+  , evenEarlier: \n -> "Mostra i precedenti (altri " <> show n <> ")"
   , after: \amount -> "poi " <> amount
   , deposit: \by -> "Contanti versati, registrati da " <> by
   , withdrawal: \by -> "Contanti restituiti, registrati da " <> by

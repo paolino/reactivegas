@@ -148,8 +148,8 @@ page and the command say so, and **Save what the other signed** keeps the word o
 first server, which proves that the actions were there.
 
 Your browser may still [have the group with those actions](#take-a-copy-of-the-whole-group).
-The page then says so: press **Save the group to a file** before you go on, and
-give the file to whoever runs the server. After **Go on without them** the copy in
+An admin's browser keeps them all, and the page then says so: press **Save the group
+to a file** before you go on, and give the file to whoever runs the server. After **Go on without them** the copy in
 the browser follows the server.
 
 - Reading a group for the first time, or from a new browser or computer, you
@@ -182,14 +182,21 @@ start the group again on a server; nobody can sign with it, and it has none of t
 names you gave to others. It is what to keep in case the server is lost, together with
 [your identity in a file](identity.md).
 
-Your browser keeps such a copy by itself, and renews it every time you read the
-group. It keeps the page as well. If the server does not answer, open the same
-address in that browser: under **The server does not answer** you see the group as
-you last read it, and **Save the group to a file** gives you the same file as the
-download. The same button is there when the server answers but has no trace of the
-group. Nothing can be signed until a server answers. In **Group**, under **The copy
-of the group**, press **Remove it from this browser** if the computer is not yours: no
-copy is kept there until you ask for one again.
+Your browser keeps what the group has come to, renewed every time you read it: the
+accounts, the purchases, and what happened to your money. From then on it asks the
+server only for what is new, so a group opens as quickly after ten years as after ten
+days. It keeps the page as well. If the server does not answer, open the same address
+in that browser: under **The server does not answer** you see the group as you last
+read it. Nothing can be signed until a server answers.
+
+The browser of an admin also keeps every signed action, and so does the server. There
+**Save the group to a file** gives the same file as the download, also when the server
+does not answer or has no trace of the group: with it the group can start again
+elsewhere. A member who wants the whole of it downloads it.
+
+What the browser keeps can be read by whoever uses that computer, as the page itself. In
+**Group**, under **The copy of the group**, press **Remove it from this browser** if the
+computer is not yours: no copy is kept there until you ask for one again.
 
 A browser may throw away what a page keeps, for example when the disk is full or, in
 Safari, when you have not opened the page for a week. So an admin does well to

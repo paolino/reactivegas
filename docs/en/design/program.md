@@ -64,8 +64,12 @@ wrong PINs none is taken until the server starts again. The key signs nothing in
 group.
 
 The page outlives its server. The browser keeps the files the page is made of and,
-for each group, every signed action as it last read them, what is written for the
-buying still locked. The server is asked first, always: what is kept is used only
+for each group, what the group has come to: its state as the rules leave it, the last
+action, what the page tells of the past, and the rows of money, of closed purchases and
+of what was not counted, each on the disk by itself and read when it is on show. This
+is open to whoever reads the browser's data. The browser of an admin also keeps every
+signed action, what is written for the buying still locked; a member's keeps none of
+them, since the server and the admins do. The server is asked first, always: what is kept is used only
 when it gives nothing, for the page's files, and does not answer, for the group. The
 files are sent compressed, and a release that takes more than a few seconds to arrive
 opens the next time. If the server takes nothing more from the page that is kept, the
@@ -77,8 +81,13 @@ says someone is not a member does not take their copy away.
 
 The page asks the server only for what came after what it has. In one request it says
 how much of each member's history is in the browser, and it gets the rest, all of the
-same moment. What was there and what came are then judged together from the first
-action, as if all of it had just come. Where the two make no one history, or the group
+same moment. The rules go on from what the group had come to, and take the new actions
+one after the other; the outcome is the one of the whole history
+(`lean:KelGroups.Sovereign.same_as_with_the_history`), and the tests read every group they build both
+ways and compare all that the page is told. Then the new state and its rows are written
+together, or not at all, and the new actions are forgotten. Two windows of one browser
+write only on the state they began from: the one that comes second reads again. Where the
+two make no one history, or the group
 or the history of anybody in it ends elsewhere than the server says, the server lost
 something or went on otherwise: nothing is kept of that reading, and the group is read
 again from the server alone.

@@ -20,6 +20,7 @@ module Reactivegas.Page.Html
   , lines
   , listed
   , longField
+  , movedRows
   , note
   , offered
   , onShow
@@ -29,6 +30,7 @@ module Reactivegas.Page.Html
   , passwordInUse
   , pick
   , reading
+  , rest
   , row
   , shownAmountButton
   , shownLink
@@ -44,7 +46,7 @@ import Prelude
 
 import Data.Argonaut.Core (Json)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Foreign.Object as Object
@@ -60,6 +62,7 @@ import Reactivegas.Model (View, offerOf, producerCalled)
 import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
+import Reactivegas.Server (Older)
 import Reactivegas.Still (Still)
 import Reactivegas.Supply (portion)
 import Reactivegas.Tell as Tell
@@ -314,6 +317,17 @@ reading c@{ words: w, name, reader } =
     offer <- b.offer >>= offerOf c.view
     theirs <- Array.find (\x -> x.member == who) b.orders
     pure (map (portion w offer.goods) theirs.lines)
+
+-- | What moved an account: the latest that this browser put away, and what came
+-- | after.
+movedRows :: forall m. Card -> (Older -> { rows :: Array Past.Movement, count :: Int }) -> String -> (Past.Reading -> Past.Rest (H.ComponentSlot () m Action) Action -> String -> Array Past.Movement -> Html m) -> Html m
+movedRows c which account draw = draw (reading c) (rest c (maybe 0 (\some -> some.count - Array.length some.rows) there)) account (maybe [] _.rows there <> c.view.movements)
+  where
+  there = which <<< _.older <$> c.st.loaded
+
+-- | What is left on the disk, and the button for some of it.
+rest :: forall m. Card -> Int -> Past.Rest (H.ComponentSlot () m Action) Action
+rest c many = { many, button: button c.st Earlier }
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m

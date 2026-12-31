@@ -1,26 +1,41 @@
--- | The whole group as this browser last read it: every signed action, with what
--- | members wrote still locked. The server may stop answering without a word,
--- | and it is too late then to ask it for a copy.
+-- | What this browser keeps of a group on its disk: what the group had come to
+-- | when it was last read, and beside it, a list each, what only grows. The next
+-- | reading goes on from there with what was signed since, which is then thrown
+-- | away. An admin keeps every signed action too: the server may stop answering
+-- | without a word, and it is too late then to ask it for a copy.
 module Reactivegas.Kept
-  ( Copy
-  , keep
-  , kept
+  ( Base
+  , Kept(..)
+  , Older
+  , Rows
+  , Some
+  , among
+  , actions
+  , atStart
   , drop
   , refuse
   , allow
   , file
-  , fuller
+  , goesOn
+  , have
+  , keep
+  , kept
+  , logged
+  , noOlder
+  , older
+  , wanted
+  , whole
+  , wholeSince
   ) where
 
 import Prelude
 
-import Control.Alt ((<|>))
-import Data.Argonaut.Core (Json, stringify)
+import Data.Argonaut.Core (Json, isNull, jsonNull, stringify)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Either (Either(..))
-import Data.Foldable (sum)
-import Data.Maybe (Maybe(..), isJust)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing)
+import Data.Tuple (Tuple(..))
 import Effect (Effect)
 import Effect.Aff (Aff, makeAff, nonCanceler)
 import Effect.Class (liftEffect)
@@ -28,29 +43,154 @@ import Foreign.Object (Object)
 import Foreign.Object as Object
 import Reactivegas.Browser as Browser
 
+-- | What a group is read from. `from` is what it had come to after its action
+-- | `head`, as the rules wrote it, or null for a group read from its beginning;
+-- | `have` and `tips` are the number and the digest of the last event of each
+-- | person in it, and `news` the events after those. `latest` is the last
+-- | action read, `count` how many there are up to it, `settled` up to `head`.
 -- | `read` is when, in seconds; `movedTo` is empty for a group that stays;
 -- | `checked` names the checks of changes of key that came out right, so the
--- | next reading makes no copy of those. They go with the copy and nowhere
--- | else: who could put a name there could make a wrong change be taken.
-type Copy = { read :: Number, head :: String, movedTo :: String, histories :: Object (Array Json), checked :: Array String }
+-- | next reading makes no copy of those. They are kept here and nowhere else: who
+-- | could put a name there could make a wrong change be taken. `logged` is
+-- | whether every signed action is here too.
+type Base =
+  { from :: Json
+  , have :: Object Int
+  , tips :: Object String
+  , head :: String
+  , news :: Object (Array Json)
+  , latest :: String
+  , count :: Int
+  , settled :: Int
+  , read :: Number
+  , movedTo :: String
+  , checked :: Array String
+  , logged :: Boolean
+  }
 
-foreign import putImpl :: String -> Copy -> (Boolean -> Effect Unit) -> Effect Unit
-foreign import getImpl :: Maybe Copy -> (Copy -> Maybe Copy) -> String -> (Maybe Copy -> Effect Unit) -> Effect Unit
+-- | A group of which nothing is here.
+atStart :: Base
+atStart =
+  { from: jsonNull
+  , have: Object.empty
+  , tips: Object.empty
+  , head: ""
+  , news: Object.empty
+  , latest: ""
+  , count: 0
+  , settled: 0
+  , read: 0.0
+  , movedTo: ""
+  , checked: []
+  , logged: false
+  }
+
+-- | Whether it is read on from what it had come to, not from its beginning.
+goesOn :: Base -> Boolean
+goesOn = not <<< isNull <<< _.from
+
+-- | The number of the last event of each person that is here.
+have :: Base -> Object Int
+have base = Object.unionWith (\more _ -> more) (Object.mapWithKey more (Object.filter (not <<< Array.null) base.news)) base.have
+  where
+  more who events = fromMaybe (-1) (Object.lookup who base.have) + Array.length events
+
+-- | What goes in the lists: the first of what a reading found, the rest may
+-- | still be told otherwise.
+type Rows = { movements :: Array Json, over :: Array Json, notCounted :: Array Json, actions :: Array (Tuple String Number) }
+
+-- | `Moved`: another tab has gone on meanwhile, and nothing was written.
+data Kept = Done | Moved | Not
+
+derive instance Eq Kept
+
+type Some = { rows :: Array Json, count :: Int }
+
+-- | The latest of each list a reader looks at, and how many are in it; and the
+-- | purchases over that were asked for by name and number.
+type Older = { own :: Some, fund :: Some, over :: Some, notCounted :: Some, talked :: Array Json }
+
+noOlder :: Older
+noOlder = { own: none, fund: none, over: none, notCounted: none, talked: [] }
+  where
+  none = { rows: [], count: 0 }
+
+type Put =
+  { begun :: String
+  , base :: Base
+  , rows :: { movements :: Array Json, over :: Array Json, notCounted :: Array Json, actions :: Json }
+  , whole :: Boolean
+  , log :: Array { of :: String, sn :: Int, event :: Json }
+  }
+
+type Wanted = { own :: String, fund :: String, many :: Int, talked :: Array { purchase :: String, time :: Int } }
+
+foreign import keptImpl :: Maybe Base -> (Base -> Maybe Base) -> String -> (Maybe Base -> Effect Unit) -> Effect Unit
+foreign import keepImpl :: String -> Put -> (String -> Effect Unit) -> Effect Unit
+foreign import olderImpl :: String -> Wanted -> (Older -> Effect Unit) -> Effect Unit
+foreign import amongImpl :: String -> Array String -> (Array String -> Effect Unit) -> Effect Unit
+foreign import actionsImpl :: String -> (Array { digest :: String, time :: Number } -> Effect Unit) -> Effect Unit
+foreign import loggedImpl :: Maybe (Object (Array Json)) -> (Object (Array Json) -> Maybe (Object (Array Json))) -> String -> (Maybe (Object (Array Json)) -> Effect Unit) -> Effect Unit
 foreign import dropImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 
 waitFor :: forall a. ((a -> Effect Unit) -> Effect Unit) -> Aff a
 waitFor go = makeAff \done -> go (done <<< Right) $> nonCanceler
 
--- | Whether a copy is there now: not where the member wants none, nor where the
--- | browser stores nothing. A full disk leaves the one of before.
-keep :: String -> Copy -> Aff Boolean
-keep group copy = do
-  unwanted <- isJust <$> liftEffect (Browser.load (refused group))
-  if unwanted then pure false
-  else waitFor (putImpl group copy) >>= if _ then pure true else isJust <$> kept group
+-- | Whether the member lets this browser keep the group.
+wanted :: String -> Aff Boolean
+wanted group = isNothing <$> liftEffect (Browser.load (refused group))
 
-kept :: String -> Aff (Maybe Copy)
-kept group = waitFor (getImpl Nothing Just group)
+-- | Put away what a reading that went on from the first came to, all of it or
+-- | nothing: the second, and the rows it found settled. `admin` keeps the
+-- | events too. Nothing is written where the member wants none, or where the
+-- | browser stores nothing: a full disk leaves what was there.
+keep :: String -> Boolean -> Base -> Base -> Object (Array Json) -> Rows -> Aff Kept
+keep group admin before base read rows = wanted group >>= if _ then said <$> waitFor (keepImpl group put) else pure Not
+  where
+  put =
+    { begun: if goesOn before then before.latest else ""
+    , base
+    , rows: { movements: rows.movements, over: rows.over, notCounted: rows.notCounted, actions: encodeJson rows.actions }
+    , whole: admin
+    , log: if admin then Array.concatMap events (Object.toUnfoldable read) else []
+    }
+  events (Tuple who more) =
+    let
+      first = 1 + fromMaybe (-1) (Object.lookup who before.have)
+    in
+      Array.mapWithIndex (\i event -> { of: who, sn: first + i, event }) more
+  said = case _ of
+    "kept" -> Done
+    "moved" -> Moved
+    _ -> Not
+
+-- | When the group was read whole, if every signed action is here.
+wholeSince :: String -> Aff (Maybe Number)
+wholeSince group = kept group <#> case _ of
+  Just base | whole base -> Just base.read
+  _ -> Nothing
+
+whole :: Base -> Boolean
+whole base = base.logged || not (goesOn base)
+
+kept :: String -> Aff (Maybe Base)
+kept group = waitFor (keptImpl Nothing Just group)
+
+older :: String -> Wanted -> Aff Older
+older group what = waitFor (olderImpl group what)
+
+-- | Which of these actions were read here before.
+among :: String -> Array String -> Aff (Array String)
+among _ [] = pure []
+among group digests = waitFor (amongImpl group digests)
+
+-- | Every action that was read here before what the group is read on from.
+actions :: String -> Aff (Array (Tuple String Number))
+actions group = map (\a -> Tuple a.digest a.time) <$> waitFor (actionsImpl group)
+
+-- | Every signed action, if they are kept here.
+logged :: String -> Aff (Maybe (Object (Array Json)))
+logged group = waitFor (loggedImpl Nothing Just group)
 
 drop :: String -> Aff Unit
 drop group = void (waitFor (dropImpl group))
@@ -64,14 +204,6 @@ allow group = Browser.remove (refused group)
 
 refused :: String -> String
 refused group = "no-copy:" <> group
-
--- | The histories to save: those of the copy, unless what is on show has more.
-fuller :: Maybe Copy -> Maybe (Object (Array Json)) -> Maybe (Object (Array Json))
-fuller copy shown = case _.histories <$> copy, shown of
-  Just a, Just b -> Just (if size a >= size b then a else b)
-  a, b -> a <|> b
-  where
-  size = sum <<< map Array.length
 
 -- | The file that `group download` writes, and that a server starts a group from.
 file :: String -> Object (Array Json) -> String

@@ -390,6 +390,8 @@ data Action
   | SaveCopy
   | AskRemoveCopy Boolean
   | RemoveCopy
+  -- More of what the disk has of the past
+  | Earlier
   | AllowCopy
   | DownloadGroup
   | AskMove
@@ -449,7 +451,8 @@ start = do
   left <- liftEffect Browser.leftAt
   view <- liftEffect Browser.addressView
   let
-    group = if isJust (Invitation.read ("#group=" <> named)) then Just named
+    group =
+      if isJust (Invitation.read ("#group=" <> named)) then Just named
       -- the list of the groups was left, and is what one comes back to
       else if isJust left then Nothing
       else kept
@@ -848,7 +851,8 @@ besides st = not (paged st) && isJust st.group && isNothing st.owner && not (Arr
 -- | the person here.
 firstly :: State -> Boolean
 firstly st = st.choosing && isNothing st.group && isNothing st.joining && (isNothing st.asked || isNothing st.adding)
-  && not (Array.null st.home.secrets) && Array.null (Home.here st.server st.home)
+  && not (Array.null st.home.secrets)
+  && Array.null (Home.here st.server st.home)
 
 -- | The questions before a group is started, in turn, and what was chosen.
 startSteps :: Array String
@@ -943,16 +947,16 @@ refreshFrom from = do
             synced
         Left t
           | t.error == "notAMember" || (t.error == Server.wrongKeys.error && Home.unsent entry) -> do
-              held <- liftAff (Kept.kept entry.group)
+              held <- liftAff (Kept.wholeSince entry.group)
               here group do
                 toldOut from
-                H.modify_ _ { loaded = Nothing, outside = true, held = map _.read held }
+                H.modify_ _ { loaded = Nothing, outside = true, held = held }
         Left t -> do
-          held <- liftAff (Kept.kept entry.group)
+          held <- liftAff (Kept.wholeSince entry.group)
           here group do
             -- a group on show stays there, with what is said of it
             H.gets _.loaded >>= \shown -> when (isJust (untakenBy t) && isNothing shown) (toldOut from)
-            H.modify_ _ { untaken = untakenBy t, held = map _.read held }
+            H.modify_ _ { untaken = untakenBy t, held = held }
             unread entry t
   where
   here group act = H.gets _.group >>= \now -> when (now == group) act
@@ -969,7 +973,8 @@ unread entry t = do
     there <- (_ == Just entry.group) <$> H.gets _.group
     -- what was said of the copy says more than that the server is silent
     if not there then pure unit
-    else if own then H.modify_ _ { unanswered = true } else unless newer (failed t)
+    else if own then H.modify_ _ { unanswered = true }
+    else unless newer (failed t)
 
 -- | Show the copy this browser has, if it can be read. Whether something was
 -- | said of it instead.
@@ -1079,9 +1084,9 @@ arrived out = do
               out
               H.modify_ _ { loaded = Nothing, outside = true }
         Left t -> do
-          held <- liftAff (Kept.kept here.group)
+          held <- liftAff (Kept.wholeSince here.group)
           when (isJust (untakenBy t)) out
-          H.modify_ _ { loaded = Nothing, untaken = untakenBy t, held = map _.read held }
+          H.modify_ _ { loaded = Nothing, untaken = untakenBy t, held = held }
           unless (t.error == Server.wrongKeys.error) (failed t)
 
 untakenBy :: Trouble -> Maybe String
@@ -1281,24 +1286,26 @@ lookForFounding = do
         let refusedThis = either (const false) (not <<< _.allowed) r
         yes <- if refusedThis then liftAff (firstOf givenYes others) else pure Nothing
         either failed
-          ( \f -> for_ yes takeUp *> if isJust yes then lookForFounding else do
-              home <- reload
-              -- A group made has used the permission: the identity that made it
-              -- is not one to ask with. One never tried here is not asked about,
-              -- which takes a while: the list of one's groups would have it
-              if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
-                offered f
-              else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
-                -- in the list, and not let in: the group it made is there, and
-                -- it can ask for no other
-                Left t | t.error == "notAMember", inGroup home entry -> liftEffect (Browser.save "founder" "") *> lookForFounding
-                Left t -> do
-                  -- a creation that never arrived made none
-                  when (t.error == "notAMember") do
-                    liftEffect (Home.forget entry)
-                    void reload
+          ( \f -> for_ yes takeUp *>
+              if isJust yes then lookForFounding
+              else do
+                home <- reload
+                -- A group made has used the permission: the identity that made it
+                -- is not one to ask with. One never tried here is not asked about,
+                -- which takes a while: the list of one's groups would have it
+                if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
                   offered f
-                Right l -> madeBefore entry l *> lookForFounding
+                else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
+                  -- in the list, and not let in: the group it made is there, and
+                  -- it can ask for no other
+                  Left t | t.error == "notAMember", inGroup home entry -> liftEffect (Browser.save "founder" "") *> lookForFounding
+                  Left t -> do
+                    -- a creation that never arrived made none
+                    when (t.error == "notAMember") do
+                      liftEffect (Home.forget entry)
+                      void reload
+                    offered f
+                  Right l -> madeBefore entry l *> lookForFounding
           )
           r
   where

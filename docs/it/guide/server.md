@@ -157,9 +157,9 @@ andato perso. La pagina e il comando lo dicono, e **Salva quello che l'altro ha
 firmato** conserva la parola del primo server, che prova che le azioni c'erano.
 
 Il tuo browser può avere ancora
-[il gruppo con quelle azioni](#prendere-una-copia-di-tutto-il-gruppo). Allora la pagina lo
-dice: premi **Salva il gruppo in un file** prima di proseguire, e dai il file a chi
-gestisce il server. Dopo **Prosegui senza** la copia nel browser segue il server.
+[il gruppo con quelle azioni](#prendere-una-copia-di-tutto-il-gruppo). Il browser di un
+responsabile le tiene tutte, e allora la pagina lo dice: premi **Salva il gruppo in un
+file** prima di proseguire, e dai il file a chi gestisce il server. Dopo **Prosegui senza** la copia nel browser segue il server.
 
 - Se leggi un gruppo per la prima volta, o da un browser o un computer nuovo, non
   puoi sapere che manca qualcosa, e non viene detto nulla.
@@ -191,12 +191,20 @@ ripartire il gruppo su un server; nessuno può firmare con esso, e non ci sono i
 dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
 [tua identità in un file](identity.md).
 
-Il tuo browser tiene da solo una copia così, e la rinnova ogni volta che leggi il
-gruppo. Tiene anche la pagina. Se il server non risponde, apri lo stesso indirizzo in
-quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai letto l'ultima
-volta, e **Salva il gruppo in un file** ti dà lo stesso file. Lo stesso pulsante c'è
-quando il server risponde ma del gruppo non ha traccia. Non si può firmare nulla
-finché un server non risponde. In **Gruppo**, sotto **La copia del gruppo**, premi **Toglila
+Il tuo browser tiene il punto a cui è arrivato il gruppo, rinnovato ogni volta che lo
+leggi: i conti, gli acquisti, e che cosa è successo ai tuoi soldi. Da lì in poi chiede al
+server solo quello che c'è di nuovo, e così un gruppo si apre in fretta dopo dieci anni
+come dopo dieci giorni. Tiene anche la pagina. Se il server non risponde, apri lo stesso
+indirizzo in quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai
+letto l'ultima volta. Non si può firmare nulla finché un server non risponde.
+
+Il browser di un responsabile tiene anche ogni azione firmata, come il server. Lì **Salva
+il gruppo in un file** ti dà lo stesso file, anche quando il server non risponde o del
+gruppo non ha traccia: con quello il gruppo può ripartire altrove. Un membro che lo vuole
+tutto lo scarica.
+
+Quello che il browser tiene lo può leggere chi usa quel computer, come la pagina stessa.
+In **Gruppo**, sotto **La copia del gruppo**, premi **Toglila
 da questo browser** se il computer non è tuo: lì non resta nessuna copia finché non la
 chiedi di nuovo.
 

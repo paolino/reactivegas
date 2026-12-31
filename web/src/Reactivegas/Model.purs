@@ -56,6 +56,7 @@ module Reactivegas.Model
   , Contact
   , boughtTime
   , overTime
+  , commonFund
   , talkKey
   , talkedOf
   , unread
@@ -337,12 +338,18 @@ type View =
   -- | person had
   , question :: Maybe Asked
   -- | Every action of the group, by digest and time, oldest first
+  -- | Those since what the group was read on from, and how many there are in all
   , actions :: Array (Tuple String Number)
+  , count :: Int
   -- | What had been seen here and the server no longer has
   , missing :: Maybe Lost
   -- | What the signature of the server is worth: "agreed", "denied",
   -- | "otherKey", with that key, or "unsigned"; and what is to be kept of it
   , server :: { worth :: String, key :: Maybe String, said :: Maybe Json }
+  -- | Whether anything ever moved the reader's account
+  , moved :: Boolean
+  -- | These too as far as they came after that: the page adds the latest of the
+  -- | purchases over and of what does not count
   , movements :: Array Past.Movement
   , over :: Array Past.Over
   -- | The accepted pledges that are not what the order comes to, and that the
@@ -670,8 +677,12 @@ boughtTime :: View -> String -> Int
 boughtTime v name = maybe 1 _.times (Array.find (\o -> o.purchase == name) v.supply.openings)
 
 -- | Which of the purchases of its name one that is over was.
-overTime :: View -> Past.Over -> Int
-overTime v o = 1 + Array.length (Array.filter (\x -> x.purchase == o.purchase && x.time < o.time) v.over)
+overTime :: Past.Over -> Int
+overTime = _.nth
+
+-- | The account of the common fund.
+commonFund :: String
+commonFund = "comune"
 
 -- | What was written about a purchase, oldest first.
 talkedOf :: View -> String -> Int -> Array Statement

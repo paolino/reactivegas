@@ -884,6 +884,7 @@ type Words =
       , nothingSigned :: String
       , cardTitle :: String
       , here :: String
+      , hereWhole :: String
       , remove :: String
       , removed :: String
       , none :: String

@@ -134,7 +134,7 @@ askVote v me p =
 greeted :: View -> String -> Boolean
 greeted v me =
   Array.elem me v.members
-    && not (Array.any (Array.any (eq me <<< _.account) <<< _.lines) v.movements)
+    && not v.moved
     && (not (isAdmin v me) || isJust v.countersigned)
 
 -- | The members an admin can record cash with: all but themselves.
