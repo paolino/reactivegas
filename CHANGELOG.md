@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.18](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.17...v2.0.0-alpha.18) (2026-12-31)
+
+
+### Features
+
+* the page asks the server only for what is new ([6b1981d](https://github.com/paolino/reactivegas/commit/6b1981dde3187b3d094d3a87f3a065d4a00b85de))
+* the page asks the server only for what is new ([7225f18](https://github.com/paolino/reactivegas/commit/7225f18b056bdf67e50685f70a5efec1409e3cf0))
+
+
+### Bug Fixes
+
+* a lost change of key is read again from the server ([e0eeb41](https://github.com/paolino/reactivegas/commit/e0eeb414fc542afbc586a985b48d2208e786c257))
+
 ## [2.0.0-alpha.17](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.16...v2.0.0-alpha.17) (2026-12-30)
 
 
