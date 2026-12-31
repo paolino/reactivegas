@@ -44,7 +44,7 @@ ciò che i gruppi firmano. Quando quel file è nuovo dice anche quello
 dovrebbero essere, fermalo e indica con `--data` il file che li contiene: un
 percorso come `gruppo.db` è un file nella cartella da cui avvii il programma.
 
-Un file fatto da una versione di prima che il denaro fosse chiuso non viene letto:
+Un file fatto da una versione di prima che i soldi fossero chiusi non viene letto:
 il server non si avvia, e dice `is not read by this version`. Si parte con un
 file nuovo: il gruppo deve ricominciare. La riga di comando non accetta nemmeno il
 file dell'identità tenuto da quella versione, e chiede un'altra cartella
@@ -230,7 +230,7 @@ Lo stesso si può fare sul server, senza la pagina:
 $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFICATIVO --data /var/lib/reactivegas/gruppo.db
 ```
 
-Quella persona preme nella pagina **Hanno detto sì: guarda di nuovo** e può ora creare un
+Quella persona preme nella pagina **Hai avuto un sì? Guarda di nuovo** e può ora creare un
 gruppo. `founder disallow` ritira un permesso non usato, e `founder list` mostra
 chi è stato autorizzato. I membri dei gruppi che ci sono già non notano nulla.
 
@@ -264,17 +264,25 @@ un gruppo può ancora cambiare lì la sua chiave, al massimo 100 volte, finché 
 | I gruppi e tutto ciò che è stato firmato | `/var/lib/reactivegas/gruppo.db` |
 | Le copie chiuse delle identità dei membri, e l'elenco dei gruppi di ognuno | `/var/lib/reactivegas/gruppo.db.copies` |
 | Chi può creare un gruppo | `/var/lib/reactivegas/gruppo.db.founders` |
+| Su quali browser i membri hanno chiesto di essere avvisati, non nella copia di sicurezza: aprire la pagina lo riscrive | `/var/lib/reactivegas/gruppo.db.alerts` |
 | Come si avvia il server (`--name`, `--ask-at`) | `/etc/systemd/system/reactivegas.service` |
 | Il server web | `/etc/nginx/conf.d/reactivegas.conf` |
 
 I primi tre sono quelli che una copia di sicurezza copia. I file non contengono
-password né chiavi private, e ciò che i membri scrivono sul denaro vi è chiuso:
+password né chiavi private, e ciò che i membri scrivono sui soldi vi è chiuso:
 chi li possiede può leggere chi sono i membri e i responsabili e chi ha firmato
 quando, ma non le cifre né gli acquisti, e non può firmare al posto di un membro.
 Il server non può leggere nemmeno le
 [copie delle identità](guide/identity.md), ma chi ha
 `gruppo.db.copies` può provarci delle password: custodisci le copie di sicurezza
 come si custodiscono le chiavi. Un certificato si può ottenere di nuovo.
+
+Per [avvisare i membri che qualcosa li aspetta](guide/the-page.md#quando-qualcosa-aspetta-te)
+il server chiama in HTTPS i servizi dei browser: `fcm.googleapis.com`,
+`updates.push.services.mozilla.com`, `*.push.apple.com` e `*.notify.windows.com`, e nessun
+altro indirizzo. Gli servono i certificati che un sistema ha di solito (il pacchetto
+`ca-certificates`), e che un container spoglio non ha. Dove non li raggiunge, mancano solo gli
+avvisi, e il registro del server lo dice.
 
 ## Fare una copia di sicurezza
 

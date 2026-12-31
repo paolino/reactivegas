@@ -30,8 +30,15 @@ async (page, T) => {
   const fill = (p, title, name, text) => card(p, title).locator(`input[name=${name}]`).fill(text);
   const mine = T.identity.title, first = T.join.already;
   // what is needed rarely is folded away
-  const unfold = (p, title = mine) =>
-    card(p, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+  const unfold = async (p, title = mine) => {
+    await p.locator("main section:visible, main .lines:visible").first().waitFor();
+    if ((title === first || title === mine) && !(await card(p, title).first().isVisible())) {
+      const parts = p.getByRole("navigation", { name: "Reactivegas", exact: true });
+      if (title === mine) await parts.getByRole("button", { name: T.parts.you, exact: true }).click();
+      await p.locator(".lines > button:visible").filter({ hasText: title }).click();
+    }
+    await card(p, title).locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
+  };
   // what can be done with one's identity is a line each, of which one is open
   const door = async (p, name) => {
     const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
@@ -83,8 +90,8 @@ async (page, T) => {
   const computer = await visit(url);
   await press(computer, T.join.title, T.join.button);
   await onlyHere(computer);
-  // in no group yet, the identity is one closed line, which says it
-  await card(computer, mine).locator(":scope > details > summary").getByText(T.identity.onlyHereShort).waitFor();
+  // the line that opens the identity says it
+  await computer.locator(".lines > button").filter({ hasText: mine }).getByText(T.identity.onlyHereShort).waitFor({ state: "attached" });
   await press(computer, T.entrance.startTitle, T.start.begin);
   await press(computer, T.entrance.startTitle, T.start.next);
   for (const [question, answer] of [
@@ -141,12 +148,12 @@ async (page, T) => {
   const old = await save();
 
   // replaced on the phone: only with the password of the copy
-  await door(phone, T.identity.lost);
-  await press(phone, mine, T.identity.replace);
+  await door(phone, T.identity.replace);
+  await press(phone, mine, T.identity.replaceNow);
   await refused(phone, T.problem.copyNeedsKey);
   await fill(phone, mine, "identity-name", "Anna");
   await fill(phone, mine, "identity-password", words);
-  await press(phone, mine, T.identity.replace);
+  await press(phone, mine, T.identity.replaceNow);
   await said(phone, T.done.keyReplaced);
   await quiet(phone, "the key replaced in the copy too");
   await writes(computer);
@@ -181,7 +188,7 @@ async (page, T) => {
   await refused(tablet, T.refusals.wrongPassword);
   await file(now, "parola della nonna");
   await said(tablet, T.done.identityHere);
-  await press(tablet, T.groups.title, T.entrance.open);
+  await card(tablet, T.groups.title).locator(".lines > button").first().click();
   check((await tablet.locator("code.mine").innerText()) === who, "somebody else came out of the file");
 
   // what the page says is chosen is what the browser holds
@@ -234,19 +241,19 @@ async (page, T) => {
     }
     await r.continue();
   });
-  await door(computer, T.identity.lost);
+  await door(computer, T.identity.replace);
   await fill(computer, mine, "identity-name", "Anna");
   await fill(computer, mine, "identity-password", words);
-  await press(computer, mine, T.identity.replace);
+  await press(computer, mine, T.identity.replaceNow);
   await said(computer, T.done.keyReplaced);
   check(beaten && (await computer.getByRole("alert").count()) === 0, "the copy lost the new key");
   const next = await visit(group);
   await open(next, first, "Anna", words);
   await said(next, T.done.identityHere);
-  await door(next, T.identity.lost);
+  await door(next, T.identity.replace);
   await fill(next, mine, "identity-name", "Anna");
   await fill(next, mine, "identity-password", words);
-  await press(next, mine, T.identity.replace);
+  await press(next, mine, T.identity.replaceNow);
   await said(next, T.done.keyReplaced);
   await open(computer, mine, "Anna", words);
   await said(computer, T.done.identityHere);
@@ -274,8 +281,8 @@ async (page, T) => {
     }
     await r.continue();
   });
-  await door(computer, T.identity.lost);
-  await press(computer, mine, T.identity.replace);
+  await door(computer, T.identity.replace);
+  await press(computer, mine, T.identity.replaceNow);
   await refused(computer, T.problem.copyWithoutKey);
   await warns(computer, "the new key in no copy");
   await leave(computer);
@@ -296,8 +303,7 @@ async (page, T) => {
     await p.goto(url);
     await press(p, T.join.title, T.join.button);
     await onlyHere(p);
-    // in no group yet, the identity is one closed line, which says it
-    await card(p, mine).locator(":scope > details > summary").getByText(T.identity.onlyHereShort).waitFor();
+    await p.locator(".lines > button").filter({ hasText: mine }).getByText(T.identity.onlyHereShort).waitFor({ state: "attached" });
     await unfold(p);
     await warns(p, "a new identity");
     const asked = await p.evaluate(() => [!!navigator.storage, /Firefox\//.test(navigator.userAgent), Number(localStorage.getItem("test-persist") || 0)]);
@@ -321,8 +327,8 @@ async (page, T) => {
   await solo.p.locator(".busy").waitFor({ state: "detached" });
   check((await warned(solo.p).count()) === 0, "the saved file is forgotten when the page is opened again");
   await unfold(solo.p);
-  await door(solo.p, T.identity.lost);
-  await press(solo.p, mine, T.identity.replace);
+  await door(solo.p, T.identity.replace);
+  await press(solo.p, mine, T.identity.replaceNow);
   await said(solo.p, T.done.keyReplaced);
   await warns(solo.p, "the key replaced after the file");
   await saving();

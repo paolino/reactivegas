@@ -15,7 +15,7 @@ group, not to one member.
 | member | membro | somebody with an account in the group |
 | admin | responsabile | a member who can also hold the group's cash, open purchases and vote |
 | buyer | referente | the admin who opened a purchase |
-| producer | produttore | whom the group buys from, on a list all the members vote |
+| producer | produttore | whom the group buys from; members say what they think of each |
 | offer | offerta | what a producer sells, and at what price |
 | request | richiesta | something a member asks the group to buy |
 | order | ordine | how much of each thing in an offer you want |

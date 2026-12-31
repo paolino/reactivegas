@@ -73,7 +73,7 @@ membersCard c = card w.members.title
 -- | says who sends it, and the name is asked until there is one
 inviting :: forall m. Card -> Array (Html m)
 inviting { st, view: v, me, name, words: w } =
-  [ slot if isNothing (saysCalled v me) && (name me == "me" || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
+  [ slot if isNothing (saysCalled v me) && (name me == w.members.you || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
   , row [ strongKeyed [ "inviter-name" ] st Invite w.invite.somebody ]
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
   ]

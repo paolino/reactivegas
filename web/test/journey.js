@@ -6,7 +6,7 @@ async (page, people, T) => {
   const url = new URL(page.url()).origin;
   const browser = page.context().browser();
   const problems = [];
-  const { settle, settled, card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
+  const { toGroups, settle, settled, card, again, idle, press, said, person, follow, create, ask, add, admitted, askToJoin, close, somebody, keep, line } = people(browser, url, T, problems);
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -39,8 +39,8 @@ async (page, people, T) => {
   };
     // folded away until it is needed
   const replace = async (w) => {
-    await keep(w, T.identity.lost);
-    await press(w, T.identity.title, T.identity.replace);
+    await keep(w, T.identity.replace);
+    await press(w, T.identity.title, T.identity.replaceNow);
   };
   const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
   const inRow = async (w, r, name) => {
@@ -157,8 +157,8 @@ async (page, people, T) => {
     await goOn;
     await route.fulfill({ response });
   });
-  await keep(slow, T.identity.lost);
-  await card(slow, T.identity.title).getByRole("button", { name: T.identity.replace }).click();
+  await keep(slow, T.identity.replace);
+  await card(slow, T.identity.title).getByRole("button", { name: T.identity.replaceNow }).click();
   await hasRead;
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
@@ -185,7 +185,7 @@ async (page, people, T) => {
   await anna.p.locator(`input[name=group-name]`).fill("choir");
   await press(anna, T.group.title, T.groups.sayName);
   await said(anna, T.done.groupNamed);
-  await press(anna, T.group.leaveTitle, T.group.another);
+  await toGroups(anna);
   const club = await create(anna);
   await add(anna, await ask(bruno, club, choir), T.adding.checked("bruno")("choir"));
   await row(anna, "bruno").waitFor();
@@ -205,6 +205,7 @@ async (page, people, T) => {
   // a new key is in every group
   await replace(bruno);
   await said(bruno, T.done.keyReplaced);
+  await toGroups(bruno);
   await card(bruno, T.groups.title).getByText(T.groups.member, { exact: true }).nth(1).waitFor();
   check((await bruno.p.getByRole("alert").count()) === 0, "replacing the key left something undone");
   await follow(bruno, link);
@@ -250,24 +251,30 @@ async (page, people, T) => {
   const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];
   for (const [status, name] of front) {
     const answer = (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" });
-    await anna.p.route("**/groups/*", answer);
+    await anna.p.route("**/groups/**", answer);
     await again(anna);
     // where it cannot reach the group's server, the page has its own copy
     if (status > 500) await card(anna, T.kept.title).waitFor();
     else await refused(anna, T.refusals[name]);
-    await anna.p.unroute("**/groups/*", answer);
+    await anna.p.unroute("**/groups/**", answer);
   }
   // a server put back to an older file: what it answers now is kept, more is
   // signed, and then it answers as before
-  const older = new Map();
-  const readingGroup = /\/groups\/[^/]+(\/kel\/[^/]+)?$/;
-  const keeping = async (route) => {
-    const response = await route.fetch();
-    const body = await response.body();
-    older.set(route.request().url(), body);
-    await route.fulfill({ response, body });
+  let older;
+  const readingGroup = /\/groups\/[^/]+(\/news)?$/;
+  // of the group as it was, what comes after what the page says it has
+  const asBefore = (route) => {
+    const { news, ...index } = older;
+    if (route.request().method() === "GET") return route.fulfill({ json: index });
+    const { have } = route.request().postDataJSON();
+    const after = Object.entries(news).map(([who, events]) => [who, events.slice((have[who] ?? -1) + 1)]);
+    return route.fulfill({ json: { ...index, news: Object.fromEntries(after.filter(([, events]) => events.length)) } });
   };
-  const asBefore = (route) => route.fulfill({ contentType: "application/json", body: older.get(route.request().url()) });
+  const keeping = async (route) => {
+    if (route.request().method() === "GET") return route.fallback();
+    older = await (await route.fetch({ postData: JSON.stringify({ have: {} }) })).json();
+    return asBefore(route);
+  };
   const missingCard = card(anna, T.lost.title);
   const record = async () => {
     await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
@@ -284,7 +291,7 @@ async (page, people, T) => {
     await route.fallback();
   };
   await anna.p.route("**/lists/*", noList);
-  await anna.p.route("**/groups/*", stillReading);
+  await anna.p.route("**/groups/**", stillReading);
   await anna.p.reload();
   const readAgain = card(anna, T.group.title).getByRole("button", { name: T.group.readAgain, exact: true });
   const notSynced = T.problem.notSynced("\u0000").split("\u0000")[0];
@@ -293,7 +300,7 @@ async (page, people, T) => {
   release();
   await idle(anna);
   await anna.p.unroute("**/lists/*", noList);
-  await anna.p.unroute("**/groups/*", stillReading);
+  await anna.p.unroute("**/groups/**", stillReading);
   // a second admin, whose cash Anna can collect
   await row(anna, "bruno").locator("summary").click();
   await inRow(anna, row(anna, "bruno"), T.members.grant);
@@ -305,22 +312,19 @@ async (page, people, T) => {
   await record();
   await said(anna, somebody((name) => T.done.deposited(T.amount(100))(name)));
   // one old reading is not yet lost actions: the group is read again first.
-  // The answers are old until each history has been given so once.
-  const histories = [...older.keys()].filter((url) => url.includes("/kel/"));
-  check(histories.length > 0, "no history was kept to answer with");
-  const given = new Set();
+  check(Object.keys(older.news).length > 0, "no history was kept to answer with");
+  let given = false;
   const onceOld = (route) => {
-    const url = route.request().url();
-    if (!older.has(url) || given.has(url) || histories.every((h) => given.has(h))) return route.fallback();
-    if (url.includes("/kel/")) given.add(url);
+    if (given) return route.fallback();
+    given = route.request().method() === "POST";
     return asBefore(route);
   };
   await anna.p.route(readingGroup, onceOld);
   await again(anna);
-  check(histories.every((h) => given.has(h)) && (await missingCard.count()) === 0, "one old reading is taken for lost actions");
+  check(given && (await missingCard.count()) === 0, "one old reading is taken for lost actions");
   await anna.p.unroute(readingGroup, onceOld);
   // answered so every time, it is said, and nothing is signed until one goes on
-  const restored = (route) => (older.has(route.request().url()) ? asBefore(route) : route.fallback());
+  const restored = asBefore;
   await anna.p.route(readingGroup, restored);
   // a button drawn before the server was put back: that actions are missing is
   // said, and nothing is asked about what it showed
@@ -355,11 +359,11 @@ async (page, people, T) => {
     const { said: _, ...rest } = await response.json();
     await route.fulfill({ response, json: rest });
   };
-  await anna.p.route("**/groups/*", unsigned);
+  await anna.p.route("**/groups/**", unsigned);
   await again(anna);
   await card(anna, T.server.title).getByText(T.server.unsigned).waitFor();
   await noEnglish(anna);
-  await anna.p.unroute("**/groups/*", unsigned);
+  await anna.p.unroute("**/groups/**", unsigned);
   await again(anna);
   check((await card(anna, T.server.title).count()) === 0, "a server that signs is said not to");
   // a server that takes an action, signs that it has it and shows the group
@@ -380,12 +384,12 @@ async (page, people, T) => {
   // who is no longer let in, and had read the group, is told of both ways
   const before = T.lost.before("\u0000").split("\u0000")[0];
   await again(bruno);
-  await bruno.p.route("**/groups/*", refusal(403, "notAMember", ""));
+  await bruno.p.route("**/groups/**", refusal(403, "notAMember", ""));
   await again(bruno);
   await card(bruno, T.account.outside).getByText(before).waitFor();
   await noEnglish(bruno);
   // a group that moved says where it went
-  await anna.p.route("**/groups/*", refusal(410, "movedAway", moved));
+  await anna.p.route("**/groups/**", refusal(410, "movedAway", moved));
   await again(anna);
   await refused(anna, T.problem.movedTo(moved));
 

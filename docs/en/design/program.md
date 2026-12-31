@@ -11,6 +11,7 @@ for, or is about to change the code. It says what the released program does. The
 | Who works out the balances? | Whoever is reading: your page or your command, from the signed actions. |
 | Who applies the rules? | The rules about members and admins: the server, and every reader again. The rules of the money: every reader, and not the server. |
 | What can the server do to me? | Refuse, stop answering, or show the group as it was earlier, which you are told if you had read what is missing, and can prove if the server had signed it. It cannot sign for you or read the money, as long as the page or command you use does what this page says. |
+| What does it learn when I am told something waits? | That something waits for you, from who acted, and which browser you asked to be told on. Not what it is. The service of the browser's maker learns that a notice came, and cannot read it. |
 | What do I trust it for? | The web page it serves, which handles your keys in your browser, showing the latest history, and telling nobody else who the members are. |
 
 ## The parts
@@ -21,7 +22,7 @@ flowchart TB
     cli["Command line<br/>keys in a folder"]
     server["Server<br/>checks who signs, when,<br/>and the rules about members"]
     histories[("Signed histories")]
-    aside[("Locked identity copies,<br/>allowed founders,<br/>the owner's public key")]
+    aside[("Locked identity copies,<br/>allowed founders,<br/>the owner's public key,<br/>which browsers to tell")]
     page -- "reads histories, sends actions" --> server
     cli -- "reads histories, sends actions" --> server
     server -- "appends what it accepts" --> histories
@@ -73,6 +74,14 @@ group shown from the browser's copy is judged by the same rules, and nothing can
 signed on it. A server that shows less than the browser has does not replace the
 copy until the member chooses to go on with what the server has, and a server that
 says someone is not a member does not take their copy away.
+
+The page asks the server only for what came after what it has. In one request it says
+how much of each member's history is in the browser, and it gets the rest, all of the
+same moment. What was there and what came are then judged together from the first
+action, as if all of it had just come. Where the two make no one history, or the group
+or the history of anybody in it ends elsewhere than the server says, the server lost
+something or went on otherwise: nothing is kept of that reading, and the group is read
+again from the server alone.
 
 ## Who reads what
 
@@ -165,11 +174,11 @@ has, and says what accounts they saw, so if it opens and agrees for the newcomer
 that admin signed for both. The page and the command that shows the group say how
 many have and who is missing, until it is enough. The newcomer is held back in
 nothing. This is
-[proved of the model](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/lean/KelGroups/Sovereign/Countersigned.lean),
+[proved of the model](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/lean/KelGroups/Sovereign/Countersigned.lean),
 as long as at most half of the admins would sign for what is false.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -327,8 +336,10 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-A purchase is from a producer on the group's list. Any member proposes a producer,
-and the members vote it onto the list and off it. A member writes down what a
+A purchase is from a producer the group knows. Any member writes one down and says
+what they think of it, the admins vote on changes to what is written, and one of them
+takes it off; before version 5 of the money rules the members vote it onto a list and
+off it instead. A member writes down what a
 producer sells and at what price, as an offer. Any member asks for what they need,
 others join, and an admin answers the request with a purchase. In a purchase by an
 offer each member orders what they want; the order says what it comes to, and the
@@ -409,7 +420,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the

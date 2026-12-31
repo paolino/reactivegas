@@ -1,5 +1,62 @@
 # Changelog
 
+## [2.0.0-alpha.17](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.16...v2.0.0-alpha.17) (2026-12-30)
+
+
+### Features
+
+* a producer's page speaks to its reader, and the walks know the new screens ([8e5ef3b](https://github.com/paolino/reactivegas/commit/8e5ef3bef4f962c3c950544605d41c30686856c3))
+* members say what they think of a producer, the admins change what is written of it ([409578c](https://github.com/paolino/reactivegas/commit/409578c9647c8f8a459bc92392260148caebf44a))
+* members say what they think of a producer, the admins change what is written of it and one takes it off ([#273](https://github.com/paolino/reactivegas/issues/273)) ([373dacc](https://github.com/paolino/reactivegas/commit/373dacc5e66422cf0a4b1522e2a766e36f69ceb5))
+* the page asks what you think of a producer, and shows what is written of it ([#273](https://github.com/paolino/reactivegas/issues/273)) ([0e39a1a](https://github.com/paolino/reactivegas/commit/0e39a1a95177752398eb3683cd6e139e695da9c8))
+
+
+### Bug Fixes
+
+* room above a folded line under buttons and lists ([4e85b08](https://github.com/paolino/reactivegas/commit/4e85b086f6e1899ad44ca8d78a09e682be7f3d44))
+* the laws on producers build on those on offers, so a lemma is generated once ([164efaf](https://github.com/paolino/reactivegas/commit/164efafd23727a707f0baa5f3602d9de51a588fe))
+
+## [2.0.0-alpha.16](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.15...v2.0.0-alpha.16) (2026-12-30)
+
+
+### Features
+
+* tell a member on their device when something waits for them ([4cce447](https://github.com/paolino/reactivegas/commit/4cce44792e90042edbf32783c54dc0423da34daa))
+
+## [2.0.0-alpha.15](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.14...v2.0.0-alpha.15) (2026-12-30)
+
+
+### Features
+
+* one template for every screen, changing group from its name, and one voice ([37b2a33](https://github.com/paolino/reactivegas/commit/37b2a330a089e9cfceb78bd59df67b139a669375))
+
+
+### Bug Fixes
+
+* only who turns out not to be in a group is led to where it says so ([df12d1b](https://github.com/paolino/reactivegas/commit/df12d1b081e17f3471fb446ca06cde25d84da865))
+* the questions about a new group go on where they were when a yes comes back ([eeeb084](https://github.com/paolino/reactivegas/commit/eeeb08489d5cab01817d72267f896f81565e198e))
+* **web:** name the line that replaces one's key by what it does ([4d14319](https://github.com/paolino/reactivegas/commit/4d143198340d6a575440a7f4214cf80319d6e2ed))
+* **web:** name the line that replaces one's key by what it does ([5f72ce1](https://github.com/paolino/reactivegas/commit/5f72ce13055e28fc3b836a2fe5e00235a6b8ef4a))
+* what is opened while the page is still starting stays open ([1656d01](https://github.com/paolino/reactivegas/commit/1656d017666d285d3aa00c1f71e607aeeb1dbe32))
+
+## [2.0.0-alpha.14](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.13...v2.0.0-alpha.14) (2026-12-30)
+
+
+### Features
+
+* the common fund goes back whole, by what each member spent, in the model ([90b2c6b](https://github.com/paolino/reactivegas/commit/90b2c6b393d49844ad5bd4cf33a5dcfa36782e5f))
+* the common fund is shared out by what each member spent ([d67fc22](https://github.com/paolino/reactivegas/commit/d67fc224a0f6cd8c3affa4aca2764ef91d48dc6a))
+* the common fund is shared out whole, by what each member spent ([2652249](https://github.com/paolino/reactivegas/commit/2652249ee90477274aea3f54a79d093e33ff5f46))
+
+
+### Bug Fixes
+
+* only the last answer about the common fund counts, and the page and the program say what they would pay ([acd890e](https://github.com/paolino/reactivegas/commit/acd890eba35f23be8ae1d159c88f6502ded1622a))
+* only the last answer about the common fund counts, and who comes back is counted anew, in the model ([5050e88](https://github.com/paolino/reactivegas/commit/5050e88e2f45f9ce0affd8f9840d4b3d55860345))
+* say that nobody who had a part has stayed in the group since ([f49ce5e](https://github.com/paolino/reactivegas/commit/f49ce5e49420a4c2f07934a0df0f2f73b94b3b32))
+* the admins are asked about the common fund one thing at a time ([a058fea](https://github.com/paolino/reactivegas/commit/a058fead44c69cf29dfbf4d2f5cd9f6bc59307ed))
+* the admins are asked about the common fund one thing at a time, in the model ([a3a7278](https://github.com/paolino/reactivegas/commit/a3a72784f2aeda8983270287392c8206e99bb4cd))
+
 ## [2.0.0-alpha.13](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.12...v2.0.0-alpha.13) (2026-12-29)
 
 

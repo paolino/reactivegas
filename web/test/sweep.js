@@ -26,7 +26,7 @@ async (page, url, loader, T) => {
     const group = new URLSearchParams(new URL(w.p.url()).hash.slice(1)).get("group");
     const { identity, tag } = kept.entries.find((e) => e.group === group);
     const post = async (path, body) =>
-      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "6" }, body: JSON.stringify(body) })).json();
+      (await fetch(url + path, { method: "POST", headers: { "Reactivegas-Reads": "8" }, body: JSON.stringify(body) })).json();
     const { challenge } = await post("/challenges", {});
     const { ok } = await rules({
       ask: "prove", secrets: kept.secrets, tag, host: new URL(url).host, reader: identity, challenge, attempt: 0,
@@ -93,7 +93,7 @@ async (page, url, loader, T) => {
   };
 
   // Buttons that sign nothing, and cards that are not the group's
-  const local = [T.group.readAgain, T.group.another, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
+  const local = [T.group.readAgain, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
     T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
     T.supply.copyList, T.newAdmin.understood, T.join.openLink, T.purchase.toClose, T.purchase.allAsPledged,
     // on to the next question about a purchase to open
@@ -105,7 +105,7 @@ async (page, url, loader, T) => {
     // a group that comes from another server
     T.moved.startTitle,
     // what this browser keeps
-    T.kept.cardTitle,
+    T.kept.cardTitle, T.alerts.title,
   ];
 
   // Press everything; returns how many buttons that sign were found
@@ -132,9 +132,12 @@ async (page, url, loader, T) => {
       for (const text of await w.p.locator("main textarea:visible").all()) await text.fill("something");
       // how much of each thing; what a search would hide stays
       const filling = (name, held) =>
-        name.startsWith("find ") ? "" : name.startsWith("open ") ? held : /^(take|wish|request-wish) /.test(name) ? "1"
+        // a line more comes with each one written
+        /(title|text) [1-9]\d*$/.test(name) || name.startsWith("find ") ? "" : name.startsWith("open ") ? held : /^(take|wish|request-wish) /.test(name) ? "1"
           : ["purchase", "request", "producer"].includes(name) ? "zz" : null;
-      for (const input of await w.p.locator("main input:not([type=file]):not([type=password]):visible").all()) {
+      const inputs = w.p.locator("main input:not([type=file]):not([type=password]):visible");
+      for (let n = 0; n < await inputs.count(); n++) {
+        const input = inputs.nth(n);
         const name = await input.getAttribute("name");
         // a day still to come, and later than any said
         if ((await input.getAttribute("type")) === "date") await input.fill("2099-01-31");

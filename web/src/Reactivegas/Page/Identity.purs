@@ -48,7 +48,7 @@ import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Memory as Memory
 import Reactivegas.Model (groupCalled)
-import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, note, password, passwordInUse, row, slot, shutCard, strong, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, note, password, passwordInUse, row, slot, strong, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Settings (choice)
 import Reactivegas.Page.State (Action(..), Handler, State, busily, clearPasswords, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
@@ -192,7 +192,6 @@ firstStep st = card w.first.title
         -- it only notes what was chosen: what is still being looked up does not hold it back
         [ note w.first.risk, row [ HH.button [ cls "strong", HE.onClick (const OnlyHere) ] [ HH.text w.first.goOn ] ] ]
       _ -> []
-  , folded w.join.already (bring st)
   ]
   where
   w = st.words
@@ -251,8 +250,8 @@ passwords st =
 
 -- | Where one's identity is, and one line for each thing that can be done with
 -- | it: one of them is open at a time, and nothing is asked before.
-yourIdentity :: forall m. Boolean -> State -> Html m
-yourIdentity shut st = whole
+yourIdentity :: forall m. State -> Html m
+yourIdentity st = card w.identity.title
   [ explain w.identity.secret
   , HH.p_ [ HH.text (if kept then w.identity.safe else w.identity.onlyHere) ]
   , HH.div [ cls "doors" ] $ Array.concat
@@ -265,14 +264,14 @@ yourIdentity shut st = whole
           $ [ onServer st (if there then w.identity.updateCopy else w.identity.leaveCopy) ]
               <> if there then [ row [ danger st DeleteCopy w.identity.deleteCopy ] ] else []
       , door "file" w.first.file (if filed then w.identity.fileSaved else if admin then w.identity.adminWhy else w.identity.fileNotSaved) [ inFile st ]
-      , door "lost" w.identity.lost ""
+      , door "lost" w.identity.replace w.identity.lost
           [ note w.identity.replaceHow
           , HH.form_ $
               -- another browser may have left one that this page has not heard of
               ( if st.copied == Just false then []
                 else
                   [ note (if there then w.identity.replaceCopy else w.identity.replaceMaybeCopy), field st "identity-name" w.identity.nameOfCopy, passwordInUse st "identity-password" w.identity.itsPassword ]
-              ) <> [ row [ button st NewKey w.identity.replace ] ]
+              ) <> [ row [ button st NewKey w.identity.replaceNow ] ]
           ]
       , door "bring" w.identity.replaced "" (bring st)
       ]
@@ -280,10 +279,6 @@ yourIdentity shut st = whole
   ]
   where
   w = st.words
-  -- shut, the line says it when the identity is nowhere else
-  whole =
-    if shut then shutCard w.identity.title (if kept then [] else [ HH.span [ cls "note" ] [ HH.text w.identity.onlyHereShort ] ])
-    else card w.identity.title
   open = Object.lookup "keeping" st.inputs
   door name title why inside =
     [ HH.button

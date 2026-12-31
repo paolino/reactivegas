@@ -43,9 +43,9 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
-import Reactivegas.Model (Settings, View, mostPaid, newestRules)
+import Reactivegas.Model (Settings, View, bySpending, mostPaid, newestRules)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, folded, note, row, slot, strong, strongKeyed)
-import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup)
+import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup, startSteps)
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
 import Reactivegas.Tell as Tell
@@ -359,15 +359,12 @@ questions st form =
 stepKey :: String
 stepKey = start.prefix <> "step"
 
--- | The screens in turn: the name, the three rules, what was chosen.
-steps :: Array String
-steps = [ "name", "needs", "silence", "wait", "done" ]
 
 step :: State -> String
 step st = fromMaybe "" (Object.lookup stepKey st.inputs)
 
 begun :: State -> Boolean
-begun st = Array.elem (step st) steps
+begun st = Array.elem (step st) startSteps
 
 -- | Whether the questions about a new group are being answered, or some are.
 answering :: State -> Boolean
@@ -401,15 +398,14 @@ nextQuestion = do
     -- Other is pressed, and no number of days written
     noDays = now == "silence" && other st start silence || now == "wait" && other st start waiting
   if answered then
-    for_ (Array.elemIndex now steps >>= \i -> Array.index steps (i + 1)) startStep
+    for_ (Array.elemIndex now startSteps >>= \i -> Array.index startSteps (i + 1)) startStep
   else complain (if noDays then _.problem.writeDays else _.problem.chooseFirst)
 
 -- | Before the first question: what is left to do, and after a yes that it came.
-startOffer :: forall m. State -> Boolean -> Html m
-startOffer st asked = card w.entrance.startTitle
-  ( (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
-      <> [ explain w.start.left, explain w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
-  )
+startOffer :: forall m. State -> Boolean -> Array (Html m)
+startOffer st asked =
+  (if asked then [ HH.p_ [ HH.text w.start.yes ] ] else [])
+    <> [ explain w.start.left, explain w.entrance.firstAdmin, row [ strong st (StartStep "name") w.start.begin ] ]
   where
   w = st.words
 
@@ -479,7 +475,7 @@ rulesCard st v may = card w.rules.title $
     <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where
   -- the money rules this page knows and the group is not on yet
-  newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> [ w.rules.newerSharing, w.rules.newerKept ])
+  newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> (if bySpending v.rules.config then [] else [ w.rules.newerSharing ]) <> [ w.rules.newerProducers, w.rules.newerKept ])
     <> [ note w.rules.newerAdmins ]
     <>
     if proposedAlready then [ note w.rules.newerProposed ]

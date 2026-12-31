@@ -31,11 +31,13 @@ async (first, allow, T, own, shots) => {
     const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
     if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
   };
-  // A card shut to its one line, with the line that opens it
-  const shut = (b, title) => b.card(title).locator(":scope > details:only-child:not([open]) > summary");
+  // What can be done is one closed line, among one's groups or about oneself
+  const shut = (b, title) => b.page.locator(".lines > button:visible").filter({ has: b.page.locator("b").getByText(title, { exact: true }) });
+  const goTo = (b, part) => b.page.getByRole("navigation", { name: "Reactivegas", exact: true }).getByRole("button", { name: part, exact: true }).click();
   const openUp = async (b, title) => {
-    if (await shut(b, title).count()) await shut(b, title).click();
-    else missing.push("not one closed line: " + title);
+    await goTo(b, title === T.identity.title ? T.parts.you : T.groups.title);
+    await shut(b, title).click();
+    await b.heading(title).waitFor();
   };
   // The words for a password take no room until there are some, and then
   // nothing above them moves
@@ -103,7 +105,7 @@ async (first, allow, T, own, shots) => {
     await b.heading(T.first.title).waitFor();
     for (const title of [T.letter.title, T.entrance.startTitle, T.groups.title, T.groups.askTitle, T.identity.title, T.moved.startTitle])
       check((await b.heading(title).count()) === 0, "beside the identity, on its first screen: " + title);
-    check((await b.page.locator("main section").count()) === 1, "more than one thing on the first screen");
+    check((await b.page.locator("main section:visible").count()) === 1, "more than one thing on the first screen");
   };
   const begin = async (b) => {
     await b.press(T.join.button);
@@ -119,10 +121,7 @@ async (first, allow, T, own, shots) => {
   };
   // nothing under way: asking to join a group and asking for one are both there
   const bothThere = async (b) => {
-    await seen(b.page.locator("input[name=join-group]"));
-    await seen(b.page.locator("[name=ask-name]"));
-    await seen(shut(b, T.identity.title));
-    await seen(shut(b, T.moved.startTitle));
+    for (const title of [T.groups.askTitle, T.letter.title, T.moved.startTitle]) await seen(shut(b, title));
     await gone(b.page.locator("input[name=identity-password]"));
     await gone(b.button(T.moved.start));
   };
@@ -134,7 +133,7 @@ async (first, allow, T, own, shots) => {
     await b.page.getByRole("status").getByText(T.done.copyLeft).waitFor();
   };
   const openCopy = async (b, within, name) => {
-    await b.unfold(within, T.join.already);
+    await shut(b, T.join.already).click();
     await b.fill("open-password", password);
     await b.fill("open-name", name);
     await b.press(T.identity.openCopy);
@@ -144,10 +143,10 @@ async (first, allow, T, own, shots) => {
     [T.settings.silence, T.day(14), T.settings.silenceWhy, T.settings.silenceExample, T.settings.silenceUnsure],
     [T.settings.wait, T.day(3), T.settings.waitWhy, T.settings.waitExample, T.settings.waitUnsure],
   ];
-  const chosen = (b) => b.page.locator('main .choices button[aria-pressed="true"]');
+  const chosen = (b) => b.page.locator('main .choices button[aria-pressed="true"]:visible');
   // One thing on the screen: one card, and at most the one question asked
   const oneQuestion = async (b, asked) => {
-    check((await b.page.locator("main section").count()) === 1, "more than the question on the screen");
+    check((await b.page.locator("main section:visible").count()) === 1, "more than the question on the screen");
     for (const [question] of rules)
       check((await b.page.getByRole("group", { name: question, exact: true }).count()) === (question === asked ? 1 : 0),
         "with " + (asked ?? "no rule asked") + " there is also " + question);
@@ -158,7 +157,7 @@ async (first, allow, T, own, shots) => {
   // what was chosen
   const createGroup = async (b, { name = "", shots = false } = {}) => {
     const shot = (n) => shots && b.shot(n);
-    await b.heading(T.entrance.startTitle).waitFor();
+    if (!(await b.heading(T.entrance.startTitle).isVisible())) await openUp(b, T.entrance.startTitle);
     await b.page.getByText(T.start.left).waitFor();
     await b.press(T.start.begin);
     await b.page.getByText(T.start.nameAsk).waitFor();
@@ -231,8 +230,11 @@ async (first, allow, T, own, shots) => {
   const afterTheYes = async (b, identifier, how = {}) => {
     await allow(identifier);
     await b.press(T.letter.lookAgain);
-    await b.page.getByText(T.start.yes).waitFor();
-    check((await b.page.locator("main section h2").first().innerText()) === T.entrance.startTitle, "the yes is not where the page begins");
+    await b.card(T.entrance.startTitle).getByText(T.start.yes).waitFor();
+    check((await b.page.locator("main section:visible h2").first().innerText()) === T.entrance.startTitle, "the yes is not where it was asked for");
+    // and among one's groups it is what waits for them
+    await goTo(b, T.groups.title);
+    await b.page.locator(".needs").getByText(T.start.yes).waitFor();
     if (how.shots) await b.shot("07-yes-came");
     await createGroup(b, how);
   };
@@ -277,18 +279,17 @@ async (first, allow, T, own, shots) => {
   await b.press(T.first.file);
   await wanted("no empty gap on the identity screen", () => noGap(b, T.first.fileWhat));
   const file = await keepInFile(b);
-  await b.heading(T.letter.title).waitFor();
+  await b.heading(T.groups.title).waitFor();
   check((await b.heading(T.first.title).count()) === 0, "still asked how to keep it");
-  await b.heading(T.identity.title).waitFor();
-  check((await b.heading(T.entrance.startTitle).count()) === 0, "a group is offered to somebody not allowed");
+  check((await shut(b, T.entrance.startTitle).count()) === 0, "a group is offered to somebody not allowed");
   // the choice is remembered
   await b.page.reload();
-  await b.heading(T.letter.title).waitFor();
+  await b.heading(T.groups.title).waitFor();
   check((await b.heading(T.first.title).count()) === 0, "asked again how to keep it");
-  await b.card(T.letter.title).getByText(T.letter.keepHere).waitFor();
-
-  await wanted("after the identity: both ways in, the rest shut", () => bothThere(b));
+  await wanted("after the identity: both ways in, a line each", () => bothThere(b));
   await b.shot("06-after-identity");
+  await openUp(b, T.letter.title);
+  await b.card(T.letter.title).getByText(T.letter.keepHere).waitFor();
   // The road is said before anything is written
   for (const step of T.letter.road) await b.card(T.letter.title).getByText(step).waitFor();
 
@@ -311,10 +312,7 @@ async (first, allow, T, own, shots) => {
   // closed and opened again before the yes: what was written is still there
   await b.page.reload();
   await email.waitFor();
-  await wanted("with a request under way, joining is one closed line", async () => {
-    await seen(shut(b, T.groups.askTitle));
-    await gone(b.page.locator("input[name=join-group]"));
-  });
+  await gone(b.page.locator("input[name=join-group]"));
   for (const [name, text] of Object.entries(told))
     check((await b.page.locator(`[name=${name}]`).inputValue()) === text, "what was written is gone: " + name);
   await b.shot("06-request");
@@ -341,13 +339,12 @@ async (first, allow, T, own, shots) => {
   // browser's data, so it is written again where the name is wanted
   await b.close();
   b = await opened();
-  const had = b.card(T.join.already);
-  await had.getByText(T.join.elsewhere).waitFor();
-  await b.unfold(had, T.identity.replaced);
+  await shut(b, T.join.already).click();
+  await b.card(T.join.already).getByText(T.join.elsewhere).waitFor();
   await b.page.locator("input[name=open-file]").setInputFiles(file);
   await b.fill("open-password", password);
   await b.press(T.identity.openFile);
-  await b.heading(T.letter.title).waitFor();
+  await openUp(b, T.letter.title);
   check((await b.heading(T.first.title).count()) === 0, "asked how to keep what came from a file");
   check((await b.identifier()) === shownFirst, "the file brings another identifier");
   await b.page.locator("[name=ask-name]").fill(told["ask-name"]);
@@ -359,13 +356,15 @@ async (first, allow, T, own, shots) => {
   check((await b.heading(T.entrance.startTitle).count()) === 0, "a group is offered before the yes");
   await afterTheYes(b, shownFirst, { name: told["ask-name"], shots: true });
 
-  // the badge says that the name is still to be told
-  await b.page.getByRole("button", { name: new RegExp("^" + T.parts.you) }).click();
-  await line(b, T.group.leaveTitle);
-  await b.press(T.group.another);
-  await b.heading(T.letter.title).waitFor();
+  // one's groups are behind the name of the group, wherever one is
+  await b.page.locator("header .to-groups").click();
+  await openUp(b, T.letter.title);
   check((await b.heading(T.entrance.startTitle).count()) === 0, "a second group is offered");
   check((await b.page.locator("[name=ask-name]").inputValue()) === "", "the request of the group made is offered again");
+  // the first letter leaves the field where it is, and the next ones go in it
+  await b.page.locator("[name=ask-name]").click();
+  await b.page.keyboard.type("Another", { delay: 30 });
+  check((await b.page.locator("[name=ask-name]").inputValue()) === "Another", "what is typed goes nowhere after the first letter");
   await b.close();
 
   // Kept in a copy on the server, before there is any group
@@ -373,7 +372,7 @@ async (first, allow, T, own, shots) => {
   b = await opened();
   await begin(b);
   await keepOnServer(b, name);
-  await b.heading(T.letter.title).waitFor();
+  await openUp(b, T.letter.title);
   const theirs = await b.identifier();
   await openUp(b, T.identity.title);
   await b.card(T.identity.title).getByText(T.identity.copyThere).waitFor();
@@ -382,10 +381,11 @@ async (first, allow, T, own, shots) => {
   b = await opened();
   await begin(b);
   await openCopy(b, b.card(T.first.title), name);
-  await b.heading(T.letter.title).waitFor();
+  await openUp(b, T.letter.title);
   check((await b.identifier()) === theirs, "the copy brings another identifier");
   await openUp(b, T.identity.title);
   await b.card(T.identity.title).getByText(T.identity.copyThere).waitFor();
+  await openUp(b, T.letter.title);
   await afterTheYes(b, theirs);
   await b.close();
 
@@ -396,17 +396,17 @@ async (first, allow, T, own, shots) => {
   await b.page.getByText(T.first.risk).waitFor();
   await identityAlone(b);
   await b.press(T.first.goOn);
-  await b.heading(T.letter.title).waitFor();
+  await openUp(b, T.letter.title);
   const alone = await b.identifier();
   await b.page.reload();
   await b.heading(T.letter.title).waitFor();
+  await goTo(b, T.parts.you);
   await wanted("an identity only here says so on its closed line", () =>
     seen(shut(b, T.identity.title).getByText(T.identity.onlyHereShort)));
-  await wanted("an identity card shut while in no group", async () => {
-    await openUp(b, T.identity.title);
-    await door(b.page, T.first.file);
-    await wanted("no empty gap in the identity card", () => noGap(b, T.first.fileWhat));
-  });
+  await openUp(b, T.identity.title);
+  await door(b.page, T.first.file);
+  await wanted("no empty gap in the identity card", () => noGap(b, T.first.fileWhat));
+  await openUp(b, T.letter.title);
   check((await b.identifier()) === alone && (await b.secrets()) === 1, "another identity after coming back");
   await b.close();
 
@@ -415,7 +415,7 @@ async (first, allow, T, own, shots) => {
   b = await opened(own.url);
   await begin(b);
   await keepOnServer(b, name);
-  await b.heading(T.entrance.startTitle).waitFor();
+  await openUp(b, T.entrance.startTitle);
   const forget = async () => {
     await own.stop();
     own.empty();
@@ -433,6 +433,8 @@ async (first, allow, T, own, shots) => {
   await b.card(T.identity.title).getByText(T.identity.copyThere).waitFor();
   await forget();
   await b.page.reload();
+  await b.heading(T.identity.title).waitFor();
+  await openUp(b, T.entrance.startTitle);
   // where anybody may start a group there is no email, and no yes to speak of
   await b.heading(T.entrance.startTitle).waitFor();
   check((await b.page.getByText(T.start.yes).count()) === 0 && (await b.heading(T.letter.title).count()) === 0, "an email is spoken of");

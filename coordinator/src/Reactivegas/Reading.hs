@@ -111,17 +111,20 @@ import KelGroups.Reading (
     readChain,
     write,
  )
-import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
+import KelGroups.Replay (From (Founding), ReplayError (ReplayRuleBroken), lineOf)
 import KelGroups.ServerKey (ServerKey)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
-import Reactivegas.Buying (Buying (Buying, spending), Spending (leavers), judgeOf, nothingYet, toShare)
+import Reactivegas.Buying (Buying (Buying, spending), Spending (leavers), judgeOf, knowsByOpinion, nothingYet, toShare)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
 import Reactivegas.Json (encodeMoney)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), Sharing, paidParts)
+import Reactivegas.Producers (Notebook, nothingWritten)
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Rules (buyingRules)
+import Reactivegas.Saved (loadBuying, saveBuying)
 import Reactivegas.Supply (Offer (offerName), Supply (memberContacts, offers, statements))
-import Reactivegas.SupplyJson (encodeSupply)
+import Reactivegas.SupplyJson (encodeNotebook, encodeSupply)
 import Prelude hiding (head)
 
 buyingProgram :: Program Buying
@@ -130,6 +133,8 @@ buyingProgram =
         { start = nothingYet
         , version = fmap buyingRules . judgeOf
         , print' = fingerprint
+        , save = saveBuying
+        , load = loadBuying
         }
 
 {- | What tells one state from another. Every signer locks the one they saw
@@ -143,19 +148,21 @@ would lose all it holds. The openings, and what each member spent, follow from
 the actions before, which everybody has, and are left out always.
 -}
 fingerprint :: Buying -> Text
-fingerprint (Buying money supply _) = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
+fingerprint (Buying money supply _ notebook) = computeSaid (LB.toStrict (encodingToLazyByteString (canonical value)))
   where
     value =
-        object
-            [ "money" .= encodeMoney money
-            , "pledges"
-                .= [ (purchaseId p, map one (accepted p), map one (pending p))
-                   | p <- purchases money
-                   ]
-            , "supply" .= asSigned (encodeSupply supply{offers = [], statements = []})
-            , "offers" .= map offerName (offers supply)
-            , "statements" .= length (statements supply)
+        object $
+            [ "producers" .= encodeNotebook notebook | notebook /= nothingWritten
             ]
+                <> [ "money" .= encodeMoney money
+                   , "pledges"
+                        .= [ (purchaseId p, map one (accepted p), map one (pending p))
+                           | p <- purchases money
+                           ]
+                   , "supply" .= asSigned (encodeSupply supply{offers = [], statements = []})
+                   , "offers" .= map offerName (offers supply)
+                   , "statements" .= length (statements supply)
+                   ]
     asSigned = \case
         Object o ->
             Object . KeyMap.delete "openings" $
@@ -186,6 +193,8 @@ data Seen = Seen
     -- ^ Now, with who is silent by now
     , money :: Money
     , supply :: Supply
+    , notebook :: Notebook
+    -- ^ What is written of the producers, where members say what they think of them
     , sharingNow :: Sharing
     -- ^ What the admins would be asked about if one asked to share out the fund
     , partsOf :: Sharing -> [(Text, Integer)]
@@ -388,6 +397,7 @@ unreadable = \case
     Unreadable NoKeyYet ->
         "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
     Unreadable (Broken _ _) -> "An action of this group breaks the rules."
+    Unreadable BadCheckpoint -> "This checkpoint of the group is not what its history comes to."
 
 {- | Why the histories give no line of actions. A recipe this program does
 not know is one it is behind on: nothing says the histories are wrong.
@@ -421,12 +431,12 @@ seeGroup = seeGroupBy buyingProgram
 -- | The same, by a program that is not the one everybody has.
 seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Set Text -> Text -> Text -> Either Unreadable Seen
 seeGroupBy program me now kels checked group digest = do
-    chain <- first lineRefused (lineOf kels group digest)
+    chain <- first lineRefused (lineOf Founding kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
     reading <- first stoppedBy (readChain program me kels checked chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
-    (latest, now'@(Buying money supply _)) <-
+    (latest, now'@(Buying money supply _ notebook)) <-
         maybe (Left (stoppedBy (TooOld newest digest))) Right $
             readAt program time reading
     pure
@@ -435,7 +445,9 @@ seeGroupBy program me now kels checked group digest = do
             , reading
             , latest
             , money
-            , supply
+            , -- where no vote puts a producer on a list, all of them are known
+              supply = if knowsByOpinion (rulesVersion (config latest)) then Producers.known supply else supply
+            , notebook
             , sharingNow = toShare now'
             , partsOf = paidParts (leavers (spending now')) (viewOf latest)
             , time

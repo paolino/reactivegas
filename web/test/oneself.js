@@ -22,16 +22,21 @@ async (first, allow, disallow, T, own) => {
   const said = (p, text) => p.getByRole("status").getByText(text).waitFor();
   const refused = (p, text) => p.getByRole("alert").getByText(text).waitFor();
   const unfold = async (p, title) => {
-    const line = p.locator("details:not([open]) > summary").filter({ hasText: title });
-    if (await line.count()) await line.first().click();
+    await p.locator("main section:visible, main .lines:visible").first().waitFor();
+    if (await heading(p, title).isVisible()) return;
+    const parts = p.getByRole("navigation", { name: "Reactivegas", exact: true });
+    if (await parts.isVisible()) await parts.getByRole("button", { name: title === T.identity.title ? T.parts.you : T.groups.title, exact: true }).click();
+    await p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(title, { exact: true }) }).click();
   };
   // what can be done with one's identity is a line each, of which one is open
   const door = async (p, name) => {
     const line = p.locator(".doors > button").filter({ has: p.locator("b", { hasText: name }) });
     if ((await line.getAttribute("aria-expanded")) !== "true") await line.click();
   };
-  const identifier = async (p) =>
-    (await p.locator("section").filter({ has: heading(p, T.letter.title) }).locator(":scope > code").innerText()).trim();
+  const identifier = async (p) => {
+    await unfold(p, T.letter.title);
+    return (await p.locator("section").filter({ has: heading(p, T.letter.title) }).locator(":scope > code").innerText()).trim();
+  };
   // the first screen, with the identity kept in a file: the answer is the file
   const inFile = async (p) => {
     await press(p, T.join.button);
@@ -49,10 +54,9 @@ async (first, allow, disallow, T, own) => {
     await press(p, T.first.goOn);
   };
   const openFile = async (p, file) => {
-    await unfold(p, T.identity.title);
-    await unfold(p, T.join.already);
-    if (await p.locator(".doors").isVisible()) await door(p, T.identity.replaced);
-    else await unfold(p, T.identity.replaced);
+    const known = await p.getByRole("navigation", { name: "Reactivegas", exact: true }).isVisible();
+    await unfold(p, known ? T.identity.title : T.join.already);
+    if (known) await door(p, T.identity.replaced);
     await p.locator("input[name=open-file]").setInputFiles(file);
     await p.locator("input[name=open-password]").fill(password);
     await press(p, T.identity.openFile);
@@ -64,6 +68,8 @@ async (first, allow, disallow, T, own) => {
     await press(p, T.start.next);
   };
   const toTheEnd = async (p, name) => {
+    // among one's groups, starting one more is a line
+    await unfold(p, T.entrance.startTitle);
     await press(p, T.start.begin);
     if (name) await p.locator("input[name=new-group]").fill(name);
     await press(p, T.start.next);
@@ -75,21 +81,33 @@ async (first, allow, disallow, T, own) => {
     await press(p, T.entrance.create);
     await said(p, T.done.groupStarted);
   };
+  // the yes is said where it was asked for, and on the list of one's groups:
+  // coming back to the list the page looks for it by itself, or it is asked to
+  const came = async (p) => {
+    const told = p.locator("section, .needs").getByText(T.start.yes).locator("visible=true").first();
+    const parts = p.getByRole("navigation", { name: "Reactivegas", exact: true });
+    if (!(await told.isVisible()) && !(await button(p, T.letter.lookAgain).isVisible())) await parts.getByRole("button", { name: T.groups.title, exact: true }).click();
+    const line = p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(T.letter.title, { exact: true }) });
+    for (let i = 0; i < 10 && !(await told.isVisible()); i++)
+      for (const one of [button(p, T.letter.lookAgain), line]) await one.click({ timeout: 400 }).catch(() => {});
+    await told.waitFor();
+  };
   const yes = async (p, who) => {
     await allow(who);
-    await press(p, T.letter.lookAgain);
-    await p.getByText(T.start.yes).waitFor();
+    await came(p);
+    // where it is said on the list, its line opens it
+    if (!(await button(p, T.start.begin).isVisible())) await unfold(p, T.entrance.startTitle);
   };
 
   // Another identity is opened beside the one that was asked with and allowed:
   // the yes is still found, and what was written with it
   const laptop = await opened();
   const other = await inFile(laptop);
-  await heading(laptop, T.letter.title).waitFor();
+  await unfold(laptop, T.letter.title);
   const theirs = await identifier(laptop);
   const phone = await opened();
   await onlyHere(phone);
-  await heading(phone, T.letter.title).waitFor();
+  await unfold(phone, T.letter.title);
   const mine = await identifier(phone);
   check(mine !== theirs, "two browsers made one identity");
   await phone.locator("[name=ask-name]").fill("GAS Porto");
@@ -103,10 +121,8 @@ async (first, allow, disallow, T, own) => {
   check((await identifier(both)) === mine, "the file brings another identity than the one in use");
   // the yes may come for either
   await allow(theirs);
-  await press(phone, T.letter.lookAgain);
-  await phone.getByText(T.start.yes).waitFor();
-  await press(both, T.letter.lookAgain);
-  await both.getByText(T.start.yes).waitFor();
+  await came(phone);
+  await came(both);
   await both.context().close();
   await disallow(theirs);
   // what is typed in another tab leaves the request as it is
@@ -120,7 +136,7 @@ async (first, allow, disallow, T, own) => {
     "typing elsewhere changed the request kept");
   await tab.close();
   await phone.reload();
-  await heading(phone, T.letter.title).waitFor();
+  await phone.locator(".needs, main section").first().waitFor();
   await yes(phone, mine);
 
   // What was answered is there after the page was closed, and Back works
@@ -133,7 +149,7 @@ async (first, allow, disallow, T, own) => {
   await phone.reload();
   await phone.getByRole("group", { name: rules[1][0], exact: true }).waitFor();
   await press(phone, T.start.back);
-  check((await phone.locator('.choices button[aria-pressed="true"]').innerText()) === rules[0][1], "the answer is gone after a reload");
+  check((await phone.locator('.choices button[aria-pressed="true"]:visible').innerText()) === rules[0][1], "the answer is gone after a reload");
   await press(phone, T.start.next);
   await answer(phone, rules[1]);
   await answer(phone, rules[2]);
@@ -145,7 +161,7 @@ async (first, allow, disallow, T, own) => {
   await press(phone, T.entrance.create);
   await refused(phone, T.refusals.notAllowed);
   await phone.reload();
-  await heading(phone, T.letter.title).waitFor();
+  await phone.locator("main").getByText(T.letter.title, { exact: true }).locator("visible=true").first().waitFor();
   check((await identifier(phone)) === mine, "a yes taken back made another identity");
   await allow(mine);
   await press(phone, T.letter.lookAgain);
@@ -177,7 +193,7 @@ async (first, allow, disallow, T, own) => {
   // its yes are found from a file, and are still there if the yes is taken back
   const far = await opened();
   const kept = await inFile(far);
-  await heading(far, T.letter.title).waitFor();
+  await unfold(far, T.letter.title);
   const same = await identifier(far);
   await yes(far, same);
   await toTheEnd(far, "GAS Faro");
@@ -187,7 +203,7 @@ async (first, allow, disallow, T, own) => {
   await far.unroute("**/actions");
   // the group may be there: the list comes first, and the answers stay
   await far.reload();
-  await button(far, T.start.begin).waitFor();
+  await unfold(far, T.entrance.startTitle);
   const again = async () => {
     await press(far, T.start.begin);
     for (let i = 0; i < 4; i++) await press(far, T.start.next);
@@ -196,13 +212,13 @@ async (first, allow, disallow, T, own) => {
   await again();
   const near = await opened();
   await openFile(near, kept);
-  await near.getByText(T.start.yes).waitFor();
+  await near.locator(".needs").getByText(T.start.yes).waitFor();
   await near.context().close();
   await disallow(same);
   await press(far, T.entrance.create);
   await refused(far, T.refusals.notAllowed);
   await far.reload();
-  await heading(far, T.letter.title).waitFor();
+  await unfold(far, T.letter.title);
   check((await identifier(far)) === same, "a creation that never arrived made another identity");
   await allow(same);
   await press(far, T.letter.lookAgain);
@@ -215,7 +231,6 @@ async (first, allow, disallow, T, own) => {
   // A copy on the server says too that the key was replaced
   const copied = await opened(own.url);
   await onlyHere(copied);
-  await heading(copied, T.identity.title).waitFor();
   await unfold(copied, T.identity.title);
   const opener = async (p, fields) => {
     for (const [name, text] of Object.entries(fields)) await p.locator(`input[name=${name}]`).fill(text);
@@ -225,16 +240,16 @@ async (first, allow, disallow, T, own) => {
   await opener(copied, locked);
   await press(copied, T.identity.leaveCopy);
   await said(copied, T.done.copyLeft);
-  await door(copied, T.identity.lost);
+  await door(copied, T.identity.replace);
   await opener(copied, { "identity-name": locked["identity-name"], "identity-password": password });
-  await press(copied, T.identity.replace);
+  await press(copied, T.identity.replaceNow);
   await said(copied, T.done.keyReplaced);
   await copied.context().close();
   const fromCopy = await opened(own.url);
-  await unfold(fromCopy, T.identity.replaced);
+  await unfold(fromCopy, T.join.already);
   await opener(fromCopy, { "open-name": locked["identity-name"], "open-password": password });
   await press(fromCopy, T.identity.openCopy);
-  await heading(fromCopy, T.entrance.startTitle).waitFor();
+  await fromCopy.locator("main .lines b").getByText(T.entrance.startTitle, { exact: true }).waitFor();
   check(await fromCopy.evaluate(() => {
     const read = (key) => JSON.parse(localStorage.getItem(key) || "null");
     return (read("founders-moved") || []).includes(read("founder").identity);
@@ -247,11 +262,11 @@ async (first, allow, disallow, T, own) => {
   const lostFile = async (at, between, { replaced = true } = {}) => {
     const p = await opened(at);
     const file = await inFile(p);
-    await p.locator("main section").nth(1).waitFor();
+    await p.locator("main .lines b").getByText(T.groups.askTitle, { exact: true }).waitFor();
     if (replaced) {
       await unfold(p, T.identity.title);
-      await door(p, T.identity.lost);
-      await press(p, T.identity.replace);
+      await door(p, T.identity.replace);
+      await press(p, T.identity.replaceNow);
       await said(p, T.done.keyReplaced);
     }
     await between(p);
@@ -278,7 +293,7 @@ async (first, allow, disallow, T, own) => {
     await thief.context().close();
   };
   await lostFile(address, async (p) => {
-    await heading(p, T.letter.title).waitFor();
+    await unfold(p, T.letter.title);
     await yes(p, await identifier(p));
   });
   await lostFile(own.url, async (p) => {
@@ -286,21 +301,21 @@ async (first, allow, disallow, T, own) => {
     own.empty();
     await own.start();
     await p.reload();
-    await heading(p, T.entrance.startTitle).waitFor();
+    await unfold(p, T.entrance.startTitle);
   });
 
-  await lostFile(own.url, (p) => heading(p, T.entrance.startTitle).waitFor(), { replaced: false });
+  await lostFile(own.url, (p) => unfold(p, T.entrance.startTitle), { replaced: false });
 
   // The file of the first screen, opened once its group is there: it founds the
   // next one, and does not find the first again
   const here = await opened(own.url);
   const early = await inFile(here);
-  await heading(here, T.entrance.startTitle).waitFor();
+  await unfold(here, T.entrance.startTitle);
   await create(here, "GAS Uno");
   await here.context().close();
   const there = await opened(own.url);
   await openFile(there, early);
-  await heading(there, T.entrance.startTitle).waitFor();
+  await unfold(there, T.entrance.startTitle);
   await create(there, "GAS Due");
   await heading(there, "GAS Due").waitFor();
   await there.context().close();
@@ -309,7 +324,7 @@ async (first, allow, disallow, T, own) => {
   // opened: from there on it is one of theirs like any other
   const mute = await opened(own.url);
   await onlyHere(mute);
-  await heading(mute, T.entrance.startTitle).waitFor();
+  await unfold(mute, T.entrance.startTitle);
   await toTheEnd(mute, "GAS Muto");
   let gone;
   const arrived = new Promise((done) => (gone = done));

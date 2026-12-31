@@ -5,6 +5,7 @@ module Reactivegas.Page.Parts
   , bar
   , deciding
   , heading
+  , homeBar
   , needsMe
   , overTalked
   , reasons
@@ -85,7 +86,7 @@ unvoted v me q = isAdmin v me && not (Array.elem me q.yes) && not (Array.elem me
 waiting :: View -> Object Int -> String -> Part -> Int
 waiting v seen me = case _ of
   Purchases -> count (needsMe v seen me) v.money.purchases + min 1 (Array.length (overTalked v seen me))
-  Producers -> count (undecided me) v.supply.producers
+  Producers -> count (undecided me) v.supply.producers + count (Array.elem me <<< _.toVote) (Object.values v.recordVotes)
   Money -> count (\q -> (map _.t q.target == pure "share" || map _.t q.target == pure "sharing") && unvoted v me q) v.money.questions
   Group -> deciding v me + if absent v me then 1 else 0
   You -> if me == "" || isJust (saysCalled v me) then 0 else 1
@@ -104,25 +105,33 @@ absent v me = Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdm
 
 -- | The bar at the bottom: where one is, and where something waits.
 bar :: forall w i. Words -> Maybe Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
-bar w here howMany go = HH.nav [ said "aria-label" w.parts.title ]
-  [ HH.div_ (map one [ Purchases, Producers, Money, Group, You ]) ]
+bar w here howMany go = barOf w.parts.title (heading w) [ Purchases, Producers, Money, Group, You ] w here howMany go
+
+-- | The same bar outside a group: one's groups, and oneself.
+homeBar :: forall w i. Words -> Maybe Part -> (Part -> i) -> HH.HTML w i
+homeBar w here go = barOf "Reactivegas" name [ Group, You ] w here (const 0) go
+  where
+  name part = if part == Group then w.groups.title else heading w part
+
+barOf :: forall w i. String -> (Part -> String) -> Array Part -> Words -> Maybe Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
+barOf title name parts w here howMany go = HH.nav [ said "aria-label" title ] [ HH.div_ (map one parts) ]
   where
   one part = HH.button
     ( [ HE.onClick (const (go part)) ]
         <> (if Just part == here then [ said "aria-current" "page" ] else [])
-        <> (if howMany part == 0 then [] else [ said "aria-label" (heading w part <> ", " <> w.parts.waiting (howMany part)) ])
+        <> (if howMany part == 0 then [] else [ said "aria-label" (name part <> ", " <> w.parts.waiting (howMany part)) ])
     )
     [ drawing part
-    , HH.span_ [ HH.text (heading w part) ]
+    , HH.span_ [ HH.text (name part) ]
     , if howMany part == 0 then HH.text "" else HH.span [ HP.class_ (HH.ClassName "count") ] [ HH.text (show (howMany part)) ]
     ]
 
   said :: forall r a. String -> String -> HP.IProp r a
-  said name = HP.attr (HH.AttrName name)
+  said which = HP.attr (HH.AttrName which)
 
   drawing part = svg "svg" [ said "viewBox" "0 0 24 24", said "aria-hidden" "true" ]
     (map (\d -> svg "path" [ said "d" d ] []) (lines part))
-  svg name = HH.elementNS (HH.Namespace "http://www.w3.org/2000/svg") (HH.ElemName name)
+  svg which = HH.elementNS (HH.Namespace "http://www.w3.org/2000/svg") (HH.ElemName which)
 
   lines = case _ of
     Purchases -> [ "M4 9h16l-1.5 10h-13z", "M8 9l3-5M16 9l-3-5" ]

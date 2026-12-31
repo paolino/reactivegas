@@ -11,23 +11,26 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Manual as Manual
+import Reactivegas.Page.Frame as Frame
 import Reactivegas.Page.Html (Html, card, cls, note)
 import Reactivegas.Page.State (Action(..), State)
 
 -- | One page of it, and the list of all of them: under it on a phone, beside it
 -- | where there is room.
 helpPage :: forall m. State -> String -> Html m
-helpPage st at = case Object.lookup st.words.code st.manual of
-  Nothing -> HH.section_ [ note (if st.manualUnread then w.unread else w.reading) ]
-  Just pages -> maybe (HH.section_ [ note w.unread ]) (shown pages) (Manual.leaf at pages)
+helpPage st at = HH.div [ cls "manual" ]
+  [ Frame.pane { key: "help", shown: true, pick: Nothing } $ case Object.lookup st.words.code st.manual of
+      Nothing -> [ Frame.front true [ HH.section_ [ note (if st.manualUnread then w.unread else w.reading) ] ] ]
+      Just pages -> maybe [ Frame.front true [ HH.section_ [ note w.unread ] ] ] (shown pages) (Manual.leaf at pages)
+  ]
   where
   w = st.words.help
-  shown pages this = HH.div [ cls "manual" ]
-    [ HH.div_
+  shown pages this =
+    [ Frame.front true
         [ HH.article [ HE.onClick (FollowHelp <<< Browser.helpTarget), HP.prop (HH.PropName "innerHTML") this.html ] []
         , maybe (HH.text "") (\p -> HH.button [ cls "next", HE.onClick (const (OpenHelp p.name)) ] [ HH.small_ [ HH.text w.next ], HH.text p.title ]) (Manual.next this pages)
         ]
-    , HH.aside_
+    , Frame.list { shown: true, onPhone: true }
         [ HH.h2 [ cls "part" ] [ HH.text w.pages ]
         , HH.div [ cls "lines" ] (map (one this) pages)
         , explained st

@@ -2,16 +2,31 @@
 
 ## Da chi si compra, e che cosa
 
-Un acquisto è sempre da un produttore della lista del gruppo. La lista è dei membri,
-non dei responsabili: in **Produttori**, chiunque scrive un nome sotto **Proponi un
-produttore** e dice chi è, e tutti i membri votano **Sì** o **No**. Serve il sì di
-più della metà dei membri attivi o che hanno già votato; quando metà dice no, il voto è finito e la
-lista resta com'era. Per toglierne uno si fa lo stesso, dalla sua riga, con **Proponi
-di toglierlo dalla lista**: gli acquisti già aperti vanno avanti. Uno che non è nella
-lista ha **Proponi di metterlo nella lista**. Mentre i membri votano, la riga del
-produttore dice che si sta votando. A chi dà l'ultimo voto la pagina dice che cosa è
-stato deciso, e sotto il produttore resta una frase su come è finita l'ultima
-votazione, con il numero dei sì e dei no.
+Un acquisto è sempre da un produttore che il gruppo conosce. In **Produttori**, chiunque
+ne scrive uno sotto **Scrivi un produttore**: il nome, chi è e che cosa vende, e ogni
+riga che merita un titolo suo, come la qualità o la consegna. È subito lì per tutti.
+
+**Di' cosa ne pensi.** Apri la riga del produttore, scrivi perché, e premi **Di' che
+compreresti** o **Di' che preferiresti di no**. Gli altri lo leggono con il tuo nome;
+puoi cambiarlo quando vuoi, o ritirarlo. Da solo non decide nulla: un responsabile può
+aprire un acquisto da qualunque produttore, e i responsabili che votano quell'acquisto
+leggono lì che cosa ne pensano i membri.
+
+**Quando qualcosa cambia**, anche il nome, chiunque preme **Proponi una modifica** e
+scrive come deve diventare. La votano i responsabili, quanti ne chiede la regola del tuo
+gruppo; chi la propone non ha votato proponendola. Quando passa, le offerte, le
+richieste e gli acquisti restano al produttore con il nome nuovo, e accanto a quello che
+i membri pensavano prima c'è scritto che lo dicevano prima.
+
+**Uno che non c'è più, o uno scherzo, lo toglie** un responsabile da solo, con
+**Toglilo**. Se ne vanno anche le sue offerte, le richieste per lui e quello che se n'è
+detto. Non si può mentre c'è un acquisto aperto da lui.
+
+Un gruppo che è ancora su regole più vecchie vota invece i suoi produttori in una lista:
+votano tutti i membri, serve il sì di più della metà, e si può comprare solo da uno che è
+nella lista. Va avanti così finché i responsabili non adottano le regole nuove, sotto
+**Gruppo**, **Regole**. Restano tutti i produttori che conosceva, nella lista
+o no.
 
 A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
 
@@ -23,13 +38,13 @@ A un acquisto si arriva in tre modi, e un gruppo può usarli tutti:
   che ha sul conto.
 - **Da una richiesta.** Chiunque scrive di che cosa ha bisogno sotto **Chiedi
   qualcosa**, e può scegliere **Con quale offerta** e quanto di ogni articolo. Gli
-  altri premono **Lo voglio anch'io**. Il responsabile che se ne occupa
+  altri premono **Chiedilo anche tu**. Il responsabile che se ne occupa
   preme **Apri l'acquisto** e ne diventa il referente; se la richiesta non nomina
   un'offerta, la sceglie lì. Se poi l'acquisto è annullato, la richiesta è di nuovo lì
   per chiunque.
 
 Un'offerta non obbliga nessuno, non si può cambiare, e vale per tutti gli acquisti che
-volete. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
+vuoi. Per aggiungerne una, apri la riga del produttore e poi **Aggiungi
 un'offerta**:
 
 - **Dal listino del produttore, con un'intelligenza artificiale**: premi **Copia le
@@ -64,7 +79,7 @@ impegna** prende dal tuo conto quanto fa l'ordine; non puoi ordinare più di que
 sul conto, e allora la pagina dice quanto hai e il pulsante non c'è. Se cambi idea, scrivi
 altre quantità e premi **Cambia l'ordine e impegna**: la differenza torna sul tuo conto o
 ne esce. Il referente poi accetta il tuo ordine con i suoi soldi, e lo accetta di nuovo
-ogni volta che lo cambi. **Togli il mio ordine** ti restituisce tutto, anche quando era già
+ogni volta che lo cambi. **Togli il tuo ordine** ti restituisce tutto, anche quando era già
 accettato. Se l'acquisto l'hai aperto tu, quello che ordini o impegni lì non aspetta
 nessuno: è accettato nel momento in cui lo firmi.
 
@@ -76,7 +91,7 @@ cartoni, trasporto. Quando qualche ordine è coperto da un impegno accettato,
 confronta quello che andrebbe ora al produttore: quanto manca all'ordine minimo,
 poi quanto manca al trasporto gratis, oppure che il trasporto è gratis. Il costo è
 detto solo dove lo si pagherebbe. A quello che paghi non si aggiunge niente: come
-dividere il trasporto lo decidete tra voi. Di un'offerta passata l'ultimo giorno si dice che i suoi
+dividere il trasporto lo decidi con gli altri. Di un'offerta passata l'ultimo giorno si dice che i suoi
 giorni sono passati, dove la scegli e nell'acquisto. Sotto una quantità in chili o
 litri di una cosa venduta a cartoni la pagina dice che parte di un cartone è.
 
@@ -154,7 +169,7 @@ I responsabili votano se fare l'acquisto, una volta sola, e non quanto si spende
 votare appena è aperto, mentre i membri si stanno ancora impegnando, e quello che si
 impegna dopo non chiede un altro voto.
 
-I membri possono impegnare denaro fino all'ultimo giorno, o finché l'acquisto non è
+I membri possono impegnare soldi fino all'ultimo giorno, o finché l'acquisto non è
 pagato o annullato. Il referente deve prima accettare o rifiutare ogni impegno: finché ce n'è uno in
 attesa, non si può né pagare né annullare. Fa eccezione l'acquisto bocciato dai
 responsabili: allora qualunque responsabile può chiuderlo, e ogni impegno torna
@@ -200,5 +215,5 @@ le due cifre, quanto avevano impegnato e quanto si è speso.
 costa meno, i membri non la pagano.
 
 Vale nei gruppi nati con queste regole, e in quelli che hanno
-[preso le regole più nuove](decisions.md#regole-piu-nuove-per-il-denaro). Negli altri il
+[preso le regole più nuove](decisions.md#regole-piu-nuove-per-i-soldi). Negli altri il
 referente può ancora cambiare un impegno accettato, e si paga l'impegno intero di ognuno.

@@ -12,6 +12,7 @@ it, so they cannot tell two stories.
 -}
 module Reactivegas.Movements (
     Ended (..),
+    Decided (..),
     History (..),
     Movement (..),
     Line (..),
@@ -45,6 +46,8 @@ import Reactivegas.Money (
     noMoney,
  )
 import Reactivegas.Money qualified as Money
+import Reactivegas.Producers (Known (..), Notebook (..))
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading (Seen)
 import Reactivegas.Supply (Buy (buyOrders), Poll (..), Producer (..), Supply (producers), buyOf, producerNamed)
 import Reactivegas.Supply qualified as Supply
@@ -143,6 +146,17 @@ data Ended = Ended
     }
     deriving stock (Eq, Show)
 
+-- | How the admins' latest vote on the record of a producer ended.
+data Decided = Decided
+    { decidedOn :: Text
+    -- ^ The identifier of the producer
+    , decidedCarried :: Bool
+    -- ^ Whether the record changed
+    , decidedYes :: Int
+    , decidedNo :: Int
+    }
+    deriving stock (Eq, Show)
+
 -- | Both oldest first.
 data History = History
     { movements :: [Movement]
@@ -155,6 +169,8 @@ data History = History
     -- ^ The money the replay ends with: the same as the group as seen
     , endings :: [Ended]
     -- ^ The latest ended vote of each producer, with none open since
+    , decidedRecords :: [Decided]
+    -- ^ The same of the admins' votes on what is said of each
     }
     deriving stock (Eq, Show)
 
@@ -165,7 +181,7 @@ history = historyFrom . walk
 -- | The same, from steps already walked.
 historyFrom :: [Step] -> History
 historyFrom steps =
-    let final = foldl' record (History [] [] [] noMoney []) steps
+    let final = foldl' record (History [] [] [] noMoney [] []) steps
      in final
             { movements = reverse (movements final)
             , over = reverse (over final)
@@ -173,8 +189,12 @@ historyFrom steps =
             }
   where
     -- what ends now takes with it what was known of it
-    record sofar step@Step{known, knownAfter, what} =
-        let next = (follow sofar step){endings = judged what known knownAfter (endings sofar)}
+    record sofar step@Step{known, knownAfter, noted, notedAfter, what} =
+        let next =
+                (follow sofar step)
+                    { endings = judged what known knownAfter (endings sofar)
+                    , decidedRecords = decidedOf what noted notedAfter (decidedRecords sofar)
+                    }
             (new, old) = splitAt (length (over next) - length (over sofar)) (over next)
          in next
                 { over =
@@ -200,6 +220,7 @@ historyFrom steps =
             Arranged who (Supply.PlaceOrder c ls)
                 | Just ls /= (lookup who . buyOrders =<< buyOf c known) -> loose c who sofar
             Arranged _ _ -> sofar
+            Wrote _ _ -> sofar
             Dated{} -> sofar
             Signed _ -> sofar
             SharedOut who _ -> (moves at (Just who) Shared [] earlier after sofar){replayed = after}
@@ -268,6 +289,46 @@ judged what was now endings' = foldl' judge endings' (producers now)
     proposed name = case what of
         Arranged _ (Supply.ProposeProducer n _) -> n == name
         Arranged _ (Supply.ProposeChange n) -> n == name
+        _ -> False
+
+{- | The ended votes of the admins on what is said of the producers, after a step:
+as 'judged' for those of the older rules.
+-}
+decidedOf :: What -> Notebook -> Notebook -> [Decided] -> [Decided]
+decidedOf what was now sofar0
+    | was == now = sofar0
+    | otherwise = foldl' one [d | d <- sofar0, decidedOn d `elem` map knownId (written now)] (written now)
+  where
+    one sofar k =
+        let others = filter ((/= knownId k) . decidedOn) sofar
+            old = find ((== knownId k) . knownId) (written was)
+         in case (old >>= knownChange, knownChange k) of
+                (_, Just _) -> others
+                (Just c, Nothing)
+                    | withdrew k || gone (Producers.changeProposer c) -> others
+                    | otherwise ->
+                        let (yes, no) = ballots (knownId k) c
+                         in Decided
+                                { decidedOn = knownId k
+                                , decidedCarried = fmap knownEdition old /= Just (knownEdition k)
+                                , decidedYes = length yes
+                                , decidedNo = length no
+                                }
+                                : others
+                _ -> sofar
+    -- the ballot that closed it is not in the vote as it was
+    ballots i Producers.Change{Producers.changeYes = yes, Producers.changeNo = no} = case what of
+        Wrote who (Producers.VoteRecord i' ballot)
+            | i' == i -> case ballot of
+                Assent -> (who : filter (/= who) yes, filter (/= who) no)
+                Dissent -> (filter (/= who) yes, who : filter (/= who) no)
+        _ -> (filter (not . gone) yes, filter (not . gone) no)
+    withdrew k = case what of
+        Wrote _ (Producers.WithdrawRecord i) -> i == knownId k
+        _ -> False
+    gone who = case what of
+        Told Happening{change = Removed k} -> k == who
+        Quit Happening{change = Removed k} -> k == who
         _ -> False
 
 {- | What one change to the members did to the money. The first argument says

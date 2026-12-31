@@ -32,7 +32,6 @@ module Reactivegas.Page.Html
   , row
   , shownAmountButton
   , shownLink
-  , shutCard
   , slot
   , strong
   , thereLink
@@ -57,7 +56,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (View, offerOf)
+import Reactivegas.Model (View, offerOf, producerCalled)
 import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
@@ -236,11 +235,6 @@ hiddenWhen = HP.prop (HH.PropName "hidden")
 folded :: forall m. String -> Array (Html m) -> Html m
 folded title = HH.details_ <<< Array.cons (HH.summary_ [ HH.text title ])
 
--- | A card shut to its title, which opens it; `more` stands beside the title.
-shutCard :: forall m. String -> Array (Html m) -> Array (Html m) -> Html m
-shutCard title more rows = HH.section [ cls "shut" ]
-  [ HH.details_ (Array.cons (HH.summary_ (Array.cons (HH.h2_ [ HH.text title ]) more)) rows) ]
-
 -- | The way to the group on another server. The address was kept or received:
 -- | it is a link only if it is a web address.
 thereLink :: forall m. Words -> String -> String -> Html m
@@ -313,7 +307,7 @@ them { words: w, name, reader } = Tell.them w name reader
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
 reading c@{ words: w, name, reader } =
-  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from, took }
+  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from <<< producerCalled c.view, took }
   where
   took o who = fromMaybe [] do
     b <- if Array.elem who o.covered then o.of else Nothing

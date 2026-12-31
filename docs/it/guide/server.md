@@ -60,8 +60,7 @@ membro. Un responsabile salva in un file anche la propria identità, in **Tu** s
 serve per firmare. Un server che accoglie gruppi su richiesta deve prima dire di sì:
 manda a chi lo gestisce l'identificativo del gruppo.
 
-Al nuovo indirizzo Anna apre **Il file del gruppo** sotto **Fai ripartire un gruppo
-dal suo file**, sceglie il file e preme **Fai ripartire il gruppo qui**. Il gruppo
+Al nuovo indirizzo Anna apre **Fai ripartire un gruppo dal suo file**, sceglie il file e preme **Fai ripartire il gruppo qui**. Il gruppo
 non si apre ancora: aspetta.
 
 **I responsabili firmano.** Ogni responsabile apre il nuovo indirizzo e il file
@@ -89,8 +88,8 @@ stato firmato sul vecchio server dopo la copia non c'è: firmalo di nuovo.
 vecchia pagina. Il file porta con sé quello che il suo browser aveva visto là, e la
 pagina confronta. Il gruppo è arrivato con le firme dei responsabili e non con un
 voto, perciò prima di continuare legge, una volta: da quale server viene e quando,
-chi sono lì i responsabili, e quali di quelli che conosceva non lo sono. Preme **Lo
-so, continua** o **Non questo**. Se manca qualcosa che aveva visto, legge anche
+chi sono lì i responsabili, e quali di quelli che conosceva non lo sono. Preme **Continua
+lo stesso** o **Scegli un altro gruppo**. Se manca qualcosa che aveva visto, legge anche
 quello. Niente di suo viene sostituito se non continua. Un file salvato da una
 versione precedente dice solo su quale server stava il gruppo: non c'è niente da
 confrontare, e il resto lo legge lo stesso.
@@ -186,7 +185,7 @@ gruppo**. Con i comandi:
 $ reactivegas group download coro.group
 ```
 
-Il file ha ogni azione firmata del gruppo. Il denaro è chiuso, e lo
+Il file ha ogni azione firmata del gruppo. Quello che si dice dei soldi è chiuso, e lo
 leggono solo i membri. Chi ha il file può vedere chi sono i membri e far
 ripartire il gruppo su un server; nessuno può firmare con esso, e non ci sono i nomi che hai
 dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
@@ -197,7 +196,7 @@ gruppo. Tiene anche la pagina. Se il server non risponde, apri lo stesso indiriz
 quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai letto l'ultima
 volta, e **Salva il gruppo in un file** ti dà lo stesso file. Lo stesso pulsante c'è
 quando il server risponde ma del gruppo non ha traccia. Non si può firmare nulla
-finché un server non risponde. In **Tu**, sotto **La copia del gruppo**, premi **Toglila
+finché un server non risponde. In **Gruppo**, sotto **La copia del gruppo**, premi **Toglila
 da questo browser** se il computer non è tuo: lì non resta nessuna copia finché non la
 chiedi di nuovo.
 
@@ -234,7 +233,7 @@ membri dove è andato.
 ### Farlo ripartire sul nuovo server
 
 Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, apri
-**Il file del gruppo** sotto **Fai ripartire un gruppo dal suo file**, scegli il
+**Fai ripartire un gruppo dal suo file**, scegli il
 file e premi **Fai ripartire il gruppo qui**. Dai un file scaricato dopo il voto: il
 vecchio server lo dà ancora. Con un file di prima del voto il gruppo resta in attesa
 finché i responsabili non firmano, come in [Se il server smette di
@@ -260,7 +259,7 @@ aperti, voti e responsabili. Con i comandi ci pensa `group follow`.
 
 Nella pagina, un browser tiene la tua identità per un solo indirizzo. Sulla vecchia
 pagina prima salvala in un file, in **Tu** sotto **La tua identità**. Poi segui il collegamento
-della vecchia pagina fino al nuovo indirizzo e apri là il file con **Porta qui l'identità che ho altrove**: sulla prima pagina sta sotto **Ho già un'identità**. Una copia della tua identità lasciata sul vecchio server resta
+della vecchia pagina fino al nuovo indirizzo e apri là il file con **Porta qui l'identità che hai altrove**: sulla prima pagina sta sotto **Hai già un'identità**. Una copia della tua identità lasciata sul vecchio server resta
 là: lasciane una nuova sul nuovo server.
 
 Finché il gruppo non è ripartito là, il nuovo indirizzo dice che il gruppo non è su

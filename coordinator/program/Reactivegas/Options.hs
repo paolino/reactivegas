@@ -77,9 +77,13 @@ data ContactCommand
 data ProducerCommand
     = Producers
     | ProposeProducer Text Text
-    | ChangeProducer Text
+    | -- | With what it should be called and say instead, where its record is voted
+      ChangeProducer Text (Maybe Text) (Maybe Text) [Text] [Text]
     | VoteProducer Text Bool
     | WithdrawProducer Text
+    | ThinkOfProducer Text Bool Text
+    | UnthinkProducer Text
+    | RemoveProducer Text
     deriving stock (Show)
 
 -- | How much of each good, by its code.
@@ -627,14 +631,25 @@ producerParser =
     commands
         [ command "list" "The producers the group knows, and the open votes" $
             pure Producers
-        , command "propose" "Make a producer known and ask for it to be on the list" $
+        , command "propose" "Write a producer down, so that the group knows it" $
             ProposeProducer <$> oneLine "NAME" "The producer's name" <*> long' "TEXT" "What the group should know of it"
-        , command "change" "Ask to take a producer off the list, or to put it on again" $
-            ChangeProducer <$> producer
-        , command "vote" "Vote on a producer (every member)" $
+        , command "think" "Say if you would buy from a producer, and why: it forbids nothing" $
+            ThinkOfProducer <$> producer <*> ballot <*> long' "WHY" "Why, for the others to read"
+        , command "unsay" "Take back what you said you think of a producer" $
+            UnthinkProducer <$> producer
+        , command "change" "Propose what the group should say of a producer (admins vote); in a group on older rules, ask to take it off the list or put it on again" $
+            ChangeProducer
+                <$> producer
+                <*> optional (named "name" "NAME" "What it is called now")
+                <*> optional (named "about" "TEXT" "What the group should know of it")
+                <*> many (named "line" "HEADING=TEXT" "A line of its own, such as quality=very good; it takes the place of the one with that heading")
+                <*> many (named "no-line" "HEADING" "Leave the line with this heading out")
+        , command "vote" "Vote on a change to a producer (admins); in a group on older rules, on the list (every member)" $
             VoteProducer <$> producer <*> ballot
         , command "withdraw" "Withdraw your own proposal about a producer" $
             WithdrawProducer <$> producer
+        , command "remove" "Take a producer off, with its offers, the requests for it and what was said about it (admins)" $
+            RemoveProducer <$> producer
         ]
   where
     producer = text "NAME" "The producer's name"

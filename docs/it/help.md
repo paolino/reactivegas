@@ -86,6 +86,24 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/group-change-rules.txt"
 ```
 
+## reactivegas group start
+
+```text
+--8<-- "coordinator/test/help/group-start.txt"
+```
+
+## reactivegas group come
+
+```text
+--8<-- "coordinator/test/help/group-come.txt"
+```
+
+## reactivegas group new-rules
+
+```text
+--8<-- "coordinator/test/help/group-new-rules.txt"
+```
+
 ## reactivegas group approve
 
 ```text
@@ -320,6 +338,24 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 --8<-- "coordinator/test/help/producer-withdraw.txt"
 ```
 
+## reactivegas producer think
+
+```text
+--8<-- "coordinator/test/help/producer-think.txt"
+```
+
+## reactivegas producer unsay
+
+```text
+--8<-- "coordinator/test/help/producer-unsay.txt"
+```
+
+## reactivegas producer remove
+
+```text
+--8<-- "coordinator/test/help/producer-remove.txt"
+```
+
 ## reactivegas offer
 
 ```text
@@ -432,6 +468,30 @@ Ciò che stampa il programma stesso, in inglese. Ogni comando ha il suo `--help`
 
 ```text
 --8<-- "coordinator/test/help/name.txt"
+```
+
+## reactivegas contact
+
+```text
+--8<-- "coordinator/test/help/contact.txt"
+```
+
+## reactivegas contact list
+
+```text
+--8<-- "coordinator/test/help/contact-list.txt"
+```
+
+## reactivegas contact set
+
+```text
+--8<-- "coordinator/test/help/contact-set.txt"
+```
+
+## reactivegas contact remove
+
+```text
+--8<-- "coordinator/test/help/contact-remove.txt"
 ```
 
 ## reactivegas whoami

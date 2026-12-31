@@ -19,7 +19,7 @@
     };
     ghc-wasm-meta.url = "github:haskell-wasm/ghc-wasm-meta/60098a5076557e327b326a1a3ba3b5fb4fec1e49";
     kelgroups = {
-      url = "github:paolino/kelgroups/e57f3b54bb3d55105fd88752a0c8fd49b82953af";
+      url = "github:paolino/kelgroups/d7b26592f7471bf4fcbcda8f92a7e3276374c887";
       flake = false;
     };
     keri-hs = {
@@ -96,6 +96,8 @@
             inviting = ../web/test/inviting.js;
             helping = ../web/test/helping.js;
             talking = ../web/test/talking.js;
+            opinions = ../web/test/opinions.js;
+            telling = ../web/test/telling.js;
         waiting = ../web/test/waiting.js;
         moved = ../web/test/moved.js;
         changing = ../web/test/changing.js;

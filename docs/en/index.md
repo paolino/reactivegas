@@ -59,9 +59,11 @@ every moment who holds how much, and for whom.
 | You are | You want to | You see when it is refused |
 | --- | --- | --- |
 | A member | see your money and pledge part of it to a purchase | your account does not hold enough |
-| A member | propose a producer to buy from, and vote on one | half of the members who are active or have already voted say no, and the list stays as it was |
+| A member | write down a producer to buy from, and say what you think of one | the name is missing |
+| A member | propose a change to what is written of a producer | the admins say no, and it stays as it was |
+| An admin | take a producer off | a purchase from it is open |
 | A member | write down a producer's offer from their price list | it cannot be read as an offer |
-| A member | ask for something, or join what somebody asked | no purchase can be opened while its producer is not on the list |
+| A member | ask for something, or join what somebody asked | the group does not know its producer |
 | A member | order from an offer and pledge what it comes to | your account does not hold enough: order less |
 | An admin | record the cash a member gives you, or give back | you cannot do it on your own account: another admin records yours |
 | The admin who opened a purchase (the *buyer*) | accept the pledges, ask for a vote, pay the supplier | the admins have not said yes, or a pledge is still waiting for your answer |
@@ -79,7 +81,8 @@ whoever uses the page trusts it to serve the real one.
 
 What members write about money is locked with a key that only the members have.
 Whoever runs the server sees who the members and admins are and who signed when,
-not the amounts or the purchases.
+not the amounts or the purchases, and, if you ask to be told when something waits for you,
+when that is and not what it is.
 
 ```mermaid
 flowchart TB

@@ -298,6 +298,22 @@ data Refusal
       NamerNotAdmin
     | -- | A contact that does not say what it is, or says nothing
       ContactEmpty
+    | -- | Only an admin votes on a producer's record, or takes a producer off
+      SignerNotAdmin
+    | -- | The number for a new producer was taken meanwhile
+      NumberUsed
+    | -- | A line of a producer's record without a heading, or with nothing under it
+      EntryEmpty
+    | -- | The record reads so already
+      SameRecord
+    | -- | The member had said nothing of this producer
+      NoOpinionYet
+    | -- | A purchase from this producer is still open
+      StillBuying
+    | -- | These rules have no list to vote producers onto
+      NoListAnyMore
+    | -- | These rules still vote producers onto a list
+      NoRecordsYet
     deriving stock (Eq, Ord, Show, Enum, Bounded)
 
 -- --------------------------------------------------------

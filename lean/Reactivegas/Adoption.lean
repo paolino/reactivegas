@@ -78,7 +78,7 @@ theorem promised_fold {auth : BackdonateAuth} {time : Nat}
   refine ⟨?_, matched_fold p.matched h⟩
   have moved := fold_money h
   cases event with
-  | settle _ _ | askSharing _ | paySharing _ => exact moved.elim
+  | settle _ _ | askSharing _ | paySharing _ | producer _ => exact moved.elim
   | money e => exact moneySound_appFold p.sound moved
   | supply e => exact moved ▸ p.sound
   | order c lines => exact moneySound_order p.sound (order_of_fold h)

@@ -3,7 +3,6 @@
 -- | does when it is opened.
 module Reactivegas.Page.Joining
   ( Opened
-  , anotherGroup
   , arrive
   , askerCard
   , copyRequest
@@ -31,7 +30,6 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Reactivegas.Browser as Browser
-import Reactivegas.Groups (Standing(..))
 import Reactivegas.Home (Entry)
 import Reactivegas.Home as Home
 import Reactivegas.Invitation (Link(..), Request, Shared(..))
@@ -169,15 +167,6 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
   w = st.words
   by = st.joining >>= _.by
 
--- | The way to one more group, as it reads where one is not a member: by
--- | whether they are in some other one. The group in view does not count:
--- | what was last told of it may be from before they left.
-anotherGroup :: State -> String
-anotherGroup st =
-  if Array.any member (Home.here st.server st.home) then st.words.group.another
-  else st.words.groups.askTitle
-  where
-  member e = Just e.group /= st.group && Object.lookup e.identity st.standings == Just Member
 
 -- | What somebody sees who has asked, until they are added.
 waitingCard :: forall m. State -> Entry -> String -> Html m
@@ -193,7 +182,7 @@ waitingCard st entry asked = card title
       , HH.code [ cls "request" ] [ HH.text asked ]
       , row [ button st (CopyRequest asked) w.groups.copyRequest ]
       ]
-  , row [ button st Refresh w.group.readAgain, button st CloseGroup (anotherGroup st) ]
+  , row [ button st Refresh w.group.readAgain ]
   ]
   where
   w = st.words

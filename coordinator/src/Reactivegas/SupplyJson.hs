@@ -17,6 +17,8 @@ module Reactivegas.SupplyJson (
     encodeBuyingEvent,
     decodeBuyingEvent,
     encodeSupply,
+    encodeKnown,
+    encodeNotebook,
     encodeBuy,
     encodeOffered,
     goodsOf,
@@ -30,6 +32,7 @@ module Reactivegas.SupplyJson (
     largestContact,
     mostContacts,
     mostGoods,
+    mostEntries,
     largestGoods,
 ) where
 
@@ -49,6 +52,8 @@ import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
 import Reactivegas.Buying (Event (..))
 import Reactivegas.Json
+import Reactivegas.Producers (Entry (..), Known (..), Notebook (..), Opinion (..), Record (..))
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Supply hiding (Event (..))
 import Reactivegas.Supply qualified as Supply
 
@@ -73,6 +78,15 @@ encodeBuyingEvent = \case
         tagged "settle" ["purchase" .= c, "spent" .= [object ["member" .= u, "amount" .= v] | (u, v) <- spent]]
     AskSharing q -> tagged "askSharing" ["question" .= q]
     PaySharing q -> tagged "paySharing" ["question" .= q]
+    OfProducer e -> case e of
+        Producers.Introduce number' record -> tagged "introduce" ["number" .= number', "record" .= encodeRecord record]
+        Producers.Think i opinion ->
+            tagged "think" $
+                ("producer" .= i) : maybe [] (\(yes, why) -> ["wouldBuy" .= yes, "why" .= why]) opinion
+        Producers.ProposeRecord i record -> tagged "proposeRecord" ["producer" .= i, "record" .= encodeRecord record]
+        Producers.VoteRecord i b -> tagged "voteRecord" ["producer" .= i, "ballot" .= ballotName b]
+        Producers.WithdrawRecord i -> tagged "withdrawRecord" ["producer" .= i]
+        Producers.TakeOff i -> tagged "takeOff" ["producer" .= i]
     OpenBefore c producer offer request pledging ->
         tagged "openPurchase" $
             ["purchase" .= c, "producer" .= producer]
@@ -158,6 +172,24 @@ ours =
         Supply.VoteProducer <$> o .: "producer" <*> (o .: "ballot" >>= parseBallot)
     , supply "withdrawProposal" ["producer"] [] $ \o ->
         Supply.WithdrawProposal <$> o .: "producer"
+    , producer "introduce" ["number", "record"] [] $ \o ->
+        Producers.Introduce <$> (o .: "number" >>= natural) <*> (o .: "record" >>= parseRecord)
+    , producer "think" ["producer"] ["wouldBuy", "why"] $ \o -> do
+        i <- o .: "producer"
+        yes <- o .:? "wouldBuy"
+        why <- if KeyMap.member "why" o then Just <$> text o "why" else pure Nothing
+        Producers.Think i <$> case (yes, why) of
+            (Just y, Just w) -> pure (Just (y, w))
+            (Nothing, Nothing) -> pure Nothing
+            _ -> fail "wouldBuy and why go together"
+    , producer "proposeRecord" ["producer", "record"] [] $ \o ->
+        Producers.ProposeRecord <$> o .: "producer" <*> (o .: "record" >>= parseRecord)
+    , producer "voteRecord" ["producer", "ballot"] [] $ \o ->
+        Producers.VoteRecord <$> o .: "producer" <*> (o .: "ballot" >>= parseBallot)
+    , producer "withdrawRecord" ["producer"] [] $ \o ->
+        Producers.WithdrawRecord <$> o .: "producer"
+    , producer "takeOff" ["producer"] [] $ \o ->
+        Producers.TakeOff <$> o .: "producer"
     , supply "say" ["about", "text"] [] $ \o ->
         Supply.Say <$> (o .: "about" >>= parseAbout) <*> text o "text"
     ,
@@ -224,17 +256,20 @@ ours =
   where
     supply t fields optional p =
         (t, \o -> exactlyWith o fields optional *> (OfSupply <$> p o))
+    producer t fields optional p =
+        (t, \o -> exactlyWith o fields optional *> (OfProducer <$> p o))
 
 -- --------------------------------------------------------
 -- The parts
 -- --------------------------------------------------------
 
-largestName, largestText, mostGoods, largestContact, mostContacts :: Int
+largestName, largestText, mostGoods, largestContact, mostContacts, mostEntries :: Int
 largestName = 80
 largestText = 2000
 mostGoods = 600
 largestContact = 200
 mostContacts = 20
+mostEntries = 20
 
 {- | The bytes all the goods of an offer can take. Locked they grow by a third,
 and with what else is signed they still fit in what a server takes of one
@@ -321,6 +356,24 @@ encodeContact Contact{contactKind, contactValue} =
 parseContact :: Value -> Parser Contact
 parseContact = withObject "contact" $ \o ->
     plain o ["kind", "value"] [] *> (Contact <$> name o "kind" <*> line largestContact o "value")
+
+encodeRecord :: Record -> Value
+encodeRecord Record{recordName, recordAbout, recordEntries} =
+    object
+        [ "name" .= recordName
+        , "about" .= recordAbout
+        , "entries" .= [object ["title" .= entryTitle, "text" .= entryText] | Entry{entryTitle, entryText} <- recordEntries]
+        ]
+
+parseRecord :: Value -> Parser Record
+parseRecord = withObject "record" $ \o -> do
+    plain o ["name", "about", "entries"] []
+    entries <- o .: "entries"
+    when (length entries > mostEntries) $ fail "entries: too many"
+    Record <$> name o "name" <*> text o "about" <*> traverse entry entries
+  where
+    entry = withObject "entry" $ \o ->
+        plain o ["title", "text"] [] *> (Entry <$> name o "title" <*> text o "text")
 
 encodeLine :: Line -> Value
 encodeLine Line{lineCode, lineQuantity} =
@@ -549,6 +602,39 @@ encodeSupply s =
             , "about" .= encodeAbout statementAbout
             , "text" .= statementText
             ]
+
+{- | What is known of a producer under the rules where members say what they think
+of it.
+-}
+encodeKnown :: Known -> Value
+encodeKnown Known{knownId, knownRecord, knownEdition, knownChange, knownOpinions} =
+    object $
+        [ "producer" .= knownId
+        , "record" .= encodeRecord knownRecord
+        , "edition" .= knownEdition
+        , "opinions" .= map opinion knownOpinions
+        ]
+            <> maybe [] (\c -> ["change" .= change c]) knownChange
+  where
+    opinion Opinion{opinionAuthor, opinionWouldBuy, opinionWhy, opinionEdition} =
+        object
+            [ "author" .= opinionAuthor
+            , "wouldBuy" .= opinionWouldBuy
+            , "why" .= opinionWhy
+            , "edition" .= opinionEdition
+            ]
+    change c =
+        object
+            [ "proposer" .= Producers.changeProposer c
+            , "record" .= encodeRecord (Producers.changeRecord c)
+            , "yes" .= Producers.changeYes c
+            , "no" .= Producers.changeNo c
+            ]
+
+-- | All that is written of the producers, as a signer saw it.
+encodeNotebook :: Notebook -> Value
+encodeNotebook Notebook{lastNumber, written} =
+    object ["last" .= lastNumber, "known" .= map encodeKnown written]
 
 {- | Stable machine-readable name of a refusal. Two are those of the money
 rules, because they say the same.

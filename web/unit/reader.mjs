@@ -103,8 +103,13 @@ const view = {
   missing: nothing,
   movements,
   over,
+  producerNames: { farm: "The farm", mill: "The mill", dairy: "The dairy" },
+  recordVotes: { mill: { opened: "a", missing: 1, toVote: [reader, bruno] }, dairy: { opened: "b", missing: 1, toVote: [bruno, reader] } },
+  recordsDecided: [{ producer: "mill", carried: true, yes: 2, no: 1 }, { producer: "dairy", carried: false, yes: 0, no: 2 }],
   producerVotes: { mill: { opened: "a", missing: 1, toVote: [reader, bruno] }, dairy: { opened: "b", missing: 1, toVote: [bruno, reader] } },
   supply: {
+    written: nothing,
+    nextProducer: nothing,
     producers: [
       { producer: "farm", about: "", listed: true, vote: nothing },
       { producer: "mill", about: "", listed: true, vote: just({ proposer: reader, yes: [reader, bruno], no: [carla] }) },
@@ -285,6 +290,11 @@ worlds.push({ ...worlds[0], name: "only the reader's actions do not count", view
 // spoken to, the reader is not then spoken about, and Italian says "senza di te"
 const about = /^(You|Tu), .*(whoever signed|chi l'ha firmata)|senza te\b/;
 
+// what the members think of the producers, and changes voted by the admins
+const record = (name) => ({ name, about: "Down the road", entries: [{ title: "quality", text: "good" }] });
+const known = [["farm", nothing], ["mill", just({ proposer: reader, record: record("The new mill"), yes: [reader, bruno], no: [carla] })], ["dairy", just({ proposer: bruno, record: record("The dairy"), yes: [bruno], no: [reader] })]]
+  .map(([producer, change]) => ({ producer, record: record("The " + producer), edition: 1, change, opinions: either.map((author, edition) => ({ author, wouldBuy: author === reader, why: "They come on time", edition })) }));
+
 const found = [];
 for (const code of ["en", "it"]) {
   const made = new Set();
@@ -299,8 +309,9 @@ for (const code of ["en", "it"]) {
   for (const world of worlds) {
     const drawn = new Set();
     for (const movedTo of [nothing, just("https://gas.example.org")])
-    for (const left of world.departures) {
-      const shown = { ...world.view, movedTo, departures: left };
+    for (const left of world.departures)
+    for (const written of [nothing, just(known)]) {
+      const shown = { ...world.view, supply: { ...world.view.supply, written, nextProducer: just(4) }, movedTo, departures: left };
       const loaded = { group: "G", head: "h", histories: {}, view: shown, question: nothing, from: nothing };
       const state = {
         ...blank,

@@ -1,4 +1,5 @@
-// Whom a group buys from, and what: the members put a producer on their list,
+// Whom a group buys from, and what, under the rules where the members put a
+// producer on a list, which groups are on until they take the newest:
 // one writes down what it offers from an AI's answer and by hand, another asks
 // for something, a third joins, the admin opens the purchase, each orders what
 // their account holds, and the buyer reads all the orders together.
@@ -8,7 +9,7 @@
 async (page, people, T, folder) => {
   const problems = [];
   const S = T.supply;
-  const { card, again, idle, press, said, person, create, ask, add, admitted, close, propose, line, back } =
+  const { onRules, card, again, idle, press, said, person, create, ask, add, admitted, close, propose, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("supply: " + what);
@@ -46,6 +47,7 @@ async (page, people, T, folder) => {
   const anna = await person("anna"), bruno = await person("bruno"), carla = await person("carla");
 
   // Alone, Anna is told that a purchase needs a producer, and led there
+  await onRules(anna, 4);
   const link = await create(anna, { producer: null });
   await go(anna, purchases);
   await line(anna, T.purchase.openTitle);

@@ -10,10 +10,17 @@ resta accanto a quello che hai aperto.
 | Parte | Che cosa c'è |
 | --- | --- |
 | **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
-| **Produttori** | i voti sui produttori, i **Produttori** con quello che ognuno offre, **Proponi un produttore** |
+| **Produttori** | i voti sulle modifiche a un produttore, i **Produttori** con quello che ognuno offre e che cosa ne pensano i membri, **Scrivi un produttore** |
 | **Soldi** | **Il tuo conto**, **Registra contanti** e **Contanti tra responsabili** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
-| **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, e **Registrato, ma non conta** quando c'è qualcosa |
-| **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, **Un altro gruppo**, **Lascia il gruppo**), **La tua identità**, **I tuoi gruppi**, **La copia del gruppo**, la lingua, le **Spiegazioni** e l'**Aiuto** |
+| **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, **La copia del gruppo** che questo browser tiene, e **Registrato, ma non conta** quando c'è qualcosa |
+| **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, e **Lascia il gruppo**), **La tua identità**, **Avvisami**, la lingua e le **Spiegazioni** |
+
+Il nome del gruppo è in cima a ogni schermata: premilo per vedere **I tuoi gruppi**. Da
+lì ne apri un altro, chiedi di entrare in uno, o ne crei uno. Quella pagina è fatta come
+quella di un gruppo, con due parti: **I tuoi gruppi**, e **Tu**, con la tua identità, la
+lingua e le spiegazioni. Quando la pagina di un gruppo non si può mostrare, come mentre
+aspetti di essere aggiunto, quello che puoi fare sta accanto a **I tuoi gruppi**, o da
+solo su un telefono.
 
 Il tasto indietro del telefono, o del browser, porta alla schermata di prima: la
 parte in cui eri, il gruppo da cui vieni, o la domanda precedente quando crei un
@@ -28,10 +35,10 @@ lì:
 
 - in **Acquisti**, un acquisto che aspetta il tuo voto, la tua risposta a un impegno
   o il tuo pagamento;
-- in **Produttori**, il tuo voto su un produttore;
+- in **Produttori**, il tuo voto su una modifica a un produttore, se sei responsabile;
 - in **Soldi**, il tuo voto sulla divisione della cassa comune;
 - in **Gruppo**, una proposta da approvare, oppure **Sei in silenzio** con il pulsante
-  **Ci sono**: per un responsabile rimasto in silenzio, e per un membro solo mentre
+  **Torna a contare**: per un responsabile rimasto in silenzio, e per un membro solo mentre
   nessun responsabile conta;
 - in **Tu**, il tuo nome, finché non l'hai detto.
 
@@ -87,7 +94,7 @@ resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con i
 del gruppo, sotto **Questo gruppo**.
 
 Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
-è nella lista **I tuoi gruppi**: premi **Apri**. Dove chiunque può creare un gruppo,
+è nella lista **I tuoi gruppi**: premilo. Dove chiunque può creare un gruppo,
 premendo di nuovo **Crea il gruppo** si apre quello stesso gruppo, qualunque cosa tu
 scelga questa volta, e la pagina dice le regole che ha. Dove per un gruppo nuovo
 serve un permesso, la pagina dice subito che il gruppo è stato creato, e la sua
@@ -101,40 +108,42 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | Per | Parte | Premi |
 | --- | --- | --- |
 | nominare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi come responsabile**; poi **Approva** sotto **Proposte**: gli altri responsabili, o tu se sei l'unico |
-| registrare i contanti che un membro ti dà (*responsabili*) | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Mi ha dato contanti** |
-| restituire denaro a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Ho restituito contanti** |
-| prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Contanti tra responsabili**, scrivi la cifra, **Mi ha consegnato i contanti del gruppo** |
-| proporre un produttore | **Produttori** | il suo nome sotto **Proponi un produttore**, poi **Proponi** |
-| votare su un produttore | **Produttori** | **Sì** o **No** |
+| registrare i contanti che un membro ti dà (*responsabili*) | **Soldi** | scegli il membro sotto **Registra contanti**, scrivi la cifra, **Registra i contanti che ti ha dato** |
+| restituire soldi a un membro (*responsabili*) | **Soldi** | lo stesso, poi **Registra i contanti che hai restituito** |
+| prendere in consegna i contanti di un altro responsabile (*responsabili*) | **Soldi** | scegli quel responsabile sotto **Contanti tra responsabili**, scrivi la cifra, **Registra i contanti del gruppo che ti ha dato** |
+| scrivere un produttore | **Produttori** | il suo nome sotto **Scrivi un produttore**, poi **Scrivilo** |
+| dire cosa pensi di un produttore | **Produttori** | la riga del produttore, perché, poi **Di' che compreresti** o **Di' che preferiresti di no** |
+| cambiare quello che c'è scritto di un produttore | **Produttori** | la riga del produttore, **Proponi una modifica**; poi i responsabili **Vota sì** o **Vota no** |
+| togliere un produttore (*responsabili*) | **Produttori** | la riga del produttore, **Toglilo**, poi **Toglilo per tutti** |
 | scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
 | chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
 | aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Avanti**: scegli l'ultimo giorno per ordinare, poi quando arriva la merce, e **Apri**; oppure **Apri l'acquisto** in una richiesta |
 | spostare l'ultimo giorno per ordinare, o dire quando arriva la merce, da referente | **Acquisti** | nell'acquisto, **L'ultimo giorno per ordinare** o **Il giorno in cui arriva la merce**, poi **Dillo al gruppo** |
 | ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo ordine**, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
-| partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, **Il tuo impegno**, una cifra e **Impegna**; **Cambia il mio impegno (0 lo ritira)** finché è in attesa |
+| partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, **Il tuo impegno**, una cifra e **Impegna**; **Cambia il tuo impegno (0 lo ritira)** finché è in attesa |
 | rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
 | togliere un ordine già accettato, da referente, con le regole più vecchie | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
-| cambiare il tuo impegno, anche se è già accettato, dove non c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo impegno**, un'altra cifra, poi **Cambia il mio impegno (0 lo ritira)**; il referente lo accetta di nuovo |
+| cambiare il tuo impegno, anche se è già accettato, dove non c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo impegno**, un'altra cifra, poi **Cambia il tuo impegno (0 lo ritira)**; il referente lo accetta di nuovo |
 | chiedere o rispondere qualcosa su un acquisto | **Acquisti** | nell'acquisto, **Domande e risposte**, poi **Scrivilo** |
 | mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
 | votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
 | pagare il fornitore, da referente | **Acquisti** | **Paga, e scrivi quanto è costata ogni parte**, dopo un sì: quanto si è speso per ogni membro, poi **Paga, e restituisci il resto** |
-| prendere le regole più nuove per il denaro (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per il denaro**, poi **Proponi le regole nuove** |
+| prendere le regole più nuove per i soldi (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per i soldi**, poi **Proponi le regole nuove** |
 | rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune, dal tuo conto | **Soldi** | sotto **Cassa comune**, una cifra e **Dai alla cassa comune** |
 | vedere quanto riceveresti se la cassa comune si dividesse ora | **Soldi** | sotto **Cassa comune**, **Se si dividesse ora** |
 | dividere la cassa comune fra i membri (*responsabili*) | **Soldi** | sotto **Cassa comune**, **Chiedi ai responsabili di dividerla**, poi **Vota sì**, poi **Dividila ora** |
 | proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
-| vedere che cosa ha mosso il tuo denaro | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
+| vedere che cosa ha mosso i tuoi soldi | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto e quanto ha pagato ciascuno |
-| farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Ci sono**, sotto **Sei in silenzio** |
+| farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Torna a contare**, sotto **Sei in silenzio** |
 | dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
 | dire come trovarti | **Tu** | **Come trovarti**, che cos'è, il numero o il nome, poi **Aggiungi** |
 | dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
-| passare a un altro dei tuoi gruppi | **Tu** | **Apri** accanto al gruppo, sotto **I tuoi gruppi** |
-| entrare in un altro gruppo o crearne uno | **Tu** | **Un altro gruppo**, sotto **Tu in questo gruppo** o **I tuoi gruppi** |
-| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascio**: prima la pagina dice che cosa succede al denaro (vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti)) |
+| passare a un altro dei tuoi gruppi | qualsiasi | il nome del gruppo in alto, poi l'altro sotto **I tuoi gruppi** |
+| entrare in un altro gruppo o crearne uno | qualsiasi | il nome del gruppo in alto, poi **Chiedi di entrare in un gruppo** o **Crea un nuovo gruppo** |
+| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascia il gruppo**: prima la pagina dice che cosa succede ai soldi (vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti)) |
 
 Le cifre si scrivono `12.50` o `12,50`, con il segno € prima o dopo, se vuoi.
 
@@ -142,14 +151,15 @@ Per tornare indietro:
 
 | Per | Dove | Premi |
 | --- | --- | --- |
-| ritirare un produttore che hai proposto | il voto, in **Produttori** | **Ritira la proposta** |
+| ritirare una modifica che hai proposto a un produttore | il voto, in **Produttori** | **Ritira la proposta** |
+| ritirare quello che hai detto di pensare di un produttore | il produttore, in **Produttori** | **Ritira quello che hai detto** |
 | ritirare una proposta che hai fatto ai responsabili | **Gruppo**, sotto **Proposte** | **Ritira la proposta** |
 | ritirare una votazione che hai chiesto, su un acquisto o sulla cassa comune | la votazione, nell'acquisto o in **Soldi** | **Ritira la votazione** |
-| cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quello che voglio** |
-| uscire da una richiesta a cui ti sei unito | la richiesta | **Non lo voglio più** |
+| cambiare che cosa hai chiesto in una richiesta | la richiesta, in **Acquisti** | **Cambia quanto ne vuoi** |
+| uscire da una richiesta a cui ti sei unito | la richiesta | **Esci dalla richiesta** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
-| ritirare un impegno, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il mio impegno (0 lo ritira)** |
-| togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il mio ordine** |
+| ritirare un impegno, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il tuo impegno (0 lo ritira)** |
+| togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il tuo ordine** |
 | riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 
 La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
@@ -168,8 +178,8 @@ mostrava non è più così, per esempio la cifra di un impegno o il totale, non 
 firma nulla: la pagina mostra il gruppo com'è e dice che cosa è cambiato, e chi
 ha pagato o chiuso.
 
-Se scrivi più contanti di quelli che il responsabile tiene e premi **Mi ha
-consegnato i contanti del gruppo**, la pagina dice le due cifre e registra solo dopo
+Se scrivi più contanti di quelli che il responsabile tiene e premi **Registra i contanti del
+gruppo che ti ha dato**, la pagina dice le due cifre e registra solo dopo
 **Registra comunque**.
 
 Il tuo segreto sta in quel browser, per quell'indirizzo. Cancellare i dati del
@@ -185,7 +195,7 @@ in **Tu**.
 ## Chi legge il gruppo
 
 Un gruppo lo leggono solo i suoi membri. A chi non lo è, o non lo è più, il server
-non dà nulla. Ciò che si scrive sul denaro è chiuso con una chiave, quindi non lo
+non dà nulla. Ciò che si scrive sui soldi è chiuso con una chiave, quindi non lo
 legge nemmeno chi tiene il server: vede chi sono i membri e i responsabili, le
 proposte su membri e regole, e chi ha firmato quando (vedi, in inglese,
 [chi legge che cosa](../design/program.md#who-reads-what)).
@@ -204,12 +214,38 @@ chiuso, **1 responsabile su 3 ha confermato quello che vedi**, con chi manca anc
 responsabile non si dice niente: basta quello.
 
 A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
-sei responsabile**, finché non preme **Ho capito**.
+sei responsabile**, finché non preme **Vai avanti**.
+
+## Quando qualcosa aspetta te
+
+Sotto **Tu**, **Avvisami**, puoi chiedere che questo dispositivo ti avvisi, anche a
+pagina chiusa, quando c'è qualcosa per te: un voto, un ordine da accettare in un
+acquisto che hai aperto, o il gruppo che ti ha fatto entrare. Il browser ti chiede il
+permesso. Vale per il dispositivo su cui lo premi e per tutti i tuoi gruppi su quel
+server; **Non avvisarmi più** lo toglie.
+
+L'avviso dice solo **C'è qualcosa per te**, con il nome del gruppo: niente nomi, niente
+soldi. Toccalo, e la pagina si apre su quel gruppo. Lo manda il server attraverso il
+servizio di chi ha fatto il browser (Google, Apple, Mozilla o Microsoft), chiuso in modo
+che quel servizio non lo legga. Il server sa chi avvisare, perché glielo dice la pagina di
+chi ha appena firmato, e non sa perché. Chi firma con il programma `reactivegas` non fa
+partire avvisi, e un avviso può non arrivare: quello che conta è sempre il gruppo.
+Se sostituisci la tua chiave, un dispositivo rimasto con quella vecchia non riceve più
+nulla.
+
+Puoi tenere Reactivegas tra le tue app. Su Android, nel menù di Chrome, premi **Aggiungi
+a schermata Home** o **Installa app**: la tua identità c'è già. Su iPhone e iPad è l'unico
+modo di ricevere gli avvisi, e la pagina tra le app comincia vuota:
+
+1. in **La tua identità** salva un file, o tieni una copia sul server;
+2. in Safari premi **Condividi**, poi **Aggiungi alla schermata Home**;
+3. apri Reactivegas da lì, porta la tua identità dal file o dalla copia, e premi
+   **Avvisami su questo dispositivo** in **Tu**, **Avvisami**.
 
 ## Con la pagina web
 
-La pagina parla italiano o inglese, secondo la lingua del browser; la scelta in alto
-la cambia (in un gruppo è sotto **Tu**), e resta in quel browser.
+La pagina parla italiano o inglese, secondo la lingua del browser; la scelta
+sotto **Tu**, o in alto finché non hai un'identità, la cambia, e resta in quel browser.
 
 Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
 successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
@@ -217,9 +253,9 @@ successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 Apri nel browser l'indirizzo del server. Sul computer dove gira
 `reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
 
-Per chi arriva la prima volta la prima pagina ha due entrate: **Crea la mia
-identità**, e **Ho un invito**, dove puoi incollare il link che ti hanno mandato.
-Chi ne aveva già una trova sotto **Ho già un'identità**. Il tasto della tastiera per andare
+Per chi arriva la prima volta la prima pagina ha due entrate: **Crea la
+tua identità**, e **Hai un invito**, dove puoi incollare il link che ti hanno mandato.
+Chi ne aveva già una trova sotto **Hai già un'identità**. Il tasto della tastiera per andare
 avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
 campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi
 quella che intendi. Se arriva una novità mentre un dito o un tasto è ancora giù su

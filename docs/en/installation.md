@@ -228,7 +228,7 @@ The same can be done on the server, without the page:
 $ sudo -u reactivegas /opt/reactivegas/bin/reactivegas founder allow IDENTIFIER --data /var/lib/reactivegas/group.db
 ```
 
-That person presses **They said yes: look again** in the page and can now create
+That person presses **You got a yes? Look again** in the page and can now create
 one group. `founder disallow` takes back a permission that was not used, and
 `founder list` shows who was allowed. The members of the groups already there
 notice nothing.
@@ -265,6 +265,7 @@ change their key there, 100 times at most, until added again.
 | The groups and everything signed | `/var/lib/reactivegas/group.db` |
 | The locked copies of members' identities, and the list of each member's groups | `/var/lib/reactivegas/group.db.copies` |
 | Who may create a group | `/var/lib/reactivegas/group.db.founders` |
+| On which browsers members asked to be told something, not in the backup: opening the page writes it again | `/var/lib/reactivegas/group.db.alerts` |
 | How the server is started (`--name`, `--ask-at`) | `/etc/systemd/system/reactivegas.service` |
 | The web server | `/etc/nginx/conf.d/reactivegas.conf` |
 
@@ -275,6 +276,13 @@ amounts or the purchases, and cannot sign for a member. The server cannot read
 the [copies of identities](guide/identity.md)
 either, but whoever has `group.db.copies` can try passwords on them: keep backups
 as you would keep keys. A certificate can be obtained again.
+
+To [tell members that something waits for them](guide/the-page.md#when-something-waits-for-you)
+the server calls the services of the browsers over HTTPS: `fcm.googleapis.com`,
+`updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, and no
+other address. It needs the certificates a system usually has (the package `ca-certificates`),
+which a bare container lacks. Where it cannot reach them, only the notices are missing, and
+the server's log says so.
 
 ## Back up
 

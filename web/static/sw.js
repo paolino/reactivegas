@@ -145,3 +145,32 @@ const open = async (e) => {
   const became = await Promise.race([renewed, late]);
   return became === "kept" ? pageOf(shelf) : became === "noRoom" ? given : pageOf(last(kept));
 };
+
+// Something waits for the reader in a group. What arrives names the group by its
+// identifier alone; how to say it is kept here by the page, in the reader's
+// language and with the name they give the group (Reactivegas.Alerts).
+const waits = async (sent) => {
+  let group = "", said = { groups: {}, other: "Reactivegas" };
+  try {
+    group = String(sent.json().group ?? "");
+  } catch (e) {}
+  try {
+    said = await (await caches.match(new URL("alerts/said", PAGE).href, { cacheName: "alerts" })).json();
+  } catch (e) {}
+  const icon = new URL("icon-192.png", PAGE).href;
+  await self.registration.showNotification((Object.hasOwn(said.groups, group) && said.groups[group]) || said.other, { tag: "waits " + group, renotify: true, icon, data: { group } });
+};
+self.addEventListener("push", (e) => e.waitUntil(waits(e.data)));
+
+// The page opens on that group: the one that is open already, if there is one
+const goThere = async (group) => {
+  const there = PAGE + (/^[\w-]+$/.test(group) ? "#group=" + group : "");
+  const open = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((one) => one.url.startsWith(PAGE));
+  if (!open) return self.clients.openWindow(there);
+  await open.focus().catch(() => {});
+  return open.navigate(there).catch(() => self.clients.openWindow(there));
+};
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(goThere(e.notification.data?.group ?? ""));
+});

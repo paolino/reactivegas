@@ -6,7 +6,7 @@ quanti sono di chi.
 | Si chiama | Che cos'è | Dove lo vedi |
 | --- | --- | --- |
 | **i tuoi soldi** | quello che puoi usare adesso: quanto hai dato, meno quanto hai speso e quanto hai impegnato | in cima alla pagina, e in **Soldi** |
-| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#regole-piu-nuove-per-il-denaro) si paga intero | nell'acquisto |
+| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#regole-piu-nuove-per-i-soldi) si paga intero | nell'acquisto |
 | i **contanti del gruppo** | quello che un responsabile ha in mano per gli altri | in **Soldi** |
 | la **cassa comune** | quello che è del gruppo intero, e di nessun membro | in **Soldi** |
 
@@ -19,8 +19,8 @@ quando l'acquisto è annullato o il tuo ordine è tolto.
 
 I contanti di un responsabile possono servire a un altro, per pagare un produttore. Si
 incontrano, uno li consegna, e chi li riceve lo registra: in **Soldi**, sotto
-**Contanti tra responsabili**, sceglie l'altro e preme **Mi ha consegnato i contanti
-del gruppo**. Lì c'è anche scritto quanto tiene ogni responsabile.
+**Contanti tra responsabili**, sceglie l'altro e preme **Registra i contanti del
+gruppo che ti ha dato**. Lì c'è anche scritto quanto tiene ogni responsabile.
 
 Un responsabile ha due tipi di soldi, che la pagina tiene separati:
 
@@ -39,7 +39,7 @@ responsabile. Se sei l'unico, prima nomina responsabile un membro: in **Gruppo**
 apri la sua riga sotto **Membri**, premi **Proponi come responsabile**, poi **Approva**
 sotto **Proposte**. Poi dai a quella persona i tuoi contanti.
 
-Il messaggio dopo un pulsante che riguarda il denaro dice quanto e di chi, perché non
+Il messaggio dopo un pulsante che riguarda i soldi dice quanto e di chi, perché non
 sia preso per la risposta a un altro.
 
 ## La cassa comune
@@ -60,8 +60,8 @@ quando si chiede ai responsabili, e quello che entra nella cassa dopo ci resta.
 
 Un gruppo con le regole di prima restituisce invece la stessa cifra a ogni membro,
 finché i responsabili non adottano le nuove: vedi
-[Regole più nuove per il denaro](decisions.md#regole-piu-nuove-per-il-denaro).
+[Regole più nuove per i soldi](decisions.md#regole-piu-nuove-per-i-soldi).
 
 Finché la cassa comune è sotto zero, nessun impegno nuovo si può fare o accettare,
-nessun acquisto si può pagare e nessun denaro si può restituire. Torna su quando i
+nessun acquisto si può pagare e niente si può restituire. Torna su quando i
 membri le danno qualcosa.

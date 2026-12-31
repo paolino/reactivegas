@@ -22,7 +22,7 @@ flowchart LR
 4. **Ritiri.** La merce si consegna di persona. Quello che non hai speso resta tuo,
    per la prossima volta o per riaverlo.
 
-Reactivegas non sposta denaro: i contanti passano di mano in mano, e la pagina dice in
+Reactivegas non sposta soldi: i contanti passano di mano in mano, e la pagina dice in
 ogni momento chi ne ha quanti, e per chi.
 
 ## Su che cosa puoi contare
@@ -31,12 +31,12 @@ ogni momento chi ne ha quanti, e per chi.
   scritta. Ogni telefono rifà i conti per proprio conto, e rifiuta una storia che non
   torna.
 - **Quello che compri riguarda il gruppo.** Cifre e acquisti sono chiusi a chiave, e
-  li aprono solo i membri. Chi tiene il server vede chi sono i membri, e non il denaro.
+  li aprono solo i membri. Chi tiene il server vede chi sono i membri, e non i soldi.
 - **Nessun ordine senza i suoi soldi.** Non puoi ordinare più di quanto hai sul conto,
   così nessuno si trova a pagare per un altro.
 - **Il gruppo va avanti.** Se un responsabile sparisce, dopo il tempo scelto dal
   gruppo gli altri vanno avanti senza; se spariscono tutti, i membri ne scelgono uno nuovo.
-- **Non siete legati a un server.** Il gruppo può andarsene con tutta la sua storia,
+- **Non sei legato a un server.** Il gruppo può andarsene con tutta la sua storia,
   anche se chi tiene il server non aiuta.
 
 ## Da dove cominciare
@@ -56,10 +56,12 @@ ogni momento chi ne ha quanti, e per chi.
 
 | Sei | Vuoi | Quando è rifiutato |
 | --- | --- | --- |
-| Un membro | vedere il tuo denaro e impegnarne una parte in un acquisto | il tuo conto non basta |
-| Un membro | proporre un produttore da cui comprare, e votare su uno | metà dei membri attivi o che hanno già votato dice no, e la lista resta com'era |
+| Un membro | vedere i tuoi soldi e impegnarne una parte in un acquisto | il tuo conto non basta |
+| Un membro | scrivere un produttore da cui comprare, e dire cosa ne pensi | manca il nome |
+| Un membro | proporre una modifica a quello che c'è scritto di un produttore | i responsabili dicono no, e resta com'era |
+| Un responsabile | togliere un produttore | c'è un acquisto aperto da lui |
 | Un membro | scrivere l'offerta di un produttore dal suo listino | non si riesce a leggerla come un'offerta |
-| Un membro | chiedere qualcosa, o unirti a una richiesta | non si apre un acquisto finché il produttore non è nella lista |
+| Un membro | chiedere qualcosa, o unirti a una richiesta | il gruppo non conosce il produttore |
 | Un membro | ordinare da un'offerta e impegnare quanto fa | il tuo conto non basta: ordina di meno |
 | Un responsabile | registrare i contanti che un membro ti dà, o restituirglieli | non puoi farlo sul tuo conto: il tuo lo registra un altro responsabile |
 | Il responsabile che ha aperto un acquisto (il *referente*) | accettare gli impegni, chiedere il voto, pagare il fornitore | i responsabili non hanno detto sì, o un impegno aspetta ancora la tua risposta |
@@ -75,15 +77,16 @@ che possa usare: un membro può lasciarci una copia chiusa della sua, che si apr
 solo con la sua password. Il server dà anche la pagina web, quindi chi usa la pagina
 si fida che sia quella vera.
 
-Ciò che i membri scrivono sul denaro è chiuso con una chiave che hanno solo i
+Ciò che i membri scrivono sui soldi è chiuso con una chiave che hanno solo i
 membri. Chi tiene il server vede chi sono i membri e i responsabili e chi ha
-firmato quando, non le cifre né gli acquisti.
+firmato quando, non le cifre né gli acquisti e, se chiedi di essere avvisato
+quando qualcosa aspetta te, quando succede e non che cosa è.
 
 ```mermaid
 flowchart TB
     browser["Pagina web<br/>chiavi nel browser"]
     cli["Riga di comando<br/>chiavi in una cartella"]
-    server[("Server del gruppo<br/>azioni firmate, denaro chiuso")]
+    server[("Server del gruppo<br/>azioni firmate, soldi chiusi")]
     browser <-- "azioni firmate" --> server
     cli <-- "azioni firmate" --> server
 ```
@@ -106,7 +109,7 @@ mostrata.
 ## Dov'è il codice
 
 Il gruppo (membri, responsabili, proposte, silenzio) è la libreria
-[kelgroups](https://github.com/paolino/kelgroups). Le regole del denaro e dei voti
+[kelgroups](https://github.com/paolino/kelgroups). Le regole dei soldi e dei voti
 sono una sola libreria Haskell, compilata una volta per il programma e una per la
 pagina web. Il codice è in `coordinator/` e `web/`.
 
@@ -114,5 +117,5 @@ Il programma del 2021 che questo sostituisce non viene più rilasciato; il suo
 stato finale è il tag
 [`legacy-final`](https://github.com/paolino/reactivegas/tree/legacy-final).
 Il repository contiene anche una prima
-[libreria del denaro](https://github.com/paolino/reactivegas/blob/master/docs/money-custody.md),
+[libreria dei soldi](https://github.com/paolino/reactivegas/blob/master/docs/money-custody.md),
 che il programma rilasciato non usa (in inglese).

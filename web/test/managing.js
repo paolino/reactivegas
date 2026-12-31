@@ -20,9 +20,12 @@ async (page, strange, visitor, server, pin, T) => {
     await press(p, W.takeOver);
   };
 
+  // a line of the list, which opens one thing
+  const line = (p, title) => p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(title, { exact: true }) }).click();
   const begin = async (p) => {
     await p.goto(server.url);
     for (const step of [T.join.button, T.first.here, T.first.goOn]) await press(p, step);
+    await line(p, T.letter.title);
     await heading(p, T.letter.title).waitFor();
   };
 
@@ -118,6 +121,7 @@ async (page, strange, visitor, server, pin, T) => {
   // Whoever manages the server has nobody to ask for a group of their own: the
   // password, and the questions begin
   await page.goto(server.url);
+  await line(page, T.entrance.startTitle);
   await heading(page, T.entrance.startTitle).waitFor();
   await page.getByText(W.ownGroup, { exact: true }).waitFor();
   check((await heading(page, T.letter.title).count()) === 0, "the manager is asked for an email to themselves");
@@ -142,11 +146,15 @@ async (page, strange, visitor, server, pin, T) => {
   const you = page.getByRole("navigation", { name: T.parts.title, exact: true }).locator("button", { hasText: T.parts.you });
   await you.waitFor();
   await page.locator(".busy").waitFor({ state: "detached" });
+  // from anywhere in the group, its name on top leads to one's groups
+  const toGroups = async () => {
+    await page.locator("header .to-groups").click();
+    await line(page, T.entrance.startTitle);
+  };
   // one yes for one group: the next one asks for the password again, and is
   // found where one's groups are
   await you.click();
-  await page.locator(".lines > button:visible").filter({ hasText: T.groups.title }).click();
-  await press(page, T.group.another);
+  await toGroups();
   await page.getByText(W.ownGroup, { exact: true }).waitFor();
   // a password that could not be used is not left there for whoever comes next
   await write(page, "owner-password", password);
@@ -154,10 +162,10 @@ async (page, strange, visitor, server, pin, T) => {
   await press(page, T.start.begin);
   await page.getByRole("alert").waitFor();
   await page.unroute("**/owner");
-  await page.getByRole("button", { name: T.entrance.open, exact: true }).first().click();
+  await page.getByRole("button", { name: T.groups.title, exact: true }).click();
+  await page.locator("section .lines > button").first().click();
   await you.click();
-  await page.locator(".lines > button:visible").filter({ hasText: T.groups.title }).click();
-  await press(page, T.group.another);
+  await toGroups();
   check((await page.locator("[name=owner-password]").inputValue()) === "", "the manager's password stays in the page");
   // the yes is recorded and what follows it is lost: it is not said to be missing
   await write(page, "owner-password", password);

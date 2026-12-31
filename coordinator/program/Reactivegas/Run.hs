@@ -66,7 +66,7 @@ import KelGroups.Said (Answer (Last), Said)
 import KelGroups.Said qualified as Said (holds)
 import KelGroups.ServerKey (serverKey, serverKeyText)
 import KelGroups.Vote.State (ClosureRecord (..), Question (questionProposer), VoteState (..))
-import KelGroups.Vote.Types (Ballot (..), Verdict (Negative, Positive))
+import KelGroups.Vote.Types (Ballot (..), Threshold, Verdict (Negative, Positive))
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -121,6 +121,7 @@ import Reactivegas.Options (
     Whose (Fund, Of, Own),
  )
 import Reactivegas.Options qualified as Options
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, noElection, notOpen, purchaseHistory, report, spans, vouched)
@@ -180,7 +181,7 @@ run (Options folder' command) = do
         -- a file is read with no group and no identity
         InOffer (CheckOffer path) -> checkOffer path
         InOffer c -> known folder >>= current >>= \(h, a) -> inOffer h a c
-        Saying about words' -> known folder >>= current >>= \(_, a) -> saying a (const (pure about)) words'
+        Saying about words' -> known folder >>= current >>= \(_, a) -> saying a (`identified` about) words'
         SayingOf c words' -> known folder >>= current >>= \(_, a) -> saying a (lastNamed c) words'
         InContact c -> known folder >>= current >>= \(h, a) -> inContact h a c
 
@@ -2566,9 +2567,10 @@ daysOf instants = do
 
 inPurchase :: Home -> Actor -> PurchaseCommand -> IO ()
 inPurchase h a = \case
-    Open p producer offer request until' arrives -> do
+    Open p from offer request until' arrives -> do
         closes <- endOf until'
         _ <- sign a $ \seen -> do
+            producer <- producerOf seen from
             let supply = Reading.supply (within seen)
             case Supply.canOpen producer offer request supply of
                 Left r -> stop (refusedBy r (Listing.nextToOpen supply producer r))
@@ -2849,14 +2851,50 @@ partsShown h seen what =
 -- | The group's listings, as this person reads them.
 listing :: Home -> Actor -> Seen -> Listing.Reading
 listing h a seen =
-    Listing.Reading
-        (identity (held (me a)))
-        (called (heard seen h))
-        (viewOf (latest seen))
-        (Reading.supply (within seen))
-        (Reading.money (within seen))
-        (Movements.fixed (Movements.history (within seen)))
-        (Group.rulesVersion (Group.config (latest seen)) >= 3)
+    Listing.readBy (identity (held (me a))) (called (heard seen h)) (within seen)
+
+-- | Whether members say what they think of a producer here, and none is on a list.
+byOpinion :: Seen -> Bool
+byOpinion = Buying.knowsByOpinion . Group.rulesVersion . Group.config . latest
+
+-- | How many admins have to say yes here.
+adminsRule :: Seen -> Threshold
+adminsRule = Group.thresholdOf . Group.threshold . Group.config . latest
+
+{- | The identifier of the producer called so. Two can have the same name: then
+it takes the number each has in the list.
+-}
+producerOf :: Seen -> Text -> IO Supply.Name
+producerOf seen n = case [Producers.knownId k | k <- there, Producers.recordName (Producers.knownRecord k) == n] of
+    [i] -> pure i
+    [] -> pure n
+    some
+        | n `elem` some -> pure n
+        | otherwise -> stop ("There is more than one producer called " <> n <> ". Say its number: " <> T.intercalate ", " some)
+  where
+    there = Producers.everyone (Reading.supply (within seen)) (Reading.notebook (within seen))
+
+-- | What somebody speaks of, with the identifier of the producer they named.
+identified :: Seen -> Supply.About -> IO Supply.About
+identified seen = \case
+    Supply.AboutProducer n -> Supply.AboutProducer <$> producerOf seen n
+    about -> pure about
+
+{- | Sign one event about what is written of a producer, as 'supplied' does the
+others. Gives the group after it, with the producer it was about.
+-}
+noted :: Actor -> (Seen -> IO (Supply.Name, Producers.Event)) -> (Seen -> Maybe Producers.Known -> [Text]) -> IO ()
+noted a choose sentences = do
+    sent <- newIORef Nothing
+    after <- sign a $ \seen -> do
+        (i, event) <- choose seen
+        let now = within seen
+        case Producers.step (adminsRule seen) (viewOf (latest seen)) (identity (held (me a))) event (Reading.supply now) (Reading.notebook now) of
+            Left r -> stop (refusedBy r (if r == Supply.NoSuchProducer then Just "reactivegas producer list" else Nothing))
+            Right _ -> App (encodeBuyingEvent (Buying.OfProducer event)) <$ writeIORef sent (Just i)
+    i <- readIORef sent
+    for_ ((,) <$> after <*> i) $ \(seen, i') ->
+        mapM_ T.putStrLn (sentences seen (Producers.find i' (Reading.supply (within seen)) (Reading.notebook (within seen))))
 
 {- | Sign one event about producers, offers, requests or orders. One the
 rules would refuse on the group as it stands is not sent: what is said then
@@ -2904,19 +2942,87 @@ linesFor offerName supply = traverse one
 inProducer :: Home -> Actor -> ProducerCommand -> IO ()
 inProducer h a = \case
     Producers -> see a >>= mapM_ T.putStrLn . Listing.producerList . listing h a
-    ProposeProducer n about -> signedAbout n (Supply.ProposeProducer n about) $ \p ->
-        if Supply.producerListed p then n <> " is on the group's list." else n <> " is proposed."
-    ChangeProducer n -> signedAbout n (Supply.ProposeChange n) $ \p ->
-        case Supply.producerPoll p of
-            Just _ -> "The members can vote on " <> n <> " now."
-            Nothing -> n <> " is " <> standing p <> "."
-    VoteProducer n yes -> signedAbout n (Supply.VoteProducer n (if yes then Assent else Dissent)) $ \p ->
-        case Supply.producerPoll p of
-            Just _ -> "You voted. The vote is still open."
-            Nothing -> "You voted. " <> n <> " is " <> standing p <> "."
-    WithdrawProducer n -> signedAbout n (Supply.WithdrawProposal n) $ \_ ->
-        "Your proposal about " <> n <> " is withdrawn."
+    ProposeProducer n about -> do
+        opinions <- byOpinion <$> see a
+        if opinions
+            then
+                noted
+                    a
+                    ( \seen -> do
+                        let number = Producers.nextNumber (Reading.supply (within seen)) (Reading.notebook (within seen))
+                        pure (Producers.idOf number, Producers.Introduce number (Producers.Record n about []))
+                    )
+                    (\_ _ -> [n <> " is written down. Say what you think of it with: reactivegas producer think " <> Listing.quoted n <> " yes|no WHY"])
+            else signedAbout n (Supply.ProposeProducer n about) $ \p ->
+                if Supply.producerListed p then n <> " is on the group's list." else n <> " is proposed."
+    ThinkOfProducer n yes why ->
+        noted a (\seen -> (\i -> (i, Producers.Think i (Just (yes, why)))) <$> producerOf seen n) $ \_ _ ->
+            ["You said what you think of " <> n <> ". You can say something else any time."]
+    UnthinkProducer n ->
+        noted a (\seen -> (\i -> (i, Producers.Think i Nothing)) <$> producerOf seen n) $ \_ _ ->
+            ["You took back what you said of " <> n <> "."]
+    RemoveProducer n ->
+        noted a (\seen -> (\i -> (i, Producers.TakeOff i)) <$> producerOf seen n) $ \_ _ ->
+            [n <> " is taken off, with its offers, the requests for it and what was said about it."]
+    ChangeProducer n name about lines' without -> do
+        opinions <- byOpinion <$> see a
+        let asked = isJust name || isJust about || not (null lines') || not (null without)
+        if
+            | opinions && not asked -> stop ("Say what should change, for example: reactivegas producer change " <> Listing.quoted n <> " --line \"quality=very good\"")
+            | opinions -> do
+                entries <- traverse entryIn lines'
+                noted
+                    a
+                    ( \seen -> do
+                        i <- producerOf seen n
+                        let now = maybe (Producers.Record n "" []) Producers.knownRecord (Producers.find i (Reading.supply (within seen)) (Reading.notebook (within seen)))
+                            kept = [e | e <- Producers.recordEntries now, Producers.entryTitle e `notElem` without]
+                            put es e
+                                | any ((== Producers.entryTitle e) . Producers.entryTitle) es =
+                                    [if Producers.entryTitle e' == Producers.entryTitle e then e else e' | e' <- es]
+                                | otherwise = es <> [e]
+                        pure
+                            ( i
+                            , Producers.ProposeRecord i $
+                                Producers.Record
+                                    (fromMaybe (Producers.recordName now) name)
+                                    (fromMaybe (Producers.recordAbout now) about)
+                                    (foldl' put kept entries)
+                            )
+                    )
+                    (openOr ("The admins can vote on the change to " <> n <> " now."))
+            | asked -> stop (refusedBy Supply.NoRecordsYet Nothing)
+            | otherwise -> signedAbout n (Supply.ProposeChange n) $ \p ->
+                case Supply.producerPoll p of
+                    Just _ -> "The members can vote on " <> n <> " now."
+                    Nothing -> n <> " is " <> standing p <> "."
+    VoteProducer n yes -> do
+        opinions <- byOpinion <$> see a
+        let ballot = if yes then Assent else Dissent
+        if opinions
+            then noted a (\seen -> (\i -> (i, Producers.VoteRecord i ballot)) <$> producerOf seen n) $ \seen k ->
+                case k >>= Producers.knownChange of
+                    Just _ -> openOr "You voted. The vote is still open." seen k
+                    Nothing -> ["You voted, and the vote is over. See: reactivegas producer list"]
+            else signedAbout n (Supply.VoteProducer n ballot) $ \p ->
+                case Supply.producerPoll p of
+                    Just _ -> "You voted. The vote is still open."
+                    Nothing -> "You voted. " <> n <> " is " <> standing p <> "."
+    WithdrawProducer n -> do
+        opinions <- byOpinion <$> see a
+        if opinions
+            then noted a (\seen -> (\i -> (i, Producers.WithdrawRecord i)) <$> producerOf seen n) $ \_ _ ->
+                ["Your proposal about " <> n <> " is withdrawn."]
+            else signedAbout n (Supply.WithdrawProposal n) $ \_ ->
+                "Your proposal about " <> n <> " is withdrawn."
   where
+    openOr sentence seen k =
+        sentence : concat [Listing.changeState (adminsRule seen) (listing h a seen) k' c | Just k' <- [k], Just c <- [Producers.knownChange k']]
+    entryIn written = case T.breakOn "=" written of
+        (heading, rest)
+            | not (T.null (T.strip heading)) && not (T.null (T.strip (T.drop 1 rest))) ->
+                pure (Producers.Entry (T.strip heading) (T.strip (T.drop 1 rest)))
+        _ -> stop ("Write a line as HEADING=TEXT: " <> written)
     standing p = if Supply.producerListed p then "on the group's list" else "not on the group's list"
     -- what is said of the producer as the group has it after the signature
     signedAbout n event sentence = do
@@ -2929,8 +3035,9 @@ inProducer h a = \case
 inRequest :: Home -> Actor -> RequestCommand -> IO ()
 inRequest h a = \case
     Requests -> see a >>= mapM_ T.putStrLn . Listing.requestList . listing h a
-    MakeRequest n producer offer words' quantities -> do
+    MakeRequest n from offer words' quantities -> do
         _ <- supplied a $ \seen -> do
+            producer <- producerOf seen from
             ls <- linesFor offer (Reading.supply (within seen)) quantities
             pure (Supply.AskFor n producer offer words' (Supply.Wish "" ls))
         T.putStrLn ("Your request " <> n <> " is made. Others join it with: reactivegas request join " <> Listing.quoted n <> " TEXT")
@@ -2959,7 +3066,9 @@ inOffer h a = \case
                 mapM_ T.putStrLn (Listing.offerShown (listing h a seen) day o)
     Options.AddOffer n producer path -> do
         Offered from until' note terms goods <- offeredIn path
-        _ <- supplied a (const (pure (Supply.AddOffer n producer from until' note terms goods)))
+        _ <- supplied a $ \seen -> do
+            i <- producerOf seen producer
+            pure (Supply.AddOffer n i from until' note terms goods)
         day <- today
         mapM_ T.putStrLn (Listing.daysOver day until')
         T.putStrLn ("The offer " <> n <> " is added. Open a purchase by it with: reactivegas purchase open PURCHASE --from " <> Listing.quoted producer <> " --by " <> Listing.quoted n)

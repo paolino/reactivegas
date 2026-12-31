@@ -21,10 +21,11 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Model (Line, Offering, Request, offerOf)
+import Reactivegas.Model (Line, Offering, Request, offerOf, producerCalled)
 import Reactivegas.Page.Days (askArrival, askLast)
 import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, longField, note, only, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
+import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
@@ -33,7 +34,7 @@ import Reactivegas.Supply (bare, portion, quantityKey)
 
 -- | The line of a request: who asked, and how many want it.
 requestLine :: Card -> Request -> Entry
-requestLine c r = line [ "request", r.request ] r.request (w.supply.requestOf (them c r.asker) r.producer) (w.why.people (Array.length r.wishes))
+requestLine c r = line [ "request", r.request ] r.request (w.supply.requestOf (them c r.asker) (producerCalled c.view r.producer)) (w.why.people (Array.length r.wishes))
   where
   w = c.words
 
@@ -50,7 +51,8 @@ requestCard c r = card r.request
   w = c.words
   this = [ "request", r.request ]
   shown =
-    [ note (w.supply.requestOf (them c r.asker) r.producer)
+    [ note (w.supply.requestOf (them c r.asker) (producerCalled v r.producer))
+    , slot (thoughts c r.producer)
     , slot (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ])
     , slot (map (offerRow c) (Array.fromFoldable offer))
     , note (w.supply.alsoWant (Array.length r.wishes))
@@ -135,8 +137,8 @@ askCard :: forall m. Card -> Html m
 askCard c = card w.supply.askFor
   if Array.null v.supply.producers then
     [ explain w.supply.requestsExplain
-    , note w.supply.noProducers
-    , row [ button st (GoTo Producers) w.supply.goPropose ]
+    , note (if opinions then w.opinions.none else w.supply.noProducers)
+    , row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
     ]
   else
     [ explain w.supply.requestsExplain
@@ -145,7 +147,7 @@ askCard c = card w.supply.askFor
         ( map
             ( \p ->
                 { value: p.producer
-                , label: p.producer <>
+                , label: producerCalled v p.producer <>
                     if isJust p.vote then " (" <> w.supply.beingVoted <> ")"
                     else if p.listed then ""
                     else " (" <> w.supply.notListed <> ")"
@@ -165,6 +167,7 @@ askCard c = card w.supply.askFor
   { st } = c
   v = c.view
   w = c.words
+  opinions = isJust v.supply.written
   parted = Array.partition _.listed v.supply.producers
   producer = typed st "request-producer"
   offer = offerOf v (typed st "request-offer") >>= \o -> if o.producer == producer then Just o else Nothing

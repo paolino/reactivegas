@@ -59,7 +59,7 @@ server nothing is approved any more. The first argument gives the day of an
 instant, where the reader is.
 -}
 report :: (Integer -> Text) -> Text -> (Text -> Text) -> Changes -> Bool -> Seen -> [Text]
-report day reader name changes gone seen@Seen{latest = g, money = whole, sharingNow, partsOf, time = now, notCounted, supply} =
+report day reader name changes gone seen@Seen{latest = g, money = whole, sharingNow, partsOf, time = now, notCounted} =
     concat
         [ section "Members" (map member (members (groupRoster g)))
         , section "Common fund" [money (commonFund m) <> negative]
@@ -72,8 +72,7 @@ report day reader name changes gone seen@Seen{latest = g, money = whole, sharing
         ]
   where
     m = onlyThisRound (sharesBySpending (rulesVersion (config g))) (sharingRound sharingNow) whole
-    listed = Listing.Reading reader name (viewOf g) supply m fixed (rulesVersion (config g) >= 3)
-    Movements.History{fixed} = Movements.history seen
+    listed = Listing.readBy reader name seen
     them = spoken reader name
     elected x
         | x == reader = "You have been chosen as an admin."

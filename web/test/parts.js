@@ -50,13 +50,14 @@ async (page, people, T) => {
   // A purchase is from a producer: the page leads to where one is proposed
   await line(anna, T.supply.askFor);
   await cards(anna, T.supply.askFor);
-  await press(anna, T.supply.askFor, T.supply.goPropose);
+  await press(anna, T.supply.askFor, T.opinions.goWrite);
   await cards(anna, T.supply.producers);
-  await line(anna, T.supply.propose);
-  await cards(anna, T.supply.propose);
+  await line(anna, T.opinions.write);
+  await cards(anna, T.opinions.write);
   await propose(anna, "Cascina");
-  // done, it goes back to the list, and says so there; a line of it opens the
-  // producer alone
+  // done, it is there alone, to say what one thinks; a line of the list opens it
+  await cards(anna, "Cascina");
+  await back(anna);
   await cards(anna, T.supply.producers);
   await line(anna, "Cascina");
   await cards(anna, "Cascina");
@@ -66,7 +67,7 @@ async (page, people, T) => {
   // She adds Bruno
   const request = await ask(bruno, link);
   await go(anna, group);
-  await lists(anna, T.members.title, T.proposals.title, T.supply.saidGroup, T.rules.title, T.group.title);
+  await lists(anna, T.members.title, T.proposals.title, T.supply.saidGroup, T.rules.title, T.group.title, T.kept.cardTitle);
   await line(anna, T.members.title);
   await byHand(anna);
   await anna.p.locator("input[name=add]").fill(request);
@@ -113,13 +114,12 @@ async (page, people, T) => {
   // his own name waits for him to say it, and nobody else's
   await go(bruno, you, 1);
   await waitingFor(bruno, T.called.title, T.why.nameless);
-  const his = [T.called.title, T.reach.title, T.identity.title, T.group.leaveTitle, T.groups.title, T.kept.cardTitle, T.language, T.help.explained, T.help.title];
+  const his = [T.called.title, T.reach.title, T.identity.title, T.alerts.title, T.language, T.help.explained, T.group.leaveTitle];
   await lists(bruno, ...his);
   // who goes by keyboard, or listens, goes on from the title of what opened,
   // and back in the list from the line it was
   const at = (w) => w.p.evaluate(() => document.activeElement?.querySelector("b")?.textContent ?? document.activeElement?.textContent);
-  // the last of them, the help, is a page of its own
-  for (const name of his.slice(0, -1)) {
+  for (const name of his) {
     await line(bruno, name);
     await cards(bruno, name);
     check((await at(bruno)) === name, `${name} opened, one goes on from ${await at(bruno)}`);
@@ -247,7 +247,7 @@ async (page, people, T) => {
         // the parts, the list and what is open stand in the middle: the same is
         // left on one side and on the other
         const nav = document.querySelector("nav").getBoundingClientRect(), main = document.querySelector("main").getBoundingClientRect();
-        const left = nav.width < innerWidth / 2 ? nav.left : main.left, room = document.documentElement.clientWidth;
+        const left = nav.width < innerWidth / 2 ? nav.left : main.left, room = document.body.getBoundingClientRect().right;
         return [document.documentElement.scrollWidth - innerWidth, [list.left, list.right], [one.left, one.right], (one.right - list.left) / innerWidth, left - (room - main.right)];
       });
       check(Math.abs(aside) <= 2, `on ${at} ${part} is ${Math.round(aside)} pixels out of the middle`);
@@ -256,6 +256,15 @@ async (page, people, T) => {
       if (width < 1500) check(used > 0.7, `on ${at} in ${part} only ${Math.round(used * 100)}% of the width is used`);
     }
   }
+
+  // Who leaves does it under You, and is told there and then what became of it
+  await bar(bruno).getByRole("button", { name: new RegExp("^" + you + "($|, )") }).click();
+  if (!(await bruno.p.locator(".lines > button:visible b").first().isVisible())) await back(bruno);
+  await line(bruno, T.group.leaveTitle);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
+  await press(bruno, T.group.leaveTitle, T.group.leaveNow);
+  await said(bruno, T.done.left);
+  await card(bruno, T.account.outside).waitFor();
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

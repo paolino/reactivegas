@@ -34,7 +34,7 @@ async (page, people, T) => {
     if (await next.count()) await next.click();
   }
   // from the list of them all, and by a link inside one of them
-  await nobody.p.locator(".manual aside button").getByText(titled("index"), { exact: true }).click();
+  await nobody.p.locator('.manual [data-thing=""] button').getByText(titled("index"), { exact: true }).click();
   await reads(nobody, "index");
   await nobody.p.locator('.manual article a[data-help^="guide/money#"]').first().click();
   await reads(nobody, "guide/money");
@@ -58,14 +58,12 @@ async (page, people, T) => {
   await linked.p.locator("select[name=language]").selectOption(other);
   const theirs = (await (await fetch(new URL("/help/" + other + ".json", page.url()))).json()).find((p) => p.name === "guide/money");
   await linked.p.locator(".manual h1:visible").getByText(theirs.title, { exact: true }).waitFor();
-  // on a computer its list is beside it, and both stand in the middle
+  // on a computer its list is beside it
   await linked.p.setViewportSize({ width: 1440, height: 900 });
-  const [list, text, aside] = await linked.p.evaluate(() => {
-    const [list, text] = ["aside", "article"].map((e) => document.querySelector(".manual " + e).getBoundingClientRect());
-    return [list.left, text.left, list.left - (document.documentElement.clientWidth - text.right)];
-  });
+  const [list, text] = await linked.p.evaluate(() =>
+    ["[data-thing=\"\"]", "article"].map((e) => document.querySelector(".manual " + e).getBoundingClientRect().left));
   check(list < text, "on a computer the list of the pages is not beside the page");
-  check(Math.abs(aside) <= 2, `on a computer the help is ${Math.round(aside)} pixels out of the middle`);
+
 
   // In a group the question mark opens what is about the thing in view, and one
   // comes back to it with what was being written
@@ -82,12 +80,12 @@ async (page, people, T) => {
   await shut(anna);
   await card(anna, T.supply.askFor).waitFor();
   await go(T.parts.producers);
-  await line(anna, T.supply.propose);
-  await anna.p.locator("input[name=producer]").fill("Cascina");
+  await line(anna, T.opinions.write);
+  await anna.p.locator("input[name=producer-name]").fill("Cascina");
   await ask(anna);
   await reads(anna, "guide/buying");
   await anna.p.goBack();
-  check((await anna.p.locator("input[name=producer]").inputValue()) === "Cascina", "what was being written is lost under the help");
+  check((await anna.p.locator("input[name=producer-name]").inputValue()) === "Cascina", "what was being written is lost under the help");
   await go(T.parts.money);
   await ask(anna);
   await reads(anna, "guide/money");
@@ -96,7 +94,7 @@ async (page, people, T) => {
   // Without the explanations their sentences are gone, also when the page is
   // opened again, and what concerns one's identity stays
   await go(T.parts.producers);
-  const explains = anna.p.getByText(T.supply.producersExplain, { exact: true });
+  const explains = anna.p.getByText(T.opinions.explain, { exact: true });
   await explains.waitFor();
   await go(T.parts.you);
   await line(anna, T.help.explained);
@@ -116,15 +114,14 @@ async (page, people, T) => {
   await go(T.parts.producers);
   await explains.waitFor();
 
-  // The help is one of the lines of You, and has room beside it on a computer
-  await go(T.parts.you);
-  await line(anna, T.help.title);
-  await reads(anna, "index");
+  // The question mark is where the help is in every part, on any screen
+  await go(T.parts.producers);
+  await ask(anna);
+  await reads(anna, "guide/buying");
   for (const [width, height] of [[768, 1024], [1440, 900]]) {
     await anna.p.setViewportSize({ width, height });
-    await reads(anna, "index");
+    await reads(anna, "guide/buying");
   }
-
 
   // It stands in the frame of the other parts, on a tablet and on a computer:
   // the same menu, the list where the lists are, and what is read where what is
@@ -136,17 +133,93 @@ async (page, people, T) => {
       const shown = (what) => [...document.querySelectorAll(what)].find((e) => e.getClientRects().length).getBoundingClientRect();
       return [shown("nav").left, shown("nav").width, shown(list).left, shown(one).left, shown(one).right].map(Math.round);
     }, [list, one]);
-    const helped = await places(".manual aside .lines", ".manual article");
+    const helped = await places(".manual [data-thing=\"\"] .lines", ".manual article");
     await go(T.parts.producers);
     await card(anna, T.supply.producers).waitFor();
     check(!(await anna.p.locator(".manual").isVisible()), "the help stays over the part that was pressed, on " + at);
-    await line(anna, T.supply.propose);
+    await line(anna, T.opinions.write);
     const others = await places('[data-part]:not([hidden]) [data-thing=""] section', '[data-part]:not([hidden]) [data-thing="propose"]');
     check(JSON.stringify(helped) === JSON.stringify(others), `on ${at} the help is at ${helped}, and the parts at ${others}`);
-    await go(T.parts.you);
-    await line(anna, T.help.title);
-    await reads(anna, "index");
+    await go(T.parts.producers);
+    await ask(anna);
+    await reads(anna, "guide/buying");
   }
+
+  // There is one page: whatever is on show, and on any screen, its top, its
+  // list and what is opened from it are in the same places
+  const link = anna.p.url().replace(/&view=.*/, "");
+  const at = (w, where) => w.p.goto(new URL(where, link).href).then(() => w.p.reload()).then(() => idle(w));
+  const about = (w, part) => w.p.getByRole("navigation").getByRole("button", { name: new RegExp("^" + part + "($|, )") }).click();
+  const first = await visitor("first"), making = await visitor("making"), alone = await person("alone");
+  const waits = await visitor("waits", link), boss = await visitor("boss", new URL("/#owner", link).href);
+  await making.p.getByRole("button", { name: T.join.button }).click();
+  await making.p.getByRole("heading", { name: T.first.title, exact: true }).waitFor();
+  const asks = await person("asks");
+  await at(asks, "/" + new URL(link).hash);
+  const home = await person("home");
+  await about(home, T.parts.you);
+  await line(home, T.language);
+  await shut(anna);
+  await go(T.parts.purchases);
+  const screens = { "a group": anna, "the first page": first, "a new identity": making, "one's groups": alone, "an invitation": waits, "a group one is not in": asks, "oneself": home, "the manager's page": boss };
+  const edges = (w) => w.p.evaluate(() => {
+    const seen = (all) => [...document.querySelectorAll(all)].filter((e) => e.getClientRects().length > 0);
+    const [left, right] = [(e) => e.getBoundingClientRect().left, (e) => e.getBoundingClientRect().right].map((of) => (all) => all.map(of).map(Math.round));
+    const lists = seen('[data-thing=""] > *').filter((e) => e.closest("[data-part]")), rest = seen("[data-part] > div > :not([data-thing=\"\"])");
+    const of = (all) => (all.length ? [Math.min(...left(all)), Math.max(...right(all))].join("-") : "none");
+    // on a phone the way back takes the place of the title, which goes to its side
+    const title = seen("header h1")[0], narrow = innerWidth < 736 && seen("header .back").length > 0;
+    return { top: of(seen("header")), title: narrow ? "none" : getComputedStyle(title).fontSize + " at " + Math.round(title.getBoundingClientRect().left), list: of(lists), opened: of(rest), paper: getComputedStyle(seen("header")[0]).backgroundColor };
+  });
+  for (const [width, height] of [[390, 844], [820, 1180], [1280, 800], [1440, 900], [2560, 1300]]) {
+    const found = {};
+    for (const [name, w] of Object.entries(screens)) {
+      await w.p.setViewportSize({ width, height });
+      found[name] = await edges(w);
+    }
+    for (const [name, one] of Object.entries(found))
+      for (const [what, place] of Object.entries(one))
+        check(place === "none" || found["a group"][what] === "none" || place === found["a group"][what], `at ${width} the ${what} of ${name} is ${place}, and of a group ${found["a group"][what]}`);
+    // beside each other wherever there is room, on every screen
+    if (width > 800) for (const [name, one] of Object.entries(found)) check(one.list !== "none" && one.opened !== "none", `at ${width} ${name} has not two columns: ${JSON.stringify(one)}`);
+  }
+
+  // and on a computer whatever is opened can be left again
+  const shown = (w, title) => w.p.getByRole("heading", { name: title, exact: true }).waitFor();
+  for (const w of [first, waits, asks, home]) await w.p.setViewportSize({ width: 1280, height: 800 });
+  await line(first, T.join.already);
+  await first.p.locator("header .back").click();
+  await shown(first, T.join.title);
+  await line(waits, T.join.already);
+  await waits.p.locator("header .back").click();
+  await shown(waits, T.invite.invited);
+  // an invitation is still there after a look at oneself, or at the help
+  await about(asks, T.parts.you);
+  await about(asks, T.groups.title);
+  await shown(asks, T.invite.invited);
+  await ask(asks);
+  await about(asks, T.groups.title);
+  await shown(asks, T.invite.invited);
+  // and what is opened while the server is still answering stays open, also
+  // for who has asked to come in and is not in yet
+  await press(asks, T.invite.invited, T.invite.ask);
+  if (await asks.p.getByRole("alert").getByText(T.invite.noName).count()) await press(asks, T.invite.invited, T.invite.ask);
+  await shown(asks, T.invite.oneStep);
+  const slow = async (route) => {
+    if (route.request().resourceType() === "fetch") await new Promise((done) => setTimeout(done, 700));
+    await route.fallback();
+  };
+  await asks.p.route("**/*", slow);
+  await asks.p.reload();
+  await about(asks, T.parts.you);
+  await line(asks, T.identity.title);
+  await asks.p.waitForTimeout(5000);
+  await shown(asks, T.identity.title);
+  await asks.p.unroute("**/*", slow);
+  await ask(home);
+  await about(home, T.groups.title);
+  await shown(home, T.groups.title);
+  check(!(await home.p.locator(".manual").isVisible()), "the help stays over one's groups");
 
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();

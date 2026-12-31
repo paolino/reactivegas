@@ -28,11 +28,12 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
-import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, seenBy, uneven, mostPaid)
+import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, seenBy, uneven, mostPaid)
 import Reactivegas.Days (toCome)
 import Reactivegas.Page.Days (closedWhy, dayPast)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
+import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Requests (wishesOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
@@ -46,16 +47,18 @@ import Reactivegas.Talk (decoded)
 about :: forall m. Card -> Buy -> Array (Html m)
 about c b =
   [ note
-      ( maybe (w.supply.from b.producer) (w.supply.fromBy b.producer) b.offer
+      ( maybe (w.supply.from producer) (w.supply.fromBy producer) b.offer
           <> maybe "" (\r -> if r == b.purchase then "" else " " <> w.supply.answers r) b.request
       )
   ]
     <> (if maybe false dayOver (b.offer >>= offerOf c.view >>= _.until) then [ note w.supply.daysOver ] else [])
+    <> thoughts c b.producer
     <> case b.request >>= \r -> Array.find (\x -> x.request == r) c.view.supply.requests of
       Just r -> [ folded w.supply.wanted ((if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ]) <> wishesOf c r) ]
       Nothing -> []
   where
   w = c.words
+  producer = producerCalled c.view b.producer
 
 -- | What the offer asks of a whole order, against what is ordered now: said, it
 -- | refuses nothing and adds nothing to what each one pays.

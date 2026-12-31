@@ -4,7 +4,7 @@
 // Run with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut, keep, line, back } =
+  const { onRules, card, idle, press, said, visitor, person, answer, propose, choose: answerWith, onlyHere, close, unshut, keep, line, back } =
     people(page.context().browser(), page.url(), T, problems, { parted: true, opened: true });
   const url = page.url().replace(/#.*/, "").replace(/\/$/, "");
   const short = { timeout: 4000 };
@@ -90,6 +90,8 @@ async (page, people, T) => {
     await unshut(anna);
     await anna.p.getByText(T.identity.secret).waitFor(short);
   });
+  // where the members still vote on their producers
+  await onRules(anna, 4);
   await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await bar(anna).waitFor();
@@ -644,8 +646,8 @@ async (page, people, T) => {
     check((await dino.p.getByText(T.done.requestReady).count()) === 0, "the page still says to send it");
     await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.invite.sendAgain, exact: true }).waitFor(short);
   });
-  await step("14: who is in no group, also while waiting for one, is offered to ask to join a group", async () => {
-    await card(dino, T.invite.waitingFor("Anna")).getByRole("button", { name: T.groups.askTitle, exact: true }).waitFor(short);
+  await step("14: who is in no group, also while waiting for one, has the way to ask to join another", async () => {
+    await dino.p.locator("header .to-groups").getByText(T.groups.title).waitFor(short);
   });
 
   // ------------------------------------------------- the three questions
@@ -661,7 +663,7 @@ async (page, people, T) => {
   ]) {
     await step("17: advice stands by each question, and nothing is chosen", async () => {
       await shows(carla, T.entrance.startTitle, unsure);
-      check((await carla.p.locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
+      check((await card(carla, T.entrance.startTitle).locator('button[aria-pressed="true"]').count()) === 0, "an answer is chosen already");
     });
     await step("6: who has not chosen is asked to choose", async () => {
       await press(carla, T.entrance.startTitle, T.start.next);

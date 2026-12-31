@@ -7,7 +7,7 @@
 async (page, there, allow, past, cli, later, people, T) => {
   const problems = [], failed = [];
   const url = page.url();
-  const { settled, card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList, unshut, keep } =
+  const { toGroups, settled, card, idle, press, said, visitor, person, follow, create, ask, add, admitted, join, answer, askToJoin, close, propose: putOnTheList, unshut, keep } =
     people(page.context().browser(), url, T, problems);
   const moved = new URL(there).origin;
   const address = new URL(there).host;
@@ -44,7 +44,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   const coffee = await create(anna);
   const coffeeId = anna.id;
   await join(anna, bruno);
-  await press(anna, T.group.leaveTitle, T.group.another);
+  await toGroups(anna);
   await answer(anna);
   await press(anna, T.entrance.startTitle, T.entrance.create);
   await card(anna, T.group.title).waitFor();
@@ -192,8 +192,8 @@ async (page, there, allow, past, cli, later, people, T) => {
   // Carla's file from before her key was replaced, and one from after
   await follow(carla, oil);
   const stale = await saveIdentity(carla);
-  await keep(carla, T.identity.lost);
-  await press(carla, T.identity.title, T.identity.replace);
+  await keep(carla, T.identity.replace);
+  await press(carla, T.identity.title, T.identity.replaceNow);
   const fresh = await saveIdentity(carla);
 
   const move = async (admin, link, ...others) => {
@@ -236,6 +236,7 @@ async (page, there, allow, past, cli, later, people, T) => {
 
   // the group that did not move is still where it was, and the page says so
   await must("the other group is not given its link", async () => {
+    await toGroups(annaThere);
     const link = card(annaThere, T.groups.title).locator(`a[href="${new URL(url).origin}/#group=${coffeeId}"]`);
     await link.waitFor(short);
   });
@@ -278,7 +279,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await must("an address of a file that is no web address is a link in the list", async () => {
     const groups = card(reader, T.groups.title);
     await groups.locator(`a[href="https://elsewhere.example/#group=${"Fweb".padEnd(44, "A")}"]`).waitFor(short);
-    check((await groups.locator(".who").count()) === 3, "the three groups are not listed");
+    check((await groups.locator(".who, .lines b").count()) === 3, "the three groups are not listed");
     await safe("the list of groups");
   });
   for (const [name] of named.slice(0, 2)) {

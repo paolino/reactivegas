@@ -3,7 +3,7 @@
 // with a page of a browser that has opened the server, and the words.
 async (page, people, T) => {
   const problems = [], failed = [];
-  const { card, idle, press, person, visitor, create, choose, follow, close, line, back: outward } =
+  const { toGroups, groupLine, card, idle, press, person, visitor, create, choose, follow, close, line, back: outward } =
     people(page.context().browser(), page.url(), T, problems, { parted: true });
   const short = { timeout: 4000 };
   const step = async (what, run) => {
@@ -25,7 +25,7 @@ async (page, people, T) => {
   const inPart = (part) => p.locator("nav [aria-current=page]").getByText(part, { exact: true }).waitFor(short);
   const asked = (question) => p.getByRole("group", { name: question, exact: true }).waitFor(short);
   const named = () => p.locator("input[name=new-group]").waitFor(short);
-  const entrance = () => p.getByRole("button", { name: T.start.begin, exact: true }).waitFor(short);
+  const entrance = () => p.getByRole("heading", { name: T.groups.title, exact: true }).waitFor(short);
   const next = () => press(anna, T.entrance.startTitle, T.start.next);
 
   // Before the page there is another one: going out of this is seen
@@ -47,7 +47,10 @@ async (page, people, T) => {
     await named();
     if ((await p.locator("input[name=new-group]").inputValue()) !== "Cascina") throw new Error("the name written is gone");
     await back();
+    await p.getByRole("button", { name: T.start.begin, exact: true }).waitFor(short);
+    await back();
     await entrance();
+    await onward();
     await onward();
     await named();
     await onward();
@@ -56,7 +59,8 @@ async (page, people, T) => {
   await step("the page's own way back and the browser's agree", async () => {
     await press(anna, T.entrance.startTitle, T.start.back);
     await named();
-    // gone back once by the page, once more by the browser
+    // gone back once by the page, and then by the browser
+    await back();
     await back();
     await entrance();
   });
@@ -91,10 +95,10 @@ async (page, people, T) => {
     await inPart(T.parts.you);
     await card(anna, T.identity.title).waitFor({ state: "hidden", ...short });
     await go(T.parts.producers);
-    await line(anna, T.supply.propose);
+    await line(anna, T.opinions.write);
     await go(T.parts.money);
     await back();
-    await card(anna, T.supply.propose).waitFor(short);
+    await card(anna, T.opinions.write).waitFor(short);
     await back();
     await card(anna, T.supply.producers).waitFor(short);
     await back();
@@ -162,7 +166,7 @@ async (page, people, T) => {
     await same.other.close();
     // of what is no more, of another part, or cut anywhere, the nearest that
     // there is: a list, never an empty page
-    const lists = { [T.parts.purchases]: T.purchase.openTitle, [T.parts.producers]: T.supply.propose, [T.parts.money]: T.past.title, [T.parts.group]: T.members.title, [T.parts.you]: T.identity.title };
+    const lists = { [T.parts.purchases]: T.purchase.openTitle, [T.parts.producers]: T.opinions.write, [T.parts.money]: T.past.title, [T.parts.group]: T.members.title, [T.parts.you]: T.identity.title };
     for (const [view, part] of [
       ["&view=purchases/purchase/none", T.parts.purchases], ["&view=purchases/purchase", T.parts.purchases], ["&view=purchases/", T.parts.purchases],
       ["&view=producers/producer", T.parts.producers], ["&view=money/identity", T.parts.money], ["&view=group/nothing", T.parts.group],
@@ -192,15 +196,23 @@ async (page, people, T) => {
     await follow(anna, first);
     await go(T.parts.you);
     await line(anna, T.group.leaveTitle);
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     await entrance();
     await back();
     await inPart(T.parts.you);
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     second = await create(anna, { name: "Frantoio", producer: null });
     await back();
     await card(anna, T.groups.title).getByText("Frantoio").waitFor(short);
-    // the questions are over: the next one back is the group before
+    // the questions are over and passed by. That a group can be started was a
+    // screen on the way here, and is one again once the server has said it can
+    const begin = p.getByRole("button", { name: T.start.begin, exact: true });
+    await p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(T.entrance.startTitle, { exact: true }) }).waitFor(short);
+    await back();
+    await begin.waitFor(short);
+    await back();
+    await begin.waitFor({ state: "detached", ...short });
+    await entrance();
     await back();
     await p.getByRole("heading", { level: 1, name: "Cascina", exact: true }).waitFor(short);
     await inPart(T.parts.you);
@@ -209,11 +221,10 @@ async (page, people, T) => {
   const list = async () => {
     await go(T.parts.you);
     await line(anna, T.group.leaveTitle);
-    await press(anna, T.group.leaveTitle, T.group.another);
+    await toGroups(anna);
     await entrance();
   };
-  const open = () => card(anna, T.groups.title).locator(".row", { hasText: "Cascina" })
-    .getByRole("button", { name: T.entrance.open, exact: true }).click();
+  const open = () => groupLine(anna, "Cascina").click();
   // What the page asks for waits until it is let through, or is lost
   const holding = async (which, end) => {
     let release;
@@ -281,6 +292,22 @@ async (page, people, T) => {
     if (!(await bar.isVisible())) throw new Error("the list is shown while a signature is on its way");
     await sign();
     await entrance();
+  });
+  await step("the name at the top waits too, and how it went is said among the groups", async () => {
+    await open();
+    await bar.waitFor(short);
+    await idle(anna);
+    await go(T.parts.you);
+    await line(anna, T.called.title);
+    await p.locator("input[name=own-name]").fill("Annina");
+    const sign = await holding((r) => r.method() === "POST", (route) => route.fallback());
+    await p.getByRole("button", { name: T.called.save, exact: true }).click();
+    await p.locator("header .to-groups").click();
+    await p.waitForTimeout(500);
+    if (!(await bar.isVisible())) throw new Error("the list is shown while a signature is on its way");
+    await sign();
+    await entrance();
+    await p.getByRole("status").getByText(T.done.called).waitFor(short);
   });
   await step("a link to another group waits too, and what was refused is said there", async () => {
     const group = (name) => p.getByRole("heading", { level: 1, name, exact: true });

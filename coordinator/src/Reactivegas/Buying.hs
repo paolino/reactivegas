@@ -23,6 +23,8 @@ module Reactivegas.Buying (
     applyEvent,
     applyWithRest,
     applyBySpending,
+    applyByOpinion,
+    knowsByOpinion,
 
     -- * Sharing out the common fund
     Spending (..),
@@ -44,6 +46,8 @@ import KelGroups.Vote.Types (QuestionId, Threshold, Verdict (Positive))
 import Numeric.Natural (Natural)
 import Reactivegas.Money (Authorization (..), Money, Pledge (..), Purchase (accepted, pending), PurchaseId, Sharing (..), noMoney, purchaseId, purchases)
 import Reactivegas.Money qualified as Money
+import Reactivegas.Producers (Notebook, nothingWritten)
+import Reactivegas.Producers qualified as Producers
 import Reactivegas.Supply (Buy (buyBuyer, buyCloses), Name, Supply, noSupply)
 import Reactivegas.Supply qualified as Supply
 
@@ -51,6 +55,8 @@ data Buying = Buying
     { money :: Money
     , supply :: Supply
     , spending :: Spending
+    , notebook :: Notebook
+    -- ^ What is written of the producers, and what the members think of them
     }
     deriving stock (Eq, Show)
 
@@ -66,12 +72,14 @@ data Spending = Spending
     deriving stock (Eq, Show)
 
 nothingYet :: Buying
-nothingYet = Buying noMoney noSupply (Spending 0 Map.empty [])
+nothingYet = Buying noMoney noSupply (Spending 0 Map.empty []) nothingWritten
 
 data Event
     = -- | Any event of the money rules but the opening of a purchase
       OfMoney Money.Event
     | OfSupply Supply.Event
+    | -- | Only the rules where members say what they think of a producer know it
+      OfProducer Producers.Event
     | {- | Open a purchase from a producer, by an offer or not, in answer to a
       request or not, with its last day to order and the day the goods arrive.
       Without a last day it is as earlier programs wrote it: read in groups that
@@ -191,6 +199,28 @@ applyBySpending time threshold view signer event b = case event of
     OfMoney (Money.AskBound _ (Money.EqualShare _)) -> Left NoMoreTaken
     _ -> applyWithRest time threshold view signer event b
 
+{- | The fifth version, where members say what they think of a producer and no vote
+puts one on a list (Lean @foldByOpinion@). A purchase is from any producer known.
+-}
+applyByOpinion :: Judge
+applyByOpinion time threshold view signer event b = case event of
+    OfProducer e -> do
+        (s, w) <- first SupplyRefused (Producers.step threshold view signer e (supply b') (notebook b'))
+        pure b'{supply = s, notebook = w}
+    OfSupply e | aboutTheList e -> Left (SupplyRefused Supply.NoListAnyMore)
+    _ -> applyBySpending time threshold view signer event b'
+  where
+    b' = b{supply = Producers.known (supply b)}
+
+-- | The members' vote on the list of producers, which the older rules have.
+aboutTheList :: Supply.Event -> Bool
+aboutTheList = \case
+    Supply.ProposeProducer{} -> True
+    Supply.ProposeChange{} -> True
+    Supply.VoteProducer{} -> True
+    Supply.WithdrawProposal{} -> True
+    _ -> False
+
 {- | What is counted once the parts are paid: what was spent since the
 question. Of who left and came back all is counted, for the count began again
 when they left (Lean @countedAnew@).
@@ -259,15 +289,22 @@ judgeOf = \case
     2 -> Just (counting applyEvent)
     3 -> Just (counting applyWithRest)
     4 -> Just (counting applyBySpending)
+    5 -> Just (counting applyByOpinion)
     _ -> Nothing
 
 -- | The version that new groups are made with.
 newestRules :: Natural
-newestRules = 4
+newestRules = 5
 
 -- | Whether these rules share out the common fund by what each member spent.
 sharesBySpending :: Natural -> Bool
 sharesBySpending = (>= 4)
+
+{- | Whether under these rules members say what they think of a producer, and no
+vote puts one on a list.
+-}
+knowsByOpinion :: Natural -> Bool
+knowsByOpinion = (>= 5)
 
 -- | The rules of the second version (Lean @fold@).
 applyEvent :: Judge
@@ -306,6 +343,7 @@ applyEvent time threshold view signer event b = case event of
     Settle _ _ -> Left NoFiguresYet
     AskSharing _ -> Left NoSharingYet
     PaySharing _ -> Left NoSharingYet
+    OfProducer _ -> Left (SupplyRefused Supply.NoRecordsYet)
   where
     open as c producer offer request pledging closes arrives = do
         first SupplyRefused (Supply.canOpen producer offer request (supply b))
@@ -349,11 +387,13 @@ isOpen m c = any ((== c) . purchaseId) (purchases m)
 
 {- | What a change to the members does: to the money as the money rules say,
 and to the votes about producers, judged again because who counts may have
-changed (Lean @hook@). Who leaves is not counted among those who spent.
+changed (Lean @hook@). Who leaves is not counted among those who spent, and what
+they thought of producers goes with them.
 -}
 applyChange :: Happening -> Buying -> Buying
 applyChange happening b =
-    Buying m (Supply.sweep (after happening) (Supply.settle (isOpen m) Nothing left)) counted
+    Buying m (Supply.sweep (after happening) (Supply.settle (isOpen m) Nothing left)) counted $
+        Producers.after (threshold happening) (after happening) (notebook b)
   where
     counted = case change happening of
         Removed k -> (spending b){spent = Map.delete k (spent (spending b)), leavers = k : leavers (spending b)}

@@ -20,7 +20,13 @@ async (page, words, sweeping, loader) => {
     await p.getByRole("button", { name: T.join.button }).waitFor();
     check((await p.evaluate(() => document.documentElement.lang)) === T.code, "the page does not say it is " + T.code);
   };
-  const choose = (p, code) => p.locator("select[name=language]").selectOption(code);
+  // before there is an identity it is on top; afterwards it is under You, where
+  // this journey does not go every time
+  const choose = async (p, code) => {
+    const select = p.locator("select[name=language]");
+    if (await select.isVisible()) await select.selectOption(code);
+    else await select.evaluate((e, code) => { e.value = code; e.dispatchEvent(new Event("change", { bubbles: true })); }, code);
+  };
 
   // every name the rules and the server can refuse with has a sentence
   const { rules } = await sweeping(page, url, loader, en);
@@ -35,7 +41,7 @@ async (page, words, sweeping, loader) => {
   await speaks(italian, it);
   // written out, so that the words the other tests take from the page are Italian
   await italian.getByRole("heading", { name: "Partecipa", exact: true }).waitFor();
-  await italian.getByRole("button", { name: "Crea la mia identità", exact: true }).waitFor();
+  await italian.getByRole("button", { name: "Crea la tua identità", exact: true }).waitFor();
   const french = await visit("fr-FR");
   await speaks(french, en);
   await choose(french, "it");
@@ -65,6 +71,8 @@ async (page, words, sweeping, loader) => {
   await whole();
   await press(it.first.here);
   await press(it.first.goOn);
+  const line = (title) => italian.locator(".lines > button:visible").filter({ has: italian.locator("b").getByText(title, { exact: true }) }).click();
+  await line(it.entrance.startTitle);
   await press(it.start.begin);
   await press(it.start.next);
   for (const question of [it.settings.needs, it.settings.silence, it.settings.wait]) {
@@ -73,8 +81,10 @@ async (page, words, sweeping, loader) => {
     await italian.getByRole("group", { name: question, exact: true }).getByRole("button").first().click();
     await press(it.start.next);
   }
-  // back from the summary to where the other cards are
+  // back from the summary to where the other things are
   for (let i = 0; i < 5; i++) await press(it.start.back);
+  await press(it.groups.title);
+  await line(it.groups.askTitle);
   check(cut.length === 0, "cut short: " + cut.join(", "));
   await italian.locator("input[name=join-group]").fill("nessuno");
   await italian.getByRole("button", { name: it.groups.ask, exact: true }).click();
@@ -83,7 +93,7 @@ async (page, words, sweeping, loader) => {
   await italian.getByRole("alert").getByText(en.refusals.notAnIdentifier).waitFor();
 
   // every sentence differs from the English one, unless it is the same word
-  const alike = ["fund.partFor", "identity.password", "reach.email", "supply.no", "supply.whoOrdered"];
+  const alike = ["fund.partFor", "identity.password", "reach.email", "supply.whoOrdered"];
   // a sentence that takes a list is given one
   const lists = { "group.twice": ["a", "b", "c"], "unproven.confirming": ["a", "b"] };
   const given = (v, some) => (typeof v === "function" ? given(v(some), some) : v);
@@ -150,7 +160,7 @@ async (page, words, sweeping, loader) => {
   await reader.getByRole("button", { name: en.join.button }).click();
   await reader.getByRole("button", { name: en.first.here, exact: true }).click();
   await reader.getByRole("button", { name: en.first.goOn, exact: true }).click();
-  await reader.getByRole("heading", { name: en.identity.title, exact: true }).waitFor();
+  await reader.getByRole("heading", { name: en.groups.title, exact: true }).waitFor();
   await reader.locator(".busy").waitFor({ state: "detached" });
   const alerts = await reader.getByRole("alert").allInnerTexts();
   check(alerts.length === 0, "where nothing can be read back the page says: " + alerts.join(" "));
@@ -213,6 +223,7 @@ async (page, words, sweeping, loader) => {
     await p.goto(url);
     await p.getByRole("button", { name: T.join.button }).click();
     await p.locator(".busy").waitFor({ state: "detached" });
+    await p.locator(".lines > button:visible").filter({ hasText: T.join.already }).click();
     await p.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await p.locator("input[name=open-name]").fill("Anna");
     await p.locator("input[name=open-password]").fill("parola della nonna");

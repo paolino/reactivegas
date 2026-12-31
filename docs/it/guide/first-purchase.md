@@ -28,7 +28,7 @@ Ti basta il browser del telefono.
    **Acquisti conclusi**; la merce si consegna di persona.
 
 Un numero su **Produttori**, nella barra in basso, è un voto che aspetta te: aprilo e
-premi **Sì** o **No**. La tua identità sta solo in questo browser, quindi non
+premi **Vota sì** o **Vota no**. La tua identità sta solo in questo browser, quindi non
 cancellare i dati del browser; per metterla al sicuro, apri **Tu** e salvala sotto
 **La tua identità**. Se il gruppo lo tieni tu, manda questa pagina a chi inviti.
 
@@ -55,10 +55,10 @@ Qualcuno di un gruppo ti ha mandato un link. Ti basta il browser del telefono.
    puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei in
    attesa, e **Mandala di nuovo** rimanda la richiesta. Quando un responsabile ti ha
    aggiunto, la pagina mostra il gruppo. Se prima apri la tua identità su un altro
-   telefono, **Manda la mia richiesta a un responsabile** la manda da lì.
+   telefono, **Manda la tua richiesta a un responsabile** la manda da lì.
 
 Il responsabile può chiederti i primi caratteri del tuo identificativo: la pagina lo
-mostra mentre aspetti. Per impegnare denaro in un acquisto devi averne sul conto:
+mostra mentre aspetti. Per impegnare soldi in un acquisto devi averne sul conto:
 dai dei contanti a un responsabile, che li registra. La tua identità sta solo in quel
 browser finché non la salvi: vedi [la tua identità in più
 posti](identity.md).

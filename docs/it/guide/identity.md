@@ -16,8 +16,8 @@ quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parol
 caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
 dimentichi.
 
-Altrove, aprila con **Porta qui l'identità che ho altrove**, sulla prima pagina sotto
-**Ho già un'identità**, oppure con i comandi:
+Altrove, aprila con **Porta qui l'identità che hai altrove**, sulla prima pagina sotto
+**Hai già un'identità**, oppure con i comandi:
 
 ```console
 $ reactivegas identity load anna.identity --server https://gas.example.org
@@ -39,7 +39,7 @@ altro browser o profilo.
 Di un posto in attesa dato a un altro il server non conserva nulla. Perciò la pagina,
 aperta all'indirizzo del gruppo con un file così, dice che il server non ha traccia
 della tua identità. O il tuo posto è andato a qualcun altro: premi
-**Manda la mia richiesta a un responsabile**. Oppure il gruppo non è su quel server, perché i
+**Manda la tua richiesta a un responsabile**. Oppure il gruppo non è su quel server, perché i
 responsabili l'hanno appena spostato lì: fallo ripartire dal suo file.
 
 Un computer o un browser può trovarsi con due tuoi identificativi per lo stesso
@@ -58,8 +58,8 @@ sostituita tu, avvisa un responsabile.
 Se è membro più di una, la pagina e i comandi lo dicono. Un responsabile può
 toglierne uno con `group remove`. Quello che c'è su un conto va alla cassa comune
 quando il suo membro viene tolto, quindi il responsabile prima lo registra come
-restituito, e poi come ricevuto su quello che resta. Il denaro impegnato in un
-acquisto non è sul conto. Prima, aspetta che i suoi acquisti siano pagati o
+restituito, e poi come ricevuto su quello che resta. I soldi impegnati in un
+acquisto non sono sul conto. Prima, aspetta che i suoi acquisti siano pagati o
 annullati, oppure porta tu a 0 gli impegni, con l'identità che li ha presi. Il referente
 può anche premere **Rifiuta** su quelli in attesa.
 
@@ -93,8 +93,8 @@ Il comando sostituisce la tua chiave in ogni gruppo. Se in uno non ci riesce, pe
 esempio perché il suo server non risponde, dice quale: ripetilo quando si può. Da
 quel momento il dispositivo perso non firma più nulla dove la chiave è stata
 sostituita. Copia di nuovo il file: nemmeno la copia di prima funziona più. Nella
-pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri **Se hai
-perso un dispositivo** e premi **Sostituisci la mia chiave**. Se hai lasciato una
+pagina web la stessa cosa è in **Tu**, sotto **La tua identità**: apri
+**Sostituisci la tua chiave** e premi **Sostituiscila adesso**. Se hai lasciato una
 copia sul server, prima scrivi lì il suo nome e la sua password, sopra il pulsante:
 la copia riceve la chiave nuova, e senza non si sostituisce nulla. Se aspetti un
 gruppo, la pagina sostituisce anche la chiave dell'identità con cui l'hai chiesto:

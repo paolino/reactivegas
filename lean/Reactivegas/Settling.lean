@@ -518,7 +518,7 @@ theorem nobody_else_touches_a_pledge {event : BuyingEvent} {k : Key} (m : Matche
     exact fun y hy => same y (pullCollection_sublist hp y hy)
   · have moved := fold_money hf
     cases event with
-    | settle _ _ | askSharing _ | paySharing _ => exact moved.elim
+    | settle _ _ | askSharing _ | paySharing _ | producer _ => exact moved.elim
     | supply e => rw [moved]; exact same
     | closeOn c closes => rw [moved]; exact same
     | order c lines =>

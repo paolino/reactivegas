@@ -53,8 +53,8 @@ the browser keeps it for the old address only, and they sign with it at the new
 one. A server that takes groups on request has to say yes first: send whoever runs
 it the identifier of the group.
 
-At the new address Anna opens **The file of the group** under **Start a group from
-its file**, chooses the file and presses **Start the group here**. The group does
+At the new address Anna opens **Start a group from its file**, chooses the file and
+presses **Start the group here**. The group does
 not open yet: it waits.
 
 **The admins sign.** Each admin opens the new address and their identity file.
@@ -81,8 +81,8 @@ on the old server after the copy is not in it: sign it again.
 the old page. The file carries what her browser had seen there, and the page
 compares. The group came by the admins' signatures and not by a vote, so before
 going on she reads, once: from which server it came and when, who the admins are
-there, and who of the admins she knew is not. She presses **I know, go on** or
-**Not this one**. If something she had seen is not there, she reads that too.
+there, and who of the admins she knew is not. She presses **Go on anyway** or
+**Choose another group**. If something she had seen is not there, she reads that too.
 Nothing of hers is replaced unless she goes on. A file saved by an earlier release
 says only which server the group was on: there is nothing to compare, and she
 reads the rest all the same.
@@ -187,7 +187,7 @@ group. It keeps the page as well. If the server does not answer, open the same
 address in that browser: under **The server does not answer** you see the group as
 you last read it, and **Save the group to a file** gives you the same file as the
 download. The same button is there when the server answers but has no trace of the
-group. Nothing can be signed until a server answers. In **You**, under **The copy
+group. Nothing can be signed until a server answers. In **Group**, under **The copy
 of the group**, press **Remove it from this browser** if the computer is not yours: no
 copy is kept there until you ask for one again.
 
@@ -224,8 +224,7 @@ tells its members where it went.
 ### Start it on the new server
 
 Somebody gives the new server the group. In the page, open the new address, open
-**The file of the group** under **Start a group from its file**, choose the file
-and press **Start the group here**.
+**Start a group from its file**, choose the file and press **Start the group here**.
 Give a file downloaded after the vote: the old server still gives it. A file from
 before the vote leaves the group waiting until the admins sign, as in [If the
 server stops helping you](#if-the-server-stops-helping-you).
@@ -250,7 +249,7 @@ balances, open purchases, votes and admins. With the commands `group follow` doe
 In the page, a browser keeps your identity for one address only. On the old page,
 first save it to a file, in **You** under **Your identity**. Then follow the old
 page's link to
-the new address, and open the file there with **Bring here the identity I have elsewhere**: on the first page it is under **I already have an identity**. A copy of your identity left on the old server stays there: leave a new one
+the new address, and open the file there with **Bring here the identity you have elsewhere**: on the first page it is under **You already have an identity**. A copy of your identity left on the old server stays there: leave a new one
 on the new server.
 
 Until the group has been started there, the new address says that the group is not on

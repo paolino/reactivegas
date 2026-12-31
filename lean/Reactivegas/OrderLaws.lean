@@ -630,7 +630,7 @@ with the same rows' sums once the orders that go have gone. -/
 private theorem matched_settled {w : Buying} (m : Matched w) {money : State}
     {paid : Option CollId} (gone : Option (Key × CollId))
     (c : Carried (isBound w.supply) gone w.money.collections money.collections) :
-    Matched ⟨money, Supply.settle (isOpen money) paid (dropOrder w.supply gone), w.spending⟩ := by
+    Matched ⟨money, Supply.settle (isOpen money) paid (dropOrder w.supply gone), w.spending, w.producers⟩ := by
   have came : ∀ b' ∈ (Supply.settle (isOpen money) paid (dropOrder w.supply gone)).buys,
       ∃ b ∈ w.supply.buys, b'.purchase = b.purchase ∧ b'.buyer = b.buyer ∧ b'.offer = b.offer
         ∧ ((b.orders.map (·.1)).Nodup → (b'.orders.map (·.1)).Nodup)
@@ -857,7 +857,7 @@ private theorem matched_opened {auth : BackdonateAuth}
     (can : Supply.canOpen w.supply producer offer request = true)
     (h : appFold auth threshold signer view w.money (.openPurchase c) = .ok money) :
     Matched ⟨money, Supply.opened w.supply signer c producer offer request closes arrives,
-      w.spending⟩ := by
+      w.spending, w.producers⟩ := by
   have shape : money.collections = ⟨c, signer, false, [], []⟩ :: w.money.collections
       ∧ ∀ col ∈ w.money.collections, col.id ≠ c := by
     unfold appFold at h
@@ -969,7 +969,7 @@ theorem matched_fold {auth : BackdonateAuth} {time : Nat} {threshold : KelGroups
     {signer : Key} {view : GroupView} {w w' : Buying} {event : BuyingEvent}
     (m : Matched w) (h : fold auth time threshold signer view w event = .ok w') : Matched w' := by
   cases event with
-  | settle _ _ | askSharing _ | paySharing _ => cases h
+  | settle _ _ | askSharing _ | paySharing _ | producer _ => cases h
   | money e =>
     simp only [fold] at h
     split at h
@@ -1207,7 +1207,7 @@ theorem reached_moneySound {auth : BackdonateAuth} {w : Buying} (h : Reached aut
     rename_i event _
     have moved := fold_money ok
     cases event with
-    | settle _ _ | askSharing _ | paySharing _ => exact moved.elim
+    | settle _ _ | askSharing _ | paySharing _ | producer _ => exact moved.elim
     | money e => exact moneySound_appFold ih moved
     | supply e => exact moved ▸ ih
     | order c lines => exact moneySound_order ih (order_of_fold ok)
