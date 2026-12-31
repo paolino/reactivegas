@@ -33,20 +33,26 @@ const size = ({ histories }) => Object.values(histories).reduce((sum, history) =
 // in their place: what is not the name of a check is left, and made again
 const names = (kept) => (Array.isArray(kept) ? kept.filter((name) => typeof name === "string") : []);
 
+// A damaged copy is as none: nothing can be read of it, and one read since takes
+// its place
+const sound = (copy) =>
+  typeof copy?.head === "string" && copy.histories !== null && typeof copy.histories === "object"
+    && Object.values(copy.histories).every(Array.isArray);
+
 // Histories only grow: a copy with more is newer, whatever the clocks say, and
 // another tab may have written it. It goes only by being dropped.
 export const putImpl = (group) => (copy) => (done) => () => {
   within("readwrite", (groups) => {
     const before = groups.get(group);
     before.onsuccess = () => {
-      if (!before.result || size(before.result) <= size(copy)) groups.put(copy, group);
+      if (!sound(before.result) || size(before.result) <= size(copy)) groups.put(copy, group);
     };
   }).then(() => done(true)(), () => done(false)());
 };
 
 export const getImpl = (none) => (some) => (group) => (done) => () => {
   within("readonly", (groups) => groups.get(group))
-    .then((copy) => done(copy ? some({ ...copy, checked: names(copy.checked) }) : none)(), () => done(none)());
+    .then((copy) => done(sound(copy) ? some({ ...copy, checked: names(copy.checked) }) : none)(), () => done(none)());
 };
 
 export const dropImpl = (group) => (done) => () => {

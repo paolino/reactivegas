@@ -31,7 +31,7 @@ signs something the one before does not read, or reads something otherwise, here
 and in the page (@Browser.js@).
 -}
 readsUpTo :: Int
-readsUpTo = 7
+readsUpTo = 8
 
 named :: HeaderName
 named = "Reactivegas-Reads"

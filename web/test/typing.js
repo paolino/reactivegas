@@ -77,7 +77,7 @@ async (page, people, T) => {
   // bruno pledges for one thing, types in another while the answer is on its
   // way, and meanwhile somebody else does something
   const meanwhile = async (what, own, name, act) => {
-    const answer = await holding(bruno, "**/groups/*");
+    const answer = await holding(bruno, "**/groups/**");
     await pledgeFor(bruno, own).fill("1");
     await card(bruno, own).getByRole("button", { name: T.purchase.pledge, exact: true }).click();
     await through(bruno, what, pledgeFor(bruno, name), async () => {
@@ -106,7 +106,7 @@ async (page, people, T) => {
 
   // anna types the next purchase's name while the one before is on its way
   const box = card(anna, T.purchase.openTitle).locator("input[name=purchase]");
-  const opening = await holding(anna, "**/groups/*");
+  const opening = await holding(anna, "**/groups/**");
   await box.fill("jam");
   await fromProducer(anna);
   await openIt(anna);

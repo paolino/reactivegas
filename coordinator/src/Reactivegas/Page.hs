@@ -165,7 +165,7 @@ import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelIntroduct
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
-import KelGroups.Reading qualified as Reading (Stopped (Broken, NoKeyYet))
+import KelGroups.Reading qualified as Reading (Stopped (BadCheckpoint, Broken, NoKeyYet))
 import KelGroups.ServerKey (serverKey, serverKeyText)
 import KelGroups.Vote.State (VoteState (openQuestions))
 import Keri.Event (eventDigest, eventPrefix)
@@ -587,6 +587,7 @@ parse = withObject "question" $ \o -> do
         Unreadable (TooOld _ _) -> ownName NewerRules
         Unreadable Reading.NoKeyYet -> ownName Sentences.NoKeyYet
         Unreadable (Reading.Broken _ _) -> ownName GroupNotBelievable
+        Unreadable Reading.BadCheckpoint -> ownName GroupNotBelievable
     unsigned = \case
         Unwritten (Unread stopped) -> notRead (stoppedBy stopped)
         Unwritten (Refused AppRefusal{refusalClass, refusalDetail}) -> Trouble refusalClass refusalDetail

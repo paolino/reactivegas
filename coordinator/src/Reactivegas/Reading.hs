@@ -111,7 +111,7 @@ import KelGroups.Reading (
     readChain,
     write,
  )
-import KelGroups.Replay (ReplayError (ReplayRuleBroken), lineOf)
+import KelGroups.Replay (From (Founding), ReplayError (ReplayRuleBroken), lineOf)
 import KelGroups.ServerKey (ServerKey)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
@@ -122,6 +122,7 @@ import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), Sharing
 import Reactivegas.Producers (Notebook, nothingWritten)
 import Reactivegas.Producers qualified as Producers
 import Reactivegas.Rules (buyingRules)
+import Reactivegas.Saved (loadBuying, saveBuying)
 import Reactivegas.Supply (Offer (offerName), Supply (memberContacts, offers, statements))
 import Reactivegas.SupplyJson (encodeNotebook, encodeSupply)
 import Prelude hiding (head)
@@ -132,6 +133,8 @@ buyingProgram =
         { start = nothingYet
         , version = fmap buyingRules . judgeOf
         , print' = fingerprint
+        , save = saveBuying
+        , load = loadBuying
         }
 
 {- | What tells one state from another. Every signer locks the one they saw
@@ -394,6 +397,7 @@ unreadable = \case
     Unreadable NoKeyYet ->
         "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
     Unreadable (Broken _ _) -> "An action of this group breaks the rules."
+    Unreadable BadCheckpoint -> "This checkpoint of the group is not what its history comes to."
 
 {- | Why the histories give no line of actions. A recipe this program does
 not know is one it is behind on: nothing says the histories are wrong.
@@ -427,7 +431,7 @@ seeGroup = seeGroupBy buyingProgram
 -- | The same, by a program that is not the one everybody has.
 seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Set Text -> Text -> Text -> Either Unreadable Seen
 seeGroupBy program me now kels checked group digest = do
-    chain <- first lineRefused (lineOf kels group digest)
+    chain <- first lineRefused (lineOf Founding kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
     reading <- first stoppedBy (readChain program me kels checked chain)
     let time = max now (lastTime (readGroup reading))

@@ -1253,12 +1253,11 @@ main = hspec $ do
             armed <- newMVar True
             held <- newEmptyMVar
             release <- newEmptyMVar
-            anna <- identifier w "anna"
-            -- the history of who signs is answered late, the first time: the
-            -- one who reads holds it as it was before what comes meanwhile
+            -- the group is answered late, the first time: the one who reads
+            -- holds it as it was before what comes meanwhile
             let late req = do
                     now <-
-                        if requestMethod req == "GET" && B.pack ("/kel/" <> anna) `B.isSuffixOf` rawPathInfo req
+                        if "/news" `B.isSuffixOf` rawPathInfo req
                             then swapMVar armed False
                             else pure False
                     when now $ putMVar held () *> takeMVar release
@@ -1284,7 +1283,7 @@ main = hspec $ do
             let app req respond = do
                     sent <- strictRequestBody req
                     let path = rawPathInfo req
-                        read' = requestMethod req == "GET" && "/groups/" `B.isPrefixOf` path
+                        read' = "/news" `B.isSuffixOf` path
                     to <- Http.parseRequest (address w <> B.unpack path)
                     r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
                     when read' . modifyMVar_ firsts $ pure . Map.insertWith (\_ first' -> first') path (Http.responseBody r)
@@ -1308,7 +1307,7 @@ main = hspec $ do
             let app req respond = do
                     sent <- strictRequestBody req
                     let path = rawPathInfo req
-                        read' = requestMethod req == "GET" && "/groups/" `B.isPrefixOf` path
+                        read' = "/news" `B.isSuffixOf` path
                     to <- Http.parseRequest (address w <> B.unpack path)
                     r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
                     when (path == "/actions") . void $ swapMVar hiding True
@@ -1355,8 +1354,9 @@ main = hspec $ do
                     to <- Http.parseRequest (address w <> B.unpack path)
                     r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
                     was <- readMVar older
-                    let old = if requestMethod req == "GET" then Map.lookup path was else Nothing
-                    when (requestMethod req == "GET") . modifyMVar_ answers $ pure . Map.insert path (Http.responseBody r)
+                    let reads = requestMethod req == "GET" || "/news" `B.isSuffixOf` path
+                        old = if reads then Map.lookup path was else Nothing
+                    when reads . modifyMVar_ answers $ pure . Map.insert path (Http.responseBody r)
                     respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
             standing (spare w) app $ \there ->
                 movedTo w "bruno" there $ do
@@ -1698,9 +1698,10 @@ main = hspec $ do
             withServer $ \w -> do
                 member w "anna"
                 _ <- create w "anna"
+                anna <- identifier w "anna"
                 newer <- LB.readFile "test/newer/history.json"
                 let shown req
-                        | "/kel/" `isInfixOf` B.unpack (rawPathInfo req) = Just (status200, newer)
+                        | "/news" `isSuffixOf` B.unpack (rawPathInfo req) = Just (status200, withHistories [(anna, newer)])
                         | otherwise = Nothing
                 meddling w shown $ \there -> movedTo w "anna" (address there) $ do
                     (code, _, err) <- command there "anna" ["group", "show"]
@@ -1715,8 +1716,7 @@ main = hspec $ do
                 newer <- LB.readFile "test/newer/history.json"
                 for_ [(anna, bruno), (bruno, anna)] $ \(ahead, false) -> do
                     let shown req
-                            | ("/kel/" <> ahead) `isSuffixOf` B.unpack (rawPathInfo req) = Just (status200, newer)
-                            | ("/kel/" <> false) `isSuffixOf` B.unpack (rawPathInfo req) = Just (status200, "[]")
+                            | "/news" `isSuffixOf` B.unpack (rawPathInfo req) = Just (status200, withHistories [(ahead, newer), (false, "[]")])
                             | otherwise = Nothing
                     meddling w shown $ \there -> movedTo w "anna" (address there) $ do
                         (code, _, err) <- command there "anna" ["group", "show"]
@@ -2452,7 +2452,7 @@ main = hspec $ do
                     let headers = [("Reactivegas-Reads", said) | said <- says']
                     res <- Http.httpLbs req{Http.method = "POST", Http.requestBody = body, Http.requestHeaders = headers} manager
                     pure (statusCode (Http.responseStatus res), Http.responseBody res)
-                answered = answeredTo ["7"]
+                answered = answeredTo ["8"]
                 of' n = LB.replicate n 'x'
                 -- without saying how long it is
                 unsaid b = Http.RequestBodyStreamChunked $ \give -> do
@@ -3639,6 +3639,16 @@ olderHome w who first group identity asked founding unsent = do
 newerKindSentence :: String
 newerKindSentence = "This history holds a kind of key this program does not know, so it cannot say whether it is right; a newer version may."
 
+-- | A group with these histories, as a server gives it.
+withHistories :: [(String, ByteString)] -> ByteString
+withHistories kels =
+    encode $
+        object
+            [ "head" .= ("" :: String)
+            , "kels" .= [object ["prefix" .= who] | (who, _) <- kels]
+            , "news" .= Map.fromList [(who, decode history :: Maybe Value) | (who, history) <- kels]
+            ]
+
 -- | The same server, through somebody who answers some requests in its place.
 meddling :: World -> (Request -> Maybe (Status, ByteString)) -> (World -> IO a) -> IO a
 meddling w instead use = do
@@ -3722,9 +3732,7 @@ lyingThen reading w forward (status, body) use = do
                     _ <- swapMVar readings 0
                     respond (responseLBS status [] body)
                 else do
-                    -- A reading starts with the group and goes on with the
-                    -- members' histories
-                    when ("/groups/" `isPrefixOf` passed && not ("/kel/" `isInfixOf` passed)) $ modifyMVar_ readings (pure . (+ 1))
+                    when ("/news" `isSuffixOf` passed) $ modifyMVar_ readings (pure . (+ 1))
                     n <- readMVar readings
                     earlier <- Map.lookup passed <$> readMVar old
                     case (if n == 1 then reading else Fresh, earlier) of

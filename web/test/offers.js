@@ -49,7 +49,7 @@ async (page, loader, sweeping, people, T) => {
   const send = async (w, payload) => {
     const { events, seen } = await signed(w, [payload]);
     check(seen.ok, "refused: " + seen.detail);
-    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "7" }, body: JSON.stringify(events[0]) });
+    const answer = await fetch(url + "/actions", { method: "POST", headers: { "Reactivegas-Reads": "8" }, body: JSON.stringify(events[0]) });
     check(answer.ok, "not recorded: " + (await answer.text()));
   };
   // The button is there exactly when the rules would take what it sends
@@ -192,7 +192,7 @@ async (page, loader, sweeping, people, T) => {
     same(await button(bo, T.group.leaveTitle, T.group.leaveNow).count(), 0, "still asking after staying");
     await press(bo, T.group.leaveTitle, T.group.leave);
     const confirm = () => button(bo, T.group.leaveTitle, T.group.leaveNow);
-    const index = (url) => /^\/groups\/[^/]+$/.test(url.pathname);
+    const index = (url) => /^\/groups\/[^/]+(\/news)?$/.test(url.pathname);
     const actions = (url) => url.pathname === "/actions";
     const down = (route) => route.fulfill({ status: 503, body: "" });
     // the server says somebody signed in between, and then the group cannot be

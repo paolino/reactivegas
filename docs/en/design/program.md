@@ -75,6 +75,14 @@ signed on it. A server that shows less than the browser has does not replace the
 copy until the member chooses to go on with what the server has, and a server that
 says someone is not a member does not take their copy away.
 
+The page asks the server only for what came after what it has. In one request it says
+how much of each member's history is in the browser, and it gets the rest, all of the
+same moment. What was there and what came are then judged together from the first
+action, as if all of it had just come. Where the two make no one history, or the group
+or the history of anybody in it ends elsewhere than the server says, the server lost
+something or went on otherwise: nothing is kept of that reading, and the group is read
+again from the server alone.
+
 ## Who reads what
 
 What the members write for the buying is locked with a key of the group that only
@@ -166,11 +174,11 @@ has, and says what accounts they saw, so if it opens and agrees for the newcomer
 that admin signed for both. The page and the command that shows the group say how
 many have and who is missing, until it is enough. The newcomer is held back in
 nothing. This is
-[proved of the model](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/lean/KelGroups/Sovereign/Countersigned.lean),
+[proved of the model](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/lean/KelGroups/Sovereign/Countersigned.lean),
 as long as at most half of the admins would sign for what is false.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -412,7 +420,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/e57f3b54bb3d55105fd88752a0c8fd49b82953af/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the
