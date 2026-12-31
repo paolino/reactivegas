@@ -54,7 +54,8 @@ time the group came somewhere by the admins' own signatures, after what was
 @remembered@ and @had@, without theirs: when, where to, and the digest of the
 signature that completed it. It is asked only of who @knew@ the group by some
 record. What the group has come to is given as @kept@, to go on from it the next
-time, only where nothing they had seen is missing. Its @server@ is what
+time, only where nothing they had seen is missing: who gives it as @from@ gives
+as @remembered@ only what they had not put away with it. Its @server@ is what
 the signature of the server is worth, see "Reactivegas.ServerWord": @said@ is
 there to be kept, and given as @saidBefore@ the next time. What is @missing@ has
 a @proof@ when the server had signed it. @place@ reads the
@@ -312,7 +313,9 @@ parse = withObject "question" $ \o -> do
                     -- A server the group left has rightly less
                     -- What the person gives up with their yes is lost no more
                     goesBack = isNothing served && isJust (hadGone <|> lastGone) && isNothing asked'
-                    lost = guard (isNothing served && isNothing kept && not goesBack) *> missingFrom before (actionsOf seen)
+                    -- Who goes on from what they put away gives as remembered only
+                    -- what is not in it
+                    lost = guard (isNothing served && not goesBack) *> missingFrom gone' (actionsOf seen)
                     whole = isNothing lost && notElem Nothing (yesTo <$> asked')
                 pure $
                     encodeGroup

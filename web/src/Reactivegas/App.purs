@@ -1395,7 +1395,9 @@ groupPage kept reader l =
       (if l.own && not st.aged && isNothing v.missing then [ Tuple "own" ownCard ] else [])
         <> (if isJust v.waiting || isJust l.question then [] else maybe [] (\gone -> [ Tuple "lost" (lostCard gone) ]) v.missing)
         <> maybe [] (\url -> [ Tuple "moved" (movedCard url) ]) v.movedTo
-        <> maybe [] (\question -> [ Tuple "question" (questionCard question) ]) l.question
+        -- where the group waits there is nothing to say yes to: what is missing
+        -- is said with the waiting
+        <> (if isJust v.waiting then [] else maybe [] (\question -> [ Tuple "question" (questionCard question) ]) l.question)
         -- where it went comes before where it is waited for
         -- until an admin signs, a longer file can be brought here too: one that
         -- holds the admins' vote ends the waiting

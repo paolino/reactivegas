@@ -221,7 +221,9 @@ async (page, server, people, T) => {
   await missing.getByText(T.kept.hasSome).waitFor();
   check((await missing.getByText(T.kept.hasMissing).count()) === 0, "a copy that has a part is said to have all");
   check(inOrder(await saves(bruno, T.lost.title, T.kept.save)) === inOrder(whole), "the part that is here cannot be saved");
-  check((await missing.getByRole("button").count()) === 1, "one alone can go on without what is missing");
+  // it can be saved, and so can what a server had signed of it: nothing else
+  const offers = (await missing.getByRole("button").allTextContents()).map((name) => name.trim());
+  check(offers.every((name) => [T.kept.save, T.server.saveProof, T.server.saveSigned].includes(name)), "one alone can go on without what is missing");
 
   // The server was started with nothing: this browser has the group
   await server.stop();

@@ -330,6 +330,23 @@ main = hspec $ do
                 names = shown [] >>= field "checked"
             names `shouldSatisfy` maybe False (/= toJSON ([] :: [Text]))
             shown (maybe [] (\n -> [("checked", n)]) names) `shouldBe` shown []
+        it "says what is missing also to who goes on from what they put away" $ do
+            let whole = field "ok" (see [(annaHere, annaEvents), (brunoHere, brunoEvents)] 5000)
+                put = whole >>= field "kept"
+                had i = maybe (-1) (\case Number n -> truncate n; _ -> -1) (put >>= field "have" >>= field (Key.fromText i))
+                on remembered =
+                    seeAbout
+                        [("from", fromJust (put >>= field "point")), ("remembered", toJSON (remembered :: [(Text, Integer)])), ("knew", Bool True)]
+                        [(i, es) | (i, events) <- [(annaHere, annaEvents), (brunoHere, brunoEvents)], let es = drop (had i + 1) events, not (null es)]
+                        5000
+                gone remembered = field "ok" (on remembered) >>= field "missing"
+            gone [] `shouldBe` Just Null
+            -- the last that was put away is there
+            gone [(addDigest, 2000)] `shouldBe` Just Null
+            (gone [(addDigest, 2000), (approveDigest, 3000)] >>= field "count") `shouldBe` Just (Number 1)
+            -- and nothing is put away on it
+            (field "ok" (on [(approveDigest, 3000)]) >>= field "kept") `shouldBe` Just Null
+            (field "ok" (on []) >>= field "kept") `shouldSatisfy` maybe False (/= Null)
         it "has what concerns the money locked, and opens it for its members" $ do
             let deposit = ask depositing
                 shown = field "ok" (see [(annaHere, annaEvents <> [ok "event" deposit]), (brunoHere, brunoEvents)] 5000)
