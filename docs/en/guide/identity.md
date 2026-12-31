@@ -9,12 +9,14 @@ same, and open what the page wrote.
 |---|---|---|---|
 | only here | nothing to do | nothing to do | lost with this browser or computer |
 | in a file | **With a file**, then **Save to a file** | `identity save FILE` | whoever has the file can try passwords on it |
-| on the server | **With a name and a password**, then **Leave a copy on the server** | `identity upload NAME` | anybody can try names and passwords on it, through the server |
+| on the server | **With a name and a password**, then **Leave a copy on the server** | `identity upload NAME` | anybody can try names and passwords on it, twenty wrong ones an hour |
 
 The file and the copy are locked with a password before they leave your computer. The
-server cannot open the copy. But passwords can be tried on both for as long as
-somebody likes, without you knowing. A short password is found. Several random words
-are not, and the page can suggest six. Nobody can recover a password you forget.
+server cannot open the copy. Whoever has the file can try passwords on it for as long as
+they like, without you knowing, and so can whoever runs the server on the copy. Anybody
+else asks the server, which answers one address only twenty wrong names or passwords an
+hour. A short password is found. Several random words are not, and the page can suggest
+six. Nobody can recover a password you forget.
 
 Elsewhere, open it with **Bring here the identity you have elsewhere**, on the first
 page under **You already have an identity**, or with the commands. If the identity you

@@ -11,6 +11,7 @@ module Reactivegas.Page.Html
   , explain
   , field
   , folded
+  , inOrder
   , instead
   , keyed
   , pressedBy
@@ -289,6 +290,11 @@ amountButton st key label done make =
 shownAmountButton :: forall m. State -> Still -> String -> String -> (Number -> Words -> String) -> (Number -> Json) -> Html m
 shownAmountButton st still key label done make =
   row [ field st key st.words.purchase.amount, keyed [ key ] st (SignAmountShown still done make key) label ]
+
+-- | These people, by the name they go by here: the reader first, and the others as
+-- | in a list of names.
+inOrder :: Card -> Array String -> Array String
+inOrder { name, reader } = Array.sortWith \i -> Tuple (i /= reader) (String.toLower (name i))
 
 -- | These people by name, or that there is nobody: after a word such as "by".
 voters :: Card -> Array String -> String

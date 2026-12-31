@@ -94,6 +94,16 @@ or the history of anybody in it ends elsewhere than the server says, the server 
 something or went on otherwise: nothing is kept of that reading, and the group is read
 again from the server alone.
 
+The commands do the same. They keep what the group had come to in a small database for
+each group, in the folder with the person's keys, and write it whole or not at all: two
+commands at the same moment leave one group.
+
+A change of key is an event in the member's own history and no action of the group, so a
+server put back to an older copy can show every action and still take what the replaced
+key signs. Page and commands remember the last event they read of each one's history. A
+server that does not have it any more has lost something, by the same rule as for an
+action: whose old key is back is said, and nothing is signed there.
+
 ## Who reads what
 
 What the members write for the buying is locked with a key of the group that only

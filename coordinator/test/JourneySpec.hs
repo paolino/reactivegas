@@ -1359,6 +1359,35 @@ main = hspec $ do
                 [(settled, all')] -> settled > 0 && settled <= all'
                 _ -> False
 
+        it "takes many commands of the same person at the same moment, and keeps one group" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "50"]
+            -- from nothing kept, and then from what the first ones kept
+            for_ [1 :: Int, 2] $ \time -> do
+                when (time == 1) $ removeDirectoryRecursive (folderOf w </> "anna" </> "seen")
+                answers <- for ([1 .. 8] :: [Int]) $ \n -> do
+                    done' <- newEmptyMVar
+                    _ <- forkIO (command w "anna" (if even n then ["money", "deposit", "bruno", "1"] else ["group", "show"]) >>= putMVar done')
+                    pure done'
+                for_ answers $ \done' -> do
+                    (code, _, err) <- takeMVar done'
+                    (code, err) `shouldBe` (ExitSuccess, "")
+            fromKept <- traverse (output w "anna") [["group", "show"], ["money", "history", "bruno"]]
+            fromKept `shouldSatisfy` any ("58.00" `isInfixOf`)
+            removeDirectoryRecursive (folderOf w </> "anna" </> "seen")
+            traverse (output w "anna") [["group", "show"], ["money", "history", "bruno"]] `shouldReturn` fromKept
+
+        it "reads the group again where what it kept is damaged, and says so" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            before <- output w "anna" ["group", "show"]
+            [name] <- inSeen w "anna"
+            writeFile name (replicate 5000 'x')
+            (code, shown, err) <- command w "anna" ["group", "show"]
+            (code, shown) `shouldBe` (ExitSuccess, before)
+            err `shouldSatisfy` ("What was kept here of the group is damaged" `isInfixOf`)
+            command w "anna" ["group", "show"] `shouldReturn` (ExitSuccess, before, "")
+
         it "goes back with no server that answers as it did before" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             let deposit n = () <$ output w "anna" ["money", "deposit", "bruno", n]

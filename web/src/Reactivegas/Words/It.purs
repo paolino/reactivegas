@@ -489,6 +489,8 @@ it =
       { title: "Membri"
       , you: "te"
       , newMember: "Richiesta di un nuovo membro, o il suo identificativo"
+      , find: "Cerca qualcuno per nome"
+      , notFound: "Qui nessuno ha questo nome."
       , add: "Aggiungi"
       , admin: "responsabile"
       , holds: \cash -> "tiene " <> cash
@@ -1027,7 +1029,7 @@ it =
       , purchaseExists: "C'è già un acquisto aperto con questo nome. Scegline un altro."
       , noSuchPurchase: "Non c'è un acquisto aperto con questo nome. Guarda com'è il gruppo adesso."
       , noSuchPledge: "In questo acquisto non c'è un impegno così. Guarda com'è il gruppo adesso."
-      , alreadyPledged: "Questo membro si è già impegnato nell'acquisto. Cambia quell'impegno."
+      , alreadyPledged: "Hai già un impegno in questo acquisto. Cambia quello."
       , amountNotPositive: "La cifra deve essere maggiore di zero."
       , amountNegative: "La cifra non può essere minore di zero."
       , memberBalanceTooLow: "Sul conto di quel membro non c'è abbastanza. Usa una cifra più piccola, o registra prima altri suoi contanti."

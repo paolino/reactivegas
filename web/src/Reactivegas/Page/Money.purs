@@ -26,7 +26,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, instead, movedRows, note, offered, row, slot, strong, typed, keyed)
+import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, movedRows, note, offered, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -76,7 +76,7 @@ cashCard c = card w.cash.title $
           [ HH.span_ [ HH.text w.cash.member ]
           , HH.select [ HP.name "cash-member", HE.onValueChange (Type "cash-member") ]
               ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
-                  (map (\i -> HH.option [ HP.value i, HP.selected (typed st "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) v.members))
+                  (map (\i -> HH.option [ HP.value i, HP.selected (typed st "cash-member" == i) ] [ HH.text (name i) ]) (Array.filter (_ /= me) (inOrder c v.members)))
               )
           ]
       , field st "cash" w.purchase.amount
@@ -114,7 +114,7 @@ betweenCard c = card w.between.title $
             [ HH.span_ [ HH.text w.between.from ]
             , HH.select [ HP.name "between-from", HE.onValueChange (Type "between-from") ]
                 ( Array.cons (HH.option [ HP.value "" ] [ HH.text w.choose ])
-                    (map (\i -> HH.option [ HP.value i, HP.selected (from == i) ] [ HH.text (name i) ]) others)
+                    (map (\i -> HH.option [ HP.value i, HP.selected (from == i) ] [ HH.text (name i) ]) (inOrder c others))
                 )
             ]
         , field st "between-cash" w.purchase.amount

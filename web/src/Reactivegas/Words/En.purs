@@ -484,6 +484,8 @@ en =
       { title: "Members"
       , you: "you"
       , newMember: "Request of a new member, or their identifier"
+      , find: "Find somebody by name"
+      , notFound: "Nobody here has that name."
       , add: "Add"
       , admin: "admin"
       , holds: \cash -> "holds " <> cash
@@ -1022,7 +1024,7 @@ en =
       , purchaseExists: "A purchase with this name is already open. Choose another name."
       , noSuchPurchase: "There is no open purchase with this name. Look at how the group is now."
       , noSuchPledge: "There is no such pledge in the purchase. Look at how the group is now."
-      , alreadyPledged: "This member has already pledged to the purchase. Change that pledge instead."
+      , alreadyPledged: "You have already pledged to this purchase. Change that pledge instead."
       , amountNotPositive: "The amount must be greater than zero."
       , amountNegative: "The amount cannot be less than zero."
       , memberBalanceTooLow: "That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it."

@@ -512,6 +512,8 @@ type Words =
       -- the reader, where the others go by their names
       , you :: String
       , newMember :: String
+      , find :: String
+      , notFound :: String
       , add :: String
       , admin :: String
       , holds :: String -> String

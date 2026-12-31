@@ -314,7 +314,7 @@ async (page, server, people, T) => {
   await server.start();
   await again(anna);
   const old = card(anna, T.lost.keyTitle);
-  await old.getByText(T.lost.keys(await called(anna, carla))).waitFor();
+  await old.getByText(carla.id.slice(0, 10)).waitFor();
   check((await card(anna, T.cash.title).count()) === 0 || (await card(anna, T.cash.title).getByRole("button", { name: T.cash.deposit }).count()) === 0, "money is recorded where an old key is back");
   if (process.env.SHOTS) await anna.p.screenshot({ path: process.env.SHOTS + "/old-key.png", fullPage: true });
   // it does not pass by looking again

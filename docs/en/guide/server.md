@@ -229,6 +229,12 @@ A browser may throw away what a page keeps, for example when the disk is full or
 Safari, when you have not opened the page for a week. So an admin does well to
 download the group to a file now and then.
 
+If a server was put back to an older copy, somebody who had replaced their key may have
+the old one there again, and whoever took it could sign with it. Everybody who had read
+the change is told: the page says **An old key is back**, and the commands say whose. They
+sign nothing on that server until it has the change again. Whoever runs the server gives
+it a newer copy of the group with `recover`.
+
 ### Move it
 
 The admins decide, as for every proposal. In the page an admin opens **Move the group

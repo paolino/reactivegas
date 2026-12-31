@@ -78,6 +78,7 @@ import Reactivegas.Rows (Row, decodeRow, encodeRow, listsOf)
 import Reactivegas.ServerWord (Signed (..))
 import System.Directory (createDirectoryIfMissing, doesFileExist, removeFile, renameFile)
 import System.FilePath ((</>))
+import System.IO (hPutStrLn, stderr)
 import System.Posix.Files (setFileCreationMask)
 
 {- | Who the admins of a group were when it was last read with nothing to
@@ -151,7 +152,11 @@ opened folder group act =
     acted `catch` \e ->
         -- what is damaged is as none: the group is read again from its history
         if sqlError e `elem` [ErrorNotADatabase, ErrorCorrupt]
-            then renameFile (file folder group) (file folder group <> ".damaged") *> acted
+            then do
+                let aside = file folder group <> ".damaged"
+                renameFile (file folder group) aside
+                hPutStrLn stderr ("What was kept here of the group is damaged: it is now in " <> aside <> ". The group is read again from its first action, and what you had seen of it before is not known.")
+                acted
             else throwIO e
   where
     acted = bracket (bracket (setFileCreationMask 0o077) setFileCreationMask (const made)) close (\c -> ready c *> act c)
