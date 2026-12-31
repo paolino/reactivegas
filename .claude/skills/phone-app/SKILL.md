@@ -71,7 +71,9 @@ Proven.
 - `npx cap add android` and `npx cap add ios` both work on Linux. Commit the two
   projects. `npx cap sync` copies `webDir` into them.
 - For `webDir`, use the page's Nix output:
-  `nix build ./coordinator#page`. Leave out the `.gz` files.
+  `nix build ./coordinator#page --accept-flake-config`, leaving out the `.gz`
+  files. Not proven: this build was stopped after 9 minutes, still running on a
+  machine without the cache.
 - Android: JDK 21, `./gradlew assembleDebug`, Android 8 or later. iOS: only on
   macOS with Xcode, using Swift packages, no CocoaPods.
 - A plugin's permissions are merged into the app. Read what the APK really asks
