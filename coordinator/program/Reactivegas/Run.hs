@@ -1307,7 +1307,9 @@ reader a = Reading.readerOf (identity (held (me a))) (keys a)
 {- | Sign what the given function chooses on the group as it stands, and
 send it. It is done when the histories, read again, hold it: the server's
 answer alone is never reported. If somebody else signed in between, the
-choice is made anew on the new group, a few times.
+choice is made anew on the new group, a dozen times at most, each after a moment
+that is longer than the last and never the same for two: of many who sign
+together each has a turn.
 
 One command is recorded once at most. A new attempt is signed on a history
 of one's own that does not hold the earlier ones, so it takes their place in
@@ -1326,7 +1328,7 @@ signed a choose = do
 
 -- | The same, with the group it was signed on: what it did is what it does there.
 signedOn :: Actor -> (Seen -> IO Payload) -> IO (Text, Seen, Maybe Seen)
-signedOn a choose = go (5 :: Int) []
+signedOn a choose = go tries []
   where
     go n tried = do
         seen <- see a
@@ -1341,8 +1343,13 @@ signedOn a choose = go (5 :: Int) []
             -- An earlier attempt may be the one recorded
             Right there -> pure (digest, fromMaybe seen (lookup digest tried), there)
             Left (Refused name _)
-                | name `elem` ["prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem"], n > 1 -> go (n - 1) ((digest, seen) : tried)
+                | name `elem` ["prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem"], n > 1 -> do
+                    -- one part in 256 of the longest wait, as many times as chance says
+                    part <- maybe 0 (fromIntegral . fst) . B.uncons <$> getRandomBytes 1
+                    threadDelay (part * min 2_000_000 (150_000 * 2 ^ (tries - n)) `div` 256)
+                    go (n - 1) ((digest, seen) : tried)
             Left e -> believed (pure (Left e))
+    tries = 12 :: Int
 
 {- | The group after something was sent, if it is recorded. A group that
 cannot be read is asked for again, for about a second. Who is no longer a

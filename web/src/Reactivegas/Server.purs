@@ -35,12 +35,13 @@ import Data.Argonaut.Decode (class DecodeJson, decodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
+import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.Foldable (traverse_)
 import Data.Set as Set
 import Data.String as String
 import Data.Tuple (Tuple(..), fst, snd)
-import Effect.Aff (Aff)
+import Effect.Aff (Aff, Milliseconds(..), delay)
 import Effect.Class (liftEffect)
 import Foreign.Object (Object)
 import Foreign.Object as Object
@@ -626,7 +627,8 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
 -- | Sign a payload on top of a group (or of nothing, to create one) and
 -- | send it. It is done when the histories, read again, hold it: the server's
 -- | answer alone is never reported. If somebody signed in between, try again
--- | on the new group; a new attempt takes the place of the earlier ones in
+-- | on the new group, after a moment that is longer each time and never the same
+-- | for two: of many who press together each has a turn. A new attempt takes the place of the earlier ones in
 -- | one's history, so one press of a button is recorded once at most.
 -- |
 -- | @against@ says why it must not be signed on a group, and is asked of every
@@ -634,7 +636,7 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
 -- |
 -- | The group afterwards, or nothing if the signer reads it no more.
 send :: Array String -> Entry -> Maybe Loaded -> (Loaded -> Maybe (Words -> String)) -> Json -> Aff (Either Stopped (Maybe Loaded))
-send secrets entry loaded against payload = go 5 [] loaded
+send secrets entry loaded against payload = go tries [] loaded
   where
   go :: Int -> Array String -> Maybe Loaded -> Aff (Either Stopped (Maybe Loaded))
   go n tried top = case top >>= \l -> map (\why -> Found why l) (lost l <|> against l) of
@@ -668,13 +670,18 @@ send secrets entry loaded against payload = go 5 [] loaded
             Right { recorded: true, loaded: there }, _ -> pure (Right (Right (Just there)))
             Right { loaded: there }, Left t
               | n > 1 && map _.group top == Just there.group && Array.elem t.error [ "prevNotHead", "notTipSuccessor", "keyNeeded", "keyNotForThem" ] ->
-                  Right <$> go (n - 1) (Array.cons made.signed tried) (Just there)
+                  Right <$> do
+                    part <- liftEffect Browser.chance
+                    delay (Milliseconds (part * min 2000.0 (Int.toNumber (150 * Int.pow 2 (tries - n)))))
+                    go (n - 1) (Array.cons made.signed tried) (Just there)
             Left { error: "notAMember" }, _ -> map (map Right) (gone made.signed sent)
             Right _, Left t | t.error /= "noAnswer" -> pure (Left t)
             Left _, Left t | not (unreachable t) -> pure (Left t)
             Right _, Right receipt -> either (const (Left notThere)) (Right <<< Left) <$> withheld receipt
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
+  tries = 12
+
   -- The server took the action and shows a group without it. If it signed that
   -- it had it, that is remembered, as if the action had been seen
   withheld receipt = case parsed receipt :: Either Trouble { head :: String, said :: Json } of

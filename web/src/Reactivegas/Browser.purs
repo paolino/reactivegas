@@ -17,6 +17,7 @@ module Reactivegas.Browser
   , save
   , remove
   , now
+  , chance
   , addressGroup
   , addressView
   , Screen
@@ -80,6 +81,9 @@ foreign import host :: Effect String
 
 -- | Seconds since 1970.
 foreign import now :: Effect Number
+
+-- | Anything from 0 to 1, for what is no secret.
+foreign import chance :: Effect Number
 
 -- | The group named in the page's address, or nothing in it.
 foreign import addressGroup :: Effect String

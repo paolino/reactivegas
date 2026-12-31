@@ -74,6 +74,8 @@ export const host = () => location.host;
 
 export const now = () => Math.floor(Date.now() / 1000);
 
+export const chance = () => Math.random();
+
 export const addressGroup = () =>
   new URLSearchParams(location.hash.slice(1)).get("group") ?? "";
 
