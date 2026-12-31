@@ -33,7 +33,8 @@ lean_lib ReactivegasContract where
     `Reactivegas.Settling, `Reactivegas.SettlingTests,
     `Reactivegas.Sharing, `Reactivegas.SharingTests,
     `Reactivegas.Opinions, `Reactivegas.OpinionsTests,
-    `Reactivegas.DiskAccounts]
+    `Reactivegas.DiskAccounts, `Reactivegas.DiskPurchases,
+    `Reactivegas.DiskSteps]
 
 lean_exe corpusExport where
   root := `Reactivegas.CorpusExport
