@@ -23,10 +23,14 @@ module Reactivegas.Movements (
     Lost (..),
     history,
     historyFrom,
+    noHistory,
+    historyOn,
+    oldestFirst,
     received,
 ) where
 
 import Data.List (find, foldl')
+import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
@@ -128,6 +132,8 @@ data Over = Over
     -- ^ The producer, the offer and the orders, as they were
     , wasFixed :: [Text]
     -- ^ Whose amount the buyer had set themselves
+    , overNth :: Int
+    -- ^ Which it was of those of its name, the first being 1
     }
     deriving stock (Eq, Show)
 
@@ -171,6 +177,8 @@ data History = History
     -- ^ The latest ended vote of each producer, with none open since
     , decidedRecords :: [Decided]
     -- ^ The same of the admins' votes on what is said of each
+    , timesOver :: Map PurchaseId Int
+    -- ^ How many purchases of each name are over
     }
     deriving stock (Eq, Show)
 
@@ -180,13 +188,26 @@ history = historyFrom . walk
 
 -- | The same, from steps already walked.
 historyFrom :: [Step] -> History
-historyFrom steps =
-    let final = foldl' record (History [] [] [] noMoney [] []) steps
-     in final
-            { movements = reverse (movements final)
-            , over = reverse (over final)
-            , fixed = reverse (fixed final)
-            }
+historyFrom = oldestFirst . historyOn noHistory
+
+noHistory :: History
+noHistory = History [] [] [] noMoney [] [] Map.empty
+
+-- | As it is to be shown: 'historyOn' has the newest first.
+oldestFirst :: History -> History
+oldestFirst final =
+    final
+        { movements = reverse (movements final)
+        , over = reverse (over final)
+        , fixed = reverse (fixed final)
+        }
+
+{- | A history that goes on with these steps, each list with the newest first.
+What moved and what is over is only ever added to, and nothing here looks back
+at it, so a reader may have put both away.
+-}
+historyOn :: History -> [Step] -> History
+historyOn = foldl' record
   where
     -- what ends now takes with it what was known of it
     record sofar step@Step{known, knownAfter, noted, notedAfter, what} =
@@ -198,10 +219,15 @@ historyFrom steps =
             (new, old) = splitAt (length (over next) - length (over sofar)) (over next)
          in next
                 { over =
-                    [ o{wasOf = buyOf (overPurchase o) known, wasFixed = [who | (c, who) <- fixed sofar, c == overPurchase o]}
+                    [ o
+                        { wasOf = buyOf (overPurchase o) known
+                        , wasFixed = [who | (c, who) <- fixed sofar, c == overPurchase o]
+                        , overNth = 1 + Map.findWithDefault 0 (overPurchase o) (timesOver sofar)
+                        }
                     | o <- new
                     ]
                         <> old
+                , timesOver = foldl' (\n o -> Map.insertWith (+) (overPurchase o) 1 n) (timesOver sofar) new
                 , -- a purchase opened later by the same name starts anew
                   fixed = filter (\(c, _) -> any ((== c) . purchaseId) (purchases (replayed next))) (fixed next)
                 }
@@ -407,7 +433,7 @@ ended :: Integer -> Maybe Text -> Outcome -> [Text] -> Purchase -> History -> Hi
 ended at who how orphans Purchase{purchaseId, referente, accepted, pending} sofar =
     sofar
         { over =
-            Over purchaseId referente all' all' at who how orphans Nothing []
+            Over purchaseId referente all' all' at who how orphans Nothing [] 1
                 : over sofar
         }
   where

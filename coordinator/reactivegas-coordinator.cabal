@@ -35,6 +35,7 @@ library
     Reactivegas.Changes
     Reactivegas.Identity
     Reactivegas.Json
+    Reactivegas.Kept
     Reactivegas.Locked
     Reactivegas.Money
     Reactivegas.Movements

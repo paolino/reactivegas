@@ -19,6 +19,20 @@ who does not use it writes what earlier programs do.
 module Reactivegas.Saved (
     saveBuying,
     loadBuying,
+
+    -- * One description for both ways
+    Way (..),
+    record,
+    always,
+    plain,
+    text,
+    number,
+    truth,
+    listOf,
+    perhaps,
+    pairOf,
+    byName,
+    cases,
 ) where
 
 import Control.Monad ((>=>))

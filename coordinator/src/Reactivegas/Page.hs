@@ -145,6 +145,7 @@ import Data.Text qualified as T
 import Data.Text.Encoding (encodeUtf8)
 import KelGroups.Address (Address, addressText)
 import KelGroups.App (AppRefusal (..))
+import KelGroups.Checkpoint (standings)
 import KelGroups.Copy (Copy (copyGroup), StartRefusal (..))
 import KelGroups.Group (
     Config (rulesVersion),
@@ -161,7 +162,7 @@ import KelGroups.Group (
     viewOf,
  )
 import KelGroups.Group qualified as Group
-import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel, replayOn)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
@@ -188,6 +189,8 @@ import Reactivegas.Identity (
     signWith,
  )
 import Reactivegas.Json (encodeMoney)
+import Reactivegas.Kept (Kept (keptPoint, keptReader), Past (everCalled, moved, ordered, producerAsked, recordAsked), decodeKept, encodeKept, keptFrom, keptHave, keptOf, keptTips, pastOn, resumed)
+import Reactivegas.Kept qualified as Kept
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
 import Reactivegas.Money qualified as Money
@@ -200,13 +203,12 @@ import Reactivegas.Reading
 import Reactivegas.Request
 import Reactivegas.Sentences (Own (..), ownName, sentenceFor, sentences)
 import Reactivegas.Sentences qualified as Sentences
-import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), broken, signedValue, worth)
-import Reactivegas.Supply (Buy (buyOffer), Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
+import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), brokenAfter, signedValue, worthAfter)
+import Reactivegas.Supply (Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuy, encodeKnown, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, electionsStall, lacking, moot, othersDecide)
-import Reactivegas.Walk (Step, walk)
-import Reactivegas.Walk qualified as Walk
+import Reactivegas.Walk (walkOn)
 import Reactivegas.Whole qualified as Whole
 
 -- | A question that cannot be answered: a name and a sentence.
@@ -271,15 +273,19 @@ parse = withObject "question" $ \o -> do
             word <- saidOf o "said"
             wordBefore <- saidOf o "saidBefore"
             checks <- checksOfQuestion o
+            from <- o .:? "from"
             pure $ do
-                kels <- historiesOf histories
-                seen <- seenBy (readerOf who keys) asked kels checks group headDigest
+                kept <- keptBy who from
+                kels <- historiesSince kept histories
+                seen <- seenBy kept (readerOf who keys) asked kels checks group headDigest
                 let voted = Group.place (latest seen)
-                    steps = walk seen
-                    changes = Changes.changesOf who (latest seen) steps
+                    (signed, timed) = walkOn seen
+                    past = pastOn who (resumed kept seen) signed
+                    past' = pastOn who past timed
+                    changes = Changes.changesNow who (latest seen) (Kept.changes past')
                 unless (isNothing served || served == fmap addressText voted) $ Left moved
                 there <- traverse (either (const (Left (refused NotAnAddress))) Right . Whole.placeOf) (waits :: Maybe Text)
-                let shown = map fst (actionsOf seen)
+                let shown = map fst (actionsOf seen) <> toList (earlierLast (earlier seen))
                     notHere = mfilter (`notElem` shown) (had :: Maybe Text)
                     asked' =
                         questionOn
@@ -291,7 +297,7 @@ parse = withObject "question" $ \o -> do
                     encodeGroup
                         who
                         seen
-                        steps
+                        past'
                         ( maybe
                             []
                             (\d -> ["recorded" .= any (d `elem`) (digests <$> kels)])
@@ -301,9 +307,11 @@ parse = withObject "question" $ \o -> do
                                , "waiting" .= fmap (waitingThere seen) there
                                , "question" .= fmap questionOf asked'
                                , "checked" .= checksOf seen
+                               , "count" .= (earlierCount (earlier seen) + length (actionsOf seen))
+                               , "kept" .= either (const Null) (keeping past seen) (keptOf who kels seen past)
                                , -- A server the group left has rightly less
-                                 "missing" .= (gone (broken group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> missingFrom before (actionsOf seen)))
-                               , "server" .= wordOf (worth (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
+                                 "missing" .= (gone (brokenAfter (earlier seen) group wordBefore word (actionsOf seen)) <$> (guard (isNothing served) *> (guard (isNothing kept) *> missingFrom before (actionsOf seen))))
+                               , "server" .= wordOf (worthAfter (earlier seen) (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
                                ]
                             <> [ "votedWithout" .= Changes.votedWithout changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
@@ -445,7 +453,8 @@ parse = withObject "question" $ \o -> do
                 next <- maybe wrongKeys Right (replacement secrets tag kel)
                 pure . object $ maybe ["event" .= Null] madeFields next
         "sign" -> do
-            events <- o .: "history"
+            events <- o .:? "history" .!= []
+            from <- o .:? "from"
             secrets <- keysOf o
             time <- o .: "time"
             place <-
@@ -460,19 +469,23 @@ parse = withObject "question" $ \o -> do
             checks <- checksOfQuestion o
             fresh <- o .: "random" >>= traverse bytes >>= maybe (fail "random: two are needed") pure . freshFrom . B.take 56 . B.concat
             pure $ do
-                kel <- case history events of
-                    -- another's false history is told before one's own newer one
-                    Left own | ofNewerProgram own -> Left (fromLeft own (historiesOf histories))
-                    other -> other
+                kept <- traverse keptIn from
+                kel <- case kept of
+                    -- one's own is among those that go on from there
+                    Just k -> historiesSince kept histories >>= maybe noSecret Right . Map.lookup (keptReader k)
+                    Nothing -> case history events of
+                        -- another's false history is told before one's own newer one
+                        Left own | ofNewerProgram own -> Left (fromLeft own (historiesOf histories))
+                        other -> other
                 case filter (`elem` digests kel) (tried :: [Text]) of
                     there : _ -> pure (object ["event" .= Null, "signed" .= there])
                     [] -> do
-                        others <- historiesOf histories
+                        others <- historiesSince kept histories
                         if holdsKey secrets kel then Right () else wrongKeys
                         let me = readerOf (kelPrefix kel) secrets
                             kels = Map.insert (kelPrefix kel) kel others
                         here <- forM place $ \(group, headDigest) ->
-                            (group,) <$> seenBy me time kels checks group headDigest
+                            (group,) <$> seenBy kept me time kels checks group headDigest
                         anchor <- first unsigned (signedAnchor me kels here fresh time payload)
                         event <- maybe wrongKeys Right (interaction secrets anchor kel)
                         pure $
@@ -574,8 +587,26 @@ parse = withObject "question" $ \o -> do
             , "to" .= Changes.became c
             , "refused" .= Changes.refused c
             ]
-    seenBy me now kels checked group headDigest =
-        first notRead (seeGroup me now kels checked group headDigest)
+    seenBy kept me now kels checked group headDigest =
+        first notRead (seeGroupFrom buyingProgram (keptFrom <$> kept) me now kels checked group headDigest)
+    -- What this reader kept, and nobody else: another who uses the browser
+    -- reads the group from its history
+    keptBy who given = do
+        kept <- traverse keptIn given
+        unless (maybe True ((== who) . keptReader) kept) $ Left notKept
+        pure kept
+    keptIn = maybe (Left notKept) Right . decodeKept
+    notKept = Trouble "notKept" "What was kept here of the group is of another program, or of somebody else: it is read again from its history."
+    -- What to put away: how many of the rows shown are in it, the first ones
+    keeping past seen kept =
+        object
+            [ "point" .= encodeKept kept
+            , "have" .= keptHave kept
+            , "tips" .= keptTips kept
+            , "movements" .= length (movements (Kept.history past))
+            , "over" .= length (over (Kept.history past))
+            , "notCounted" .= length (notCounted seen)
+            ]
     -- what was kept of earlier readings of the group, if anything was
     checksOfQuestion o = namesOfChecks <$> o .:? "checked"
     notRead e = Trouble (notReadName e) (unreadable e)
@@ -701,6 +732,24 @@ historiesOf given =
   where
     judged = Map.mapWithKey historyOf given
 
+{- | The same where the reader kept what the group had come to: these are then
+what was signed since, and whoever is new has theirs whole.
+-}
+historiesSince :: Maybe Kept -> Map Text [Value] -> Either Trouble (Map Text MemberKel)
+historiesSince Nothing given = historiesOf given
+historiesSince (Just kept) given = do
+    before <- first (\(_, e) -> notBelieved e) (standings (keptPoint kept))
+    since <- historiesOf (Map.withoutKeys given (Map.keysSet before))
+    grown <- Map.traverseWithKey (\who kel -> on kel (Map.findWithDefault [] who given)) before
+    pure (grown <> since)
+  where
+    on kel values = do
+        events <- first (Trouble (ownName HistoryNotBelievable) . T.pack) (traverse decodeSignedEvent values)
+        first notBelieved (replayOn kel events)
+    notBelieved = \case
+        NewerKind -> newerKindTrouble
+        other -> Trouble (ownName HistoryNotBelievable) (T.pack (show other))
+
 -- | The history of one member: somebody else's is refused.
 historyOf :: Text -> [Value] -> Either Trouble MemberKel
 historyOf who values = do
@@ -735,8 +784,8 @@ it answers and has not ordered yet, with what it comes to: the page starts
 their order from it. Who has ordered there once, or pledged, has nothing to
 start from: a quantity taken back is not put in the field again.
 -}
-wished :: Integer -> Text -> Supply -> Money -> [Step] -> Value
-wished time reader supply kept steps =
+wished :: Integer -> Text -> Supply -> Money -> Set.Set Text -> Value
+wished time reader supply kept orderedOnce =
     object
         [ Key.fromText c
             .= object
@@ -748,7 +797,7 @@ wished time reader supply kept steps =
         , maybe True (> time) buyCloses
         , reader `notElem` map fst buyOrders
         , reader `notElem` pledged c
-        , not (orderedOnce c)
+        , c `Set.notMember` orderedOnce
         , Just offer <- [buyOffer >>= (`Supply.offerNamed` supply)]
         , Just request <- [buyRequest >>= (`Supply.requestNamed` supply)]
         , Just wish <- [lookup reader (Supply.requestWishes request)]
@@ -762,17 +811,10 @@ wished time reader supply kept steps =
         , Money.purchaseId p == c
         , pledge <- Money.accepted p <> Money.pending p
         ]
-    -- since the purchase was opened, under a name that may have served before
-    orderedOnce c = foldl ordering False steps
-      where
-        ordering had step = case Walk.what step of
-            Walk.Arranged who (Supply.PlaceOrder c' _) | c' == c && who == reader -> True
-            Walk.Did _ (Money.OpenPurchase c') | c' == c -> False
-            _ -> had
 
 -- | A group and its money at a time, as one identity reads them.
-encodeGroup :: Text -> Seen -> [Step] -> [Pair] -> Value
-encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, sharingNow, partsOf, notCounted, countersigned} steps more =
+encodeGroup :: Text -> Seen -> Past -> [Pair] -> Value
+encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, sharingNow, partsOf, notCounted, countersigned} told more =
     object $
         more
             <> [ "time" .= time
@@ -797,11 +839,12 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
                        | d <- Movements.decidedRecords past
                        ]
                , "producerVotes" .= object [Key.fromText (producerName p) .= openPoll (producerName p) poll | p <- producers supply, Just poll <- [producerPoll p]]
-               , "wished" .= wished time reader supply m steps
+               , "wished" .= wished time reader supply m (ordered told)
                , "lacking" .= object [Key.fromText q .= short (lacking g question) | (q, question) <- openQuestions (votes m)]
                , "departures" .= object [Key.fromText k .= leaving (departure (viewOf g) k m) | k <- members (groupRoster g)]
                , "notCounted" .= [object ["by" .= by, "time" .= at, "why" .= reasonName why] | NotCounted{by, at, why} <- notCounted]
                , "countersigned" .= fmap signers countersigned
+               , "moved" .= moved told
                , "movements" .= map movement (movements past)
                , "endings"
                     .= [ object
@@ -835,28 +878,15 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
     -- what the producers are called, and those taken off that somebody bought from
     names =
         Map.fromList [(Producers.knownId k, nameOf k) | k <- known]
-            `Map.union` Map.restrictKeys everCalled (Set.fromList [Supply.buyProducer b | Over{wasOf = Just b} <- over past])
+            `Map.union` Map.restrictKeys (everCalled told) (Set.fromList [Supply.buyProducer b | Over{wasOf = Just b} <- over past])
     nameOf = Producers.recordName . Producers.knownRecord
-    everCalled =
-        Map.fromList
-            [ (Producers.knownId k, nameOf k)
-            | step <- steps
-            , Walk.Wrote _ _ <- [Walk.what step]
-            , k <- written (Walk.notedAfter step)
-            ]
     openChange i c =
         object
-            [ "opened" .= Map.findWithDefault "" i changesOpened
+            [ "opened" .= Map.findWithDefault "" i (recordAsked told)
             , "missing" .= max 0 (Producers.enough threshold (viewOf g) c - length (filter (`elem` Producers.changeYes c) (Producers.counted (viewOf g) c)))
             , "toVote" .= filter (`notElem` Producers.changeYes c <> Producers.changeNo c) (Producers.counted (viewOf g) c)
             ]
     threshold = Group.thresholdOf (Group.threshold (config g))
-    changesOpened =
-        Map.fromList
-            [ (i, digest)
-            | step@Walk.Step{Walk.signedAs = Just digest} <- steps
-            , Walk.Wrote _ (Producers.ProposeRecord i _) <- [Walk.what step]
-            ]
     m = Money.onlyThisRound bySpending (Money.sharingRound sharingNow) (Money.onlyAnswers whole)
     -- what each would get of the fund if the admins were asked now, and of
     -- each vote about it, by its question
@@ -874,25 +904,12 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
         | otherwise = Nothing
     asks = Money.bindings m <> [(Money.authorizationQuestion a, Money.authorizationTarget a) | a <- Money.authorizations m]
     rows shares = [object ["member" .= u, "amount" .= v] | (u, v) <- shares]
-    past = Movements.historyFrom steps
+    past = Movements.oldestFirst (Kept.history told)
     askedOfOpen = [(p, a) | p <- purchases m, Just a <- [asked (fixed past) supply p]]
-    -- the action that opened the vote now open on each producer: the latest
-    -- that proposed it
-    openings =
-        Map.fromList
-            [ (n, digest)
-            | step@Walk.Step{Walk.signedAs = Just digest} <- steps
-            , Walk.Arranged _ event <- [Walk.what step]
-            , Just n <- [proposed event]
-            ]
-    proposed = \case
-        Supply.ProposeProducer n _ -> Just n
-        Supply.ProposeChange n -> Just n
-        _ -> Nothing
     openPoll name poll =
         let who = counted (viewOf g) poll
          in object
-                [ "opened" .= Map.findWithDefault "" name openings
+                [ "opened" .= Map.findWithDefault "" name (producerAsked told)
                 , "missing" .= max 0 (needed (viewOf g) poll - length (pollYes poll))
                 , "toVote" .= filter (`notElem` pollYes poll <> pollNo poll) who
                 ]
@@ -952,7 +969,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
         LeftGroup -> "left"
         RemovedFromGroup -> "removed"
         NotAdminAnyMore -> "notAdmin"
-    ended o@Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund, wasOf} =
+    ended o@Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund, wasOf, overNth} =
         object
             [ "purchase" .= overPurchase
             , "buyer" .= boughtBy
@@ -965,6 +982,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             , "pledged" .= Map.fromList [(pledgeMember, pledgeAmount) | Pledge{pledgeMember, pledgeAmount} <- hadPledged]
             , "of" .= fmap encodeBuy wasOf
             , "covered" .= received supply o
+            , "nth" .= overNth
             ]
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object

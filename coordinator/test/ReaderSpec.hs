@@ -155,7 +155,7 @@ past =
                     <> map (AccountToFund x) lost
             ]
         , over =
-            [ Over "oil" x [Pledge x 100] [Pledge x most] 0 (Just x) outcome' toTheFund Nothing []
+            [ Over "oil" x [Pledge x 100] [Pledge x most] 0 (Just x) outcome' toTheFund Nothing [] 1
             | x <- either'
             , toTheFund <- [[], [x]]
             , outcome' <- Paid : map Cancelled (ByBuyer : ByVote : map BuyerGone lost)
@@ -165,6 +165,7 @@ past =
         , replayed = noMoney
         , endings = []
         , decidedRecords = []
+        , timesOver = mempty
         }
 
 spec :: Spec

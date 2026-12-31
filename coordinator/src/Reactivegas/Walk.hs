@@ -14,6 +14,7 @@ module Reactivegas.Walk (
     Step (..),
     What (..),
     walk,
+    walkOn,
 ) where
 
 import Data.List (mapAccumL, nub, sort)
@@ -30,18 +31,17 @@ import KelGroups.Group (
     Stepped (..),
     advance,
     clockSkew,
-    emptyGroup,
     moveOf,
     step,
  )
 import KelGroups.GroupView (GroupView)
 import KelGroups.Reading (Reading (..), Shown (..))
-import Reactivegas.Buying (Buying (..), applyChange, judgeOf, nothingYet)
+import Reactivegas.Buying (Buying (..), applyChange, judgeOf)
 import Reactivegas.Buying qualified as Buying
 import Reactivegas.Money (Event (AskBound, OpenPurchase), Money (bindings), PurchaseId, Sharing, agreedSharing)
 import Reactivegas.Producers (Notebook)
 import Reactivegas.Producers qualified as Producers
-import Reactivegas.Reading (Seen (Seen, reading, time))
+import Reactivegas.Reading (Seen (Seen, begun, reading, time))
 import Reactivegas.Supply (Supply)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (decodeBuyingEvent)
@@ -130,9 +130,17 @@ did' who had has = \case
 
 -- | Oldest first, up to the time the group is read.
 walk :: Seen -> [Step]
-walk Seen{reading, time} = concat acted <> waited <> lapsed
+walk = uncurry (<>) . walkOn
+
+{- | The same in two parts: the steps of what was signed, which stay as they are
+whatever comes, and what time alone has done since the last action, which is
+told again when somebody signs. Where the reading goes on from what the reader
+kept, both are only of what came after.
+-}
+walkOn :: Seen -> ([Step], [Step])
+walkOn Seen{begun, reading, time} = (concat acted, waited <> lapsed)
   where
-    (end, acted) = mapAccumL action (emptyGroup, nothingYet) (readShown reading)
+    (end, acted) = mapAccumL action begun (readShown reading)
     ((later, money), waited) = waiting time end
     (due, happened) = advance time later
     (_, lapsed) = told time Nothing due money happened

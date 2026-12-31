@@ -149,6 +149,7 @@ spec = describe "what moved the money" $ do
                     , toFund = []
                     , wasOf = listToMaybe (Supply.buys (supply ordered))
                     , wasFixed = []
+                    , overNth = 1
                     }
             ordered = right (sees anna (arranges bruno (Supply.PlaceOrder "oil" [Supply.Line "bread" 2]) offered))
         map (received (supply ordered) . past) [200, 130, 1] `shouldBe` replicate 3 [idOf bruno]

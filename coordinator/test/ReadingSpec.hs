@@ -33,6 +33,7 @@ module ReadingSpec (
 import Control.Monad (forM_)
 import Data.Aeson (Value (Array, Number, Object, String), decode, encode, object, (.=))
 import Data.Aeson.Encoding (encodingToLazyByteString)
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
@@ -47,9 +48,9 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Action (locking), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (Add, App, Approve, Genesis, Leave, Present, Propose), ThresholdRule (..), actionAnchor, chainActions)
+import KelGroups.Group (Action (locking), Checkpoint (pointPeople), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (Add, App, Approve, Genesis, Leave, Present, Propose), ThresholdRule (..), actionAnchor, chainActions)
 import KelGroups.Group qualified as Payload (Payload (..))
-import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, appendInteraction, kelEvents, kelPrefix, replayKel, tip)
+import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, Standing (..), appendInteraction, fromStanding, kelEvents, kelPrefix, replayKel, replayOn, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
 import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)
 import KelGroups.Replay (From (Founding), lineOf)
@@ -66,16 +67,17 @@ import Reactivegas.Buying qualified as Buying
 import Reactivegas.Changes
 import Reactivegas.Identity
 import Reactivegas.Json (encodeEvent)
+import Reactivegas.Kept
 import Reactivegas.Money
 import Reactivegas.Move qualified as Move
-import Reactivegas.Page (answer)
+import Reactivegas.Page (answer, encodeGroup)
 import Reactivegas.Reading
 import Reactivegas.Request (Request (..), newcomer, writeRequest)
 import Reactivegas.ServerWord
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuyingEvent)
 import Reactivegas.Waiting (electionsStall)
-import Reactivegas.Walk (walk)
+import Reactivegas.Walk (walk, walkOn)
 import Test.Hspec hiding (pending)
 
 -- | Anna's group, with Bruno in it, as the histories a server has.
@@ -488,10 +490,67 @@ lastAction = end
 sees :: Person -> World -> Either Text Seen
 sees = seesWith Set.empty
 
--- | The same, by who kept these names of checks.
-seesWith :: Set Text -> Person -> World -> Either Text Seen
-seesWith checked p World{kels, end, count, program} =
+-- | From its history, and no other way.
+seesOnce :: Set Text -> Person -> World -> Either Text Seen
+seesOnce checked p World{kels, end, count, program} =
     first unreadable (seeGroupBy program (readerOf (idOf p) (seedsOf p)) (1000 + count) kels checked (idOf anna) end)
+
+{- | The same, by who kept these names of checks. Every group that a test looks
+at is also read by somebody who had put its history away half way, and just
+before the end, and nothing may differ.
+-}
+seesWith :: Set Text -> Person -> World -> Either Text Seen
+seesWith checked p w@World{kels, end, count, program} = do
+    seen <- seesOnce checked p w
+    case [d | n <- cutsOf (length (actionsOf seen)), d <- goingOnFrom n seen] of
+        [] -> Right seen
+        different -> error ("not the same group to who put its history away: " <> show (take 3 different))
+  where
+    who = idOf p
+    moment = 1000 + count
+    whole known digest = seeGroupBy program (readerOf who (seedsOf p)) moment known checked (idOf anna) digest
+    cutsOf n = Set.toList (Set.fromList [n `div` 2, n - 1, n])
+    -- what somebody is told who reads the first actions, puts them away, and
+    -- reads the rest later, beside what is told of the whole
+    goingOnFrom n seen
+        | n > 0
+        , Right early <- whole before (fst (actionsOf seen !! (n - 1)))
+        , past <- pastOn who noPast (fst (walkOn early))
+        , Right made <- keptOf who before early past =
+            let kept = fromJust (decodeKept (encodeKept made))
+                known = Map.mapWithKey (since kept) kels
+             in case seeGroupFrom program (Just (keptFrom kept)) (readerOf who (seedsOf p)) moment known checked (idOf anna) end of
+                    Left why -> [(n, "it cannot be read: " <> unreadable why)]
+                    Right later' ->
+                        let (signed, timed) = walkOn later'
+                            told = pastOn who (resumed (Just kept) later') signed
+                            shown = joined (encodeGroup who early past []) (encodeGroup who later' (pastOn who told timed) [])
+                         in [(n, "the actions") | map fst (actionsOf later') /= [d | (d, _) <- drop n (actionsOf seen)]]
+                                <> [(n, Key.toText k) | (k, v) <- KeyMap.toList (fieldsOf (encodeGroup who seen everything [])), KeyMap.lookup k shown /= Just v]
+                                <> [(n, "what is put away next") | either (const Nothing) (Just . encodeKept) (keptOf who known later' told) /= either (const Nothing) (Just . encodeKept) (keptOf who kels seen signedAll)]
+        | otherwise = []
+      where
+        signedAll = pastOn who noPast (fst (walkOn seen))
+        everything = pastOn who signedAll (snd (walkOn seen))
+        late = Set.fromList (map fst (drop n (actionsOf seen)))
+        before = Map.map (\kel -> replayed' (takeWhile ((`Set.notMember` late) . Keri.eventDigest . event) (kelEvents kel))) kels
+    since kept who' kel = case [s | s <- pointPeople (keptPoint kept), standingPrefix s == who'] of
+        s : _ -> right (replayOn (right (fromStanding s)) (filter ((> standingSn s) . Keri.eventSequenceNumber . event) (kelEvents kel)))
+        [] -> kel
+    replayed' = \case
+        e : es -> right (replayKel e es)
+        [] -> error "a history with nothing in it"
+    fieldsOf = \case
+        Object o -> o
+        _ -> error "not an object"
+    -- what grows is told once: what was put away, and then what came
+    joined one other = KeyMap.mapWithKey (rowsBefore (fieldsOf one)) (fieldsOf other)
+    rowsBefore put k v
+        | k `elem` ["movements", "over", "notCounted"]
+        , Array new <- v
+        , Just (Array old) <- KeyMap.lookup k put =
+            Array (old <> new)
+        | otherwise = v
 
 -- | Anna's group as she reads it, to be rewritten by who needs another.
 aGroupAsSeen :: Seen
@@ -503,7 +562,7 @@ fresh World{count} = fromJust (freshFrom (B.replicate 56 (fromIntegral count)))
 -- | What an honest program signs, or why it does not.
 anchorOf' :: Person -> Payload -> World -> Either Text Value
 anchorOf' p payload w@World{kels, end, count} = do
-    here <- if end == "" then pure Nothing else Just . (idOf anna,) <$> sees p w
+    here <- if end == "" then pure Nothing else Just . (idOf anna,) <$> seesOnce Set.empty p w
     first (T.pack . show) $
         signedAnchor (readerOf (idOf p) (seedsOf p)) kels here (fresh w) (1000 + count) payload
 
