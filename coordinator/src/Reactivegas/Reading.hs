@@ -25,6 +25,10 @@ module Reactivegas.Reading (
     reasonName,
     seeGroup,
     seeGroupBy,
+    seeGroupFrom,
+    Earlier (..),
+    nothingEarlier,
+    earlierWith,
     checksOf,
     namesOfChecks,
     Unreadable (..),
@@ -34,7 +38,6 @@ module Reactivegas.Reading (
     -- * A group that waits for its admins
     signedUpTo,
     saidToCome,
-    carriedUpTo,
 
     -- * What there is to ask somebody
     Arrival (..),
@@ -55,6 +58,7 @@ module Reactivegas.Reading (
     Unsigned (..),
 ) where
 
+import Control.Applicative ((<|>))
 import Control.Monad (guard)
 import Data.Aeson (Value (Object), object, (.=))
 import Data.Aeson qualified as Aeson
@@ -66,7 +70,7 @@ import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
 import Data.Foldable (toList)
-import Data.List (groupBy, sortOn)
+import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
@@ -75,9 +79,12 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (Address)
+import KelGroups.GoingBack (Arrived (cameWith), arrivals)
+import KelGroups.GoingBack qualified as GoingBack
 import KelGroups.Group (
     Action (locking, payload, signer),
     Chain,
+    Checkpoint (..),
     Coming (comeTo, comer),
     Config (rulesVersion),
     Group (acceptedKey, coming, config, groupRoster, lastTime, place),
@@ -90,6 +97,8 @@ import KelGroups.Group (
     actionDigest,
     chainActions,
     chainLocked,
+    emptyGroup,
+    fromCheckpoint,
     head,
     moveOf,
     viewOf,
@@ -108,11 +117,10 @@ import KelGroups.Reading (
     Why (..),
     found,
     readAt,
-    readChain,
+    readOn,
     write,
  )
-import KelGroups.Replay (From (Founding), ReplayError (ReplayRuleBroken), lineOf)
-import KelGroups.ServerKey (ServerKey)
+import KelGroups.Replay (From (Founding, Own), ReplayError (ReplayRuleBroken), lineOf)
 import Keri.Crypto.Digest (computeSaid)
 import Numeric.Natural (Natural)
 import Reactivegas.Buying (Buying (Buying, spending), Spending (leavers), judgeOf, knowsByOpinion, nothingYet, toShare)
@@ -187,6 +195,10 @@ readerOf who seeds =
 -- | A group as it is now for one of its members.
 data Seen = Seen
     { chain :: Chain
+    , begun :: (Group, Buying)
+    -- ^ What the reading goes on from: nothing, or what the reader kept
+    , earlier :: Earlier
+    -- ^ Of the actions before that
     , reading :: Reading Buying
     -- ^ After the last action
     , latest :: Group
@@ -215,26 +227,49 @@ data NotCounted = NotCounted
     , why :: Why
     }
 
+{- | What is still to be known of the actions that a reader has put away with
+what they came to.
+-}
+data Earlier = Earlier
+    { earlierCount :: Int
+    , earlierLast :: Maybe Text
+    , earlierSigned :: Integer
+    -- ^ 'signedUpTo' them
+    , earlierIn :: Bool
+    -- ^ Whether the reader was let in by one of them
+    }
+    deriving stock (Eq, Show)
+
+nothingEarlier :: Earlier
+nothingEarlier = Earlier 0 Nothing 0 False
+
+-- | The same once the actions here are put away too, by who reads.
+earlierWith :: Text -> Seen -> Earlier
+earlierWith who seen@Seen{chain, earlier} =
+    Earlier
+        { earlierCount = earlierCount earlier + length actions
+        , earlierLast = Just (head chain)
+        , earlierSigned = signedUpTo seen
+        , earlierIn = earlierIn earlier || any (letsIn who) actions
+        }
+  where
+    actions = chainActions chain
+
+letsIn :: Text -> Action -> Bool
+letsIn who a = case payload a of
+    Genesis{} -> signer a == who
+    Add x -> x == who
+    _ -> False
+
 {- | When the last action before any admin said that the group comes
 somewhere else was signed: how old what is carried there is.
 -}
 signedUpTo :: Seen -> Integer
-signedUpTo Seen{chain} =
-    maximum (0 : [moveTime (moveOf a) | a <- chainActions chain, not (comes (payload a))])
+signedUpTo Seen{chain, earlier} =
+    maximum (earlierSigned earlier : [moveTime (moveOf a) | a <- chainActions chain, not (comes (payload a))])
   where
     comes Come{} = True
     comes _ = False
-
--- | The newest action of what was carried to where a group waits.
-carriedUpTo :: Seen -> Maybe Text
-carriedUpTo Seen{chain} =
-    listToMaybe [actionDigest a | a <- reverse (chainActions chain), isNothing (comesTo a)]
-
--- | Where an action says that the group comes, if it says so.
-comesTo :: Action -> Maybe (Address, ServerKey)
-comesTo a = case payload a of
-    Come to k -> Just (to, k)
-    _ -> Nothing
 
 -- | A group come to a server by its admins' own signatures.
 data Arrival = Arrival
@@ -248,43 +283,43 @@ data Arrival = Arrival
 after the last action the person had seen, and without their own: the
 server it was on then recorded no vote. A vote taken since does not hide it.
 Who was let in after it is not asked: the group was there already.
-
-While a server waits it takes of the group only these signatures, so those
-of one arrival are next to each other. The group did arrive if something
-else was signed after them, or if it is there now.
 -}
 cameBySignatures :: Text -> Set Text -> Seen -> Maybe Arrival
-cameBySignatures who seen Seen{chain, latest = g} =
+cameBySignatures who seen Seen{chain, earlier} =
     listToMaybe
-        [ Arrival (moveTime (moveOf completing)) to (actionDigest completing)
-        | (later, run@(completing : _), older) <- zip3 (Nothing : map Just runs) runs olders
-        , Just (to, k) <- [comesTo completing]
-        , maybe (place g == Just to && acceptedKey g == k) (any (isNothing . comesTo)) later
-        , who `notElem` map signer run
-        , any letIn older
+        [ arrivalOf a
+        | a <- reverse (arrivals chain)
+        , let digest = actionDigest (GoingBack.arrival a)
+        , digest `Set.member` newer
+        , who `notElem` cameWith a
+        , earlierIn earlier || any (letsIn who) (takeWhile ((/= digest) . actionDigest) actions)
         ]
   where
-    newestFirst = reverse (chainActions chain)
-    runs = groupBy together (takeWhile ((`Set.notMember` seen) . actionDigest) newestFirst)
-    -- what was signed before each run
-    olders = drop 1 (scanl (flip (drop . length)) newestFirst runs)
-    together a b = isJust (comesTo a) && comesTo a == comesTo b
-    letIn a = case payload a of
-        Genesis{} -> signer a == who
-        Add x -> x == who
-        _ -> False
+    actions = chainActions chain
+    newer = Set.fromList (takeWhile (`Set.notMember` seen) (map actionDigest (reverse actions)))
+
+arrivalOf :: Arrived -> Arrival
+arrivalOf a =
+    Arrival (moveTime (moveOf (GoingBack.arrival a))) (GoingBack.arrivedAt a) (actionDigest (GoingBack.arrival a))
 
 {- | What somebody had seen of a group, by whatever record there is of it,
 and the question they said yes to last.
 -}
 data Before = Before
     { hadSeen :: Set Text
-    -- ^ Actions, by digest
+    -- ^ Actions, by digest, those they have given up included
     , notHere :: Maybe Text
     -- ^ The last of them that is not in the group as it is shown
     , knewIt :: Bool
     -- ^ Whether anything says they had seen the group, if only where it was
     , saidYes :: Maybe Text
+    -- ^ To which arrival
+    , knewAdmins :: [Text]
+    -- ^ The admins there were
+    , heardUpTo :: Maybe Integer
+    {- ^ Of who has only an identity file to say what they had seen: when the
+    last of it was signed. Which arrivals were before that is not known by name
+    -}
     }
 
 -- | How the server that shows the group has it.
@@ -296,41 +331,39 @@ data Held = Held
 
 -- | Something to ask before what is shown takes the place of anything.
 data Question = Question
-    { yesTo :: Text
-    -- ^ What a yes is kept as: it holds for what was shown, and no other
-    , askedLacking :: Bool
+    { yesTo :: Maybe Text
+    {- ^ What a yes is kept as: it holds for what was shown, and no other.
+    Nothing where something they had seen is not there and the admins they
+    knew do not stand by that: no yes goes past it
+    -}
     , askedArrival :: Maybe Arrival
     }
 
 {- | The one rule, for every program that shows a group.
 
 Nothing is asked on a server the group has left: there is nothing to go on
-with there. While a server waits, only what is missing is asked about, and
-the yes is for what was brought there. Once it is open, an arrival by the
-admins' signatures is asked about on its own, and the yes holds for that
-arrival. With no arrival to ask about, what is missing is asked about again
-if something else is shown than was; who signed there for the group to come
-has said what there is to say of it.
+with there. Where an action they had seen is not there, they go on only with an
+arrival that more than half of the admins they knew stand by, once they say yes
+to it ("KelGroups.GoingBack"); before that nothing is theirs, whoever brought
+the group. Where nothing is missing, an arrival by the admins' signatures is
+asked about once the server is open. A yes holds for that arrival.
 -}
 questionOn :: Text -> Before -> Held -> Seen -> Maybe Question
-questionOn who Before{hadSeen, notHere, knewIt, saidYes} Held{waitsThere, leftThere} seen@Seen{chain, latest = g}
+questionOn who Before{hadSeen, notHere, knewIt, saidYes, knewAdmins, heardUpTo} Held{waitsThere, leftThere} seen
     | leftThere = Nothing
-    | waitsThere = lacking
-    | knewIt
-    , Just came <- cameBySignatures who hadSeen seen =
-        unsaid (Question ("arrived " <> arrivalDigest came) (isJust notHere) (Just came))
-    | signed
-    , Just gone <- notHere
-    , Just yes <- saidYes
-    , ("lacks " <> gone <> " ") `T.isPrefixOf` yes =
-        Nothing
-    | otherwise = lacking
+    | isJust notHere = maybe (Just (Question Nothing arrival)) answered back
+    | otherwise = answered =<< arrival
   where
-    unsaid q = q <$ guard (saidYes /= Just (yesTo q))
-    lacking =
-        notHere >>= \gone ->
-            unsaid (Question ("lacks " <> gone <> " " <> fromMaybe "" (carriedUpTo seen)) True Nothing)
-    signed = any (\a -> signer a == who && fmap fst (comesTo a) == place g) (chainActions chain)
+    answered came = Question (Just (yes came)) (Just came) <$ guard (saidYes /= Just (yes came))
+    yes came = "arrived " <> arrivalDigest came
+    arrival = guard (knewIt && not waitsThere) *> cameBySignatures who hadSeen seen
+    back = guard (not waitsThere) *> (arrivalOf <$> GoingBack.asks who known came')
+    came' = arrivals (chain seen)
+    known =
+        GoingBack.Known
+            { GoingBack.knownAdmins = knewAdmins
+            , GoingBack.knownArrivals = [arrivalDigest a | a <- map arrivalOf came', arrivalDigest a `Set.member` hadSeen || maybe False (arrivedAt a <=) heardUpTo]
+            }
 
 {- | The admins of a group that waits at an address who have said that it
 goes on there.
@@ -340,7 +373,7 @@ saidToCome g there =
     [x | x <- admins (groupRoster g), any (\c -> comer c == x && comeTo c == there) (coming g)]
 
 {- | What a member has seen of a group: every action, by digest, and when
-it was signed. Oldest first.
+it was signed. Oldest first, and none that the reader has put away.
 -}
 type Actions = [(Text, Integer)]
 
@@ -430,10 +463,20 @@ seeGroup = seeGroupBy buyingProgram
 
 -- | The same, by a program that is not the one everybody has.
 seeGroupBy :: Program Buying -> Reader -> Integer -> Map Text MemberKel -> Set Text -> Text -> Text -> Either Unreadable Seen
-seeGroupBy program me now kels checked group digest = do
-    chain <- first lineRefused (lineOf Founding kels group digest)
+seeGroupBy program = seeGroupFrom program Nothing
+
+{- | The same from the reader's own checkpoint, with what is still to be known of
+what came before it, and histories that go on from there.
+-}
+seeGroupFrom :: Program Buying -> Maybe (Checkpoint, Earlier, Maybe Countersigned) -> Reader -> Integer -> Map Text MemberKel -> Set Text -> Text -> Text -> Either Unreadable Seen
+seeGroupFrom program from me now kels checked group digest = do
+    chain <- first lineRefused (lineOf (maybe Founding (\(c, _, _) -> Own c) from) kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    reading <- first stoppedBy (readChain program me kels checked chain)
+    let on = readOn (from >>= \(_, _, signedFor) -> signedFor) program me kels
+    begun <- case from of
+        Nothing -> Right (emptyGroup, start program)
+        Just (c, _, _) -> (pointState c,) . readState <$> first stoppedBy (on Set.empty (fromCheckpoint c))
+    reading <- first stoppedBy (on checked chain)
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
     (latest, now'@(Buying money supply _ notebook)) <-
@@ -442,6 +485,8 @@ seeGroupBy program me now kels checked group digest = do
     pure
         Seen
             { chain
+            , begun
+            , earlier = maybe nothingEarlier (\(_, e, _) -> e) from
             , reading
             , latest
             , money

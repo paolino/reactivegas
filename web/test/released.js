@@ -96,7 +96,7 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
   await said(anna, T.done.comeSigned);
 
   // the file is older than what bruno and dora have read since: they are told,
-  // and do not go on by themselves
+  // and go on only because more than half of the admins chose it
   const refusedFor = async (flag, ...args) => {
     try {
       await cli(...args);
@@ -106,13 +106,12 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
     return false;
   };
   const follow = (who, ...flags) => [home(who), "group", "follow", "--server", there, ...flags];
-  check(await refusedFor("--anyway", ...follow("bruno")), "what is missing is not told to an admin");
-  await cli(...follow("bruno", "--anyway"));
-  await cli(home("bruno"), "group", "come");
+  const come = (...flags) => [home("bruno"), "group", "come", "--server", there, ...flags];
+  check(await refusedFor("lacks actions you have seen", ...come()), "what is missing is not told to an admin");
+  await cli(...come("--yes"));
   // a member is asked too before going on where the admins brought the group
-  check(await refusedFor("--anyway", ...follow("dora")), "what is missing is not told to a member");
-  check(await refusedFor("--yes", ...follow("dora", "--anyway")), "a member follows without being asked");
-  await cli(...follow("dora", "--anyway", "--yes"));
+  check(await refusedFor("--yes", ...follow("dora")), "a member follows without being asked");
+  await cli(...follow("dora", "--yes"));
   check((await shown("dora")).money.accounts[made.ids.dora] === 3000, "the new server has not what the file had");
 
   await again(anna);

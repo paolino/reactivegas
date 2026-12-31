@@ -311,11 +311,13 @@ leggerla solo tu.
 ## Ripristinare una copia di sicurezza
 
 Una copia contiene ciò che era stato firmato fino al momento in cui è stata fatta.
-Ciò che è stato firmato dopo non c'è, e va firmato di nuovo: di' ai membri da quale
-giorno. Chi era stato aggiunto dopo va aggiunto di nuovo, e i permessi di creare un
-gruppo vanno dati di nuovo. Ai membri che avevano visto quello che manca lo dicono
-la loro pagina e il loro comando: vedi
-[Quando mancano delle azioni](guide/server.md#when-actions-are-missing).
+Ciò che è stato firmato dopo non c'è, e i membri che l'avevano visto non firmano nulla
+finché il server non ce l'ha di nuovo: lo dicono la loro pagina e il loro comando. Chi ha
+il gruppo con quelle azioni, soprattutto un responsabile, te lo dà in un file, e tu lo
+carichi con `reactivegas recover` prima che si firmi altro. Se non le ha nessuno, i
+responsabili scelgono di andare avanti senza: vedi [Quando mancano delle
+azioni](guide/server.md#when-actions-are-missing). I permessi di creare un gruppo vanno
+dati di nuovo.
 
 ```console
 $ sudo systemctl stop reactivegas

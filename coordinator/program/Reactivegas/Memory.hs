@@ -17,17 +17,14 @@ module Reactivegas.Memory (
     remembered,
     signedBefore,
     keepSeen,
-    keepShown,
-    shownBefore,
     seenOn,
     placeSeen,
-    sayYes,
-    goOnWith,
-    dropMissing,
     forgotten,
     Known (..),
     knownOf,
     keepKnown,
+    goBack,
+    givenUpOf,
     keepFrom,
     broughtHad,
     checksKept,
@@ -57,15 +54,15 @@ data Kept = Kept
     { seen :: Actions
     , on :: Map Text (Set Text)
     -- ^ By server, the actions seen on it
-    , shown :: Maybe (Actions, Maybe Text)
-    {- ^ What was on show when something was said missing, and what a yes
-    to it is kept as
-    -}
     , said :: Maybe Said
     -- ^ What the server had signed of what is seen
     , known :: Known
     , checked :: Set Text
     -- ^ The names of the checks
+    , givenUp :: Set Text
+    {- ^ The actions seen that went with another history, when the admins chose
+    the one the group goes on with: none of them is new if it is seen again
+    -}
     }
     deriving stock (Eq)
 
@@ -77,6 +74,10 @@ data Known = Known
     { knownAdmins :: Maybe [Text]
     , agreedTo :: Maybe Text
     , knownAt :: Maybe Text
+    , toldUpTo :: Maybe Integer
+    {- ^ Where only an identity file says what was seen: when the last of it
+    was signed
+    -}
     }
     deriving stock (Eq)
 
@@ -92,7 +93,7 @@ readKept folder group = do
             written <- decodeFileStrict (file folder group)
             pure . fromMaybe none $ written >>= parseMaybe parse
   where
-    none = Kept [] Map.empty Nothing Nothing (Known Nothing Nothing Nothing) Set.empty
+    none = Kept [] Map.empty Nothing (Known Nothing Nothing Nothing Nothing) Set.empty Set.empty
     -- What is known of the group is read one thing at a time: what cannot be
     -- read of it takes nothing else with it
     alone o key = o .:? key <|> pure Nothing
@@ -100,19 +101,19 @@ readKept folder group = do
         Kept
             <$> o .:? "seen" .!= []
             <*> (fromMaybe Map.empty <$> alone o "on")
-            <*> (traverse (\actions -> (actions,) <$> alone o "asked") =<< o .:? "shown")
             <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
-            <*> (Known <$> alone o "admins" <*> alone o "agreed" <*> alone o "server")
+            <*> (Known <$> alone o "admins" <*> alone o "agreed" <*> alone o "server" <*> alone o "told")
             -- read by itself: damaged, it takes nothing else with it
             <*> (namesOfChecks <$> o .:? "checked")
+            <*> (fromMaybe Set.empty <$> alone o "givenUp")
 
 writeKept :: FilePath -> Text -> Kept -> IO ()
-writeKept folder group kept@Kept{seen, on, shown, said, known = Known admins agreed from, checked} = do
+writeKept folder group kept@Kept{seen, on, said, known = Known admins agreed from told, checked, givenUp} = do
     before <- readKept folder group
     unless (before == kept) $ do
         old <- setFileCreationMask 0o077
         createDirectoryIfMissing True (folder </> "seen")
-        encodeFile (file folder group <> ".new") (object ["seen" .= seen, "on" .= on, "shown" .= fmap fst shown, "asked" .= (snd =<< shown), "said" .= fmap Signed said, "admins" .= admins, "agreed" .= agreed, "server" .= from, "checked" .= checked])
+        encodeFile (file folder group <> ".new") (object ["seen" .= seen, "on" .= on, "said" .= fmap Signed said, "admins" .= admins, "agreed" .= agreed, "server" .= from, "checked" .= checked, "told" .= told, "givenUp" .= givenUp])
         _ <- setFileCreationMask old
         renameFile (file folder group <> ".new") (file folder group)
 
@@ -149,8 +150,7 @@ signedBefore :: FilePath -> Text -> IO (Maybe Said)
 signedBefore folder group = said <$> readKept folder group
 
 {- | What was read on a server adds to what is remembered, and never takes
-from it: another command may have read more meanwhile. Nothing being missing
-now, what was on show when something was is past.
+from it: another command may have read more meanwhile.
 -}
 keepSeen :: FilePath -> Text -> Text -> Actions -> Maybe Said -> IO ()
 keepSeen folder group server actions now = change folder group $ \kept ->
@@ -159,39 +159,7 @@ keepSeen folder group server actions now = change folder group $ \kept ->
      in kept
             { seen = seen kept <> filter ((`Set.notMember` held) . fst) actions
             , on = Map.insertWith Set.union server (Set.fromList (map fst actions)) (on kept)
-            , shown = Nothing
             , said = latest
-            }
-
-{- | What the person is looking at when told that actions are missing, and
-what a yes to it is kept as.
--}
-keepShown :: FilePath -> Text -> Actions -> Maybe Text -> IO ()
-keepShown folder group actions asked = change folder group $ \kept -> kept{shown = Just (actions, asked)}
-
-shownBefore :: FilePath -> Text -> IO (Maybe (Actions, Maybe Text))
-shownBefore folder group = shown <$> readKept folder group
-
--- | The person goes on with what they were shown by a server.
-goOnWith :: FilePath -> Text -> Text -> Actions -> IO ()
-goOnWith folder group server actions = change folder group $ \kept ->
-    let there = Set.fromList (map fst actions)
-     in kept
-            { seen = actions
-            , on = Map.insertWith Set.union server there (Set.intersection there <$> on kept)
-            , shown = Nothing
-            , said = Nothing
-            }
-
--- | What was accepted as missing is forgotten, and nothing is added.
-dropMissing :: FilePath -> Text -> Actions -> IO ()
-dropMissing folder group now = change folder group $ \kept ->
-    let there = Set.fromList (map fst now)
-     in kept
-            { seen = filter ((`Set.member` there) . fst) (seen kept)
-            , on = Set.intersection there <$> on kept
-            , shown = Nothing
-            , said = Nothing
             }
 
 -- | The server the person knew the group on, where none is recorded yet.
@@ -199,12 +167,6 @@ keepFrom :: FilePath -> Text -> Text -> IO ()
 keepFrom folder group server = do
     known' <- knownOf folder group
     when (isNothing (knownAt known')) $ keepKnown folder group known'{knownAt = Just server}
-
--- | The person said yes to a question about the group.
-sayYes :: FilePath -> Text -> Text -> IO ()
-sayYes folder group key = do
-    known' <- knownOf folder group
-    keepKnown folder group known'{agreedTo = Just key}
 
 {- | What an identity file says the person had seen: where, the last action
 and the admins. It takes the place of nothing seen later here.
@@ -214,13 +176,30 @@ broughtHad folder group server lastSeen@(digest, at) admins = change folder grou
     let tagged = kept{on = Map.insertWith Set.union server (Set.singleton digest) (on kept)}
      in if any (\(d, t) -> d == digest || t > at) (seen kept)
             then tagged
-            else tagged{seen = seen kept <> [lastSeen], known = (known kept){knownAdmins = Just admins, knownAt = Just server}}
+            else tagged{seen = seen kept <> [lastSeen], known = (known kept){knownAdmins = Just admins, knownAt = Just server, toldUpTo = Just at}}
 
 knownOf :: FilePath -> Text -> IO Known
 knownOf folder group = known <$> readKept folder group
 
 keepKnown :: FilePath -> Text -> Known -> IO ()
 keepKnown folder group known' = change folder group $ \kept -> kept{known = known'}
+
+{- | The admins chose another history for the group, and the person goes on with
+it: what was seen and is not in it is theirs no more.
+-}
+goBack :: FilePath -> Text -> Text -> Actions -> Known -> IO ()
+goBack folder group server actions known' = change folder group $ \kept ->
+    let there = Set.fromList (map fst actions)
+     in kept
+            { seen = actions
+            , on = Map.insertWith Set.union server there (on kept)
+            , said = Nothing
+            , known = known'
+            , givenUp = Set.union (givenUp kept) (Set.fromList (map fst (seen kept)) `Set.difference` there)
+            }
+
+givenUpOf :: FilePath -> Text -> IO (Set Text)
+givenUpOf folder group = givenUp <$> readKept folder group
 
 -- | The names of the checks of the last reading of the group that went through.
 checksKept :: FilePath -> Text -> IO (Set Text)

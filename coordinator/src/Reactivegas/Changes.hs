@@ -14,6 +14,9 @@ module Reactivegas.Changes (
     Gone (..),
     Why (..),
     changesOf,
+    noChanges,
+    changesOn,
+    changesNow,
 ) where
 
 import Data.List (find, foldl')
@@ -90,11 +93,22 @@ data Changes = Changes
 group as it is now.
 -}
 changesOf :: Text -> Group -> [Step] -> Changes
-changesOf reader now steps = since end Nothing Nothing now noted
+changesOf reader now = changesNow reader now . changesOn reader (emptyGroup, noChanges)
+
+-- | What is found before anything has happened.
+noChanges :: Changes
+noChanges = Changes Map.empty [] [] [] False
+
+-- | With the group as it is now, which time alone may have changed.
+changesNow :: Text -> Group -> (Group, Changes) -> Changes
+changesNow reader now (earlier, noted) = since reader earlier Nothing Nothing now noted
+
+{- | What changed, a step at a time, with the group after the last one: a reader
+who keeps both goes on with what is signed later.
+-}
+changesOn :: Text -> (Group, Changes) -> [Step] -> (Group, Changes)
+changesOn reader = foldl' note
   where
-    none = Changes Map.empty [] [] [] False
-    -- beside what is found, the group of the step before
-    (end, noted) = foldl' note (emptyGroup, none) steps
     note (earlier, sofar) Step{by, withdrew, group, counted, before, after, what} =
         let found = case what of
                 Signed who
@@ -103,59 +117,7 @@ changesOf reader now steps = since end Nothing Nothing now noted
                 Did who event -> signed sofar who before event
                 Closed _ p _ -> forget p sofar
                 _ -> sofar
-         in (group, since earlier by withdrew group (noticed counted before after found))
-
-    -- what is different from one group to the next
-    since old by withdrew new sofar
-        -- whoever has just come in is told of nothing older
-        | reader `notElem` members' old
-        , reader `elem` members' new =
-            sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
-        | otherwise =
-            sofar
-                { stopped = stopped sofar <> ended old by withdrew new
-                , chosen = chosen sofar <> elected old new
-                , rulesChanged =
-                    rulesChanged sofar
-                        || not (null (members' old)) && config old /= config new
-                }
-    members' = members . groupRoster
-    admins' = admins . groupRoster
-    open = map proposalId . proposals
-
-    ended old by withdrew new =
-        [ Gone mutation proposer reason
-        | p@Proposal{proposalId, proposer, mutation} <- proposals old
-        , proposalId `notElem` open new
-        , Just reason <-
-            [if withdrew == Just proposalId then Just (WithdrawnBy proposer) else fate old by new p]
-        ]
-    elected old new =
-        [ x
-        | Proposal{proposalId, mutation = Elect x} <- proposals old
-        , proposalId `notElem` open new
-        , x `notElem` admins' old
-        , x `elem` admins' new
-        ]
-    fate old by new Proposal{proposer, mutation}
-        -- it was pointless already, so it changed nothing
-        | Just m <- moot old mutation = Just (Pointless m)
-        | tookEffect new mutation = Nothing
-        | proposer `notElem` members' new = Just (ProposerGone proposer)
-        | Elect _ <- mutation
-        , counted@(first : _) <- presentAdmins new =
-            Just (AdminCounts (maybe first (\b -> if b `elem` counted then b else first) by))
-        | Elect _ <- mutation = Just NotDone
-        | proposer `notElem` admins' new = Just (ProposerNotAdmin proposer)
-        | otherwise = Just NotDone
-    tookEffect g = \case
-        Remove x -> x `notElem` members' g
-        Grant x -> x `elem` admins' g
-        Elect x -> x `elem` admins' g
-        Revoke x -> x `notElem` admins' g
-        Configure c -> config g == (c :: Config)
-        MoveTo a k -> place g == Just a && acceptedKey g == k
-        Accept k -> acceptedKey g == k
+         in (group, since reader earlier by withdrew group (noticed counted before after found))
 
     signed found who money = \case
         OpenPurchase p -> forget p found
@@ -204,3 +166,57 @@ changesOf reader now steps = since end Nothing Nothing now noted
     pledgeOn p u money = do
         c <- find ((== p) . purchaseId) (purchases money)
         pledgeAmount <$> find ((== u) . pledgeMember) (accepted c <> pending c)
+
+-- | What is different from one group to the next.
+since :: Text -> Group -> Maybe Text -> Maybe Text -> Group -> Changes -> Changes
+since reader old by withdrew new sofar
+    -- whoever has just come in is told of nothing older
+    | reader `notElem` members' old
+    , reader `elem` members' new =
+        sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
+    | otherwise =
+        sofar
+            { stopped = stopped sofar <> ended old by withdrew new
+            , chosen = chosen sofar <> elected old new
+            , rulesChanged =
+                rulesChanged sofar
+                    || not (null (members' old)) && config old /= config new
+            }
+  where
+    members' = members . groupRoster
+    admins' = admins . groupRoster
+    open = map proposalId . proposals
+
+    ended old by withdrew new =
+        [ Gone mutation proposer reason
+        | p@Proposal{proposalId, proposer, mutation} <- proposals old
+        , proposalId `notElem` open new
+        , Just reason <-
+            [if withdrew == Just proposalId then Just (WithdrawnBy proposer) else fate old by new p]
+        ]
+    elected old new =
+        [ x
+        | Proposal{proposalId, mutation = Elect x} <- proposals old
+        , proposalId `notElem` open new
+        , x `notElem` admins' old
+        , x `elem` admins' new
+        ]
+    fate old by new Proposal{proposer, mutation}
+        -- it was pointless already, so it changed nothing
+        | Just m <- moot old mutation = Just (Pointless m)
+        | tookEffect new mutation = Nothing
+        | proposer `notElem` members' new = Just (ProposerGone proposer)
+        | Elect _ <- mutation
+        , counted@(first : _) <- presentAdmins new =
+            Just (AdminCounts (maybe first (\b -> if b `elem` counted then b else first) by))
+        | Elect _ <- mutation = Just NotDone
+        | proposer `notElem` admins' new = Just (ProposerNotAdmin proposer)
+        | otherwise = Just NotDone
+    tookEffect g = \case
+        Remove x -> x `notElem` members' g
+        Grant x -> x `elem` admins' g
+        Elect x -> x `elem` admins' g
+        Revoke x -> x `notElem` admins' g
+        Configure c -> config g == (c :: Config)
+        MoveTo a k -> place g == Just a && acceptedKey g == k
+        Accept k -> acceptedKey g == k

@@ -14,7 +14,7 @@ The substrate has two sources.
 
 - **Membership is kelgroups'.** The model imports it from the
   [kelgroups](https://github.com/paolino/kelgroups) repository at a pinned
-  revision (`d7b26592f7471bf4fcbcda8f92a7e3276374c887`, directory
+  revision (`339da6bef219d1696fa20fcfb882ad9845ca1479`, directory
   `lean/KelGroups/Sovereign`). It is not restated here or in this repository's
   Lean.
 - **The interpretation of a log and the vote machine are this repository's**,
@@ -245,9 +245,12 @@ come to wait for it (`lean:KelGroups.moved_group_money_stands`). A server given 
 copy holding all that was recorded has the same accounts
 (`lean:KelGroups.moved_money_is_the_same`). Both are laws of the model's server,
 which, given a copy the admins did not move to it, waits for them to say that the
-group comes. The program's server waits in the same way, with one exception:
-`reactivegas recover`, run by whoever runs the server, serves such a group at
-once. That step is not in the model, and neither law speaks of it.
+group comes. Whoever runs the server has `reactivegas recover`. A copy holding
+all that a server serving the group has, and more, is taken and the group goes on:
+the model's server does the same. With `--over`, for a copy that lacks some of
+what the server had, the server puts away what it had and waits, and the admins
+say that the group comes: this too is in the model. One step is not: a group the
+server does not have at all is served at once, and neither law speaks of it.
 
 **Histories.** `lean:KelGroups.History` is what admitted actions reach from the
 empty chain. Along a history the group keeps an admin while it has members

@@ -4,10 +4,12 @@
 module Reactivegas.Memory
   ( Actions
   , remembered
+  , givenUp
+  , giveUp
   , said
   , keepSaid
   , keep
-  , goOn
+  , renew
   , forget
   , Had
   , admins
@@ -110,10 +112,23 @@ keep group actions = do
   let more = Array.filter (\a -> not (Set.member (fst a) held)) actions
   unless (Array.null more) $ write group (before <> more)
 
--- | The person goes on with what they were shown, and what the server had
--- | signed of the rest is no longer asked of it.
-goOn :: String -> Actions -> Effect Unit
-goOn group actions = write group actions *> Browser.remove (saidKey group)
+-- | The group was put away up to its last action: that alone is remembered beside
+-- | it.
+renew :: String -> Effect Unit
+renew group = remembered group >>= write group <<< Array.takeEnd 1
+
+-- | The actions seen that went with another history, when the admins chose the
+-- | one the group goes on with. They are remembered no more, and none of them is
+-- | new if it is seen again.
+givenUp :: String -> Effect (Array String)
+givenUp group = fromMaybe [] <$> stored ("given-up:" <> group)
+
+giveUp :: String -> Array String -> Effect Unit
+giveUp group gone = unless (Array.null gone) do
+  before <- givenUp group
+  Browser.save ("given-up:" <> group) (stringify (encodeJson (Array.nub (before <> gone))))
+  seen <- remembered group
+  write group (Array.filter (\a -> not (Array.elem (fst a) gone)) seen)
 
 forget :: String -> Effect Unit
 forget group = Browser.remove (key group) *> Browser.remove (saidKey group)

@@ -114,7 +114,6 @@ examples =
     , (["group", "withdraw"], ["FHwg0645wu"])
     , (["group", "present"], [])
     , (["group", "leave"], [])
-    , (["group", "go-on"], [])
     , (["group", "download"], ["choir.group"])
     , (["group", "move"], ["https://gas.example.org"])
     , (["group", "accept-server"], [])

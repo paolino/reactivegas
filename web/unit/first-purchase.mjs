@@ -74,17 +74,17 @@ assert.deepEqual(said(none, going(100, 0)), []);
 
 // Whoever has nothing recorded for them yet is told where they are, also once
 // enough admins have signed for what they see
-const view = ({ recorded = [], countersigned = Nothing.value } = {}) => ({
+const greets = (me, { recorded = [], countersigned = Nothing.value } = {}) => greeted({
   members: ["anna", "bruno"],
   admins: ["anna"],
-  movements: recorded.map((account) => ({ lines: [{ account }] })),
+  moved: recorded.includes(me),
   countersigned,
-});
-assert.ok(greeted(view())("bruno"), "a member with nothing recorded is not greeted");
-assert.ok(greeted(view({ recorded: ["anna"] }))("bruno"), "another's money hides the greeting");
-assert.ok(!greeted(view({ recorded: ["bruno"] }))("bruno"), "who has money recorded is greeted");
-assert.ok(!greeted(view())("anna"), "an admin who was let in by nobody is greeted");
-assert.ok(greeted(view({ countersigned: Just.create({ by: "carla", signed: ["carla"], missing: [], enough: true }) }))("anna"), "an admin who was just let in is not");
-assert.ok(!greeted(view())("dora"), "who is no member is greeted");
+})(me);
+assert.ok(greets("bruno"), "a member with nothing recorded is not greeted");
+assert.ok(greets("bruno", { recorded: ["anna"] }), "another's money hides the greeting");
+assert.ok(!greets("bruno", { recorded: ["bruno"] }), "who has money recorded is greeted");
+assert.ok(!greets("anna"), "an admin who was let in by nobody is greeted");
+assert.ok(greets("anna", { countersigned: Just.create({ by: "carla", signed: ["carla"], missing: [], enough: true }) }), "an admin who was just let in is not");
+assert.ok(!greets("dora"), "who is no member is greeted");
 
 console.log("first purchase: sums, prices with tax, delivery and the greeting are as they are said");

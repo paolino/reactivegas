@@ -90,7 +90,8 @@ pagina confronta. Il gruppo è arrivato con le firme dei responsabili e non con 
 voto, perciò prima di continuare legge, una volta: da quale server viene e quando,
 chi sono lì i responsabili, e quali di quelli che conosceva non lo sono. Preme **Continua
 lo stesso** o **Scegli un altro gruppo**. Se manca qualcosa che aveva visto, legge anche
-quello. Niente di suo viene sostituito se non continua. Un file salvato da una
+quello, e può continuare solo se l'ha scelto [più di metà dei responsabili che
+conosceva](#when-actions-are-missing). Niente di suo viene sostituito se non continua. Un file salvato da una
 versione precedente dice solo su quale server stava il gruppo: non c'è niente da
 confrontare, e il resto lo legge lo stesso.
 
@@ -99,18 +100,15 @@ spostato ancora il gruppo, e non a chi è stato aggiunto solo dopo. Sul server c
 gruppo ha lasciato con un voto non si chiede nulla: lì non c'è niente con cui
 continuare.
 
-Un sì detto mentre il gruppo ancora aspetta vale solo per quello che manca, nella
-copia portata lì. Quando il gruppo riapre, le viene chiesto dell'arrivo. Se invece
-riapre con un voto, da una copia diversa da quella che le era stata mostrata, le
-viene chiesto di nuovo di quello che manca. Non a un responsabile che ha già firmato
-lì perché il gruppo venisse.
+Mentre il gruppo ancora aspetta non le viene chiesto nulla. Lì legge a che punto è, e che
+cosa manca, nella copia portata lì, di quello che aveva visto.
 
 ```console
 $ reactivegas group follow --server https://new.example.org
 ```
 
 Il comando chiede lo stesso prima di continuare (`--yes` risponde per te). Rifiuta
-quando mancano azioni che avevi visto, a meno che non aggiungi `--anyway`, e tiene
+quando mancano azioni che avevi visto e i responsabili che conoscevi non l'hanno scelto, e tiene
 una copia di tutto il gruppo come la scrive `group download`.
 
 **Quello che niente può impedire.** Chi è stato responsabile in una copia del gruppo
@@ -134,15 +132,43 @@ e quante. Chi gestisce il server, o un altro membro, potrebbe averle.
 
 Si dice che le ha perse solo del server su cui le avevi viste. Di un altro, per
 esempio dopo aver aperto un file salvato a un nuovo indirizzo, si dice che non ha
-tutto quello che avevi visto: la pagina chiede prima di continuare, e con la riga di
-comando si continua lì con `reactivegas group follow --server INDIRIZZO --anyway`.
+tutto quello che avevi visto.
 
-Non si firma nulla finché non prosegui con quello che il server ha adesso:
+Non si firma nulla finché il server non le ha di nuovo, o finché i responsabili non
+scelgono di andare avanti senza. Nessun browser torna indietro da solo, e nessuno da solo
+può farlo tornare indietro: né tu, né un responsabile, né chi gestisce il server.
 
-- nella pagina, **Prosegui senza**;
-- con la riga di comando, `reactivegas group go-on`.
+**Il server ha meno di prima, e dopo non è stato firmato nulla.** Chi ha le azioni dà il
+gruppo in un file a chi gestisce il server, che lo carica:
 
-Quello che manca non fa parte del gruppo: se serve ancora, firmalo di nuovo.
+```console
+$ reactivegas recover coro.group --data gruppo.db --server https://gas.example.org
+```
+
+Il server accetta una copia che ha tutto quello che ha lui, e di più. A nessuno viene
+chiesto nulla: c'è di nuovo tutto.
+
+**Su quello che era rimasto si è firmato altro, o le azioni non le ha più nessuno.** Allora
+ci sono due storie, o una che è più corta per sempre, e i responsabili scelgono con quale il
+gruppo va avanti. Chi gestisce il server fa ripartire il gruppo dalla copia che hanno
+scelto, e scrive in un file quello che il server aveva, così non si butta via nulla:
+
+```console
+$ reactivegas recover scelta.group --data gruppo.db --server https://gas.example.org --over prima.group
+```
+
+Il server allora aspetta. Più di metà dei responsabili di quella copia deve firmare che il
+gruppo continua da lì: nella pagina **Firma: il gruppo continua qui**, con i comandi
+`reactivegas group come`. A chi manca qualcosa viene detto prima di firmare.
+
+Poi, a chiunque avesse visto quello che non c'è, viene chiesto una volta: quante azioni, da
+quale giorno, quali dei suoi soldi c'erano, e chi sono i responsabili. Prosegue con **Continua
+lo stesso**, o con `reactivegas group follow`. Te lo si chiede solo se lo sostiene più di metà dei responsabili
+**che conoscevi tu**, avendo firmato per questo o avendo firmato qualcosa dopo. Altrimenti il
+tuo browser resta con quello che ha, e dice perché.
+
+Quello che resta fuori non fa più parte del gruppo. Nessuno lo firma di nuovo al posto tuo: se
+serve ancora, lo firma di nuovo chi l'aveva firmato.
 
 Se il server aveva firmato che il gruppo aveva quelle azioni, quella firma è la prova
 che le ha perse o le nasconde. Nella pagina premi **Salva la prova**; la riga di
@@ -157,9 +183,10 @@ andato perso. La pagina e il comando lo dicono, e **Salva quello che l'altro ha
 firmato** conserva la parola del primo server, che prova che le azioni c'erano.
 
 Il tuo browser può avere ancora
-[il gruppo con quelle azioni](#prendere-una-copia-di-tutto-il-gruppo). Allora la pagina lo
-dice: premi **Salva il gruppo in un file** prima di proseguire, e dai il file a chi
-gestisce il server. Dopo **Prosegui senza** la copia nel browser segue il server.
+[il gruppo con quelle azioni](#prendere-una-copia-di-tutto-il-gruppo). Il browser di un
+responsabile le tiene tutte, e allora la pagina lo dice: premi **Salva il gruppo in un
+file** e dai il file a chi gestisce il server. Se prosegui con quello che i responsabili hanno
+scelto, la copia nel browser segue il gruppo: prima salva quella che ha, se vuoi tenerla.
 
 - Se leggi un gruppo per la prima volta, o da un browser o un computer nuovo, non
   puoi sapere che manca qualcosa, e non viene detto nulla.
@@ -168,8 +195,8 @@ gestisce il server. Dopo **Prosegui senza** la copia nel browser segue il server
 - A un gruppo che i suoi responsabili hanno spostato non manca nulla: aprilo al
   nuovo indirizzo.
 - `reactivegas group follow` verso un server che ha meno di quello che avevi
-  visto lo dice, quante azioni e da quale giorno, e prosegue lì solo con
-  `--anyway`.
+  visto lo dice, quante azioni e da quale giorno, e prosegue lì solo se l'hanno
+  scelto i responsabili che conoscevi.
 
 ## Spostare un gruppo su un altro server
 
@@ -191,12 +218,20 @@ ripartire il gruppo su un server; nessuno può firmare con esso, e non ci sono i
 dato agli altri. È quello da conservare nel caso il server vada perso, insieme alla
 [tua identità in un file](identity.md).
 
-Il tuo browser tiene da solo una copia così, e la rinnova ogni volta che leggi il
-gruppo. Tiene anche la pagina. Se il server non risponde, apri lo stesso indirizzo in
-quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai letto l'ultima
-volta, e **Salva il gruppo in un file** ti dà lo stesso file. Lo stesso pulsante c'è
-quando il server risponde ma del gruppo non ha traccia. Non si può firmare nulla
-finché un server non risponde. In **Gruppo**, sotto **La copia del gruppo**, premi **Toglila
+Il tuo browser tiene il punto a cui è arrivato il gruppo, rinnovato ogni volta che lo
+leggi: i conti, gli acquisti, e che cosa è successo ai tuoi soldi. Da lì in poi chiede al
+server solo quello che c'è di nuovo, e così un gruppo si apre in fretta dopo dieci anni
+come dopo dieci giorni. Tiene anche la pagina. Se il server non risponde, apri lo stesso
+indirizzo in quel browser: sotto **Il server non risponde** vedi il gruppo come l'hai
+letto l'ultima volta. Non si può firmare nulla finché un server non risponde.
+
+Il browser di un responsabile tiene anche ogni azione firmata, come il server. Lì **Salva
+il gruppo in un file** ti dà lo stesso file, anche quando il server non risponde o del
+gruppo non ha traccia: con quello il gruppo può ripartire altrove. Un membro che lo vuole
+tutto lo scarica.
+
+Quello che il browser tiene lo può leggere chi usa quel computer, come la pagina stessa.
+In **Gruppo**, sotto **La copia del gruppo**, premi **Toglila
 da questo browser** se il computer non è tuo: lì non resta nessuna copia finché non la
 chiedi di nuovo.
 
@@ -279,7 +314,9 @@ $ reactivegas recover coro.group --data gruppo.db --server https://gas.example.o
 
 I membri continuano poi con `reactivegas group follow --server https://gas.example.org`,
 oppure aprono quell'indirizzo e il file della loro identità. Quello che è stato firmato
-dopo che la copia è stata scaricata non c'è.
+dopo che la copia è stata scaricata non c'è: chi l'aveva visto non prosegue finché qualcuno non
+dà al server una copia più lunga, o finché i responsabili non firmano che il gruppo [va avanti
+senza](#when-actions-are-missing).
 
 Quel server firma con una chiave che il gruppo non ha accettato, e la pagina e il
 comando lo dicono finché i responsabili non la accettano. Chiedi a chi gestisce il

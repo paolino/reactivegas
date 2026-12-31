@@ -307,7 +307,8 @@ private theorem stays_not_waiting {skew : Nat} {judge : Sovereign.Judge}
     {w : Sovereign.Server} {gid : GroupId}
     (moved : w.serves C skew gid = false)
     (notWaiting : w.waits gid = none) (request : Sovereign.Request)
-    (notStarted : ∀ now here copy, request ≠ .start now here gid copy) :
+    (notStarted : ∀ now here copy, request ≠ .start now here gid copy)
+    (notOver : ∀ now here copy, request ≠ .startOver now here gid copy) :
     (w.step C skew judge request).waits gid = none := by
   cases request with
   | host e => exact notWaiting
@@ -335,6 +336,23 @@ private theorem stays_not_waiting {skew : Nat} {judge : Sovereign.Judge}
     | some after =>
       have waits := (Sovereign.start_some C given).2.2.2.2.2.2.1
       simp [Option.getD, waits, Sovereign.upd_other _ _ other, notWaiting]
+  | regain now regained copy =>
+    simp only [Sovereign.Server.step]
+    cases given : w.regain C skew judge now regained copy with
+    | none => exact notWaiting
+    | some after =>
+      rw [Option.getD_some, (Sovereign.regain_some C given).2.2.2.2]
+      exact notWaiting
+  | startOver now here restarted copy =>
+    have other : gid ≠ restarted := by
+      rintro rfl
+      exact notOver now here copy rfl
+    simp only [Sovereign.Server.step]
+    cases given : w.startOver C skew judge now here restarted copy with
+    | none => exact notWaiting
+    | some after =>
+      have waits := (Sovereign.startOver_some C given).2.2.2.2.2.2.1
+      simp [Option.getD, waits, Sovereign.upd_other _ _ other, notWaiting]
 
 /-- **Once a group has moved, its money stands still** where it was: whatever
 a server that is not waiting for it is asked, short of being given a copy of it,
@@ -345,7 +363,8 @@ theorem moved_group_money_stands {w : Sovereign.Server}
     (moved : w.serves C integration.skew gid = false)
     (notWaiting : w.waits gid = none)
     (request : Sovereign.Request)
-    (notStarted : ∀ now here copy, request ≠ .start now here gid copy) :
+    (notStarted : ∀ now here copy, request ≠ .start now here gid copy)
+    (notOver : ∀ now here copy, request ≠ .startOver now here gid copy) :
     interpretChain integration
         ((w.step C integration.skew serverJudge request).state.chain gid)
         = interpretChain integration (w.state.chain gid) ∧
@@ -353,9 +372,9 @@ theorem moved_group_money_stands {w : Sovereign.Server}
         gid = false ∧
       (w.step C integration.skew serverJudge request).waits gid = none := by
   obtain ⟨hchain, _, hserves⟩ :=
-    Sovereign.nothing_after_move C hw moved notWaiting request notStarted
+    Sovereign.nothing_after_move C hw moved notWaiting request notStarted notOver
   exact ⟨congrArg _ hchain, hserves,
-    stays_not_waiting moved notWaiting request notStarted⟩
+    stays_not_waiting moved notWaiting request notStarted notOver⟩
 
 /-- **The money is the same on the other side**: a server given a copy holding
 all that was recorded of the group, and nothing else, has the same accounts,

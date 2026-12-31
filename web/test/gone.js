@@ -1,10 +1,11 @@
 // A server that is there no more. Who had read the group still opens the page,
 // sees the group as they last read it, signs nothing, and has it in a file that
-// a server can start it from. Run with a page of a browser, a server that only
+// a server can start it from, if they are an admin: a member's browser keeps what
+// the group had come to. Run with a page of a browser, a server that only
 // this journey uses and stops, and the words of the page.
 async (page, server, people, T) => {
   const problems = [];
-  const { card, again, idle, press, said, person, create, join, keep, close } =
+  const { card, again, idle, press, said, person, create, join, promote, keep, close } =
     people(page.context().browser(), server.url, T, problems, { lasting: true });
   const check = (ok, what) => {
     if (!ok) throw new Error("gone: " + what);
@@ -43,9 +44,10 @@ async (page, server, people, T) => {
   await create(anna);
   await join(anna, bruno);
   await deposit("30");
+  await promote(anna, bruno);
   await again(bruno);
   check((await settled(bruno)) === 11, "the page is not kept whole");
-  await card(bruno, T.kept.cardTitle).getByText(T.kept.here).waitFor();
+  await card(bruno, T.kept.cardTitle).getByText(T.kept.hereWhole).waitFor();
   const given = await saves(bruno, T.group.title, T.moved.download);
 
   // The rules answer a page of their own release and no other
@@ -143,17 +145,24 @@ async (page, server, people, T) => {
   check((await tooOld.count()) === 0, "the new page is said to be old");
   await slowly();
 
-  // the last copy is not removed with one press, and can be put back from what
-  // is on show
+  // the last copy is not removed with one press, and is put back from the server
   await press(bruno, T.kept.cardTitle, T.kept.remove);
   await card(bruno, T.kept.cardTitle).getByText(T.kept.lastOne).waitFor();
   await press(bruno, T.kept.cardTitle, T.kept.leaveIt);
   await press(bruno, T.kept.cardTitle, T.kept.remove);
   await press(bruno, T.kept.cardTitle, T.kept.removeAnyway);
   await said(bruno, T.kept.removed);
-  check(inOrder(await saves(bruno, T.kept.title, T.kept.save)) === inOrder(given), "the group on show cannot be saved");
+  // what is on show is not the group any more: there is nothing to save
+  for (const [title, name] of [[T.kept.title, T.kept.save], [T.kept.cardTitle, T.kept.allow]])
+    check((await card(bruno, title).getByRole("button", { name, exact: true }).count()) === 0, "a copy that was removed can still be used");
+  await server.start();
+  await again(bruno);
   await press(bruno, T.kept.cardTitle, T.kept.allow);
   await said(bruno, T.kept.keptNow);
+  await again(bruno);
+  await server.stop();
+  await again(bruno);
+  await own.waitFor();
   // asked again, it still does not answer
   await press(bruno, T.kept.title, T.group.readAgain);
   await own.waitFor();
@@ -196,8 +205,21 @@ async (page, server, people, T) => {
   await server.start();
   await again(bruno);
   await deposit("3");
+  await server.stop();
+  server.aside("whole");
+  await server.start();
   await bruno.p.addInitScript(() => {
-    if (sessionStorage.getItem("full")) IDBObjectStore.prototype.put = function () { this.transaction.abort(); };
+    // a disk that is full is said once the page has asked for all it wants
+    if (sessionStorage.getItem("full")) IDBObjectStore.prototype.put = function () {
+      const { transaction } = this;
+      queueMicrotask(() => {
+        try {
+          transaction.abort();
+        } catch {
+          // it was already
+        }
+      });
+    };
   });
   await bruno.p.evaluate(() => sessionStorage.setItem("full", "yes"));
   await again(bruno);
@@ -209,8 +231,9 @@ async (page, server, people, T) => {
   await missing.getByText(T.kept.hasSome).waitFor();
   check((await missing.getByText(T.kept.hasMissing).count()) === 0, "a copy that has a part is said to have all");
   check(inOrder(await saves(bruno, T.lost.title, T.kept.save)) === inOrder(whole), "the part that is here cannot be saved");
-  await press(bruno, T.lost.title, T.lost.goOn);
-  await said(bruno, T.lost.wentOn);
+  // it can be saved, and so can what a server had signed of it: nothing else
+  const offers = (await missing.getByRole("button").allTextContents()).map((name) => name.trim());
+  check(offers.every((name) => [T.kept.save, T.server.saveProof, T.server.saveSigned].includes(name)), "one alone can go on without what is missing");
 
   // The server was started with nothing: this browser has the group
   await server.stop();
@@ -219,7 +242,7 @@ async (page, server, people, T) => {
   await again(bruno);
   const nowhere = T.moved.notHereTitle;
   await card(bruno, nowhere).waitFor();
-  check(inOrder(await saves(bruno, nowhere, T.kept.save)) === inOrder(given), "the group is not saved where the server has nothing");
+  check(inOrder(await saves(bruno, nowhere, T.kept.save)) === inOrder(whole), "the group is not saved where the server has nothing");
   await server.stop();
   server.back("whole");
   await server.start();
@@ -242,16 +265,25 @@ async (page, server, people, T) => {
 
   // Whom the server lets in no more has the group they had read
   await again(anna);
-  // the server has not what they had recorded last
-  await press(anna, T.lost.title, T.lost.goOn);
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
-  await row.locator("summary").click();
-  await row.getByRole("button", { name: T.members.remove, exact: true }).click();
-  await idle(anna);
-  await card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true }).click();
-  await said(anna, T.done.approved);
+  // two admins, so that one of them can be removed by the others
+  const dora = await person("dora");
+  await join(anna, dora);
+  const proposes = async (who, name) => {
+    const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: who.id }) });
+    await row.locator("summary").click();
+    await row.getByRole("button", { name, exact: true }).click();
+    await idle(anna);
+  };
+  await proposes(dora, T.members.grant);
   await again(bruno);
-  check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(whole), "who is out has another group");
+  await press(bruno, T.proposals.title, T.proposals.approve);
+  const last = await saves(bruno, T.group.title, T.moved.download);
+  await again(anna);
+  await proposes(bruno, T.members.remove);
+  await again(dora);
+  await press(dora, T.proposals.title, T.proposals.approve);
+  await again(bruno);
+  check(inOrder(await saves(bruno, T.account.outside, T.kept.save)) === inOrder(last), "who is out has another group");
   await press(bruno, T.account.outside, T.kept.remove);
   await press(bruno, T.account.outside, T.kept.removeAnyway);
   await said(bruno, T.kept.removed);
@@ -263,6 +295,12 @@ async (page, server, people, T) => {
   await join(anna, carla);
   await again(anna);
   await server.stop();
+  // a member sees the group as it was, and has no history to start it again
+  await again(carla);
+  await card(carla, T.kept.title).getByText(T.kept.goesOn).waitFor();
+  await card(carla, T.account.title).waitFor();
+  check((await card(carla, T.kept.title).getByRole("button", { name: T.kept.save }).count()) === 0, "a member is offered a history that is not here");
+  await card(carla, T.kept.cardTitle).getByText(T.kept.here).waitFor();
   server.aside("before");
   await server.start();
   await again(carla);
@@ -283,13 +321,14 @@ async (page, server, people, T) => {
 
   // A copy that is damaged is as none, and the next reading takes its place
   const spoil = (how) => anna.p.evaluate((how) => new Promise((done, fail) => {
-    const opening = indexedDB.open("reactivegas", 1);
+    const opening = indexedDB.open("reactivegas", 2);
     opening.onsuccess = () => {
-      const all = opening.result.transaction("groups", "readwrite"), groups = all.objectStore("groups");
+      const all = opening.result.transaction("kept", "readwrite"), groups = all.objectStore("kept");
+      const group = "somebody";
       groups.openCursor().onsuccess = ({ target: { result: at } }) => {
         if (!at) return;
-        const { histories, ...rest } = at.value;
-        at.update(how === "none" ? rest : { ...rest, histories: { ...histories, [Object.keys(histories)[0]]: null } });
+        const { from, ...rest } = at.value;
+        at.update(how === "none" ? rest : { ...rest, from, news: { [group]: null } });
         at.continue();
       };
       all.oncomplete = () => (opening.result.close(), done());

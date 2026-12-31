@@ -70,9 +70,12 @@ wrote v me name time = Array.any (\s -> s.author == me) (talkedOf v name time)
 overTalked :: View -> Object Int -> String -> Array Past.Over
 overTalked v seen me = if me == "" then [] else Array.filter one v.over
   where
-  one o = let time = overTime v o in
-    unread v seen me o.purchase time > 0
-      && (o.buyer == me || Array.any (\s -> s.member == me) o.shares || wrote v me o.purchase time)
+  one o =
+    let
+      time = overTime o
+    in
+      unread v seen me o.purchase time > 0
+        && (o.buyer == me || Array.any (\s -> s.member == me) o.shares || wrote v me o.purchase time)
 
 -- | A producer the members vote on, and this one has not.
 undecided :: String -> Producer -> Boolean

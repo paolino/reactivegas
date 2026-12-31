@@ -64,21 +64,32 @@ wrong PINs none is taken until the server starts again. The key signs nothing in
 group.
 
 The page outlives its server. The browser keeps the files the page is made of and,
-for each group, every signed action as it last read them, what is written for the
-buying still locked. The server is asked first, always: what is kept is used only
+for each group, what the group has come to: its state as the rules leave it, the last
+action, what the page tells of the past, and the rows of money, of closed purchases and
+of what was not counted, each on the disk by itself and read when it is on show. This
+is open to whoever reads the browser's data. The browser of an admin also keeps every
+signed action, what is written for the buying still locked; a member's keeps none of
+them, since the server and the admins do. The server is asked first, always: what is kept is used only
 when it gives nothing, for the page's files, and does not answer, for the group. The
 files are sent compressed, and a release that takes more than a few seconds to arrive
 opens the next time. If the server takes nothing more from the page that is kept, the
 page says so and offers to wait for the whole new release and open it. A
 group shown from the browser's copy is judged by the same rules, and nothing can be
 signed on it. A server that shows less than the browser has does not replace the
-copy until the member chooses to go on with what the server has, and a server that
-says someone is not a member does not take their copy away.
+copy. No member goes on with less alone: more than half of the admins they knew have
+to stand by it, and then they are asked. A server that says someone is not a member
+does not take their copy away.
 
 The page asks the server only for what came after what it has. In one request it says
 how much of each member's history is in the browser, and it gets the rest, all of the
-same moment. What was there and what came are then judged together from the first
-action, as if all of it had just come. Where the two make no one history, or the group
+same moment. The rules go on from what the group had come to, and take the new actions
+one after the other; the outcome is the one of the whole history
+([proved of the library's model](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/lean/KelGroups/Sovereign/Checkpoint.lean#L210)),
+and the tests read every group they build both
+ways and compare all that the page is told. Then the new state and its rows are written
+together, or not at all, and the new actions are forgotten. Two windows of one browser
+write only on the state they began from: the one that comes second reads again. Where the
+two make no one history, or the group
 or the history of anybody in it ends elsewhere than the server says, the server lost
 something or went on otherwise: nothing is kept of that reading, and the group is read
 again from the server alone.
@@ -174,11 +185,11 @@ has, and says what accounts they saw, so if it opens and agrees for the newcomer
 that admin signed for both. The page and the command that shows the group say how
 many have and who is missing, until it is enough. The newcomer is held back in
 nothing. This is
-[proved of the model](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/lean/KelGroups/Sovereign/Countersigned.lean),
+[proved of the model](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/lean/KelGroups/Sovereign/Countersigned.lean),
 as long as at most half of the admins would sign for what is false.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -298,7 +309,8 @@ show somebody as silent, or a vote as decided, before anything has recorded it.
 
 A reader checks signatures and rules, and remembers the actions it has read of
 each group. When the server no longer has one of them, it says so and nothing is
-signed until the person goes on (see
+signed until the server has it again, or until more than half of the admins the
+person knew choose to go on without it (see
 [When actions are missing](../guide/server.md#when-actions-are-missing)). A first
 reading, or one from a new browser or computer, has nothing to compare with.
 
@@ -420,7 +432,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/d7b26592f7471bf4fcbcda8f92a7e3276374c887/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/339da6bef219d1696fa20fcfb882ad9845ca1479/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the

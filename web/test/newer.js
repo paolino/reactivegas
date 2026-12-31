@@ -36,15 +36,15 @@ async (page, people, T, history, request) => {
   await card(anna, T.group.title).waitFor();
   await anna.p.evaluate(async ({ group, history }) => {
     const db = await new Promise((done, fail) => {
-      const opening = indexedDB.open("reactivegas", 1);
+      const opening = indexedDB.open("reactivegas", 2);
       opening.onsuccess = () => done(opening.result);
       opening.onerror = () => fail(opening.error);
     });
     await new Promise((done, fail) => {
-      const all = db.transaction("groups", "readwrite");
-      const groups = all.objectStore("groups");
+      const all = db.transaction("kept", "readwrite");
+      const groups = all.objectStore("kept");
       const asked = groups.get(group);
-      asked.onsuccess = () => groups.put({ ...asked.result, histories: { ...asked.result.histories, newer: history } }, group);
+      asked.onsuccess = () => groups.put({ ...asked.result, news: { ...asked.result.news, newer: history } }, group);
       all.oncomplete = done;
       all.onerror = () => fail(all.error);
     });

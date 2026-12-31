@@ -14,6 +14,8 @@ globalThis.addEventListener ??= () => {};
 const output = path.resolve(process.argv[2]);
 const load = (module) => import(pathToFileURL(path.join(output, module, "index.js")));
 const { blank, groupPage } = await load("Reactivegas.App");
+const { atStart, noOlder } = await load("Reactivegas.Kept");
+const { All, Some, Nought } = await load("Reactivegas.Server");
 const { vouched } = await load("Reactivegas.Tell");
 const { speaking } = await load("Reactivegas.Languages");
 const { Just, Nothing } = await load("Data.Maybe");
@@ -60,7 +62,7 @@ const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", 
   // what the common fund took of those who were members no more
   .concat([[reader], [bruno], [bruno, carla], [reader, bruno]].map((strangers) => ({ ...moved("pledgeRefused", undefined, bruno), strangers })));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+  ({ purchase: "oil", buyer: who, time: 100, nth: 1, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 // closed when somebody had left: what was not spent of theirs went to the fund
 over.push({ ...over[0], shares: [{ member: bruno, amount: 100, toFund: true }], pledged: { [bruno]: 150 } });
 
@@ -287,6 +289,18 @@ const worlds = [
 // when all that does not count is the reader's, there is nobody else to ask
 worlds.push({ ...worlds[0], name: "only the reader's actions do not count", view: { ...view, notCounted: [view.notCounted.find((n) => n.by === reader)] },
   holds: (t) => /who signed them|chi le ha firmate/.test(t) });
+// a server that lost actions, the group that waits without them, and the group the
+// admins brought without them, once they are asked
+const gone = just({ count: 2, since: 999000, signed: nothing });
+const arrived = just({ at: 999500, url: "https://gas.example.org", digest: "D" });
+const asking = (key) => just({ key, arrived, from: just("https://old.example.org"), knew: just([reader, bruno, carla]), lacks: true });
+worlds.push(
+  { ...worlds[0], name: "a server that lost actions", view: { ...view, missing: gone }, loaded: { copied: true, holding: All.value } },
+  { ...worlds[0], name: "a group that waits without some actions", loaded: { copied: true, holding: Some.value },
+    view: { ...view, missing: gone, waiting: just({ url: "https://gas.example.org", address: "gas", signedUpTo: 999000, said: [bruno], needed: 1 }) } },
+  { ...worlds[0], name: "asked to go on without some actions", view: { ...view, missing: gone }, loaded: { copied: true, holding: All.value, question: asking(just("arrived D")), dropped: movements } },
+  { ...worlds[0], name: "nobody to go on with", view: { ...view, missing: gone }, loaded: { question: asking(nothing) } },
+);
 // spoken to, the reader is not then spoken about, and Italian says "senza di te"
 const about = /^(You|Tu), .*(whoever signed|chi l'ha firmata)|senza te\b/;
 
@@ -312,7 +326,7 @@ for (const code of ["en", "it"]) {
     for (const left of world.departures)
     for (const written of [nothing, just(known)]) {
       const shown = { ...world.view, supply: { ...world.view.supply, written, nextProducer: just(4) }, movedTo, departures: left };
-      const loaded = { group: "G", head: "h", histories: {}, view: shown, question: nothing, from: nothing };
+      const loaded = { group: "G", head: "h", base: atStart, view: shown, older: noOlder, read: 0, copied: false, holding: Nought.value, own: false, question: nothing, dropped: [], from: nothing, ...world.loaded };
       const state = {
         ...blank,
         server: "s",

@@ -158,22 +158,25 @@ async (page, [old, fresh, forged], people, T) => {
   check((await asked(dora).count()) === 0, "it is asked a second time");
 
   // A third server, and the early file: anna, its only admin then, brings it
-  // alone
+  // alone. That takes nobody back to it, not even her: the group she had seen
+  // has three admins
   await giveFile(anna, forged, early);
   await openIdentity(anna, annas);
-  await asked(anna).getByText(T.elsewhere.lacks).waitFor();
-  check((await waits(anna).getByRole("button", { name: T.elsewhere.sign }).count()) === 0, "it is signed for before what it lacks is read");
-  await press(anna, T.elsewhere.questionTitle, T.elsewhere.goOn);
+  await waits(anna).getByText(T.elsewhere.waitsWithout("\u0000").split("\u0000")[0]).waitFor();
   await press(anna, T.elsewhere.waitingTitle, T.elsewhere.sign);
-  await card(anna, T.supply.askFor).waitFor();
+  const alone = async (w) => {
+    await asked(w).getByText(T.elsewhere.lacks).waitFor();
+    check((await asked(w).getByRole("button", { name: T.elsewhere.goOn, exact: true }).count()) === 0, "one admin alone takes others back");
+    check((await card(w, T.supply.askFor).count()) === 0, "something can be signed on the other file");
+  };
+  await alone(anna);
 
   // The member is told what is not there and who is no admin there, and keeps
   // what they had
   await arrive(dora, forged, group, doras);
-  await asked(dora).getByText(T.elsewhere.lacks).waitFor();
+  await alone(dora);
   await asked(dora).getByText(lead(T.elsewhere.gone)).waitFor();
   await asked(dora).getByText(bruno.id.slice(0, 10)).first().waitFor();
-  check((await card(dora, T.supply.askFor).count()) === 0, "something can be signed on the other file");
   check((await dora.p.evaluate(() => document.documentElement.scrollWidth)) <= 390, "the question scrolls sideways");
   await press(dora, T.elsewhere.questionTitle, T.elsewhere.notThisOne);
   check((await asked(dora).count()) === 0, "the group that was refused stays on show");

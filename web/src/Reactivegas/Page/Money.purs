@@ -25,8 +25,8 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, instead, note, offered, reading, row, slot, strong, typed, keyed)
+import Reactivegas.Model (at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
+import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, instead, movedRows, note, offered, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -199,7 +199,7 @@ fundCard c = card w.fund.title $
           _ -> []
       )
       v.money.authorizations
-    <> [ Past.fundMovements (reading c) commonFund v.movements ]
+    <> [ movedRows c _.fund commonFund Past.fundMovements ]
   where
   { st, me, admin } = c
   v = c.view
@@ -265,10 +265,6 @@ shareButton c = case readAmount (typed st "share") of
   where
   { st } = c
   w = c.words
-
--- the common fund's name among the accounts, as the rules keep it
-commonFund :: String
-commonFund = "comune"
 
 -- | Cash past what an admin holds has a meaning, so it is not refused: it is
 -- | said, with both figures, and asked again.

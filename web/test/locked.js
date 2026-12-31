@@ -78,27 +78,27 @@ async (page, people, T) => {
   const given = await carla.p.evaluate(() => window.questions
     .map((q) => (typeof q === "string" ? JSON.parse(q) : q))
     .filter((q) => q.ask === "see")
-    .map((q) => (q.checked || []).length));
-  check(given.length > 0 && given.every((names) => names > 0), "a reading is given no kept checks: " + JSON.stringify(given));
+    .map((q) => ({ goesOn: Boolean(q.from), events: Object.values(q.histories).flat().length })));
+  check(given.length > 0 && given.every((q) => q.goesOn && q.events < 5), "a reading does not go on from what is kept: " + JSON.stringify(given));
 
-  // a kept list that was damaged costs time only: the group is shown, also
-  // from the browser's own copy when the server does not answer
-  const damage = (checked) => carla.p.evaluate(async ({ group, checked }) => {
+  // what was kept and is damaged costs time only: the group is shown, also
+  // when the server does not answer if it is only the names of checks
+  const damage = (checked, field = "checked") => carla.p.evaluate(async ({ group, checked, field }) => {
     const db = await new Promise((done, fail) => {
-      const opening = indexedDB.open("reactivegas", 1);
+      const opening = indexedDB.open("reactivegas", 2);
       opening.onsuccess = () => done(opening.result);
       opening.onerror = () => fail(opening.error);
     });
     await new Promise((done, fail) => {
-      const all = db.transaction("groups", "readwrite");
-      const groups = all.objectStore("groups");
+      const all = db.transaction("kept", "readwrite");
+      const groups = all.objectStore("kept");
       const asked = groups.get(group);
-      asked.onsuccess = () => groups.put({ ...asked.result, checked: eval(checked) }, group);
+      asked.onsuccess = () => groups.put({ ...asked.result, [field]: eval(checked) }, group);
       all.oncomplete = done;
       all.onerror = () => fail(all.error);
     });
     db.close();
-  }, { group: anna.id, checked });
+  }, { group: anna.id, checked, field });
   const silent = /\/(groups|challenges|sessions|kel|lists|copies)(\/|$|\?)/;
   const cut = (route) => route.abort();
   const shown = async (how, checked) => {
@@ -116,6 +116,11 @@ async (page, people, T) => {
     await carla.p.context().unroute(silent, cut);
     // what the browser says of the requests cut off here is no fault of the page
     problems.push(...problems.splice(before).filter((said) => !said.includes("Failed to load resource")));
+  }
+
+  for (const [field, value] of [["from", "({})"], ["from", "null"], ["have", "[1]"], ["tips", "({})"], ["news", "({ a: 1 })"], ["latest", "5"], ["count", "null"]]) {
+    await damage(value, field);
+    await shown("with the server answering, " + field, value);
   }
 
   // a first long opening says in plain sight that the group is being opened;
@@ -150,13 +155,13 @@ async (page, people, T) => {
   await anna.p.addInitScript(slow);
   await anna.p.evaluate(async (group) => {
     const db = await new Promise((done, fail) => {
-      const opening = indexedDB.open("reactivegas", 1);
+      const opening = indexedDB.open("reactivegas", 2);
       opening.onsuccess = () => done(opening.result);
       opening.onerror = () => fail(opening.error);
     });
     await new Promise((done, fail) => {
-      const all = db.transaction("groups", "readwrite");
-      all.objectStore("groups").delete(group);
+      const all = db.transaction("kept", "readwrite");
+      all.objectStore("kept").delete(group);
       all.oncomplete = done;
       all.onerror = () => fail(all.error);
     });
