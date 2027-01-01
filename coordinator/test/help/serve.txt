@@ -1,4 +1,4 @@
-Usage: reactivegas serve [--port PORT] [--listen ADDRESS] --data FILE [--web DIR] [--ask-at EMAIL] [--owner-pin PIN] [--name HOST]
+Usage: reactivegas serve [--port PORT] [--listen ADDRESS] --data FILE [--web DIR] [--ask-at EMAIL] [--owner-pin PIN] [--check] [--name HOST]
 
 Run a server, for any number of groups
 
@@ -30,6 +30,10 @@ Available settings:
   Take over the server from its page with this PIN, once, to say there who can create a group: at least 6 letters or numbers
   option: --owner-pin PIN
   env: REACTIVEGAS_OWNER_PIN PIN
+
+  Read every signed action again from the first before serving, and stop if one is not as it was signed; a program of another version always does
+  switch: --check
+  default: False
 
   A name members reach this server under, as in its address, with the port if it has one (default: localhost and 127.0.0.1 with the port)
   option: --name HOST

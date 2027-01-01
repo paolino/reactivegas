@@ -161,7 +161,7 @@ run :: Options -> IO ()
 run (Options folder' command) = do
     folder <- homeFolder folder'
     case command of
-        Serve port listen db web contact pin reached -> serve port listen db web contact pin reached
+        Serve port listen db web contact pin check reached -> serve port listen db web contact pin check reached
         Backup db to -> backup db to
         InFounders db c -> inFounders db c
         Recovering file db at over -> recover file db at over

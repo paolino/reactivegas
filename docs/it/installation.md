@@ -333,6 +333,12 @@ Sposta via tutti i file vecchi, anche quelli il cui nome finisce in `-journal`:
 lasciato accanto a un file ripristinato, uno di quelli lo può rovinare. Poi apri
 la pagina e controlla che il gruppo mostri ciò che ti aspetti.
 
+Il server riparte da dove ogni gruppo era arrivato, che tiene nello stesso file
+accanto alle azioni firmate, e non le rilegge tutte a ogni avvio. Se temi che il
+disco abbia rovinato il file, aggiungi per una volta `--check` alla riga
+`ExecStart`: il server allora rilegge ogni azione dalla prima, e si ferma se una non
+è come è stata firmata. Una versione nuova lo fa sempre al suo primo avvio.
+
 ## Passare a una versione nuova
 
 1. Fai una copia di sicurezza. Se la versione in funzione non ha il comando

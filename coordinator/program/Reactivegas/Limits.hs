@@ -16,6 +16,7 @@ module Reactivegas.Limits (
     noneWritten,
     allowance,
     neverActed,
+    identityNow,
     aDay,
     replay,
     refusal,
@@ -32,11 +33,13 @@ import Data.Either (rights)
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
+import Data.Maybe (isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Group (Hosted (..), admins, decodeAction, members, roster)
-import KelGroups.Kel (MemberKel, kelEvents)
+import KelGroups.Kel (MemberKel, kelEvents, lastSn, standsFrom)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import KelGroups.Kel.Store (MemberKels, personNow)
 import Keri.Event (eventPrefix, eventSequenceNumber)
 import Keri.Kel (SignedEvent (..))
 import Network.HTTP.Types (Status, hContentType, status200, status409, status413)
@@ -165,12 +168,18 @@ allowance Hosted{hostedKels, hostedChains} isAction signed
     who = eventPrefix (event signed)
     kel = Map.lookup who hostedKels
     rosters = map roster (Map.elems hostedChains)
-    already = maybe False ((> eventSequenceNumber (event signed)) . length . kelEvents) kel
+    already = maybe False ((>= eventSequenceNumber (event signed)) . lastSn) kel
     acted = maybe False (not . neverActed) kel
 
--- | Whether a member signed nothing in a group.
+{- | Whether a member signed nothing in a group. Who did has a history that goes
+on from there.
+-}
 neverActed :: MemberKel -> Bool
-neverActed = null . rights . map decodeAction . kelEvents
+neverActed kel = isNothing (standsFrom kel) && null (rights (map decodeAction (kelEvents kel)))
+
+-- | An identity as it stands now, without its history.
+identityNow :: MemberKels s -> Text -> IO (Maybe MemberKel)
+identityNow kels who = Map.lookup who . hostedKels <$> personNow kels who
 
 aDay :: IO Integer -> (Bool -> SignedEvent -> IO (Maybe Integer)) -> Written -> Middleware
 aDay clock most (Written written) app req respond

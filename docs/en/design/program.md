@@ -84,7 +84,7 @@ The page asks the server only for what came after what it has. In one request it
 how much of each member's history is in the browser, and it gets the rest, all of the
 same moment. The rules go on from what the group had come to, and take the new actions
 one after the other; the outcome is the one of the whole history
-([proved of the library's model](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/lean/KelGroups/Sovereign/Checkpoint.lean#L210)),
+([proved of the library's model](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/lean/KelGroups/Sovereign/Checkpoint.lean#L210)),
 and the tests read every group they build both
 ways and compare all that the page is told. Then the new state and its rows are written
 together, or not at all, and the new actions are forgotten. Two windows of one browser
@@ -101,7 +101,7 @@ closed page, it goes on the next time. Nothing read so far is shown or taken as 
 person's own until the end: only there can be said whether something they had seen is
 missing, and whether there is something to ask them. A part is read as it is in the whole
 history
-([proved of the model](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/lean/KelGroups/Sovereign/CheckpointKeys.lean#L104)),
+([proved of the model](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/lean/KelGroups/Sovereign/CheckpointKeys.lean#L104)),
 and the tests read every group they build in parts too, and compare. A server of an
 earlier release gives the history whole, as before, and so is it read where the browser
 keeps nothing or what it had and what the server shows do not fit together.
@@ -117,12 +117,21 @@ The commands do the same. They keep what the group had come to in a small databa
 each group, in the folder with the person's keys, and write it whole or not at all: two
 commands at the same moment leave one group.
 
+The server works from the disk too. It keeps every signed action, and beside them, in the
+same file, what each group had come to; it writes the two together, or not at all. It
+answers from that state, sends the histories from the disk some hundred events at a time,
+and has at most 32 groups in memory, without their past. When it starts it goes on from
+the state only if the same version wrote it and nothing was added to the actions since;
+otherwise, or with `--check`, it judges every action again from the first and makes the
+state anew. It is the same that the page does, and rests on
+[the same proof](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/lean/KelGroups/Sovereign/Checkpoint.lean#L210).
+
 A change of key is an event in the member's own history and no action of the group, so a
 server put back to an older copy can show every action and still take what the replaced
 key signs. Page and commands remember the last event they read of each one's history. A
 server that does not have it any more has lost something, by the same rule as for an
 action: whose old key is back is said, and nothing is signed there
-([proved of the model](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/lean/KelGroups/Sovereign/GoingBack.lean#L159)).
+([proved of the model](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/lean/KelGroups/Sovereign/GoingBack.lean#L159)).
 
 ## Who reads what
 
@@ -215,11 +224,11 @@ has, and says what accounts they saw, so if it opens and agrees for the newcomer
 that admin signed for both. The page and the command that shows the group say how
 many have and who is missing, until it is enough. The newcomer is held back in
 nothing. This is
-[proved of the model](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/lean/KelGroups/Sovereign/Countersigned.lean),
+[proved of the model](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/lean/KelGroups/Sovereign/Countersigned.lean),
 as long as at most half of the admins would sign for what is false.
 
 The library's page on
-[groups only their members can read](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/docs/docs/locked-groups.md)
+[groups only their members can read](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/docs/docs/locked-groups.md)
 says how this is built, and what is proved about it.
 
 ## What the server signs
@@ -462,7 +471,7 @@ counted until they return, and another admin can take their cash over.
 
 Who may remove whom, how long a decision waits and how a group without admins
 gets one again are the group's rules:
-[kelgroups group rules](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/docs/docs/group-rules.md),
+[kelgroups group rules](https://github.com/paolino/kelgroups/blob/7f7020a00266f21067912cd8e63a57a554a87855/docs/docs/group-rules.md),
 at the version this program is built with.
 
 An election has one consequence of those rules that the program states wherever the

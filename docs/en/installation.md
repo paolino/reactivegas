@@ -332,6 +332,12 @@ Move all the old files away, also any whose name ends in `-journal`: left beside
 a restored file, one of those can damage it. Then open the page and check that
 the group shows what you expect.
 
+The server goes on from what each group had come to, which it keeps in the same
+file beside the signed actions, and does not read them all again at each start. If
+you fear that the disk damaged the file, add `--check` to the `ExecStart` line once:
+the server then reads every action again from the first, and stops if one is not as
+it was signed. A new version always does so the first time it starts.
+
 ## Change to a new version
 
 1. Back up. If the version you run has no `backup` command, stop the server

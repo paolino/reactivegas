@@ -22,9 +22,11 @@ import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time.Clock.POSIX (getPOSIXTime)
 import KelGroups.Access (defaultLimits, newAccess)
-import KelGroups.Kel.Store (closeMemberKels, hostedNow, openMemberKels, withRules)
+import KelGroups.Kel.Store (Opening (..), closeMemberKels, openMemberKels, personNow, withRules)
 import KelGroups.Reading (nothingInClear)
 import KelGroups.Server (kelApp)
+import Keri.Event (eventPrefix)
+import Keri.Kel (SignedEvent (event))
 import Network.Wai (FilePart (FilePart), Middleware, mapResponseHeaders, pathInfo, requestMethod)
 import Network.Wai.Application.Static (defaultFileServerSettings, ssListing, ssMaxAge, staticApp)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -34,6 +36,7 @@ import Reactivegas.Alerts (withAlerts)
 import Reactivegas.Buying (judgeOf)
 import Reactivegas.Copies (withCopies)
 import Reactivegas.Founders (isOpen, onlyFounders, openDoor, ownerSays, withFounders)
+import Reactivegas.Help (builtAs)
 import Reactivegas.Limits (aDay, allowance, largest, noneWritten, upTo)
 import Reactivegas.Proof (sayWhy)
 import Reactivegas.Reads (onlyWhoReads)
@@ -50,8 +53,8 @@ import WaiAppStatic.Types (MaxAge (NoCache), ssUseHash)
 server under, and only these names are taken: the ones given, or else the
 loopback names of the port.
 -}
-serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> Maybe Text -> [Text] -> IO ()
-serve port listen db web contact written given = do
+serve :: Int -> Maybe String -> FilePath -> Maybe FilePath -> Maybe Text -> Maybe Text -> Bool -> [Text] -> IO ()
+serve port listen db web contact written check given = do
     when (maybe False ((< 6) . T.length) pin) $
         die "The PIN is too short: give at least 6 letters or numbers (--owner-pin)."
     when (isJust pin && isNothing contact) $
@@ -106,16 +109,21 @@ serve port listen db web contact written given = do
                     <> ": "
                     <> ioeGetErrorString e
     access <- newAccess defaultLimits (`elem` names) clock
-    bracket (withRules (isJust . judgeOf) <$> openMemberKels nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
+    bracket (withRules (isJust . judgeOf) <$> openMemberKels opening nothingInClear clock db `catch` notRead) closeMemberKels $ \kels ->
         withFounders db $ \allowed -> withCopies db milliseconds access kels $ \copies -> withAlerts db milliseconds names access kels $ \alerts -> do
             asked <- onlyFounders contact allowed kels
             door <- openDoor allowed pin
             open <- isOpen door
             sofar <- noneWritten
-            let today = aDay milliseconds (\isAction signed -> (\now -> allowance now isAction signed) <$> hostedNow kels) sofar
+            let today = aDay milliseconds (\isAction signed -> (\now -> allowance now isAction signed) <$> personNow kels (eventPrefix (event signed))) sofar
             handle cannotListen . Warp.runSettings (settings open) . alone . small . onlyWhoReads . copies . alerts . ownerSays milliseconds names contact door allowed . asked . today . sayWhy kels $
                 kelApp access kels (Just (whole (packed (staticApp (pageFiles page)))))
   where
+    -- What another program kept beside the histories is made again from them, and
+    -- of one built by hand nobody can say which it is
+    opening = case builtAs of
+        Just program | not check -> GoingOn (T.pack program)
+        _ -> Checking (foldMap T.pack builtAs)
     -- No other page draws this one inside itself, to lead somebody to press
     -- its buttons unseen. Nothing is said of scripts: a browser of some years
     -- ago knows no way to be allowed WebAssembly alone, and would stop the page

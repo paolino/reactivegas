@@ -40,10 +40,10 @@ import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
 import Database.SQLite.Simple
 import KelGroups.Access (Access, Reader (..), sessionReader)
-import KelGroups.Kel.Store (MemberKels, lookupMemberKel)
+import KelGroups.Kel.Store (MemberKels)
 import Network.HTTP.Types
 import Network.Wai
-import Reactivegas.Limits (neverActed, refusal, skew)
+import Reactivegas.Limits (identityNow, neverActed, refusal, skew)
 import Reactivegas.Locked (Change (..), ListChange (..), signedChange, signedListChange)
 import Reactivegas.Sentences (Own (..))
 import Reactivegas.Tries (Tries, addressOf, noTries, spent, wrong)
@@ -83,7 +83,7 @@ copies c alone clock tries kels app req respond = case (requestMethod req, pathI
         case eitherDecode body >>= parseEither signedChange of
             Left e -> respond (refusal status400 NotAChange (T.pack e))
             Right (change, signedBy) -> do
-                kel <- lookupMemberKel kels (changeIdentity change)
+                kel <- identityNow kels (changeIdentity change)
                 now <- clock
                 if not (maybe False signedBy kel)
                     then respond (refusal status403 NotYours "This is not signed with the present key of that identity.")
@@ -138,7 +138,7 @@ copies c alone clock tries kels app req respond = case (requestMethod req, pathI
             else do
                 kept <- query c "SELECT identity FROM copies WHERE stranger AND copy IS NOT NULL" ()
                 for_ kept $ \(Only i) -> do
-                    kel <- lookupMemberKel kels i
+                    kel <- identityNow kels i
                     unless (maybe True neverActed kel) $
                         execute c "UPDATE copies SET stranger = 0 WHERE identity = ?" (Only (i :: Text))
                 count who
@@ -176,7 +176,7 @@ lists c alone clock access kels app req respond = case (requestMethod req, pathI
                     then respond wrongTime
                     else do
                         writer <- signedInAs
-                        kel <- maybe (pure Nothing) (lookupMemberKel kels) writer
+                        kel <- maybe (pure Nothing) (identityNow kels) writer
                         keep writer (maybe True neverActed kel) change >>= respond
     _ -> app req respond
   where
