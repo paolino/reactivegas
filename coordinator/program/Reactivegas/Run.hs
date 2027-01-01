@@ -3102,7 +3102,16 @@ inProducer h a = \case
                         let number = Producers.nextNumber (Reading.supply (within seen)) (Reading.notebook (within seen))
                         pure (Producers.idOf number, Producers.Introduce number (Producers.Record n about []))
                     )
-                    (\_ _ -> [n <> " is written down. Say what you think of it with: reactivegas producer think " <> Listing.quoted n <> " yes|no WHY"])
+                    ( \seen mine ->
+                        let now = Producers.everyone (Reading.supply (within seen)) (Reading.notebook (within seen))
+                            own = Producers.knownId <$> mine
+                            same = [Producers.knownId k | k <- now, Just (Producers.knownId k) /= own, alike (Producers.recordName (Producers.knownRecord k)) == alike n]
+                            called = if null same then n else fromMaybe n own
+                         in (n <> " is written down. Say what you think of it with: reactivegas producer think " <> Listing.quoted called <> " yes|no WHY")
+                                : [ "There was one with this name already, number " <> T.intercalate ", " same <> ". If it is the same, an admin takes this one off with: reactivegas producer remove " <> called
+                                  | not (null same)
+                                  ]
+                    )
             else signedAbout n (Supply.ProposeProducer n about) $ \p ->
                 if Supply.producerListed p then n <> " is on the group's list." else n <> " is proposed."
     ThinkOfProducer n yes why ->

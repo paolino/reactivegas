@@ -70,8 +70,19 @@ async (page, people, T, folder) => {
   await said(bruno, O.thought);
   await shows(bruno, "Mulino", O.youYes + ". La farina tiene bene la lievitazione");
 
-  // Carla would rather not, and changes nothing of what the group can do
-  await open(carla, "Mulino");
+  // Carla begins to write the same one down, and is told that it is there
+  await again(carla);
+  await go(carla, producers);
+  await line(carla, O.write);
+  await type(carla, "producer-name", "Mulin");
+  await absent(carla, O.write, O.alreadyThere, "a part of a name is taken for the whole");
+  await type(carla, "producer-name", " mulino");
+  await shows(carla, O.write, O.alreadyThere);
+  await seen(carla, "one that is there already");
+  await line(carla, "Mulino");
+
+  // She would rather not buy from it, and changes nothing of what the group can do
+  await shows(carla, "Mulino", "Farina macinata a pietra");
   await type(carla, "think 1", "Consegna quando vuole");
   await press(carla, "Mulino", O.no);
   await said(carla, O.thought);

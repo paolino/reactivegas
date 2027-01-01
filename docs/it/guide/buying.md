@@ -5,6 +5,7 @@
 Un acquisto è sempre da un produttore che il gruppo conosce. In **Produttori**, chiunque
 ne scrive uno sotto **Scrivi un produttore**: il nome, chi è e che cosa vende, e ogni
 riga che merita un titolo suo, come la qualità o la consegna. È subito lì per tutti.
+Se con quel nome ce n'è già uno, la pagina te lo dice mentre scrivi, e te lo apre.
 
 **Di' cosa ne pensi.** Apri la riga del produttore, scrivi perché, e premi **Di' che
 compreresti** o **Di' che preferiresti di no**. Gli altri lo leggono con il tuo nome;

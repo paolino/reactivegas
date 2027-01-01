@@ -2657,6 +2657,16 @@ main = hspec $ do
                         () <$ output w "anna" deposits
                         says w "anna" ["group", "show"] now
 
+        it "says when a producer with that name is already written down" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            once <- output w "bruno" ["producer", "propose", "Farm", "Eggs from the hill"]
+            once `shouldNotSatisfy` ("already" `isInfixOf`)
+            twice <- output w "bruno" ["producer", "propose", "farm", "Eggs"]
+            twice `shouldSatisfy` ("There was one with this name already, number 2. If it is the same, an admin takes this one off with: reactivegas producer remove 3" `isInfixOf`)
+            twice `shouldSatisfy` ("reactivegas producer think 3 yes|no WHY" `isInfixOf`)
+            () <$ output w "anna" ["producer", "remove", "3"]
+            says w "anna" ["producer", "list"] "Farm"
+
         it "lets only allowed people create a group, one each" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort

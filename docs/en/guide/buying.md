@@ -5,7 +5,8 @@
 A purchase is always from a producer the group knows. In **Producers**, any member
 writes one down under **Write down a producer**: the name, who they are and what they
 sell, and any line worth a heading of its own, such as quality or delivery. It is there
-for everybody at once.
+for everybody at once. If one with that name is there already, the page says so while you
+write, and opens it for you.
 
 **Say what you think of it.** Open the producer's line, write why, and press **Say
 you would buy** or **Say you would rather not**. The others read it with your name; you

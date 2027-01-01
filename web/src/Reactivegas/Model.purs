@@ -27,6 +27,7 @@ module Reactivegas.Model
   , learned
   , cameAs
   , namesakes
+  , plain
   , saysCalled
   , groupKey
   , sameTarget
