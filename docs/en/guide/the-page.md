@@ -131,7 +131,7 @@ A row marked *admins* has buttons that only admins see.
 | share out the common fund among the members (*admins*) | **Money** | under **Common fund**, **Ask the admins to share it out**, then **Vote yes**, then **Share it out now** |
 | propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
 | see what moved your money | **Money** | **What moved your account**, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
-| see what was bought | **Purchases** | **Purchases that are over**: each one, and what each one paid |
+| see what was bought | **Purchases** | **Purchases that are over**: each one, what each one paid, and the day the goods arrive when it was said |
 | be waited for again after being silent (*admins*; members only while no admin counts) | **Group** | **Be counted again**, under **You are silent** |
 | say what you are called | **You** | your name under **What you are called**, then **Tell the group** |
 | say how you can be reached | **You** | **How to reach you**, what it is, the number or the name, then **Add** |
@@ -211,7 +211,7 @@ admin now**, until they press **Go on**.
 
 ## When something waits for you
 
-Under **You**, **Tell me**, you can ask this device to tell you, even with the page
+Under **You**, **Notices**, you can ask this device to tell you, even with the page
 closed, when there is something for you: a vote, an order to accept in a purchase you
 opened, or the group that let you in. The browser asks for your permission. It holds for
 the device you press it on and for all your groups on that server; **Stop telling me**
@@ -232,7 +232,7 @@ the only way to be told, and the page among the apps starts empty:
 1. in **Your identity** save a file, or keep a copy on the server;
 2. in Safari press **Share**, then **Add to Home Screen**;
 3. open Reactivegas from there, bring your identity from the file or from the copy, and press
-   **Tell me on this device** in **You**, **Tell me**.
+   **Tell me on this device** in **You**, **Notices**.
 
 ## With the web page
 

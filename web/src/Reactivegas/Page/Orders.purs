@@ -29,7 +29,7 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, seenBy, uneven, mostPaid)
-import Reactivegas.Days (toCome)
+import Reactivegas.Days (dayNamed, toCome)
 import Reactivegas.Page.Days (closedWhy, dayPast)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
@@ -42,6 +42,7 @@ import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
 import Reactivegas.Supply (asks, bare, boxesOf, linesOf, portion, quantity, quantityKey, totals)
 import Reactivegas.Talk (decoded)
+import Reactivegas.Words (Words)
 
 -- | Whom it is from, by which offer, and the request it answers.
 about :: forall m. Card -> Buy -> Array (Html m)
@@ -365,11 +366,15 @@ orders c p b offer = HH.div_ $
   event t = money (encodeJson { t, purchase: b.purchase })
   list = String.joinWith "\n" $ sums <#> \(Tuple g n) ->
     (if g.code == g.title then "" else g.code <> "  ") <> g.title <> ": " <> quantity w g.measure n
-  shares = sharesText p.purchase (map (\x -> { who: name x.member, took: map (portion w offer.goods) x.lines }) paidFor)
+  shares = sharesText w p.purchase b.arrives (map (\x -> { who: name x.member, took: map (portion w offer.goods) x.lines }) paidFor)
 
 -- | Who takes what, to be sent to the group when the goods arrive.
-sharesText :: String -> Array { who :: String, took :: Array String } -> String
-sharesText purchase each = String.joinWith "\n" ([ purchase ] <> map (\x -> x.who <> ": " <> String.joinWith ", " x.took) each)
+sharesText :: Words -> String -> Maybe String -> Array { who :: String, took :: Array String } -> String
+sharesText w purchase arrives each = String.joinWith "\n" ([ purchase ] <> arrival w arrives <> map (\x -> x.who <> ": " <> String.joinWith ", " x.took) each)
+
+-- | The day the goods arrive, where it was said.
+arrival :: Words -> Maybe String -> Array String
+arrival w = maybe [] \day -> [ w.days.arrival (dayNamed w.code day) ]
 
 -- | Sign the order the fields say, where that is pledging: only over the order
 -- | the button was drawn on, and only for the amount it said.
@@ -466,10 +471,13 @@ order p pledging = fresh \l -> do
       after <- H.get
       for_ after.trouble \why -> when again $ complain \w -> w.supply.notPledged (why w)
 
--- | What there is to do with a purchase that was paid: say who takes what.
+-- | What there is to do with a purchase that was paid: know when to come for
+-- | the goods, and say who takes what.
 tookIt :: forall m. Card -> Past.Over -> Array (Html m)
 tookIt c o =
-  if isJust o.why || Array.null each then []
-  else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText o.purchase each)) c.words.supply.copyShares ] ]
+  if isJust o.why then []
+  else map note (arrival c.words arrives)
+    <> if Array.null each then [] else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText c.words o.purchase arrives each)) c.words.supply.copyShares ] ]
   where
+  arrives = o.of >>= _.arrives
   each = Array.filter (not <<< Array.null <<< _.took) (map (\s -> { who: c.name s.member, took: (reading c).took o s.member }) o.shares)

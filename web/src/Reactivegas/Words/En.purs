@@ -69,7 +69,7 @@ en =
       , hide: "Hide them"
       }
   , alerts:
-      { title: "Tell me"
+      { title: "Notices"
       , what: "When something in the group waits for you, such as a vote or an order to accept, this device tells you, even with the page closed."
       , says: "The notice says only that there is something for you and in which group, with no names and no money. The server knows whom to tell, not why."
       , start: "Tell me on this device"
@@ -81,7 +81,7 @@ en =
       , install: "On an iPhone or iPad the page can tell you only when it is among your apps."
       , installFirst: "1. Save your identity to a file, or keep a copy on the server: the page among the apps starts empty. You find both in Your identity."
       , installThen: "2. In Safari press Share, then Add to Home Screen."
-      , installLast: "3. Open Reactivegas from the Home Screen, bring your identity there and come back here, in You, Tell me."
+      , installLast: "3. Open Reactivegas from the Home Screen, bring your identity there and come back here, in You, Notices."
       , started: "You turned notices on, on this device."
       , stopped: "You turned notices off, on this device."
       , notStarted: "Notices were not turned on: the browser or the server did not answer. Try again."
@@ -566,6 +566,7 @@ en =
   , proposals:
       { title: "Proposals"
       , none: "None open."
+      , elsewhere: "Admins, members and rules are decided here. Other votes are open in:"
       , by: \name approvers -> "Proposed by " <> name <> ". Approved by " <> approvers <> "."
       , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent comes back."
       , approve: "Approve"
@@ -922,6 +923,7 @@ en =
       }
   , problem:
       { copyName: "Write a name for the copy: you open it with that name and the password."
+      , tooLong: "This is too long. A name has 80 letters at most, an explanation 2000. Shorten it and try again."
       , purchaseName: "Write a name for the purchase."
       , chooseFile: "Choose the file first."
       , chooseFirst: "Choose one of the answers first."

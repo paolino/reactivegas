@@ -418,6 +418,14 @@ async (page, people, T, folder) => {
   // voted and paid as every purchase
   await back(anna);
   await press(anna, title, T.purchase.ask);
+  // the proposals of the group are others: they say where this vote is
+  await go(anna, T.parts.group);
+  await line(anna, T.proposals.title);
+  await shows(anna, T.proposals.title, T.proposals.none);
+  await shows(anna, T.proposals.title, T.proposals.elsewhere);
+  check((await card(anna, T.proposals.title).getByRole("button", { name: producers, exact: true }).count()) === 0, "a vote is said where there is none");
+  await press(anna, T.proposals.title, purchases);
+  await open(anna);
   await press(anna, title, T.vote.yes);
   await seen(anna, "before paying");
   // an order changed after she read it, and before she pays, is not paid for
@@ -439,6 +447,17 @@ async (page, people, T, folder) => {
   await open(anna);
   await press(anna, title, T.purchase.accept);
   await said(anna, T.done.pledgeAccepted(T.amount(1430))(short(bruno)));
+  // the producer has said when it comes
+  const comes = new Date(Date.now() + 9 * 86400000).toLocaleDateString("sv");
+  await line(anna, T.days.arrivalTitle);
+  await anna.p.locator("input[type=date]:visible").fill(comes);
+  await press(anna, title, T.days.say);
+  await said(anna, T.days.arrivalSaid);
+  const day = await anna.p.evaluate(([day, code]) => new Date(day + "T12:00:00").toLocaleDateString(code, {
+    weekday: "long", day: "numeric", month: "long", ...(day.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: "numeric" }),
+  }), [comes, T.code === "en" ? "en-GB" : T.code]);
+  await open(anna);
+  const itsPlace = anna.p.url();
   // one packet was missing: what it costs is not paid, and goes back
   await press(anna, title, T.purchase.toClose);
   await seen(anna, "closing, with nothing written");
@@ -457,10 +476,27 @@ async (page, people, T, folder) => {
   await press(anna, title, T.purchase.closeNow);
   await said(anna, T.done.closed(T.amount(1300))(T.amount(130)));
   check((await card(anna, title).count()) === 0, "a paid purchase, or its request, is still there");
-  // when the goods arrive, who takes what is there for everybody
-  await line(anna, T.past.overTitle);
+  // when the goods arrive, who takes what is there for everybody: first for who
+  // has paid, and the day to come for them
   await shows(anna, T.past.overTitle, "10 × Spaghetti 500 g");
+  await shows(anna, T.past.overTitle, T.days.arrival(day));
   await seen(anna, "who takes what");
+  await back(anna);
+  await shows(anna, T.past.overTitle, "10 × Spaghetti 500 g");
+  // a link to the purchase goes on showing it
+  await bruno.p.goto(itsPlace);
+  await bruno.p.reload();
+  await idle(bruno);
+  await shows(bruno, T.past.overTitle, T.days.arrival(day));
+  // what is too long is said to be, whatever was written
+  await go(bruno, T.parts.you);
+  await line(bruno, T.called.title);
+  await type(bruno, "own-name", "è".repeat(81));
+  await press(bruno, T.called.title, T.called.save);
+  await alert(bruno, T.problem.tooLong);
+  await type(bruno, "own-name", "è".repeat(80));
+  await press(bruno, T.called.title, T.called.save);
+  await said(bruno, T.done.called);
   await again(bruno);
   await go(bruno, purchases);
   await line(bruno, T.past.overTitle);
@@ -483,6 +519,7 @@ async (page, people, T, folder) => {
   await line(anna, T.purchase.openTitle);
   await type(anna, "purchase", "Verdura");
   await anna.p.locator("select[name=purchase-producer]").selectOption("Cascina Verde");
+  await shows(anna, T.purchase.openTitle, S.withoutOffer);
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await again(bruno);
   await go(bruno, purchases);

@@ -142,6 +142,8 @@ type Words =
   , orderOnly :: String
   -- where ordering is pledging
   , orderPledges :: String
+  -- of a purchase about to be opened, from a producer with no offer
+  , withoutOffer :: String
   , cannotOrder :: String -> String -> String
   , moreCash :: String
   , moreCashAdmin :: String
@@ -378,6 +380,7 @@ en =
   , orderAndChange: \amount -> "Change the order and pledge " <> amount
   , orderOnly: "Order without pledging"
   , orderPledges: "When you order you pledge the money at once: you cannot order more than your account holds."
+  , withoutOffer: "This producer has no offer here: each one will write how much money to put in, not what they want. To order from a list, add the offer first: it cannot be added to a purchase that is open."
   , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> "."
   , moreCash: "Order less, or first give an admin more cash for your account."
   , moreCashAdmin: "Order less, or first give more cash to another admin, who records it on your account."
@@ -612,6 +615,7 @@ it =
   , orderAndChange: \amount -> "Cambia l'ordine e impegna " <> amount
   , orderOnly: "Ordina senza impegnare"
   , orderPledges: "Quando ordini impegni subito i soldi: non puoi ordinare più di quello che hai sul conto."
+  , withoutOffer: "Questo produttore non ha un'offerta qui: ognuno scriverà quanti soldi mettere, non che cosa vuole. Per ordinare da un elenco, aggiungi prima l'offerta: a un acquisto già aperto non si può aggiungere."
   , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> "."
   , moreCash: "Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto."
   , moreCashAdmin: "Ordina di meno, o dai prima altri contanti a un altro responsabile, che li registra sul tuo conto."
