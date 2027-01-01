@@ -1315,11 +1315,16 @@ attend = do
     H.modify_ _ { talk = { group: Just group, read: after, opened } }
     when (after /= read) (keep kept (encodeJson after))
 
--- | What is open can be gone: then one is back where it was opened from.
+-- | What is open can be gone: then one is back where it was opened from. A
+-- | purchase that is over is shown as it ended.
 standing :: State -> State
 standing st = case st.loaded of
-  Just l | not (stands st l st.thing) -> standing st { thing = Part.outer st.thing }
+  Just l | not (stands st l st.thing) -> standing st { thing = next l st.thing }
   _ -> st
+  where
+  next l thing = case thing of
+    [ "purchase", name ] | st.part == Purchases, Array.any (\o -> o.purchase == name) l.view.over -> [ "over", name ]
+    _ -> Part.outer thing
 
 -- | Whether what is open is drawn in this part for who reads the page: nothing is
 -- | left open on an empty screen. An address can name anything.
@@ -1336,6 +1341,7 @@ stands st l thing = thing == [] || case st.part of
     [ "open", which ] -> admin && asksDays (typed st) [ which ]
     [ "open", which, next ] -> admin && asksDays (typed st) [ which, next ]
     [ "over" ] -> true
+    [ "over", name ] -> Array.any (\o -> o.purchase == name) v.over
     [ "talk", name, time ] -> Array.any (\o -> o.purchase == name && show (overTime o) == time) v.over
     _ -> false
   Producers -> case thing of
@@ -1427,6 +1433,8 @@ groupPage kept reader l =
         shared = Array.partition (Parts.needsMe v st.talk.read me) v.money.purchases
         talked = Parts.overTalked v st.talk.read me
         waited = Array.filter (isNothing <<< _.purchase) v.supply.requests
+        ended older = Past.purchasesOver (reading c) (rest c older) \o ->
+          tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime o)) o.purchase (overTime o) ] ]
       in
         [ list "purchases" $
             -- alone, there is nobody to buy with yet
@@ -1448,7 +1456,13 @@ groupPage kept reader l =
           <> map (\r -> let thing = [ "request", r.request ] in Tuple (String.joinWith "\n" thing) (outermost st thing (requestCard c r))) waited
           <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
           <> (if admin then [ Tuple "open" (outermost st [ "open" ] (newPurchase c)) ] else [])
-          <> [ alone [ "over" ] (Past.purchasesOver (reading c) (rest c l.older.over) (\o -> tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime o)) o.purchase (overTime o) ] ]) v.over) ]
+          <> [ alone [ "over" ] (ended l.older.over v.over) ]
+          <>
+            -- only the one that is open: a name can have been used more than once
+            ( case st.thing of
+                [ "over", name ] -> [ alone st.thing (ended 0 (Array.filter (\o -> o.purchase == name) v.over)) ]
+                _ -> []
+            )
           <>
             -- only the one that is open: there may be many
             ( Array.filter (\o -> st.thing == Part.talkOver o.purchase (overTime o)) v.over <#> \o ->

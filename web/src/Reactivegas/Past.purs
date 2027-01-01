@@ -78,6 +78,8 @@ type Over =
       Maybe
         { producer :: String
         , offer :: Maybe String
+        -- the day the goods arrive, where it was said
+        , arrives :: Maybe String
         , orders :: Array { member :: String, lines :: Array { code :: String, quantity :: Number } }
         }
   }

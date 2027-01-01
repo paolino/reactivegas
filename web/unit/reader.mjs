@@ -62,7 +62,7 @@ const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", 
   // what the common fund took of those who were members no more
   .concat([[reader], [bruno], [bruno, carla], [reader, bruno]].map((strangers) => ({ ...moved("pledgeRefused", undefined, bruno), strangers })));
 const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "removed", "notAdmin"].map((why) =>
-  ({ purchase: "oil", buyer: who, time: 100, nth: 1, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
+  ({ purchase: "oil", buyer: who, time: 100, nth: 1, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), arrives: just("2027-01-31"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 // closed when somebody had left: what was not spent of theirs went to the fund
 over.push({ ...over[0], shares: [{ member: bruno, amount: 100, toFund: true }], pledged: { [bruno]: 150 } });
 

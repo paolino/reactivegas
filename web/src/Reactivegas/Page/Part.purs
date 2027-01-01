@@ -41,6 +41,8 @@ offerThing producer offer = [ "producer", producer, offer ]
 -- | Where one goes back to from here.
 outer :: Thing -> Thing
 outer [ "talk", _, _ ] = [ "over" ]
+-- those that are over with one name, out of all of them
+outer [ "over", _ ] = [ "over" ]
 -- the questions about a purchase to open, one after the other
 outer [ "open", _ ] = [ "open" ]
 outer [ "request", request, "until", _ ] = [ "request", request, "until" ]

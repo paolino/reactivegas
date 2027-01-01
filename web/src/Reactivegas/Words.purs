@@ -614,6 +614,8 @@ type Words =
       , approve :: String
       , yoursCounts :: String
       , waitsFor :: String -> String
+      -- before the names of the parts where something else is voted on
+      , elsewhere :: String
       , remove :: String -> String
       , grant :: String -> String
       , revoke :: String -> String
@@ -976,6 +978,7 @@ type Words =
       , openerOfCopy :: String
       , passwordOfFile :: String
       , groupNotYours :: String
+      , tooLong :: String
       , cannotWrite :: String
       , amount :: String
       , somebodyElse :: String
@@ -1226,6 +1229,8 @@ refused words trouble
   -- the server says which of the two it is, when it can
   | trouble.error == "wrongKeys" && trouble.detail == "notHere" = words.moved.notHereTitle <> "."
   | trouble.error == "wrongKeys" && trouble.detail == "olderKey" = words.refusals.notProven
+  -- what was written is the reason, and reading the page again changes nothing
+  | String.contains (String.Pattern "too long") trouble.detail = words.problem.tooLong
   | otherwise = fromMaybe unnamed (Object.lookup trouble.error said)
       where
       said = Object.fromHomogeneous words.refusals

@@ -10,6 +10,7 @@ module Reactivegas.Page.Parts
   , overTalked
   , reasons
   , undecided
+  , voting
   , waiting
   ) where
 
@@ -93,6 +94,17 @@ waiting v seen me = case _ of
   Money -> count (\q -> (map _.t q.target == pure "share" || map _.t q.target == pure "sharing") && unvoted v me q) v.money.questions
   Group -> deciding v me + if absent v me then 1 else 0
   You -> if me == "" || isJust (saysCalled v me) then 0 else 1
+
+-- | Whether anything in a part is being voted on, whoever still has to say.
+voting :: View -> Part -> Boolean
+voting v = case _ of
+  Purchases -> Array.any (asks (_ == "purchase")) v.money.questions
+  Producers -> not (Object.isEmpty v.recordVotes) || Array.any (isJust <<< _.vote) v.supply.producers
+  Money -> Array.any (asks (_ /= "purchase")) v.money.questions
+  Group -> not (Array.null v.proposals)
+  You -> false
+  where
+  asks which q = maybe false (which <<< _.t) q.target
 
 count :: forall a. (a -> Boolean) -> Array a -> Int
 count which = Array.length <<< Array.filter which

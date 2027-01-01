@@ -136,7 +136,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | dividere la cassa comune fra i membri (*responsabili*) | **Soldi** | sotto **Cassa comune**, **Chiedi ai responsabili di dividerla**, poi **Vota sì**, poi **Dividila ora** |
 | proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
 | vedere che cosa ha mosso i tuoi soldi | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
-| vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto e quanto ha pagato ciascuno |
+| vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto, quanto ha pagato ciascuno, e il giorno in cui arriva la merce quando è stato detto |
 | farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Torna a contare**, sotto **Sei in silenzio** |
 | dire come ti chiami | **Tu** | il tuo nome sotto **Come ti chiami**, poi **Dillo al gruppo** |
 | dire come trovarti | **Tu** | **Come trovarti**, che cos'è, il numero o il nome, poi **Aggiungi** |

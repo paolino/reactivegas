@@ -29,6 +29,7 @@
   adopting,
   returning,
   closing,
+  large,
   quicker,
   arriving,
   late,
@@ -86,6 +87,7 @@ let
     const adopting = eval(fs.readFileSync("${adopting}", "utf8"));
     const returning = eval(fs.readFileSync("${returning}", "utf8"));
     const closing = eval(fs.readFileSync("${closing}", "utf8"));
+    const large = eval(fs.readFileSync("${large}", "utf8"));
     const quicker = eval(fs.readFileSync("${quicker}", "utf8"));
     const arriving = eval(fs.readFileSync("${arriving}", "utf8"));
     const late = eval(fs.readFileSync("${late}", "utf8"));
@@ -300,6 +302,7 @@ let
             typing: async () => typing(await at(open), people, words),
             returning: async () => returning(await at(open), people, words),
             closing: async () => closing(await at(open), people, words),
+            large: async () => large(await at(open), people, words),
             quicker: async () => quicker(await at(open), past, people, words, speaking("en")),
             arriving: async () => arriving(await at(open), people, words),
             late: async () => late(await at(open), people, words),
@@ -336,7 +339,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "adopting", "naming", "firststeps", "arriving", "late", "parts", "talking", "opinions", "telling", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "large", "adopting", "naming", "firststeps", "arriving", "late", "parts", "talking", "opinions", "telling", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are

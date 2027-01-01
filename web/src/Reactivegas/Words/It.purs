@@ -571,6 +571,7 @@ it =
   , proposals:
       { title: "Proposte"
       , none: "Nessuna proposta aperta."
+      , elsewhere: "Qui si decide sui responsabili, sui membri e sulle regole. Altre votazioni sono aperte in:"
       , by: \name approvers -> "Proposta da " <> name <> ". Approvata da " <> approvers <> "."
       , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio torna."
       , approve: "Approva"
@@ -927,6 +928,7 @@ it =
       }
   , problem:
       { copyName: "Scrivi un nome per la copia: la aprirai con quel nome e la password."
+      , tooLong: "È troppo lungo. Un nome ha al massimo 80 lettere, una spiegazione 2000. Accorcialo e riprova."
       , purchaseName: "Scrivi un nome per l'acquisto."
       , chooseFile: "Scegli prima il file."
       , chooseFirst: "Scegli prima una delle risposte."

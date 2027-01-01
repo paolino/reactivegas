@@ -15,6 +15,8 @@ import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (Change, departure, isAdmin)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, note, rest, row, strong, them, voters)
+import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.State (Action(..))
 import Reactivegas.Tell as Tell
 
@@ -54,10 +56,12 @@ decisionsCard c = card w.proposals.title $
                   ]
       )
       v.proposals
-  ) <> map (note <<< Tell.stopped w st.names reader) v.stopped
+  ) <> (if Array.null others then [] else [ note w.proposals.elsewhere, row (map (\p -> button st (GoTo p) (Parts.heading w p)) others) ])
+    <> map (note <<< Tell.stopped w st.names reader) v.stopped
     <> map (\x -> note (if x == reader then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
   where
   { st, me, name, reader } = c
+  others = Array.filter (Parts.voting c.view) [ Purchases, Producers, Money ]
   v = c.view
   w = c.words
 

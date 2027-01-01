@@ -51,6 +51,7 @@ import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (
 import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Reading qualified as Reading
+import Reactivegas.Supply (Buy (buyArrives))
 import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionsStall, lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
@@ -543,11 +544,12 @@ purchaseHistory reader name day said h = concatMap purchase (reverse (zip (over 
   where
     -- a name can be used again once its purchase is over
     times = [1 + genericLength (filter ((== overPurchase o) . overPurchase) (take n (over h))) | (n, o) <- zip [0 ..] (over h)]
-    purchase (Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund}, time) =
+    purchase (Over{overPurchase, boughtBy, shares, hadPledged, overAt, overBy, outcome, toFund, wasOf}, time) =
         (overPurchase <> ", " <> ended <> " on " <> day overAt)
             : [ "  " <> name u <> " " <> money v <> returned u
               | Pledge u v <- shares
               ]
+                <> ["  the day the goods arrive: " <> arrives | outcome == Movements.Paid, Just arrives <- [wasOf >>= buyArrives]]
                 <> map ("  " <>) (said overPurchase time)
       where
         ended = case outcome of
