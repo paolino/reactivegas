@@ -1,176 +1,173 @@
 # How the group decides
 
-- One admin alone can **add** a member. A member can **leave** alone, but the last
-  admin cannot leave while there are other members.
-- **Removing** a member, **making** or **unmaking** an admin and **changing the
-  rules** need the approval of at least half of the admins: two of three or of
-  four, three of five. The others approve: the person who proposed can approve
-  only when no other admin is active. A sole admin approves alone.
-- With three or more admins, **the admin who would be removed or unmade has no say**
-  on it: their approval does not count, and at least half of the other admins must
-  approve. Of three admins that is one of the two others, of four or five it is
-  two. As always, not the one who proposed it. With two admins, the other one
-  must agree while they are active. Whoever has no say is offered no **Approve**
-  and is never among those waited for: the page and `group show` tell them that
-  the others decide.
-- An open proposal is judged against the admins the group has at that moment.
-- **Paying for a purchase** and **sharing out the common fund** need the part of
-  the admins chosen with `--majority`.
+- [How is a purchase voted on?](#votes)
+- [How is somebody made an admin, or unmade?](#admins)
+- [How is a member added or removed?](#members)
+- [How are the rules changed?](#rules)
+- [How do I leave?](#leaving)
+- [An admin no longer answers: what can be done?](#silence)
 
-## What is said while waiting
+Who decides what:
 
-The page and `group show` say what a decision still lacks, and what became of one
-that did not take effect.
+| What | Who |
+|---|---|
+| Adding a member | one admin alone |
+| Leaving | each for themselves; the last admin cannot while there are other members |
+| Removing a member, making or unmaking an admin, changing the rules | at least half of the admins: two of three or of four, three of five |
+| Paying for a purchase, sharing out the common fund | the part of the admins the group chose in its **Rules** |
 
-- A vote on a purchase says how many more yes it needs, who can still vote, which
-  silent admins are counted because they voted, and which are not counted. When
-  those who have not voted are not enough, it says either that a silent admin can
-  still come back and say yes, or, if it cannot pass unless a no is changed, who
-  said no, that the buyer can cancel, and that a silent admin who said no can be
-  removed: their no goes with them.
-- A proposal that will take effect with time says when. It waits for nobody.
-- A proposal about somebody who is not in the group any more says that approving
-  it changes nothing.
-- Whoever made a proposal can withdraw it until it takes effect, also when others
-  have approved it: **Withdraw the proposal**, under **Proposals**, or
-  `group withdraw`. Nobody else can. It changes nothing, and the same proposal made
-  again starts with no approvals. One that nobody answers stays open until then.
-- A proposal that stops, for example because whoever made it withdrew it or is no
-  admin any more, or that changes nothing, is said to have done so until you next sign
-  something.
-- A change of the rules is said in the same way, and so is who the members chose
-  as an admin.
+## Voting on a purchase {#votes}
 
-## Changing the rules
+The admins vote, and whoever opened the purchase is one of them. When a purchase waits for your vote, the page shows it among the things that
+wait for you: open it and press **Yes** or **No**. You can change your answer while the vote
+is open.
 
-An admin changes the rules on the page, in **Group** under **Rules**, on the line
-**Change the rules**. The three questions asked when the group was started are there, showing the rules in force: press
-another answer, then **Propose the change**, which appears only when something
-differs. The admins approve it under **Proposals**, and until then the rules stay
-as they are. Proposing is not approving: an only admin presses **Approve** too. If
-the rules changed while the admin was choosing, the page says so, signs nothing, and
-the questions start again from the rules in force. A period set from the command line that is no
-whole number of days is shown as it is, and is kept unless a number of days is
-typed. A group that has moved to another server changes its rules there.
+The vote ends as soon as there are enough yeses, even if not everybody has voted: if the
+buttons are gone, the purchase says what the vote decided. While it is open it says how many
+yeses are missing, and who can still vote.
 
-From the command line, `group change-rules` proposes the same: `--majority` takes
-`more-than-1/2` (more than half), `at-least-2/3` (at least two thirds) or
-`at-least-1/1` (all of them), of the admins who are active or have already voted on
-the purchase, and `--silence` and `--wait` take a time, such as
-`14d`. The command line needs your identity first: see
-[Your identity in more than one place](identity.md).
+If it can no longer pass unless a no changes, it says so: whoever voted no can change their
+mind, and whoever opened the purchase can cancel it.
 
-## Newer rules for the money
+## Making or unmaking an admin {#admins}
 
-Now and then a version of the program brings newer rules for the money. A group is never
-moved to them by updating the program: its admins decide. The page then shows **There are
-newer rules for the money**, in **Group** under **Rules**, with what they change and
-**Propose the newer rules**. The admins answer under **Proposals**, as for any other rule.
+1. In **Group**, open **Members** and then the person's name.
+2. Press **Propose as admin**, or **Propose to end the admin role**.
+3. The other admins open **Proposals** and press **Approve**.
 
-From the moment the vote passes, everybody in the group is on the newer rules. What was
-done until then stays as it is, purchases still open go on by the newer ones, and there is
-no way back. A page or a program from before says that it has not these rules, and shows no
-accounts until it is updated: reloading the page is enough.
+Proposing is not approving: the others approve. Only when no other admin is active does the
+person who proposed approve, so a sole admin opens **Proposals** and presses **Approve**
+themselves.
 
-No group can be moved to rules that do not exist yet: such a proposal is refused.
+As the admins become more, more approvals are needed: an open proposal is judged against the
+admins the group has at that moment. If you make two, the second proposal may need the first
+of them.
 
-The newer rules of today say that
-[a pledge is the most a member pays](buying.md#closing-a-purchase-what-was-not-spent-goes-back),
-and that [the common fund goes back to who bought](money.md#the-common-fund), by how much
-each spent. A group on rules older than both takes them together, with one vote. Groups
-started from now on have them already. From the command line, `group new-rules` proposes
-them.
+With three or more admins, the one who would be removed or unmade has no say on it: the page
+tells them that the others decide. With two, the other one must agree while they are active.
 
-## Leaving or being removed
+Whoever made a proposal can take it back until it takes effect, with **Withdraw the
+proposal**: nothing changes, and the same proposal made again starts from nothing. A proposal
+nobody answers stays open.
 
-Somebody who left or was removed reads nothing that is written afterwards. What
-was written before, they could read, and may have kept.
+## Adding or removing a member {#members}
 
-Settle the money first. The page, before it asks you to confirm, and `group leave`
-say how much goes to the common fund, which purchases are cancelled, and which
-pledges stay in other people's purchases. Where pledges would stay behind,
-`group leave` asks you to type yes first, unless you give `--yes`. If the figures change meanwhile, the
-page shows them again and asks you to confirm again. Before anybody approves a
-removal, the proposal says the same of whoever would be removed. Before anybody
-approves the end of an admin's role, it says which cash is taken out of the
-common fund and which purchases are cancelled.
+One admin is enough to add: [how to invite](start-a-group.md#bring-in) is told apart.
 
-From the command line, `group remove`, `group unmake-admin` and the `group
-approve` that decides a removal or the end of a role say the same before they
-sign. When something would be lost or stay behind, they ask you to type yes,
-unless you give `--yes`.
+To remove, an admin opens the person's name in **Members**, under **Group**, and presses
+**Propose to remove**. The other admins answer in **Proposals**. Before they approve, the
+proposal says what happens to that person's money and purchases.
 
-- Whatever is left on a member's account when they leave or are removed goes to
-  the common fund. Give it back with `money withdraw` before that.
-- A pledge in somebody else's purchase stays in that purchase. If it comes back
-  while its maker is not a member, because the purchase is cancelled or the pledge
-  refused or lowered, it goes to the common fund, and the money history says whose
-  it was. Somebody who has become a member again by then gets it on their account.
-  So the accounts, the common fund and the open purchases always add up to the
-  cash the admins hold.
-- When somebody stops being an admin, the purchases they opened are cancelled,
-  with every pledge returned, and the cash they still hold is taken out of the
-  common fund. Another admin should take it over in **Cash between
-  admins**, or with `money collect`, before that. If they paid from their own pocket instead, what the group owes them
-  stays in the common fund: they should first take cash from another admin.
-- When a former admin hands that cash back later, the admin who receives it
-  records it on a member's account, and that member gives it to the common fund:
-  **Give to the common fund**, or `money donate`.
-- While the common fund is below zero, no new pledge can be made or accepted, no
-  purchase can be paid, and no money can be given back to a member. A pledge
-  already made can still be changed, upwards too. Cash can still be recorded,
-  purchases cancelled, and members can give to the fund from their accounts, which
-  is how it comes back above zero.
+## Changing the rules {#rules}
 
-## When somebody disappears
+In **Group**, under **Rules**, an admin opens **Change the rules**. There are the three
+questions asked when the group was made, with the answers of now: press another answer, then
+**Propose the change**. The admins approve it in **Proposals**, and until then the rules stay
+as they were.
 
-An admin who does nothing in the group for the time given with `--silence` is
-silent. They stay an admin and keep the cash they hold, and are waited for again
-as soon as they do anything in the group, if only this:
+## Newer rules for the money {#new-rules}
 
-```console
-$ reactivegas group present
-```
+Now and then a version of the program brings newer rules for the money. A group never
+takes them only because the program is newer: its admins decide. The page then shows
+**There are newer rules for the money**, in **Group** under **Rules**, with what
+they change and **Propose the newer rules**.
 
-In a vote on a purchase or on sharing the common fund, a silent admin who has not
-voted is not counted: the number of answers needed is reckoned without them. A
-vote they had already cast keeps counting, yes or no, and they stay in that
-number. So silence never turns noes into a yes. While every admin is silent, the
-vote stays open. A vote held by the no of somebody who does not come back can be
-changed only by them: the buyer can cancel the purchase, or the admins can remove
-that admin, or end their role, which takes the no away.
+From the moment the vote passes, the whole group is on the newer rules. What was done before
+stays as it is, the purchases still open go on with the new ones, and there is no way back.
+An older page says that it does not have these rules, and shows no accounts until you reload it.
 
-A decision about members, admins or rules that passes *only* because somebody is
-silent waits for the time given with `--wait` and five minutes more, so that they
-can come back and be counted. The wait starts with the first signature after the
-silence, not with the silence itself: while nobody signs, no wait starts.
-`group show` says until when; coming back later than that changes
-nothing. Votes on purchases do not wait.
+The newer rules of today say that [the pledge is the most a member
+pays](buying.md#set-aside), and that [the common fund goes back to those who
+bought](money.md#common-fund), by what each has spent. Groups made from now on have them already.
 
-If every admin is silent, the members choose a new one, and the page tells each
-member so, under **Your account** in **Money**. Any member proposes one
-who is active, themselves included, and the others approve. In the page, open that
-person's line under **Members** in **Group**, press **Propose as the new admin**,
-and the others press **Approve** under **Proposals**. A member who has been silent
-can only be proposed by themselves: for the others to propose them, they first
-press **Be counted again**, under **You are silent**. With commands (`me` is
-yourself):
+## Leaving or being removed {#leaving}
+
+**Before you leave:**
+
+1. Take your orders away. If the orders are closed, ask whoever opened the purchase to take
+   orders again for as long as you need.
+2. Ask an admin to give your cash back, and wait until they record it: your account should
+   say 0.00 €.
+3. If something you have paid for has yet to arrive, settle with the others who collects it: from
+   outside you see the group no more.
+4. In **You**, open **You in this group** and press **Leave the group**. The page first says
+   what happens to your money, and then asks you to confirm.
+
+An admin first hands the cash they hold to another admin, and whoever receives it records it. Then
+they pay the purchases they opened: those not paid are cancelled when they leave, and the pledges go
+back to the accounts.
+
+Somebody who left or was removed reads nothing that is written afterwards. What was written
+before, they could read, and may have kept.
+
+**If money is left:**
+
+- What is left on the account goes to the common fund.
+- A pledge in an open purchase stays in that purchase. If it comes back, because the purchase
+  is cancelled or costs less, it goes to the common fund; to somebody who has become a member
+  again by then, it goes on their account.
+- When somebody stops being an admin, the purchases they opened are cancelled, with the pledges
+  returned, and the cash they still hold is taken out of the common fund. Another admin takes
+  it over before that, in **Cash between admins**.
+- Whoever paid for the group from their own pocket should first take cash from another admin:
+  otherwise what the group owes them stays in the common fund.
+- When a former admin hands the cash back later, the admin who receives it records it on a
+  member's account, and that member presses **Give to the common fund**.
+
+While the common fund is below zero nobody can pledge anything new, pay a purchase or give money
+back. Cash can be recorded, purchases cancelled, and members can give to the fund: that is how
+it comes back above zero.
+
+## When somebody no longer answers {#silence}
+
+The group chose, in its **Rules**, after how many days an admin who does nothing is no longer
+waited for. They stay an admin and keep the cash they hold, and count again as soon as they do
+anything in the group, or press **Be counted again**.
+
+- **A vote on a purchase** goes on without them, if they have not voted. A vote they already
+  cast keeps counting, yes or no: silence never turns a no into a yes. If their no stops
+  everything, whoever opened the purchase can cancel it, or the admins can end their role, which
+  takes the no away.
+- **A decision about members, admins or rules** that passes only because they are silent waits
+  for the days chosen for that, so that they can come back and have their say. The page says
+  until when. The wait starts with the first thing somebody signs in the group after the silence.
+
+**If every admin is silent**, the members choose a new one, and the page tells each of them so
+in **Money**. In **Group**, under **Members**, a member opens the name of whoever they propose,
+themselves included, and presses **Propose as the new admin**. The others press **Approve** in
+**Proposals**: at least half of the active members are needed, and then the days chosen go by.
+Anything an admin does in the group in the meantime cancels the choice.
+
+A member who has been silent for long first presses **Be counted again**, and can then be proposed.
+
+This is why the days of silence must be many more than those of waiting: whoever is proposed must
+still count when the wait ends. 30 days of silence and 3 of waiting are fine, 2 and 2 are not.
+When you choose the periods the page warns you if they are not enough.
+
+## With commands {#commands}
+
+The command line does the same things, and first needs your identity: see [Your identity in more
+than one place](identity.md). `group show` says what each decision still needs, and until when
+it waits.
+
+- `group withdraw` takes a proposal back, `group approve` approves it.
+- `group change-rules` proposes to change the rules: `--majority` takes `more-than-1/2`,
+  `at-least-2/3` or `at-least-1/1` (everybody); `--silence` and `--wait` take a time, for
+  example `14d`. A time that is not a whole number of days is shown by the page as it is.
+  `group new-rules` proposes the newer rules for the money.
+- `group leave`, `group remove`, `group unmake-admin` and `group approve` say what happens to
+  the money, and when something would be lost they ask you to type yes, unless you give `--yes`.
+- `money collect` takes over the cash of another admin, `money donate` gives to the common fund.
+- `group present` makes a silent admin count again. `new-key` is not enough, because it changes
+  the identity and not the group.
+
+When every admin is silent, this proposes Carla (`me` is yourself) and approves it:
 
 ```console
 $ reactivegas group choose-admin carla
 $ reactivegas group approve LETTERS
 ```
 
-It needs the approval of at least half of the active members, and then waits in
-the same way. The person who proposed approves only when no other member is
-active. Anything an admin does in the group in the meantime cancels it.
-`new-key` is not such an action, because it changes the identity and not the
-group.
-
-Choose a silence time well longer than the waiting time, because whoever is
-proposed must still be counting when the wait ends. With 30 days of silence and 3
-of waiting, the members have 26 days and 23 hours to approve an election. The page
-says that time for the periods you choose. `group create` says it once the group
-is made, and `group change-rules` once the new rules are in force, as they are at
-once for an only admin. All of them warn when nothing is left of it.
-
+A decision that passes only because somebody is silent waits for the time of `--wait` and five
+minutes more. `group create` and `group change-rules` say how long the members then have to
+choose an admin, and warn when nothing is left of it.

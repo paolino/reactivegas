@@ -297,6 +297,8 @@ async (page, flood, people, T) => {
   forget("lea's phone: ");
   forget("lea's tablet: ");
 
+  // their pages would ask for their places again by themselves, sooner or later
+  for (const w of [dora, gino, fabio, early]) await w.p.close();
   await flood(anna.id);
 
   // before being added: the page asks again by itself, and says what is so

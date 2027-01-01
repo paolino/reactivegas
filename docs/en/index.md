@@ -4,6 +4,9 @@ Reactivegas is for a solidarity purchasing group (GAS, *gruppo di acquisto
 solidale*): people who put money together, buy from producers they chose, and share
 out what arrives. It keeps the accounts, in a page that opens on your phone.
 
+**Were you invited?** Open the link you were sent and write your name: there is nothing to make
+first. The steps are in [Your first purchase](guide/first-purchase.md).
+
 ```mermaid
 flowchart LR
     cash["You give cash<br/>to an admin"] --> account["It is on<br/>your account"]
@@ -71,7 +74,7 @@ every moment who holds how much, and for whom.
 | A member whose admins have all disappeared | get an admin again | an admin is still active |
 | Whoever runs the server | give a group a place, and choose who may create one | |
 
-## How it fits together
+## How it fits together {#for-servers}
 
 Every person has keys of their own, kept in their browser or on their computer,
 and signs what they do. The server keeps those signed actions in one file. It
@@ -97,7 +100,7 @@ The web page and the command line read everybody's actions and work the group
 out for themselves, with the same rules. A history that does not hold together is
 refused, not shown.
 
-## For whoever runs a server
+### For whoever runs a server
 
 - [Your group and its server](guide/server.md): what a server can and cannot do, and
   how a group moves.
@@ -108,7 +111,7 @@ refused, not shown.
   and what a server has to be trusted for.
 - [Releases](releases.md): what a release contains and how it is made.
 
-## Where the code is
+### Where the code is
 
 The group itself (members, admins, proposals, silence) is the
 [kelgroups](https://github.com/paolino/kelgroups) library. The rules of the money

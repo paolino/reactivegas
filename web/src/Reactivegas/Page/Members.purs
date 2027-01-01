@@ -19,7 +19,7 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..))
 import Data.Foldable (for_, traverse_)
-import Data.Maybe (Maybe(..), isNothing, maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Effect.Aff.Class (class MonadAff, liftAff)
@@ -29,11 +29,11 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
-import Reactivegas.Contacts (reached)
+import Reactivegas.Contacts (contactsOf, reached)
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
+import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign, tellName)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
@@ -86,6 +86,7 @@ inviting { st, view: v, me, name, words: w } =
   [ slot if isNothing (saysCalled v me) && (name me == w.members.you || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
   , row [ strongKeyed [ "inviter-name" ] st Invite w.invite.somebody ]
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
+  , note w.invite.forAll
   ]
 
 -- | Send an invitation: it says the group's name and who invites, as they are
@@ -106,6 +107,7 @@ invite = do
     when (typedName /= "") do
       rename mine typedName
       H.modify_ \s -> s { inputs = Object.delete "inviter-name" s.inputs }
+      tellName typedName
 
 -- | A member: their account, and what can be done about them.
 memberRow :: forall m. Card -> String -> Html m
@@ -116,7 +118,8 @@ memberRow c i = HH.details_
       , HH.span [ cls "note" ]
           [ HH.text
               ( String.joinWith ", " $ Array.filter (_ /= "")
-                  [ if isAdmin v i then w.members.admin else ""
+                  [ if aside v i > 0.0 then w.members.pledged (w.amount (aside v i)) else ""
+                  , if isAdmin v i then w.members.admin else ""
                   , if at i v.money.cashBoxes /= 0.0 then w.members.holds (w.amount (at i v.money.cashBoxes)) else ""
                   -- a member's silence matters only when they choose an admin
                   , if Array.elem i v.silent && (isAdmin v i || Array.all (\a -> Array.elem a v.silent) v.admins) then w.members.silent else ""
@@ -124,7 +127,7 @@ memberRow c i = HH.details_
               )
           ]
       ]
-  , slot (reached c i)
+  , slot (if i /= c.reader && Array.null (contactsOf v i) then [ note w.reach.notSaid ] else reached c i)
   , HH.code_ [ HH.text i ]
   , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
@@ -156,7 +159,25 @@ askAdd = do
   text <- String.trim <$> input "add"
   H.modify_ _ { adding = Nothing, asked = Nothing }
   if text == "" then complain _.problem.identifierNeeded
-  else whoAsks Nothing text
+  else liftAff (Invitation.pasted text) >>= case _ of
+    Invitation.NoLink -> case Array.find asksOrNames (String.split (String.Pattern " ") text) of
+      Just one -> whoAsks Nothing one
+      Nothing -> complain _.problem.identifierNeeded
+    Invitation.Unheard -> complain _.invite.unheard
+    Invitation.Says (Just (Invitation.Asking r)) -> do
+      here <- H.gets _.group
+      if here /= Just r.group then complain _.refusals.madeForAnotherGroup
+      else do
+        -- as if the link had been opened
+        H.modify_ \s -> s { thing = [ "asker" ], asked = Just r, inputs = Object.delete "add" s.inputs }
+        whoAsks r.who r.request
+    Invitation.Says (Just (Invitation.Invited _)) -> complain _.invite.notARequest
+    Invitation.Says Nothing -> complain _.invite.notWhole
+
+-- | Whether a word, among those pasted, is a request or has the length of an
+-- | identifier.
+asksOrNames :: String -> Boolean
+asksOrNames word = isJust (String.stripPrefix (String.Pattern "reactivegas-request:") word) || String.length word == 44
 
 -- | Who a request, or an identifier alone, is about. It adds nobody.
 whoAsks :: forall o m. MonadAff m => Maybe String -> String -> Handler o m

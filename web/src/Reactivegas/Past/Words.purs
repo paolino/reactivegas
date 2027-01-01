@@ -23,7 +23,9 @@ type Words =
   , cashDonation :: String -> String
   , shared :: String -> String
   , pledge :: String -> String
+  , pledgePaid :: String -> String
   , changed :: String -> String -> String
+  , changedLess :: String -> String -> String
   , refused :: String -> String -> String
   -- what was not spent, when the purchase was closed
   , restBack :: String -> String
@@ -79,7 +81,9 @@ en =
   , cashDonation: \by -> "Donation, recorded by " <> by
   , shared: \by -> "Share of the common fund, recorded by " <> by
   , pledge: \purchase -> "Pledge to " <> purchase
+  , pledgePaid: \purchase -> "Pledge to " <> purchase <> ", now paid"
   , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
+  , changedLess: \purchase by -> "Back from " <> purchase <> ": order made smaller or taken away by " <> by
   , refused: \purchase by -> "Pledge to " <> purchase <> " refused by " <> by
   , restBack: \purchase -> "Not spent on " <> purchase
   , cancelledBy: \purchase by -> "Back from " <> purchase <> ", cancelled by " <> by
@@ -132,7 +136,9 @@ it =
   , cashDonation: \by -> "Donazione, registrata da " <> by
   , shared: \by -> "Quota della cassa comune, registrata da " <> by
   , pledge: \purchase -> "Impegno per " <> purchase
+  , pledgePaid: \purchase -> "Impegno per " <> purchase <> ", ora pagato"
   , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by
+  , changedLess: \purchase by -> "Tornati da " <> purchase <> ": ordine ridotto o tolto da " <> by
   , refused: \purchase by -> "Impegno per " <> purchase <> " rifiutato da " <> by
   , restBack: \purchase -> "Non speso per " <> purchase
   , cancelledBy: \purchase by -> "Impegno per " <> purchase <> " restituito: acquisto annullato da " <> by

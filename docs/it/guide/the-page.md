@@ -69,20 +69,14 @@ Brevi frasi accanto ai pulsanti dicono a che cosa servono. Quando conosci la pag
 in **Tu**, sotto **Spiegazioni**, premi **Nascondile**: questo browser se lo ricorda.
 Gli avvisi sui tuoi soldi o sulla tua identità restano in ogni caso.
 
-Di' una volta come ti chiami: in **Tu**, sotto **Come ti chiami**, scrivi il tuo nome
-e premi **Dillo al gruppo**. Se hai dato un nome quando hai chiesto di entrare, è già
-scritto, e resta in cima a ogni parte finché non lo dici. Da lì tutti nel gruppo ti
-vedono con quel nome. Finché non lo fai, gli altri vedono le prime lettere del tuo
+## Il tuo nome {#names}
+
+Il nome che dai quando chiedi di entrare viene detto al gruppo appena sei dentro. Se non ne
+hai dato uno, dillo in **Tu**: sotto **Come ti chiami** scrivi il tuo nome e premi **Dillo al
+gruppo**. Da lì tutti nel gruppo ti vedono con quel nome. Finché non lo fai, gli altri vedono le prime lettere del tuo
 identificativo; il responsabile che ti ha aggiunto dal tuo link vede il nome con cui
 hai chiesto di entrare. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice
 allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**.
-
-Se vuoi, di' anche come trovarti fuori dalla pagina: in **Tu**, sotto **Come trovarti**,
-scegli il telefono, l'email, WhatsApp, Telegram, Signal o **Altro**, scrivilo e premi
-**Aggiungi**. Lo leggono solo i membri del gruppo, nella tua riga sotto **Membri** e negli
-acquisti che hai aperto. Puoi toglierlo quando vuoi, ma quello vecchio resta nella storia
-del gruppo, dove un membro può ancora trovarlo: scrivi solo quello che daresti a tutti nel
-gruppo, e a chi entrerà dopo. Nessuno controlla che sia davvero tuo.
 
 Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
 una persona. Due persone con lo stesso nome compaiono con alcune lettere del loro
@@ -92,6 +86,17 @@ seconda. Se preferisci vedere qualcuno con un nome tuo,
 premi la sua riga sotto **Membri**, scrivilo e premi **Salva**: lo vedi solo tu, e
 resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con il nome
 del gruppo, sotto **Questo gruppo**.
+
+## Come trovarti {#reach}
+
+Se vuoi, di' anche come trovarti fuori dalla pagina: in **Tu**, sotto **Come trovarti**,
+scegli il telefono, l'email, WhatsApp, Telegram, Signal o **Altro**, scrivilo e premi
+**Aggiungi**. Lo leggono solo i membri del gruppo, nella tua riga sotto **Membri** e negli
+acquisti che hai aperto. Puoi toglierlo quando vuoi, ma quello vecchio resta nella storia
+del gruppo, dove un membro può ancora trovarlo: scrivi solo quello che daresti a tutti nel
+gruppo, e a chi entrerà dopo. Nessuno controlla che sia davvero tuo.
+
+## Se la pagina si è chiusa prima di mostrare il gruppo
 
 Se la pagina si è chiusa prima di mostrare il gruppo, riaprila. Un gruppo già creato
 è nella lista **I tuoi gruppi**: premilo. Dove chiunque può creare un gruppo,
@@ -118,19 +123,19 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | scrivere che cosa offre un produttore | **Produttori** | la riga del produttore, poi **Aggiungi un'offerta** |
 | chiedere qualcosa | **Acquisti** | che cosa ti serve sotto **Chiedi qualcosa**, il produttore, poi **Chiedi al gruppo** |
 | aprire un acquisto (*responsabili*) | **Acquisti** | scrivine il nome sotto **Apri un acquisto**, scegli il produttore e, se c'è, l'offerta, poi **Avanti**: scegli l'ultimo giorno per ordinare, poi quando arriva la merce, e **Apri**; oppure **Apri l'acquisto** in una richiesta |
-| spostare l'ultimo giorno per ordinare, o dire quando arriva la merce, da referente | **Acquisti** | nell'acquisto, **L'ultimo giorno per ordinare** o **Il giorno in cui arriva la merce**, poi **Dillo al gruppo** |
+| spostare l'ultimo giorno per ordinare, o dire quando arriva la merce, se l'hai aperto tu | **Acquisti** | nell'acquisto, **L'ultimo giorno per ordinare** o **Il giorno in cui la merce è attesa**, poi **Dillo al gruppo** |
 | ordinare, dove c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo ordine**, quanto vuoi di ogni articolo, poi **Ordina e impegna** |
 | partecipare a un acquisto | **Acquisti** | dove non c'è un'offerta, nell'acquisto, **Il tuo impegno**, una cifra e **Impegna**; **Cambia il tuo impegno (0 lo ritira)** finché è in attesa |
-| rispondere a un impegno, da referente | **Acquisti** | **Accetta** o **Rifiuta** |
-| togliere un ordine già accettato, da referente, con le regole più vecchie | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
-| cambiare il tuo impegno, anche se è già accettato, dove non c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo impegno**, un'altra cifra, poi **Cambia il tuo impegno (0 lo ritira)**; il referente lo accetta di nuovo |
+| rispondere a un impegno, se l'hai aperto tu | **Acquisti** | **Accetta** o **Rifiuta** |
+| togliere un ordine già accettato, se l'hai aperto tu, con le regole più vecchie | **Acquisti** | nell'acquisto, **Tutti gli ordini**, la riga dell'ordine, poi **Togli l'ordine** |
+| cambiare il tuo impegno, anche se è già accettato, dove non c'è un'offerta | **Acquisti** | nell'acquisto, **Il tuo impegno**, un'altra cifra, poi **Cambia il tuo impegno (0 lo ritira)**; chi ha aperto l'acquisto lo accetta di nuovo |
 | chiedere o rispondere qualcosa su un acquisto | **Acquisti** | nell'acquisto, **Domande e risposte**, poi **Scrivilo** |
 | mettere ai voti un acquisto (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili** |
 | votare (*responsabili*) | **Acquisti** | **Vota sì** o **Vota no** |
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
-| pagare il fornitore, da referente | **Acquisti** | **Paga, e scrivi quanto è costata ogni parte**, dopo un sì: quanto si è speso per ogni membro, poi **Paga, e restituisci il resto** |
+| pagare il fornitore, se l'hai aperto tu | **Acquisti** | **Paga, e scrivi quanto è costata ogni parte**, dopo un sì: quanto si è speso per ogni membro, poi **Paga, e restituisci il resto** |
 | prendere le regole più nuove per i soldi (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per i soldi**, poi **Proponi le regole nuove** |
-| rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: il referente preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: chi l'ha aperto preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
 | dare alla cassa comune, dal tuo conto | **Soldi** | sotto **Cassa comune**, una cifra e **Dai alla cassa comune** |
 | vedere quanto riceveresti se la cassa comune si dividesse ora | **Soldi** | sotto **Cassa comune**, **Se si dividesse ora** |
 | dividere la cassa comune fra i membri (*responsabili*) | **Soldi** | sotto **Cassa comune**, **Chiedi ai responsabili di dividerla**, poi **Vota sì**, poi **Dividila ora** |
@@ -143,7 +148,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | qualsiasi | il nome del gruppo in alto, poi l'altro sotto **I tuoi gruppi** |
 | entrare in un altro gruppo o crearne uno | qualsiasi | il nome del gruppo in alto, poi **Chiedi di entrare in un gruppo** o **Crea un nuovo gruppo** |
-| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascia il gruppo**: prima la pagina dice che cosa succede ai soldi (vedi [Andarsene o essere tolti](decisions.md#andarsene-o-essere-tolti)) |
+| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascia il gruppo**: prima la pagina dice che cosa succede ai soldi (vedi [Andarsene o essere tolti](decisions.md#leaving)) |
 
 Le cifre si scrivono `12.50` o `12,50`, con il segno € prima o dopo, se vuoi.
 
@@ -159,13 +164,12 @@ Per tornare indietro:
 | uscire da una richiesta a cui ti sei unito | la richiesta | **Esci dalla richiesta** |
 | ritirare una richiesta tua | la richiesta | **Ritira la richiesta** |
 | ritirare un impegno, dove non c'è un'offerta | l'acquisto | 0, poi **Cambia il tuo impegno (0 lo ritira)** |
-| togliere il tuo ordine, e riaverne i soldi | l'acquisto | svuota tutte le quantità, poi **Togli il tuo ordine** |
-| riaprire gli ordini, da referente | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
+| togliere il tuo ordine, e riaverne i soldi | l'acquisto | **Il tuo ordine**, poi **Togli il tuo ordine** |
+| riaprire gli ordini, se l'hai aperto tu | **Tutti gli ordini**, nell'acquisto | **Riapri gli ordini** |
 
-La pagina dice che cosa è cambiato senza di te, e anche `group show` dice le prime
-due di queste cose, in inglese:
+La pagina dice che cosa è cambiato senza di te:
 
-- Se il referente cambia il tuo impegno o lo rifiuta, l'acquisto dice chi è stato, da
+- Se chi ha aperto l'acquisto cambia il tuo impegno o lo rifiuta, l'acquisto dice chi è stato, da
   quanto a quanto, finché non fai qualcosa nel gruppo.
 - Se un voto passa perché un responsabile era in silenzio da troppo tempo per
   contare, l'acquisto lo nomina.
@@ -209,14 +213,20 @@ Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
 Legge tutto dall'inizio. La chiave per leggere te l'ha data il responsabile che ti ha
 fatto entrare, e gli altri responsabili la confermano con la prossima cosa che firmano,
 qualunque sia. Finché non lo ha fatto più della metà dei responsabili, in **Soldi** c'è,
-chiuso, **1 responsabile su 3 ha confermato quello che vedi**, con chi manca ancora, e
-`group show` lo dice in inglese. Intanto puoi fare tutto. In un gruppo con un solo
+chiuso, **1 responsabile su 3 ha confermato quello che vedi**, con chi manca ancora. Intanto puoi fare tutto. In un gruppo con un solo
 responsabile non si dice niente: basta quello.
 
 A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora
 sei responsabile**, finché non preme **Vai avanti**.
 
-## Quando qualcosa aspetta te
+## La bacheca del gruppo {#board}
+
+Per dire qualcosa a tutti, o regalare dei limoni, apri **Bacheca**, in **Gruppo**, e **Scrivi a
+tutti**. Lo leggono tutti i membri, con il tuo nome, e resta nel gruppo. Per chiedere qualcosa da
+comprare insieme usa **Chiedi qualcosa**, in **Acquisti**; per una domanda su un acquisto scrivila
+in quell'acquisto.
+
+## Quando qualcosa aspetta te {#alerts}
 
 Sotto **Tu**, **Avvisami**, puoi chiedere che questo dispositivo ti avvisi, anche a
 pagina chiusa, quando c'è qualcosa per te: un voto, un ordine da accettare in un
@@ -228,7 +238,7 @@ L'avviso dice solo **C'è qualcosa per te**, con il nome del gruppo: niente nomi
 soldi. Toccalo, e la pagina si apre su quel gruppo. Lo manda il server attraverso il
 servizio di chi ha fatto il browser (Google, Apple, Mozilla o Microsoft), chiuso in modo
 che quel servizio non lo legga. Il server sa chi avvisare, perché glielo dice la pagina di
-chi ha appena firmato, e non sa perché. Chi firma con il programma `reactivegas` non fa
+chi ha appena firmato, e non sa perché. Chi firma con i comandi non fa
 partire avvisi, e un avviso può non arrivare: quello che conta è sempre il gruppo.
 Se sostituisci la tua chiave, un dispositivo rimasto con quella vecchia non riceve più
 nulla.
@@ -250,11 +260,8 @@ sotto **Tu**, o in alto finché non hai un'identità, la cambia, e resta in quel
 Alla pagina serve Safari 16.4 o successivo (su iPhone, iOS 16.4), Chrome 91 o
 successivo, oppure Firefox 89 o successivo; un browser più vecchio lo dice.
 
-Apri nel browser l'indirizzo del server. Sul computer dove gira
-`reactivegas serve --port 8080 --data gruppo.db` è `http://localhost:8080`.
-
 Per chi arriva la prima volta la prima pagina ha due entrate: **Crea la
-tua identità**, e **Hai un invito**, dove puoi incollare il link che ti hanno mandato.
+tua identità**, e **Ti hanno mandato un invito?**, dove puoi incollare il link che ti hanno mandato.
 Chi ne aveva già una trova sotto **Hai già un'identità**. Il tasto della tastiera per andare
 avanti preme il pulsante che appartiene al campo in cui stai scrivendo. Dove un
 campo ha due strade, come i contanti dati o ripresi, il tasto non fa nulla: premi

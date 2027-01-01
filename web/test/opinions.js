@@ -117,7 +117,8 @@ async (page, people, T, folder) => {
   await again(anna);
   await go(anna, purchases);
   await line(anna, "farina");
-  await shows(anna, "farina", S.from("Mulino"));
+  // the latest offer is chosen already
+  await shows(anna, "farina", S.fromBy("Mulino")("Inverno"));
   await shows(anna, "farina", O.wouldNot(1));
 
   // While it is open nobody takes the mill off
@@ -181,7 +182,7 @@ async (page, people, T, folder) => {
   await shows(carla, "Inverno", "Farina");
   await go(carla, purchases);
   await line(carla, "farina");
-  await shows(carla, "farina", S.from("Mulino Nuovo"));
+  await shows(carla, "farina", S.fromBy("Mulino Nuovo")("Inverno"));
   // she takes back what she had said
   await open(carla, "Mulino Nuovo");
   await unfold(carla, "Mulino Nuovo", O.yours);

@@ -2,6 +2,7 @@
 -- | purchase for it.
 module Reactivegas.Page.Requests
   ( askCard
+  , latestOffer
   , offersOf
   , opens
   , requestCard
@@ -21,7 +22,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Model (Line, Offering, Request, offerOf, producerCalled)
+import Reactivegas.Model (Line, Offering, Request, View, offerOf, producerCalled)
 import Reactivegas.Page.Days (askArrival, askLast)
 import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, longField, note, only, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
@@ -52,6 +53,7 @@ requestCard c r = card r.request
   this = [ "request", r.request ]
   shown =
     [ note (w.supply.requestOf (them c r.asker) (producerCalled v r.producer))
+    , slot (if Array.elem r.asker v.members then [] else [ note w.supply.askerGone ])
     , slot (thoughts c r.producer)
     , slot (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ])
     , slot (map (offerRow c) (Array.fromFoldable offer))
@@ -63,6 +65,7 @@ requestCard c r = card r.request
           [ (if isJust mine then folded w.supply.changeWish else HH.div_)
               ( wishFields c stem offer lines
                   <> [ row [ (if isJust mine then keyed else strongKeyed) (wishKeys stem offer) st joining (if isJust mine then w.supply.changeWish else w.supply.joinIt) ] ]
+                  <> (if isJust mine then [] else [ note w.supply.joinFree ])
               )
           ]
     , slot
@@ -155,7 +158,7 @@ askCard c = card w.supply.askFor
             )
             (parted.yes <> parted.no)
         )
-    , slot (if producer == "" then [] else offersOf c "request-offer" producer)
+    , slot (if producer == "" then [ note w.supply.notWritten, row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ] ] else offersOf c "request-offer" producer)
     -- how much, and the rest, once it is said from whom
     , slot
         ( if producer == "" then []
@@ -193,6 +196,10 @@ askCard c = card w.supply.askFor
                   )
               )
           )
+
+-- | The last offer written for this producer whose days are not over.
+latestOffer :: View -> String -> Maybe String
+latestOffer v producer = map _.offer (Array.last (Array.filter (\o -> o.producer == producer && not (maybe false dayOver o.until)) v.supply.offers))
 
 -- | The offers of the producer chosen, if there are any.
 offersOf :: forall m. Card -> String -> String -> Array (Html m)

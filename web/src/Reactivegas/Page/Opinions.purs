@@ -22,7 +22,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Model (Entry, Known, ProducerRecord, View, plain, producerCalled)
+import Reactivegas.Model (Entry, Known, ProducerRecord, View, buyOf, plain, producerCalled)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, explain, field, folded, line, lines, listed, longField, note, row, slot, strong, strongKeyed, them, typed)
 import Reactivegas.Page.Offers (offerLine, writeOffer)
 import Reactivegas.Page.State (Action(..), State, money)
@@ -73,6 +73,12 @@ knownCard c k = card (producerCalled v k.producer)
         offers = Array.filter (\o -> o.producer == k.producer) v.supply.offers
       in
         if Array.null offers then [] else [ note w.supply.offers, lines st (map (offerLine c) offers) ]
+  , slot
+      -- where one orders: the offers alone do not say it
+      let
+        open = Array.filter (\p -> maybe false (\b -> b.producer == k.producer) (buyOf v p.purchase)) v.money.purchases
+      in
+        [ note (if Array.null open then w.supply.notBuying else w.supply.buying (String.joinWith ", " (map _.purchase open))) ]
   , slot (if me == "" then [] else [ writeOffer c k.producer ])
   , slot (statements c { t: "producer", name: Just k.producer })
   , slot

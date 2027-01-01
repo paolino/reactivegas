@@ -32,7 +32,7 @@ decisionsCard c = card w.proposals.title $
             waiting = Array.delete me p.awaited
           in
             HH.div [ cls "proposal" ] $
-              [ HH.p_ [ HH.text (Tell.change w st.names reader p.change) ]
+              [ HH.p_ [ HH.text (Tell.changeFrom (Tell.changesText w v.rules.config) w st.names reader p.change) ]
               , note
                   ( w.proposals.by (them c p.proposer) (voters c p.approvals)
                       <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due

@@ -254,7 +254,8 @@ front must let that through, as
 at most. For people who never signed anything in a group the server keeps 1000 copies and 1000 lists of
 groups, and one identity starts at most 50 lists: none of these is ever deleted, since a copy may be
 somebody's only backup, so when the room is full a newcomer is told and can save to a file, and members
-are not touched.
+are not touched. What a short link stands for is kept locked, at most 20000 of them, 60 in an
+hour from one address, each until 90 days after it was last opened.
 
 Of the identities that wait to be added the server keeps 200 for each group, and 2000 that name no
 group it has. When that room is full the one that has waited longest gives way to the newcomer, and is
@@ -266,7 +267,7 @@ change their key there, 100 times at most, until added again.
 | What | Where, as above |
 | --- | --- |
 | The groups and everything signed | `/var/lib/reactivegas/group.db` |
-| The locked copies of members' identities, and the list of each member's groups | `/var/lib/reactivegas/group.db.copies` |
+| The locked copies of members' identities, the list of each member's groups, and what short links stand for | `/var/lib/reactivegas/group.db.copies` |
 | Who may create a group | `/var/lib/reactivegas/group.db.founders` |
 | On which browsers members asked to be told something, not in the backup: opening the page writes it again | `/var/lib/reactivegas/group.db.alerts` |
 | How the server is started (`--name`, `--ask-at`) | `/etc/systemd/system/reactivegas.service` |
@@ -280,7 +281,7 @@ the [copies of identities](guide/identity.md)
 either, but whoever has `group.db.copies` can try passwords on them: keep backups
 as you would keep keys. A certificate can be obtained again.
 
-To [tell members that something waits for them](guide/the-page.md#when-something-waits-for-you)
+To [tell members that something waits for them](guide/the-page.md#alerts)
 the server calls the services of the browsers over HTTPS: `fcm.googleapis.com`,
 `updates.push.services.mozilla.com`, `*.push.apple.com` and `*.notify.windows.com`, and no
 other address. It needs the certificates a system usually has (the package `ca-certificates`),

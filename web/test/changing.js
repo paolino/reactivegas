@@ -276,9 +276,11 @@ async (page, past, cli, people, T) => {
   await must("a period that is not asked about is changed", async () => {
     await choose(await form(dora), T.settings.needs, T.settings.everyone);
     await press(dora, rules, T.rules.propose);
+    // a proposal says what it changes, and the rest stays as the rules say it
     const text = await proposal(dora).innerText(short);
-    for (const want of [T.settings.silentAfter(long), T.settings.silentWaits(T.minute(6))])
-      check(text.includes(want), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
+    for (const other of [T.settings.silentAfter(long), T.settings.silentWaits(T.minute(6))])
+      check(!text.includes(other), "it says «" + other + "»: " + text.replace(/\n/g, " | "));
+    await shows(dora, rules, T.settings.silentWaits(T.minute(6)));
   });
 
   await close();

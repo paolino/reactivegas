@@ -38,6 +38,7 @@ type Words =
       }
   , reach ::
       { tooLong :: String
+      , notSaid :: String
       , title :: String
       , what :: String
       , none :: String
@@ -130,6 +131,7 @@ type Words =
   -- joining by a link: what the link says is the word of who made it
   , invite ::
       { somebody :: String
+      , forAll :: String
       , invited :: String
       , invitedTo :: String -> String
       , invitedBy :: String -> String
@@ -139,6 +141,7 @@ type Words =
       , askOne :: String -> String
       , member :: String
       , send :: String
+      , copyAgain :: String
       , sendAgain :: String
       , waiting :: String
       , waitingFor :: String -> String
@@ -153,6 +156,8 @@ type Words =
       , copied :: String
       , select :: String
       , notWhole :: String
+      , notARequest :: String
+      , unheard :: String
       , onlyAdmin :: String
       , elsewhere :: String
       , unproven :: String
@@ -421,6 +426,7 @@ type Words =
       , waitHelp :: String
       -- a threshold: more than, or at least, this fraction
       , threshold :: Boolean -> String -> String
+      , before :: String -> String
       , aPurchaseNeeds :: String -> String
       , silentAfter :: String -> String
       , silentWaits :: String -> String
@@ -432,8 +438,11 @@ type Words =
       { title :: String
       , stalled :: String
       , outside :: String
+      , setAside :: String -> String
       , youHold :: String -> String
       , youOwed :: String -> String
+      -- once there is some: how more gets there, and how it comes back
+      , moreOrBack :: String
       , putMoney :: String
       , anotherRecords :: String
       , secondAdmin :: String
@@ -465,10 +474,15 @@ type Words =
       , acceptedAgain :: String -> String
       -- closing: what each part came to
       , toClose :: String
+      -- what it is paid from, and what if it is not enough
+      , fromYourCash :: String -> String
       , closeWhy :: String
       -- whose, and how much they pledged
       , part :: String -> String -> String
       , allAsPledged :: String
+      , otherPrices :: String
+      , realPrices :: String
+      , workOut :: String
       , spentSoFar :: String -> String -> String
       , closeNow :: String
       -- a pledge accepted at nothing: the buyer gave it back
@@ -518,6 +532,7 @@ type Words =
       , add :: String
       , admin :: String
       , holds :: String -> String
+      , pledged :: String -> String
       , silent :: String
       , name :: String
       , save :: String
@@ -561,6 +576,7 @@ type Words =
       -- where it goes back whole, by what each member spent
       , bySpending :: String
       , sharedNow :: String
+      , stays :: String -> String
       -- who, what they get, and what they spent
       , partOf :: String -> String -> String -> String
       , partFor :: String -> String -> String
@@ -723,6 +739,8 @@ type Words =
       , youAdmin :: String
       , youOnlyAdmin :: String
       , youMember :: String -> String
+      , leaveFirst :: String
+      , leaveWhy :: String
       , leaving :: String -> String
       , leavingCash :: String -> String
       , leavingOwed :: String -> String
@@ -968,6 +986,7 @@ type Words =
   , problem ::
       { copyName :: String
       , purchaseName :: String
+      , whoseCash :: String
       , chooseFile :: String
       , chooseFirst :: String
       -- closing a purchase: whose figure is missing

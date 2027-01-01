@@ -76,8 +76,8 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
     listed = Listing.readBy reader name fixed seen
     them = spoken reader name
     elected x
-        | x == reader = "You have been chosen as an admin."
-        | otherwise = name x <> " has been chosen as an admin."
+        | x == reader = "You are an admin now."
+        | otherwise = name x <> " is an admin now."
     rulesAreNew = "The rules have changed since you last signed anything."
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]

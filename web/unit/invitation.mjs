@@ -198,6 +198,73 @@ check("a link is passed on by the share menu, the clipboard or the eye", async (
   assert.equal(await shared({}), "ToSelect");
 });
 
+// -- short links: a server that keeps what it is given, and an address bar
+const run = (aff) =>
+  new Promise((done, no) => Aff.runAff_((r) => () => (r.constructor.name === "Left" ? no(r.value0) : done(r.value0)))(aff)());
+const kept = new Map();
+let mood = "well";
+globalThis.fetch = async (to, { method, body, signal } = {}) => {
+  // the limit alone does not keep this program running
+  if (mood === "silent") return new Promise((_, no) => { const on = setInterval(() => {}, 1000); signal.addEventListener("abort", () => (clearInterval(on), no(signal.reason))); });
+  if (mood === "gone") throw new TypeError("no network");
+  if (mood === "old") return { ok: false, status: 404, json: async () => ({ error: "notFound" }) };
+  if (method === "POST") {
+    const { place, content } = JSON.parse(body);
+    kept.set(place, content);
+    return { ok: true, status: 200, json: async () => ({ kept: true }) };
+  }
+  const content = kept.get(to.replace("links/", ""));
+  return content ? { ok: true, status: 200, json: async () => ({ content }) } : { ok: false, status: 404, json: async () => ({}) };
+};
+const bar = (hash) => {
+  globalThis.location = { hash, href: "https://gas.example.org/" + hash };
+  globalThis.history = { state: null, replaceState: (_s, _t, to) => (globalThis.location.hash = to) };
+};
+
+check("a short link opens as the long one, and is the same when asked again", async () => {
+  for (const long of [invitation(names[5], names[1], other), asking(names[3])]) {
+    const short = await run(Invitation.shorten(long));
+    assert.match(short, /^https:\/\/gas\.example\.org\/#[1-9A-HJ-NP-Za-km-z]{16}$/);
+    assert.equal(await run(Invitation.shorten(long)), short);
+    assert.ok(Invitation.isShort(fragment(short)) && !Invitation.isShort(fragment(long)));
+    bar(fragment(short));
+    assert.equal(await run(Invitation.openShort), true);
+    assert.equal(location.hash, fragment(long));
+  }
+});
+
+check("the server is told neither the code nor what the link says", async () => {
+  const short = await run(Invitation.shorten(invitation("Borgo", "Dora")));
+  const all = JSON.stringify([...kept]);
+  for (const said of [fragment(short).slice(1), group, "Borgo", "Dora"]) assert.ok(!all.includes(said), said);
+});
+
+check("where no short link can be kept the long one goes", async () => {
+  for (const how of ["old", "gone", "silent"]) {
+    mood = how;
+    const long = invitation("Gas", how);
+    assert.equal(await run(Invitation.shorten(long)), long, how);
+  }
+  mood = "well";
+});
+
+check("what a short link does not open is left in the address", async () => {
+  const short = fragment(await run(Invitation.shorten(invitation("Gas", "Elsa"))));
+  for (const [how, hash, heard] of [["gone", short, false], ["well", short.slice(0, -1) + (short.endsWith("z") ? "y" : "z"), true], ["well", "#page/help", true]]) {
+    mood = how;
+    bar(hash);
+    assert.equal(await run(Invitation.openShort), heard, how + hash);
+    assert.equal(location.hash, hash);
+  }
+  mood = "well";
+  // another thing put in its place is not opened
+  const [place] = [...kept].pop();
+  kept.set(place, [...kept][0][1]);
+  bar(short);
+  assert.equal(await run(Invitation.openShort), true);
+  assert.equal(location.hash, short);
+});
+
 let failed = 0;
 for (const [name, run] of checks) {
   try {

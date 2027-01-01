@@ -94,7 +94,7 @@ async (page, people, T) => {
     T.past.changed("flour")(T.you.them),
     T.past.pledge("flour"),
     T.past.restBack("oil"),
-    T.past.pledge("oil"),
+    T.past.pledgePaid("oil"),
     T.past.deposit("anna"),
   ], "what moved bruno's account");
   check((await card(bruno, T.past.title).locator("li:visible").count()) === 5, "the older ones are not folded");

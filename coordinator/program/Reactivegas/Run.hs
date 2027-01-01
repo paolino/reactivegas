@@ -20,7 +20,7 @@ module Reactivegas.Run (
 import Control.Applicative ((<|>))
 import Control.Concurrent (threadDelay)
 import Control.Exception (Exception, bracket_, onException, throwIO, try)
-import Control.Monad (filterM, forM, guard, unless, void, when, (>=>))
+import Control.Monad (filterM, forM, guard, join, unless, void, when, (>=>))
 import Crypto.Random (getRandomBytes)
 import Data.Aeson (Value, decode, encode, object, withObject, (.:), (.=))
 import Data.Aeson.Text (encodeToLazyText)
@@ -42,7 +42,7 @@ import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
-import Data.Text.Encoding (decodeUtf8')
+import Data.Text.Encoding (decodeUtf8', encodeUtf8)
 import Data.Text.IO qualified as T
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
@@ -71,6 +71,7 @@ import KelGroups.Vote.Types (Ballot (..), Threshold, Verdict (Negative, Positive
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
+import Network.HTTP.Types (parseQueryText)
 import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount, showSum)
 import Reactivegas.Backup (backup)
@@ -136,6 +137,7 @@ import Reactivegas.Rows qualified as Rows
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
 import Reactivegas.ServerWord (Broken (..), Worth (..), brokenAfter, worthAfter)
+import Reactivegas.Short qualified as Short
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, largestContact, largestName, mostContacts, readOffered, supplyRefusalName)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
@@ -2516,7 +2518,8 @@ they say and it holds.
 add :: FilePath -> Home -> Actor -> Text -> Bool -> IO ()
 add folder h a who yes = do
     let gid' = group (held (me a))
-    case readRequest who of
+    sent <- linked who
+    case readRequest sent of
         Right asked -> do
             i <- either stop pure (newcomer gid' asked)
             known' <- introducedBy asked
@@ -2528,7 +2531,8 @@ add folder h a who yes = do
                 keep folder $ \k -> k{names = Map.insertWith (\_ old -> old) i name (names k)}
             T.putStrLn (aboutMember (i == identity (held (me a))) (maybe (called h i) id known') TellsMember)
         Left why
-            | "reactivegas-request:" `T.isPrefixOf` T.strip who -> stop why
+            | "reactivegas-request:" `T.isPrefixOf` T.strip sent -> stop why
+            | T.any (== '#') who -> stop "This link asks for nobody to be added: a request to join is another one."
             | otherwise -> do
                 -- Somebody not in the group yet: only their whole identifier
                 -- names them
@@ -2543,6 +2547,15 @@ add folder h a who yes = do
                 _ <- sign a (const (pure (Group.Add i)))
                 T.putStrLn (aboutMember (i == identity (held (me a))) (called h i) TellsMember)
   where
+    -- The request a link of the page stands for; a short one is opened at the
+    -- server of the group, where it was left
+    linked said = case T.breakOnEnd "#" (T.strip said) of
+        ("", _) -> pure said
+        (_, code) | Short.isCode code -> do
+            kept <- fetchLink (at a) (Short.place code) >>= either (stop . told) pure
+            maybe (stop (sentenceFor "noLink" "")) (pure . requested) (Short.unlocked code kept)
+        (_, whole) -> pure (requested whole)
+    requested whole = fromMaybe whole (join (lookup "request" (parseQueryText (encodeUtf8 whole))))
     sure = sureOf yes "Not added." "Add them to the group?"
     -- The name of who asks, when the introduction shows it
     introducedBy asked = case introduction asked of

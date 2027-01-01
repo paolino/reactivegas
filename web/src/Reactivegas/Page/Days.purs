@@ -17,7 +17,7 @@ import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
+import Data.Maybe (Maybe(..), isJust, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
@@ -71,7 +71,7 @@ days c key say offers = HH.div [ cls "question" ]
 
 -- | The days offered for the last one, once each is later than the one in force.
 lastOffers :: Card -> Maybe Number -> Array { value :: String, label :: String }
-lastOffers c now = Array.mapMaybe offer [ 3, 7, 14 ]
+lastOffers c now = Array.mapMaybe offer [ 1, 2, 3, 7, 14 ]
   where
   offer n =
     let
@@ -171,6 +171,8 @@ daysOf c b = maybe [] last b.closes <> arrival
   where
   w = c.words
   last t
+    -- once the orders are closed there is no day left to order until
+    | not b.taking && isJust b.offer = [ note w.supply.ordersClosed ]
     | toCome t = [ note ((if isJust b.offer then w.days.until else w.days.untilPledges) (lastDay w.code t) (wholeDay t)) ]
     | otherwise = Array.fromFoldable (note <$> closedWhy c (b { taking = true }))
   arrival = case b.arrives of

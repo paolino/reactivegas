@@ -73,21 +73,22 @@ The admins can change all of this later.
 
 The last screen says in words what you chose. Under the button, **If all the admins
 stop signing** says how long the members then have to approve an election (see
-[When somebody disappears](decisions.md#when-somebody-disappears)). Where your answers would
+[When somebody no longer answers](decisions.md#silence)). Where your answers would
 leave no time for one, the page says so without being asked. Press **Create the
 group**.
 
-The page says that the group exists. Now invite the others (see [Bring people in](#bring-people-in)). While you are the
+The page says that the group exists. Now invite the others (see [Bring people in](#bring-in)). While you are the
 only one, **Purchases** starts with **Invite the others**.
 
-## Bring people in
+## Bring people in {#bring-in}
 
 1. In the **Group** part, under **Members** (or, while you are alone, at the top of
    **Purchases**), press **Invite somebody**. If you have not said what you are called, write **Your name**
-   above the button: the invitation says who sends it. It also says what the group is called, if it has a name. The phone offers its ways of sending the
+   above the button: the invitation says who sends it, and the group hears your name. It also says what the group is called, if it has a name. The phone offers its ways of sending the
    link; where it cannot, the link is copied, or shown for you to copy, and the
    page says which. One link serves everybody: you can send it to your group's chat,
-   and each person sends back a request of their own.
+   and each person sends back a request of their own. The link is short: what it says is kept locked on your group's
+   server for 90 days after it was last opened, and only who has the link can read it.
 2. Who opens the link writes their name and presses the button that asks you to
    let them in. That makes their identity, if they have none, and writes their
    request as a link, which they send back to you in the same way.
@@ -99,8 +100,8 @@ only one, **Purchases** starts with **Invite the others**.
 4. Their page shows the group once they are added: within about twenty seconds if it
    is open, otherwise the next time they open it. If the invitation said your name, they read it
    on your line under **Members**, until you say what you are called or they write
-   another name for you. The name they asked with is ready for them in **You**: with
-   **Tell the group** everybody sees it.
+   another name for you. The name they asked with is told to the group by itself, and they can
+   change it in **You**.
 
 Before adding somebody, ask them to read you the first characters of their
 identifier, which their screen shows. A link says whatever its maker wrote: the
@@ -111,7 +112,7 @@ an admin. A link that a message cut short says that it is not whole, or opens on
 the group when nothing else is left of it: ask for it again.
 
 The group's address works as an invitation too, without names, and a request can
-be passed by hand. Who asks opens **Send the request by hand** and presses **Copy
+be passed by hand. Who asks opens **The link does not work? Send the request by hand** and presses **Copy
 the request**; the admin opens **Add somebody by their request or identifier**,
 under **Members**, pastes it, presses **Add**, looks at who it is and presses
 **Add them**. Somebody who has only the group's identifier, for example from

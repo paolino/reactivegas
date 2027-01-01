@@ -48,8 +48,8 @@ import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Days (arriving)
-import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
-import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
+import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, partsFrom, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Requests (askCard, latestOffer, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Frame as Frame
@@ -63,7 +63,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
@@ -72,7 +72,7 @@ import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
 import Reactivegas.Server as Server
-import Reactivegas.Talk (decoded, request, (>>>=))
+import Reactivegas.Talk (decoded, (>>>=))
 import Reactivegas.Words (refused)
 
 -- | The page before it has read anything.
@@ -192,7 +192,7 @@ act = case _ of
       -- reading a link takes it out of the address
       asked <- liftEffect Browser.helpAsked
       H.modify_ _ { help = if asked == "" then Nothing else Just asked }
-      opened <- liftEffect readLink
+      opened <- liftAff readLink
       remember opened
       start
       -- the answers for a new group may be from before the page was closed
@@ -209,9 +209,14 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+    -- a purchase from a producer goes by their latest offer, unless another is
+    -- chosen: without one everybody would work out an amount alone
+    when (key == "purchase-producer") $ H.modify_ \s -> s
+      { inputs = Object.insert "purchase-offer" (fromMaybe "" (s.loaded >>= \l -> latestOffer l.view value)) s.inputs }
     -- a page that shows nothing of a new group has read nothing of it either
     when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
+  PartsFrom p -> partsFrom p
   Fill written -> H.modify_ \s -> s { inputs = Array.foldl (\kept (Tuple key value) -> Object.insert key value kept) s.inputs written }
   FileChosen -> pure unit
   Notice thorough -> notice thorough
@@ -252,7 +257,7 @@ act = case _ of
   OpenLink -> do
     written <- String.trim <$> input "invitation-link"
     let part = maybe "" (\at -> String.drop at written) (String.indexOf (String.Pattern "#") written)
-    if isNothing (Invitation.read part) || Browser.webOrigin written == "" then complain _.invite.notWhole
+    if (isNothing (Invitation.read part) && not (Invitation.isShort part)) || Browser.webOrigin written == "" then complain _.invite.notWhole
     else liftEffect (Browser.follow written)
   KnowAdmin here -> do
     H.modify_ \s -> s { knownAdmin = Array.snoc s.knownAdmin here }
@@ -438,7 +443,7 @@ linked = do
   else do
     liftEffect Browser.opening
     asked <- liftEffect Browser.helpAsked
-    opened <- liftEffect readLink
+    opened <- liftAff readLink
     if asked /= "" then openHelp asked
     else do
       H.modify_ _ { help = Nothing }
@@ -1540,7 +1545,7 @@ groupPage kept reader l =
                     ( [ line [ "members" ] w.members.title "" (show (Array.length v.members)) ]
                         <> (if deciding then [] else [ proposals "" ])
                         <> (if Array.null v.notCounted then [] else [ line [ "notCounted" ] w.unproven.title "" (show (l.older.notCounted + Array.length v.notCounted)) ])
-                        <> [ line [ "said" ] w.supply.saidGroup "" (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
+                        <> [ line [ "said" ] w.supply.saidGroup w.supply.saidGroupWhy (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
                         <> [ line [ "rules" ] w.rules.title "" "", line [ "group" ] w.group.title "" "", line [ "copy" ] w.kept.cardTitle "" "" ]
                     )
                 ]
@@ -1564,7 +1569,7 @@ groupPage kept reader l =
                           (if me == "" then [] else [ line [ "reach" ] w.reach.title "" (if Array.null (contactsOf v me) then "" else show (Array.length (contactsOf v me))) ])
                         <>
                           aboutOneself st
-                        <> [ line [ "leave" ] w.group.leaveTitle "" "" ]
+                        <> [ line [ "leave" ] w.group.leaveTitle w.group.leaveWhy "" ]
                     )
                 ]
         ]
@@ -1824,7 +1829,7 @@ groupPage kept reader l =
                     , button st (Leaving Nothing) w.group.stay
                     ]
                 ]
-          Nothing -> [ row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
+          Nothing -> [ note w.group.leaveFirst, row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
 

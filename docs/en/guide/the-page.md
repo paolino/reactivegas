@@ -66,20 +66,14 @@ Short sentences beside the buttons say what they are for. Once you know the page
 **You**, under **Explanations**, press **Hide them**: this browser remembers it.
 Warnings about your money or your identity stay in any case.
 
-Say once what you are called: in **You**, under **What you are called**, write your
-name and press **Tell the group**. If you gave a name when you asked to join, it is
-already written there, and stays at the top of every part until you say it. Everybody
-in the group then sees you by it. Until you do, the others see the first letters of
+## Your name {#names}
+
+The name you give when you ask to join is told to the group as soon as you are in. If you gave
+none, say it in **You**: under **What you are called**, write your name and press **Tell the group**.
+Everybody in the group then sees you by it. Until you do, the others see the first letters of
 your identifier; the admin who added you from your link sees the name you asked
 with. You can change it when you like, in **You**. An admin says what the group is
 called in the same way, under **This group** in **Group**.
-
-If you like, say also how you can be reached outside the page: in **You**, under **How to
-reach you**, choose a phone, an email, WhatsApp, Telegram, Signal or **Other**, write it
-and press **Add**. Only the members of the group read it, in your line under **Members**
-and in the purchases you opened. You can remove it when you like, but the old one stays
-in the group's history, where a member can still find it: write only what you would give
-to everybody in the group, and to who joins later. Nobody checks that it is yours.
 
 Everybody writes their own name and nobody checks it, so a name proves nothing about
 who somebody is. Two people who go by the same name are shown with letters of their
@@ -88,6 +82,17 @@ themselves "me", "you", "io" or "tu". An admin is told before adding a second on
 If you would rather see somebody by a name of your own, press their line under **Members**, write it and press **Save**: only you see
 it, and it stays whatever they call themselves later. Who is not an admin can do the
 same with the name of the group, under **This group**.
+
+## How to be reached {#reach}
+
+If you like, say also how you can be reached outside the page: in **You**, under **How to
+reach you**, choose a phone, an email, WhatsApp, Telegram, Signal or **Other**, write it
+and press **Add**. Only the members of the group read it, in your line under **Members**
+and in the purchases you opened. You can remove it when you like, but the old one stays
+in the group's history, where a member can still find it: write only what you would give
+to everybody in the group, and to who joins later. Nobody checks that it is yours.
+
+## If the page closed before the group showed
 
 If the page closed before the group showed, open it again. A group that was made is
 listed under **Your groups**: press it. Where anybody may start a group,
@@ -113,7 +118,7 @@ A row marked *admins* has buttons that only admins see.
 | write down what a producer offers | **Producers** | the producer's line, then **Add an offer** |
 | ask for something | **Purchases** | what you need under **Ask for something**, the producer, then **Ask the group** |
 | start a purchase (*admins*) | **Purchases** | write its name under **Open a purchase**, choose the producer and, if there is one, the offer, then **Next**: choose the last day to order, then when the goods arrive, and **Open**; or **Open the purchase** in a request |
-| move the last day to order, or say when the goods arrive, as the buyer | **Purchases** | in the purchase, **The last day to order** or **The day the goods arrive**, then **Tell the group** |
+| move the last day to order, or say when the goods arrive, as the buyer | **Purchases** | in the purchase, **The last day to order** or **The day the goods are expected**, then **Tell the group** |
 | order, where there is an offer | **Purchases** | in the purchase, **Your order**, how much you want of each thing, then **Order and pledge** |
 | take part in a purchase | **Purchases** | where there is no offer, in the purchase, **Your pledge**, an amount and **Pledge**; **Change your pledge (0 withdraws it)** while it waits |
 | answer a pledge, as the buyer | **Purchases** | **Accept** or **Refuse** |
@@ -138,7 +143,7 @@ A row marked *admins* has buttons that only admins see.
 | say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | any | the name of the group at the top, then the other one under **Your groups** |
 | join or start one more group | any | the name of the group at the top, then **Ask to join a group** or **Start a new group** |
-| leave the group | **You** | **Leave the group**, then **Yes, leave the group**: the page first says what happens to the money (see [Leaving or being removed](decisions.md#leaving-or-being-removed)) |
+| leave the group | **You** | **Leave the group**, then **Yes, leave the group**: the page first says what happens to the money (see [Leaving or being removed](decisions.md#leaving)) |
 
 Amounts are written like `12.50` or `12,50`, with the € sign before or after if you
 like.
@@ -155,11 +160,10 @@ To take something back:
 | leave a request you joined | the request | **Leave the request** |
 | take back a request you made | the request | **Take the request back** |
 | withdraw a pledge, where there is no offer | the purchase | 0, then **Change your pledge (0 withdraws it)** |
-| remove your order, and have its money back | the purchase | empty every quantity, then **Take your order away** |
+| remove your order, and have its money back | the purchase | **Your order**, then **Take your order away** |
 | open orders again, as the buyer | **All the orders**, in the purchase | **Take orders again** |
 
-The page says what changed without you, and `group show` says the first two of
-these too:
+The page says what changed without you:
 
 - When the buyer changes your pledge or refuses it, the purchase says who did, from
   what to what, until you do something in the group.
@@ -202,14 +206,21 @@ A new member reads first **You are in**: the group, and what to do next. They re
 everything from the start. The key to read it was handed to you by the one admin who let
 you in, and the other admins confirm it with the next thing they sign, whatever it is.
 Until more than half of the admins have, **Money** has, folded, **1 of 3 admins has
-confirmed what you see**, with who is still missing, and `group show` says it to begin
-with. Nothing is held back meanwhile. In a group with one admin nothing is said: that
+confirmed what you see**, with who is still missing.
+Nothing is held back meanwhile. In a group with one admin nothing is said: that
 admin is the majority.
 
 Who becomes an admin is told on top of the page what they can do now: **You are an
 admin now**, until they press **Go on**.
 
-## When something waits for you
+## The group's board {#board}
+
+To tell everybody something, or to give away some lemons, open the **Notice board**, in **Group**, and
+**Write to everybody**. All the members read it, with your name, and it stays in the group. To ask
+for something to buy together use **Ask for something**, in **Purchases**; write a question about a
+purchase in that purchase.
+
+## When something waits for you {#alerts}
 
 Under **You**, **Notices**, you can ask this device to tell you, even with the page
 closed, when there is something for you: a vote, an order to accept in a purchase you
@@ -221,7 +232,7 @@ The notice says only **There is something for you**, with the name of the group:
 names, no money. Tap it, and the page opens on that group. The server sends it through the
 service of who made the browser (Google, Apple, Mozilla or Microsoft), locked so that the
 service cannot read it. The server knows whom to tell, because the page of who has just
-signed says so, and does not know why. Who signs with the `reactivegas` program sets off
+signed says so, and does not know why. Who signs with commands sets off
 no notices, and a notice may not arrive: what counts is always the group. If you replace
 your key, a device left with the old one is told nothing more.
 
@@ -243,9 +254,7 @@ that browser.
 The page needs Safari 16.4 or later (on an iPhone, iOS 16.4), Chrome 91 or
 later, or Firefox 89 or later; an older browser is told so.
 
-Open the server's address in a browser. On the computer that runs
-`reactivegas serve --port 8080 --data group.db` it is `http://localhost:8080`.
-For somebody new the first page has two ways in: **Make your identity**, and **You have an invitation**,
+For somebody new the first page has two ways in: **Make your identity**, and **Were you sent an invitation?**,
 where you can paste the link you were sent. Somebody who had an identity finds
 **You already have an identity** below. The keyboard's key to go on presses the
 button that belongs to the field you are writing in. Where a field has two ways to

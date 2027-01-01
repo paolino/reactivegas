@@ -49,6 +49,7 @@ library
     Reactivegas.Saved
     Reactivegas.Sentences
     Reactivegas.ServerWord
+    Reactivegas.Short
     Reactivegas.Supply
     Reactivegas.SupplyJson
     Reactivegas.Waiting
@@ -217,6 +218,7 @@ executable reactivegas
     Reactivegas.Help
     Reactivegas.Home
     Reactivegas.Limits
+    Reactivegas.Links
     Reactivegas.Listing
     Reactivegas.Memory
     Reactivegas.Move

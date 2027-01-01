@@ -4,6 +4,7 @@ module Reactivegas.Page.Purchases
   , asksDays
   , hasScreen
   , newPurchase
+  , partsFrom
   , pay
   , payable
   , purchaseCard
@@ -17,13 +18,13 @@ import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Either (Either(..))
-import Data.Foldable (sum, traverse_)
+import Data.Either (Either(..), hush)
+import Data.Foldable (for_, sum, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
-import Data.Traversable (traverse)
+import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..))
-import Effect.Aff.Class (class MonadAff)
+import Effect.Aff.Class (class MonadAff, liftAff)
 import Foreign.Object (Object)
 import Foreign.Object as Object
 import Halogen as H
@@ -31,33 +32,40 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven)
+import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven)
 import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
-import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
+import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, notReached, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Parts (reasons)
 import Reactivegas.Page.Requests (offersOf, opens)
 import Reactivegas.Page.Talk (talk, talkLine)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, fresh, inView, money, partKey, signUnless)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, fresh, inView, money, partKey, priceKey, signUnless)
+import Reactivegas.Rules (ask)
 import Reactivegas.Server (Loaded)
 
 import Reactivegas.Still (Still)
 import Reactivegas.Still as Still
+import Reactivegas.Supply (bare, netPrice, portion, price)
+import Reactivegas.Talk (decoded)
 import Reactivegas.Words (Words)
 
 
 -- | The line of an open purchase: why it waits for the reader, or how it stands
 -- | with them.
 purchaseLine :: Card -> Purchase -> Entry
-purchaseLine c p = line (purchaseThing p.purchase "") p.purchase said till
+purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> said) till
   where
   { me, words: w, view: v } = c
-  till = maybe "" (\t -> if toCome t then w.days.untilShort (lastDayShort w.code t) else w.days.closed) (buy >>= _.closes)
+  till
+    | maybe false (\b -> not b.taking && isJust b.offer) buy = w.days.closed
+    | otherwise = maybe "" (\t -> if toCome t then w.days.untilShort (lastDayShort w.code t) else w.days.closed) (buy >>= _.closes)
   mine = has me p
   buy = buyOf v p.purchase
+  -- two open purchases can have much the same name
+  from = maybe "" (\b -> w.supply.from (producerCalled v b.producer) <> " ") buy
   said = case reasons v c.st.talk.read me p of
     [] -> w.why.openedBy (them c p.referente) <> if me == "" then "" else " " <> standing
     some -> String.joinWith " " (map (_ $ w) some)
@@ -168,6 +176,7 @@ purchaseCard c p =
           )
           (pairs p.pending)
       , slot (changedSince c p)
+      , slot (fromMaybe [] (notReached c <$> buy <*> offer))
       , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
@@ -190,7 +199,7 @@ purchaseCard c p =
           ( ( if not (hasScreen v me p "order") then []
               else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if isJust offer && over then w.days.closed else "") (if mine == 0.0 then "" else w.amount mine) ]
             )
-              <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody) (w.amount (total + sum (Object.values p.pending))) ])
+              <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody <> if isOwner && isJust offer then ": " <> (if over then w.supply.overviewClosed else w.supply.overviewWhy) else "") (w.amount (total + sum (Object.values p.pending))) ])
               <> [ talkLine c (at' "talk") p.purchase time ]
               <> (if hasScreen v me p "until" then maybe [] (daysLines c) buy else [])
               <> (if hasScreen v me p "stop" then [ line (at' "stop") w.why.stop "" "" ] else [])
@@ -289,19 +298,67 @@ closingScreen :: forall m. Card -> Purchase -> Array (Html m)
 closingScreen c p =
   [ HH.p_ [ HH.strong_ [ HH.text w.purchase.toClose ] ]
   , explain w.purchase.closeWhy
+  , note (w.purchase.fromYourCash (w.amount (fromMaybe 0.0 (Object.lookup c.reader c.view.money.cashBoxes))))
   ] <> beforePaying c p
     <> [ row [ button st (Fill (map (\(Tuple u a) -> Tuple (partKey p.purchase u) (bareAmount w a)) asked)) w.purchase.allAsPledged ] ]
-    <> map (\(Tuple u a) -> row [ field st (partKey p.purchase u) (w.purchase.part (c.name u) (w.amount a)) ]) asked
+    <> [ slot (if Array.null goods then [] else [ folded w.purchase.otherPrices realPrices ]) ]
+    <> Array.concatMap
+      ( \(Tuple u a) ->
+          [ row [ field st (partKey p.purchase u) (w.purchase.part (c.name u) (w.amount a)) ] ]
+            <> map (\l -> HH.p [ cls "note took" ] [ HH.text (portion w goods l) ]) (maybe [] (\b -> ordered b u) buy)
+      )
+      asked
     <>
       [ slot case figures st p of
           Right each -> let spent = sum (map _.amount each) in [ note (w.purchase.spentSoFar (w.amount spent) (w.amount (accepted p - spent))) ]
+          Left _ | not (Array.null above) -> [ note (String.joinWith ", " (map c.name above) <> ": " <> if Array.null goods then w.refusals.moreThanPledged else w.supply.dearer) ]
           Left _ -> []
       , row [ strongKeyed (map (\(Tuple u _) -> partKey p.purchase u) asked) st (Pay p (settled c.view p)) w.purchase.closeNow ]
       ]
   where
   { st, words: w } = c
   asked = Array.sortWith (\(Tuple u _) -> Array.elemIndex u names) (parts p)
+  -- whose part came to more than they pledged
+  above = Array.mapMaybe (\(Tuple u a) -> if maybe false (_ > a) (readAmount (typed st (partKey p.purchase u))) then Just u else Nothing) asked
   names = inOrder c (map (\(Tuple u _) -> u) (parts p))
+  buy = buyOf c.view p.purchase
+  goods = goodsOf c.view p
+  realPrices = [ note w.purchase.realPrices ]
+    <> map (\g -> row [ field st (priceKey p.purchase g.code) (g.title <> ": " <> price w (g { box = Nothing })) ]) goods
+    <> [ row [ keyed (map (\g -> priceKey p.purchase g.code) goods) st (PartsFrom p) w.purchase.workOut ] ]
+
+-- | The goods of its offer that somebody ordered in a purchase.
+goodsOf :: View -> Purchase -> Array Good
+goodsOf v p = fromMaybe [] do
+  b <- buyOf v p.purchase
+  offer <- b.offer >>= offerOf v
+  pure (Array.filter (\g -> Array.any (Array.any (\l -> l.code == g.code) <<< _.lines) b.orders) offer.goods)
+
+-- | Write in the fields what each part comes to at the prices written here, a
+-- | good without one being at the price of the offer. The rules reckon it, as
+-- | they do an order; whoever pays reads the figures, and can change them.
+partsFrom :: forall o m. MonadAff m => Purchase -> Handler o m
+partsFrom p = do
+  st <- H.get
+  for_ st.loaded \l -> do
+    let
+      goods = goodsOf l.view p
+      really g = case String.trim (typed st (priceKey p.purchase g.code)) of
+        "" -> Right g
+        text -> case readAmount text >>= \cents -> netPrice true g.measure cents g.tax of
+          Just x -> Right (g { price = x.price, per = x.per })
+          Nothing -> Left g.title
+      linesOf u = maybe [] (\b -> ordered b u) (buyOf l.view p.purchase)
+    case traverse really goods of
+      Left title -> complain \w -> title <> ": " <> w.supply.problem.price
+      Right now -> do
+        each <- for (Array.filter (not <<< Array.null <<< linesOf) (map (\(Tuple u _) -> u) (parts p))) \u ->
+          liftAff (ask (encodeJson { ask: "cost", goods: map bare (map encodeJson now), lines: linesOf u })) <#> \r ->
+            hush r >>= decoded >>> hush <#> Tuple u
+        H.modify_ \s -> s
+          { trouble = Nothing
+          , inputs = Array.foldl (\kept (Tuple u (cents :: Number)) -> Object.insert (partKey p.purchase u) (bareAmount s.words cents) kept) s.inputs (Array.catMaybes each)
+          }
 
 -- | Whose part is asked for: a pledge brought to nothing before the group had
 -- | these rules comes to nothing.
@@ -446,7 +503,7 @@ pay p read = fresh \l -> do
     case shown l.view <|> payable entry.identity p read _.problem.nothingSent l of
       Just why -> complain why
       Nothing | mostPaid l.view.rules.config, Left missing <- figures st p ->
-        complain \w -> if missing.tooMuch then w.refusals.moreThanPledged else w.problem.figureMissing (who.name missing.who)
+        complain \w -> if missing.tooMuch then (if Array.null (goodsOf l.view p) then w.refusals.moreThanPledged else w.supply.dearer) else w.problem.figureMissing (who.name missing.who)
       Nothing -> do
         unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
           signUnless (payable entry.identity p read _.problem.nothingSent) (const "")

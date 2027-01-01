@@ -83,7 +83,7 @@ data Changes = Changes
     , stopped :: [Gone]
     -- ^ Proposals that ended without effect since the reader last signed
     , chosen :: [Text]
-    -- ^ Who the members chose as an admin since the reader last signed
+    -- ^ Who was made an admin since the reader last signed
     , rulesChanged :: Bool
     -- ^ Since the reader last signed
     }
@@ -196,11 +196,16 @@ since reader old by withdrew new sofar
         ]
     elected old new =
         [ x
-        | Proposal{proposalId, mutation = Elect x} <- proposals old
+        | Proposal{proposalId, mutation} <- proposals old
         , proposalId `notElem` open new
+        , Just x <- [madeAdmin mutation]
         , x `notElem` admins' old
         , x `elem` admins' new
         ]
+    madeAdmin = \case
+        Elect x -> Just x
+        Grant x -> Just x
+        _ -> Nothing
     fate old by new Proposal{proposer, mutation}
         -- it was pointless already, so it changed nothing
         | Just m <- moot old mutation = Just (Pointless m)

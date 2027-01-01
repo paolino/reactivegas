@@ -174,7 +174,11 @@ async (page, asking, allow, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("10");
   await press(anna, T.cash.title, T.cash.deposit);
+  // nobody is still chosen for the cash of the next one
   await anna.p.locator("input[name=cash]").fill("500");
+  await press(anna, T.cash.title, T.cash.withdraw);
+  await must("cash of nobody is not stopped with a word", () => anna.p.getByRole("alert").getByText(T.problem.whoseCash).waitFor({ timeout: 8000 }));
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await press(anna, T.cash.title, T.cash.withdraw);
   await must("giving back more than a member has sends the admin to another admin", short);
   await again(bruno);

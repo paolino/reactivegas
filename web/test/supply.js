@@ -263,6 +263,8 @@ async (page, people, T, folder) => {
   await shows(bruno, title, S.waitsFor(short(anna)));
   // more of it: the pledge is the order's, and there is no other
   await type(bruno, of(`take ${title}`, "1204"), "8");
+  // the price of an order does not hold the delivery, and the page says so there
+  await shows(bruno, title, S.besides(T.amount(2500)));
   await press(bruno, title, S.orderAndChange(T.amount(1222)));
   await said(bruno, S.orderedPledged(T.amount(1222)));
   await absent(bruno, S.orderAndChange(T.amount(1222)), "an order already there is offered again");
@@ -345,7 +347,7 @@ async (page, people, T, folder) => {
   await said(bruno, S.orderBack);
   await seen(bruno, "an order taken away");
   await go(bruno, money);
-  await bruno.p.getByText(T.amount(5000), { exact: false }).first().waitFor();
+  await bruno.p.getByText(T.amount(5000), { exact: true }).locator("visible=true").first().waitFor();
   await open(bruno, S.yourOrder);
   await type(bruno, of(`take ${title}`, "1204"), "8");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
@@ -437,6 +439,8 @@ async (page, people, T, folder) => {
   await type(bruno, of(`take ${title}`, "1204"), "10");
   await again(anna);
   await open(anna);
+  // her page looks for news as soon as it is there, then not for a while
+  await anna.p.waitForTimeout(2500);
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
   await press(anna, title, T.purchase.toClose);

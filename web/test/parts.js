@@ -196,8 +196,8 @@ async (page, people, T) => {
   await cards(anna, T.account.title);
   await anna.p.unroute("**/groups/**", hold);
 
-  // Carla gave her name when she asked: it is ready for her to tell the group,
-  // on top of what she sees, and is asked for nowhere else
+  // Carla gave her name when she asked: the group hears it as she comes in, and
+  // it is asked for nowhere else
   const carla = await person("carla");
   await follow(carla, link);
   await carla.p.locator("input[name=your-name]").fill("Carla");
@@ -211,13 +211,10 @@ async (page, people, T) => {
   await press(anna, T.members.title, T.adding.add);
   await said(anna, T.done.added);
   await press(carla, T.invite.waiting, T.group.readAgain);
-  await go(carla, you, 1);
-  await cards(carla, T.called.title);
-  await lists(carla, ...his.slice(1));
-  await press(carla, T.called.title, T.called.save);
-  await said(carla, T.done.called);
   await go(carla, you);
   await lists(carla, ...his);
+  await line(carla, T.called.title);
+  await card(carla, T.called.title).getByText(T.called.now("Carla"), { exact: true }).waitFor();
 
   // Nothing is wider than a phone, and the bar covers no last line
   for (const w of [anna, bruno]) for (const part of [producers, money, group, you, purchases]) {
@@ -261,6 +258,13 @@ async (page, people, T) => {
   await bar(bruno).getByRole("button", { name: new RegExp("^" + you + "($|, )") }).click();
   if (!(await bruno.p.locator(".lines > button:visible b").first().isVisible())) await back(bruno);
   await line(bruno, T.group.leaveTitle);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
+  await card(bruno, T.group.leaveTitle).getByRole("button", { name: T.group.leaveNow, exact: true }).waitFor();
+  // who goes elsewhere and comes back is asked again: the money said before may
+  // have been given back meanwhile
+  await back(bruno);
+  await line(bruno, T.group.leaveTitle);
+  check((await card(bruno, T.group.leaveTitle).getByRole("button", { name: T.group.leaveNow, exact: true }).count()) === 0, "the money said before is still there after coming back");
   await press(bruno, T.group.leaveTitle, T.group.leave);
   await press(bruno, T.group.leaveTitle, T.group.leaveNow);
   await said(bruno, T.done.left);

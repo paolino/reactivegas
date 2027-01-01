@@ -75,21 +75,22 @@ responsabili possono cambiare tutto più tardi.
 
 L'ultima schermata dice a parole che cosa hai scelto. Sotto il pulsante, **Se tutti
 i responsabili smettono di firmare** dice quanto tempo hanno poi i membri per
-approvare un'elezione (vedi [Quando qualcuno sparisce](decisions.md#quando-qualcuno-sparisce)).
+approvare un'elezione (vedi [Quando qualcuno non risponde più](decisions.md#silence)).
 Se le risposte non lasciassero tempo per farne una, la pagina lo dice senza che tu
 lo chieda. Premi **Crea il gruppo**.
 
-La pagina dice che il gruppo è creato. Ora invita gli altri (vedi [Far entrare le persone](#far-entrare-le-persone)).
+La pagina dice che il gruppo è creato. Ora invita gli altri (vedi [Far entrare le persone](#bring-in)).
 
-## Far entrare le persone
+## Far entrare le persone {#bring-in}
 
 1. Nella parte **Gruppo**, sotto **Membri** (o, finché nel gruppo ci sei solo tu, in
    cima ad **Acquisti**, sotto **Invita gli altri**), premi **Invita qualcuno**. Se non hai ancora detto come ti chiami, scrivi **Il tuo
-   nome** sopra il pulsante: l'invito dice chi lo manda. Dice anche come si chiama il gruppo, se
+   nome** sopra il pulsante: l'invito dice chi lo manda, e il gruppo sa come ti chiami. Dice anche come si chiama il gruppo, se
    ha un nome. Il telefono propone i suoi modi di
    mandare il link; dove non può, il link viene copiato, oppure mostrato perché tu
    lo copi, e la pagina dice quale delle due. Un link solo serve a tutti: puoi
-   mandarlo nella chat del gruppo, e ognuno ti rimanda la sua richiesta.
+   mandarlo nella chat del gruppo, e ognuno ti rimanda la sua richiesta. Il link è corto: quello che dice sta
+   chiuso sul server del gruppo per 90 giorni dall'ultima volta che è stato aperto, e lo legge solo chi ha il link.
 2. Chi apre il link scrive il proprio nome e preme il pulsante che ti chiede di
    farlo entrare. Così si crea la sua identità, se non ne ha, e la sua richiesta
    diventa un link, che ti rimanda allo stesso modo.
@@ -101,8 +102,8 @@ La pagina dice che il gruppo è creato. Ora invita gli altri (vedi [Far entrare 
 4. La pagina di chi ha chiesto mostra il gruppo dopo che lo hanno aggiunto: entro
    una ventina di secondi se è aperta, altrimenti la prossima volta che la apre. Se l'invito diceva il tuo
    nome, lo legge sulla tua riga sotto **Membri**, finché non dici come ti chiami o non
-   scrive un altro nome per te. Il nome con cui ha chiesto di entrare è già scritto in
-   **Tu**: con **Dillo al gruppo** lo vedono tutti.
+   scrive un altro nome per te. Il nome con cui ha chiesto di entrare viene detto al gruppo da solo, e può
+   cambiarlo in **Tu**.
 
 Prima di aggiungere qualcuno, chiedigli di leggerti i primi caratteri del suo
 identificativo, che vede sullo schermo. Un link dice quello che ci ha scritto chi
@@ -114,7 +115,7 @@ di non essere intero, o apre solo il gruppo quando non ne resta altro: fattelo
 rimandare.
 
 Anche l'indirizzo del gruppo vale come invito, senza nomi, e una richiesta si può
-passare a mano. Chi chiede apre **Manda la richiesta a mano** e preme **Copia la
+passare a mano. Chi chiede apre **Il link non funziona? Manda la richiesta a mano** e preme **Copia la
 richiesta**; il responsabile apre **Aggiungi qualcuno con la sua richiesta o il suo
 identificativo**, sotto **Membri**, la incolla, preme **Aggiungi**, guarda chi è e
 preme **Aggiungi la persona**. Chi ha solo l'identificativo del gruppo, per esempio

@@ -9,6 +9,8 @@ let
     "guide/start-a-group"
     "guide/the-page"
     "guide/buying"
+    "guide/running-a-purchase"
+    "guide/producers"
     "guide/money"
     "guide/identity"
     "guide/decisions"

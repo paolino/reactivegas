@@ -24,6 +24,7 @@ import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Effect (Effect)
+import Effect.Aff (Aff)
 import Effect.Aff.Class (class MonadAff)
 import Effect.Class (liftEffect)
 import Foreign.Object as Object
@@ -39,18 +40,21 @@ import Reactivegas.Page.Html (Html, explain, button, card, cls, field, folded, n
 import Reactivegas.Page.Members (whoAsks)
 import Reactivegas.Page.Part (Part(..), Thing)
 import Reactivegas.Page.Part as Part
-import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, forgetSent, inView, keep, passOn, reload, heard, stored, working)
+import Reactivegas.Page.State (Action(..), Handler, Joining, State, complain, copy, forgetSent, inView, keep, passOn, reload, heard, stored, tellName, working)
 
 -- | What the address said when it was read: a link, or one that is not whole.
 -- | And what is open in the group it is of.
-type Opened = { cut :: Boolean, link :: Maybe Link, view :: Maybe { part :: Part, thing :: Thing } }
+type Opened = { unheard :: Boolean, cut :: Boolean, link :: Maybe Link, view :: Maybe { part :: Part, thing :: Thing } }
 
 -- | What the address says, read once: only the group stays in it, and what is
 -- | open there.
-readLink :: Effect Opened
-readLink = do
+readLink :: Aff Opened
+readLink = Invitation.openShort >>= if _ then liftEffect written else pure { unheard: true, cut: false, link: Nothing, view: Nothing }
+
+written :: Effect Opened
+written = do
   address <- Browser.pageAddress
-  let written = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
+  let whole = maybe "" (\at -> String.drop at address) (String.indexOf (String.Pattern "#") address)
   help <- Browser.helpAsked
   link <- Invitation.take
   said <- Part.called <$> Browser.addressView
@@ -59,7 +63,7 @@ readLink = do
     view = case link of
       Just (Invited { name: Nothing, by: Nothing, from: Nothing }) -> said <|> Just { part: Purchases, thing: [] }
       _ -> Nothing
-  pure { cut: String.length written > 1 && isNothing link && help == "", link, view }
+  pure { unheard: false, cut: String.length whole > 1 && isNothing link && help == "", link, view }
 
 groupOf :: Link -> String
 groupOf = case _ of
@@ -90,10 +94,14 @@ meetInviter = do
   st <- H.get
   let
     here act = for_ st.loaded \l -> for_ st.joining \joining -> when (st.group == Just l.group) (act l joining)
-  -- the name they asked to join with is ready to be told to everybody
+  -- the name they asked to join with is told to everybody, as the form said. It
+  -- is left written where one says what one is called: if it was not taken, one
+  -- press says it, and here it is tried only once
   here \l joining -> for_ joining.who \name ->
-    unless (Object.member "own-name" st.inputs || maybe true (isJust <<< saysCalled l.view) (_.identity <$> Home.entryOf st.server l.group st.home)) $
-      H.modify_ \s -> s { inputs = Object.insert "own-name" name s.inputs }
+    unless (Object.member "own-name" st.inputs) $ for_ (_.identity <$> Home.entryOf st.server l.group st.home) \me ->
+      when (Array.elem me l.view.members && isNothing (saysCalled l.view me)) do
+        H.modify_ \s -> s { inputs = Object.insert "own-name" name s.inputs }
+        when (isNothing l.view.movedTo && isNothing l.view.waiting && isNothing l.view.missing && isNothing l.question && not l.own) (tellName name)
   here \l joining -> for_ joining.from \from -> do
     for_ joining.by \name ->
       when (Array.elem from l.view.members && not (Object.member from st.names)) (heard from name)
@@ -106,13 +114,16 @@ meetInviter = do
 -- | What a link asks for, once its group is in view. Opening only shows: who
 -- | a request is about is added by a press.
 arrive :: forall o m. MonadAff m => Opened -> Handler o m
-arrive { cut, link } = do
+arrive { unheard, cut, link } = do
   case link of
     Just (Asking r) -> do
       H.modify_ _ { part = Group, thing = [ "asker" ], asked = Just r, adding = Nothing }
       working (whoAsks r.who r.request)
     _ -> pure unit
   when cut (complain _.invite.notWhole)
+  when unheard do
+    liftEffect Browser.stays
+    complain _.invite.unheard
 
 -- | Pass on a request to be added, to whoever can add.
 passRequest :: forall o m. MonadAff m => Request -> Handler o m
@@ -122,15 +133,18 @@ passRequest r = do
   let
     known i = String.take 10 i
     who = r.who <|> map (known <<< _.identity) st.adding <|> map (known <<< _.identity) mine
+    -- what said to send it is so no longer
+    told what = H.modify_ \s -> if map (\said -> said s.words) s.said == Just (what s.words) then s { said = Nothing } else s
   how <- passOn (maybe "" st.words.invite.requestText who) \page -> Invitation.asking page r
   case how of
     SentByMenu -> do
-      -- what said to send it is so no longer
-      H.modify_ \s ->
-        if map (\said -> said s.words) s.said == Just s.words.done.requestReady then s { said = Nothing }
-        else s
+      told _.done.requestReady
       keptOf r.group _ { passed = Just true }
-    Copied -> keptOf r.group _ { copied = Just true }
+    Copied -> do
+      told _.done.requestReady
+      -- who asks for themselves reads it in the card that waits for them
+      when (isNothing st.adding) (H.modify_ _ { noted = Nothing })
+      keptOf r.group _ { copied = Just true }
     MenuClosed -> pure unit
     ToSelect -> pure unit
 
@@ -172,7 +186,7 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
 waitingCard :: forall m. State -> Entry -> String -> Html m
 waitingCard st entry asked = card title
   [ HH.p_ [ HH.text how ]
-  , row [ strong st (PassRequest { group: entry.group, request: asked, who: st.joining >>= _.who }) (if passed then w.invite.sendAgain else w.invite.send) ]
+  , row [ strong st (PassRequest { group: entry.group, request: asked, who: st.joining >>= _.who }) (if passed then w.invite.sendAgain else if copied then w.invite.copyAgain else w.invite.send) ]
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
   , note w.groups.willBeAsked
   , note w.groups.yourIdentifier
@@ -189,6 +203,7 @@ waitingCard st entry asked = card title
   by = st.joining >>= _.by
   -- nobody waits for what has not left
   passed = (st.joining >>= _.passed) == Just true
+  -- with no way of its own to send, this device only copies
   copied = (st.joining >>= _.copied) == Just true
   title
     | not passed = w.invite.oneStep

@@ -18,6 +18,7 @@ module Reactivegas.Model
   , showAmount
   , readAmount
   , at
+  , aside
   , called
   , seenBy
   , Settled
@@ -417,6 +418,11 @@ type Identity = { identity :: String, secrets :: Array String }
 
 -- | The names this reader gave to identifiers.
 type Names = Object String
+
+-- | What a member has pledged to purchases not paid yet: it is no longer on
+-- | their account.
+aside :: View -> String -> Number
+aside v who = Array.foldl (\all p -> all + at who p.pending + at who p.accepted) 0.0 v.money.purchases
 
 at :: String -> Object Number -> Number
 at key = fromMaybe 0.0 <<< Object.lookup key

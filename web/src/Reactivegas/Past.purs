@@ -98,6 +98,8 @@ type Reading =
   , from :: String -> String
   -- | what somebody took in a purchase, one line for each thing
   , took :: Over -> String -> Array String
+  -- | whether this purchase is over, and was paid
+  , paid :: String -> Boolean
   }
 
 -- | How many show before the rest is folded away.
@@ -137,7 +139,7 @@ rowsOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
 rowsOf r account all = Array.reverse all >>= \m ->
   Array.filter (\l -> l.account == account) m.lines <#> \l ->
     HH.li_
-      [ HH.span [ cls "what" ] [ HH.text (happened r m <> ofStrangers m l.account) ]
+      [ HH.span [ cls "what" ] [ HH.text (happened r m l.amount <> ofStrangers m l.account) ]
       , HH.span [ cls "note" ] [ HH.text (dayImpl r.code m.time) ]
       , HH.span [ cls "amount" ] [ HH.text ((if l.amount > 0.0 then "+" else "") <> r.amount l.amount) ]
       , HH.span [ cls "note after" ] [ HH.text (r.words.after (r.amount l.after)) ]
@@ -150,15 +152,16 @@ rowsOf r account all = Array.reverse all >>= \m ->
         r.words.strangers (Array.length m.strangers > 1) (joinWith ", " (map r.them m.strangers))
     | otherwise = ""
 
-happened :: Reading -> Movement -> String
-happened r m = case m.what of
+-- | What happened, for the account whose amount is given.
+happened :: Reading -> Movement -> Number -> String
+happened r m amount = case m.what of
   "deposit" -> w.deposit by
   "withdrawal" -> w.withdrawal by
   "donation" -> w.donation by
   "cashDonation" -> w.cashDonation by
   "share" -> w.shared by
-  "pledge" -> w.pledge purchase
-  "pledgeChanged" -> w.changed purchase by
+  "pledge" -> (if r.paid purchase then w.pledgePaid else w.pledge) purchase
+  "pledgeChanged" -> (if amount > 0.0 then w.changedLess else w.changed) purchase by
   "pledgeRefused" -> w.refused purchase by
   "restBack" -> w.restBack purchase
   "cancelled" -> case m.why of

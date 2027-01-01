@@ -4,6 +4,9 @@ Reactivegas è per un gruppo di acquisto solidale (GAS): persone che mettono ins
 soldi, comprano da produttori scelti da loro e si dividono quello che arriva. Tiene i
 conti, in una pagina che si apre sul telefono.
 
+**Ti hanno invitato?** Apri il link che ti hanno mandato e scrivi il tuo nome: non serve creare
+niente prima. I passi sono in [Il tuo primo acquisto](guide/first-purchase.md).
+
 ```mermaid
 flowchart LR
     cash["Dai i contanti<br/>a un responsabile"] --> account["Sono sul<br/>tuo conto"]
@@ -69,7 +72,7 @@ ogni momento chi ne ha quanti, e per chi.
 | Un membro i cui responsabili sono tutti spariti | avere di nuovo un responsabile | un responsabile è ancora attivo |
 | Chi tiene il server | dare posto a un gruppo, e scegliere chi può crearne uno | |
 
-## Come stanno insieme le parti
+## Come stanno insieme le parti {#for-servers}
 
 Ogni persona ha le sue chiavi, nel suo browser o sul suo computer, e firma ciò che
 fa. Il server conserva quelle azioni firmate in un file. Non ha password né chiavi
@@ -95,7 +98,7 @@ La pagina web e la riga di comando leggono le azioni di tutti e ricostruiscono i
 gruppo da sé, con le stesse regole. Una storia che non torna viene rifiutata, non
 mostrata.
 
-## Per chi tiene un server
+### Per chi tiene un server
 
 - [Il gruppo e il suo server](guide/server.md): che cosa può e non può fare un server, e
   come si sposta un gruppo.
@@ -106,7 +109,7 @@ mostrata.
   controlla che cosa e per che cosa ci si deve fidare del server (in inglese).
 - [Releases](releases.md): che cosa contiene una versione e come si fa (in inglese).
 
-## Dov'è il codice
+### Dov'è il codice
 
 Il gruppo (membri, responsabili, proposte, silenzio) è la libreria
 [kelgroups](https://github.com/paolino/kelgroups). Le regole dei soldi e dei voti

@@ -368,6 +368,13 @@ spec = describe "a group read by its members" $ do
         fmap chosen (changed bruno (signs bruno (OpenPurchase "rice") chose))
             `shouldBe` Right []
 
+    it "tells who the admins made an admin, also the one whose approval did it" $ do
+        let proposed = put anna (Propose (Grant (idOf bruno))) (with [carla] together)
+            made = put anna (Approve (end proposed)) proposed
+        fmap chosen (changed carla proposed) `shouldBe` Right []
+        for_ [anna, bruno, carla] $ \p -> fmap chosen (changed p made) `shouldBe` Right [idOf bruno]
+        fmap chosen (changed anna (put anna Present made)) `shouldBe` Right []
+
     it "says that a proposal was withdrawn only where its proposer signed that" $ do
         let why who = fmap (map goneWhy . stopped) . changed who
             ada = idOf anna

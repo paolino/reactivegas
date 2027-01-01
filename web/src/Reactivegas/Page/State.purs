@@ -28,6 +28,7 @@ module Reactivegas.Page.State
   , fresh
   , goTo
   , partKey
+  , priceKey
   , heard
   , inView
   , input
@@ -71,6 +72,7 @@ module Reactivegas.Page.State
   , signShown
   , signUnless
   , signName
+  , tellName
   , signWritten
   , start
   , prepare
@@ -93,7 +95,6 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, maximum, traverse_)
-import Data.Functor (($>))
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
@@ -289,6 +290,8 @@ type Overdrawn = { from :: String, amount :: Number, held :: Number }
 data Action
   = Start
   | Type String String
+  -- | Work out what each part came to, from what each good really cost
+  | PartsFrom Purchase
   -- | Write these in their fields
   | Fill (Array (Tuple String String))
   | CreateIdentity
@@ -368,7 +371,7 @@ data Action
   | Order Purchase Boolean
   -- | The order the fields say, with its money: over the order that was there
   -- | when the button was drawn, for the amount the button said
-  | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number }
+  | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number, none :: Boolean }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
   | AddGood String
@@ -514,6 +517,10 @@ openHelp at = do
 partKey :: String -> String -> String
 partKey purchase member = "part-" <> purchase <> "-" <> member
 
+-- | The field for what a good really cost in a purchase.
+priceKey :: String -> String -> String
+priceKey purchase code = "price-" <> purchase <> "-" <> code
+
 ofClosing :: String -> Boolean
 ofClosing key = isJust (String.stripPrefix (String.Pattern "part-") key)
 
@@ -523,10 +530,15 @@ goTo part thing = do
   -- what was written there is not left in the page
   when (before.part /= part || before.thing /= thing) do
     forgetPasswords
-    -- nor are the figures of a closing: it starts with none, however one comes
-    H.modify_ \s -> s { inputs = Object.filterKeys (not <<< ofClosing) s.inputs }
+    -- nor are the figures of a closing: it starts with none, however one comes.
+    -- What leaving would do is asked again too: it may have changed meanwhile
+    H.modify_ \s -> s { inputs = Object.filterKeys (not <<< ofClosing) s.inputs, leaving = Nothing }
   H.modify_ _ { part = part, thing = thing }
   liftEffect (Browser.toTop (if before.part == part then opened before.thing else "") (opened thing))
+  -- what others have done meanwhile is looked for now: somebody may have come
+  -- here because they were told of it. Not when the page itself stays where it
+  -- is: reading the group again would ask for another look, without end
+  when (before.part /= part || before.thing /= thing) (liftEffect Browser.atOnce)
   where
   opened = String.joinWith "/"
 
@@ -558,11 +570,16 @@ readAgain = onlyReading do
 signAmount :: forall o m. MonadAff m => (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmount done make key = do
   text <- input key
+  whose <- input "cash-member"
   case readAmount text of
+    _ | key == "cash" && whose == "" -> complain _.problem.whoseCash
     Nothing -> complain _.problem.amount
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
       sign (done v) (make v)
+      after <- H.gets _.trouble
+      -- nobody is still chosen for the cash of the next one
+      when (key == "cash" && isNothing after) $ H.modify_ \s -> s { inputs = Object.delete "cash-member" s.inputs }
 
 signAmountShown :: forall o m. MonadAff m => Still -> (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmountShown still done make key = do
@@ -579,6 +596,15 @@ signName key done event = do
   name <- String.trim <$> input key
   if name == "" then complain _.refusals.nameMissing
   else signWritten [ key ] done (money (encodeJson { t: event, name }))
+
+-- | Tell the group the name somebody gave to be recognised by: when they asked
+-- | to join, or invited somebody. The form said that everybody will see it. If it
+-- | cannot be signed now nothing is made of it: the page goes on asking for it.
+tellName :: forall o m. MonadAff m => String -> Handler o m
+tellName name = do
+  before <- H.gets \s -> { trouble: s.trouble, said: s.said, noted: s.noted, shown: s.shown }
+  sign (const "") (money (encodeJson { t: "callMe", name }))
+  H.modify_ _ { trouble = before.trouble, said = before.said, noted = before.noted, shown = before.shown }
 
 -- | Sign what these fields say. Done, they are emptied for the next one; what is
 -- | refused stays, to be changed, and so does what was typed meanwhile.
@@ -602,12 +628,13 @@ type Handler o m = H.HalogenM State Action () o m Unit
 
 -- | Pass on a link of this page, with these words before it, and say how it
 -- | left, if it did. To be done straight from a press: browsers give
--- | their share menu and their clipboard only then.
+-- | their share menu and their clipboard only soon after one, so the link is
+-- | made short only if the server answers at once.
 passOn :: forall o m. MonadAff m => String -> (String -> String) -> H.HalogenM State Action () o m Invitation.Shared
 passOn text link = do
   address <- liftEffect Browser.pageAddress
-  let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
   H.modify_ _ { shown = Nothing }
+  url <- liftAff (Invitation.shorten (link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))))
   how <- liftAff (Invitation.share text url)
   case how of
     SentByMenu -> note _.invite.sent
@@ -1118,7 +1145,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
       stillIn entry.group do
-        when (isNothing there) (toldOut st)
+        when (isNothing there) (toldOut st *> H.modify_ \s -> s { standings = Object.insert entry.identity NotMember s.standings })
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
       say done

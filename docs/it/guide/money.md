@@ -6,11 +6,11 @@ quanti sono di chi.
 | Si chiama | Che cos'è | Dove lo vedi |
 | --- | --- | --- |
 | **i tuoi soldi** | quello che puoi usare adesso: quanto hai dato, meno quanto hai speso e quanto hai impegnato | in cima alla pagina, e in **Soldi** |
-| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#regole-piu-nuove-per-i-soldi) si paga intero | nell'acquisto |
+| un **impegno** | soldi tolti dal tuo conto e messi da parte per un acquisto non ancora pagato, anche quando gli ordini sono già chiusi. È il massimo che pagherai: quello che non si spende torna indietro quando l'acquisto viene chiuso, e torna tutto se l'acquisto viene annullato. Con le [regole più vecchie](decisions.md#new-rules) si paga intero | nell'acquisto |
 | i **contanti del gruppo** | quello che un responsabile ha in mano per gli altri | in **Soldi** |
 | la **cassa comune** | quello che è del gruppo intero, e di nessun membro | in **Soldi** |
 
-## Mettere soldi, o riaverli
+## Mettere soldi, o riaverli {#cash}
 
 Dai i contanti a un responsabile. Li registra in **Soldi**, sotto **Registra
 contanti**, e sono subito sul tuo conto. Per riaverli, chiedi a un responsabile: ti dà
@@ -32,6 +32,20 @@ Un responsabile ha due tipi di soldi, che la pagina tiene separati:
 un fornitore con più di quello che tiene ha messo il resto di tasca sua: la pagina
 dice quanto, finché i contanti che riceve e registra non lo coprono.
 
+## Controllare i conti {#check}
+
+In **Soldi**, **Cosa ha mosso il tuo conto** elenca ogni versamento, impegno e rimborso, dal
+più recente, con quanto restava dopo. Se hai cambiato un ordine, la differenza è su una riga
+sua: quanto hai pagato in tutto è sotto **Acquisti conclusi**, in **Acquisti**.
+
+La somma dei conti di tutti, degli impegni e della cassa comune è sempre uguale ai contanti che
+i responsabili tengono: quanto ha ognuno è sotto **Membri**, in **Gruppo**.
+
+## Se il gruppo smette {#the-end}
+
+Prima si pagano o si annullano gli acquisti aperti. Poi i responsabili votano di dividere la
+cassa comune, e restituiscono a ogni membro quello che ha sul conto, registrandolo come sempre.
+
 ## I tuoi contanti
 
 Nessuno registra i propri contanti: quelli di un responsabile li registra un altro
@@ -42,13 +56,13 @@ sotto **Proposte**. Poi dai a quella persona i tuoi contanti.
 Il messaggio dopo un pulsante che riguarda i soldi dice quanto e di chi, perché non
 sia preso per la risposta a un altro.
 
-## La cassa comune
+## La cassa comune {#common-fund}
 
 Ogni membro può dare un po' dei propri soldi al gruppo intero: sotto **Cassa comune**
 scrivi una cifra e premi **Dai alla cassa comune**. Escono subito dal tuo conto,
 nessun responsabile deve fare niente, e non puoi dare più di quanto hai sul conto. Ci
 va anche quello che resta sul conto di chi
-[se ne va o è tolto](decisions.md#andarsene-o-essere-tolti). Nessun altro può spostarci
+[se ne va o è tolto](decisions.md#leaving). Nessun altro può spostarci
 i tuoi soldi.
 
 I responsabili possono votare di dividerla fra i membri. Va tutta ai membri, e a
@@ -60,7 +74,7 @@ quando si chiede ai responsabili, e quello che entra nella cassa dopo ci resta.
 
 Un gruppo con le regole di prima restituisce invece la stessa cifra a ogni membro,
 finché i responsabili non adottano le nuove: vedi
-[Regole più nuove per i soldi](decisions.md#regole-piu-nuove-per-i-soldi).
+[Regole più nuove per i soldi](decisions.md#new-rules).
 
 Finché la cassa comune è sotto zero, nessun impegno nuovo si può fare o accettare,
 nessun acquisto si può pagare e niente si può restituire. Torna su quando i

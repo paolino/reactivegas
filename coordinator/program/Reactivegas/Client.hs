@@ -35,6 +35,7 @@ module Reactivegas.Client (
     CopyState (..),
     copyState,
     changeCopy,
+    fetchLink,
     fetchList,
     changeList,
     downloadGroup,
@@ -482,6 +483,17 @@ newtype Copy = Copy Text
 
 instance FromJSON Copy where
     parseJSON = withObject "copy" $ \o -> Copy <$> o .: "copy"
+
+-- | What is kept under a short link, locked, if it is there.
+fetchLink :: Server -> Text -> IO (Either Problem Text)
+fetchLink at under = do
+    answer <- request at Nothing ("/links/" <> under) Nothing
+    pure $ answer >>= believe . eitherDecode >>= \(Link c) -> Right c
+
+newtype Link = Link Text
+
+instance FromJSON Link where
+    parseJSON = withObject "link" $ \o -> Link <$> o .: "content"
 
 -- | The locked identity left in a place, if any.
 fetchCopy :: Server -> Text -> IO (Either Problem (Maybe Text))

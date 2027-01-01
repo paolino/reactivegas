@@ -65,6 +65,9 @@ const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "remov
   ({ purchase: "oil", buyer: who, time: 100, nth: 1, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), arrives: just("2027-01-31"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 // closed when somebody had left: what was not spent of theirs went to the fund
 over.push({ ...over[0], shares: [{ member: bruno, amount: 100, toFund: true }], pledged: { [bruno]: 150 } });
+// a pledge of one that was paid, and is open no more
+over.push({ ...over[0], purchase: "salt" });
+movements.push({ ...moved("pledge", undefined, reader), purchase: just("salt") });
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });

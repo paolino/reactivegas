@@ -438,7 +438,7 @@ groupParser =
             NameGroup <$> text "NAME" "What you call it"
         , command "add" "Add a member who sent you a request (any admin)" $
             Add
-                <$> text "REQUEST" "The request they sent, or their identifier"
+                <$> text "REQUEST" "The request they sent, or its link, or their identifier"
                 <*> setting
                     [ help "Add without asking again"
                     , switch True

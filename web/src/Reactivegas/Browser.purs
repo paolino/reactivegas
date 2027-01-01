@@ -53,6 +53,8 @@ module Reactivegas.Browser
   , still
   , settle
   , soon
+  , stays
+  , atOnce
   ) where
 
 import Prelude
@@ -229,6 +231,13 @@ foreign import settle :: Effect Unit
 
 -- | Look again as soon as nobody is busy with the page.
 foreign import soon :: Effect Unit
+
+-- | The short link in the address was not opened: it stays there, whatever is in
+-- | view, until somebody goes elsewhere.
+foreign import stays :: Effect Unit
+
+-- | Look now: another screen has just been opened.
+foreign import atOnce :: Effect Unit
 
 -- | Another screen is seen from its beginning, and who goes by keyboard or
 -- | listens goes on from its title; back in a list, from the line one had

@@ -15,6 +15,7 @@ import Prelude
 import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
+import Data.Foldable (sum)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Effect.Aff.Class (class MonadAff)
@@ -25,7 +26,7 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
+import Reactivegas.Model (aside, at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
 import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, movedRows, note, offered, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
@@ -37,6 +38,7 @@ import Reactivegas.Words (Words)
 myAccount :: forall m. Card -> Html m
 myAccount c = card w.account.title $
   [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
+  , if aside v reader > 0.0 then note (w.account.setAside (w.amount (aside v reader))) else HH.text ""
   , if isAdmin v reader then note (inHand w (at reader v.money.cashBoxes)) else HH.text ""
   , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
     else HH.text ""
@@ -59,9 +61,11 @@ inHand w held =
   if held < 0.0 then w.account.youOwed (w.amount (negate held))
   else w.account.youHold (w.amount held)
 
--- On an empty account with nothing open, or the purchase says it
+-- On an empty account with nothing open, or the purchase says it; and to who has
+-- some already, how to add to it or have it back
 howMoneyGetsThere :: forall m. Card -> Array (Html m)
 howMoneyGetsThere { me, admin, view: v, words: w }
+  | me /= "" && not admin && at me v.money.accounts > 0.0 = [ explain w.account.moreOrBack ]
   | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
   | not admin = [ explain w.account.putMoney ]
   | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
@@ -106,6 +110,7 @@ betweenCard :: forall m. Card -> Html m
 betweenCard c = card w.between.title $
   [ explain w.between.what
   , HH.ul_ (map holding v.admins)
+  , slot (if Array.null others then [] else [ note w.between.gave ])
   ]
     <>
       if Array.null others then [ note w.between.onlyYou ]
@@ -134,7 +139,6 @@ betweenCard c = card w.between.title $
                   ]
             )
             st.overdrawn
-          <> [ note w.between.gave ]
   where
   { st, me, name, reader } = c
   v = c.view
@@ -239,6 +243,7 @@ fundCard c = card w.fund.title $
         [ HH.p_ [ HH.text w.fund.sharedNow ]
         , HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partOf (c.name r.member) (w.amount r.amount) (w.amount (spentBy s r.member))) ]) s.parts)
         ]
+          <> (let stays = v.money.commonFund - sum (map _.amount s.parts) in if stays > 0.0 then [ note (w.fund.stays (w.amount stays)) ] else [])
           <>
             if admin then [ row [ button st (AskVote (Still.sharing s.parts) "share" sharingOut) w.fund.askSharing ] ]
             else [ note w.fund.adminsAsk ]
