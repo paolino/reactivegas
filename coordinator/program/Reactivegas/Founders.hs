@@ -57,7 +57,7 @@ import KelGroups.Address (Address, address, addressText)
 import KelGroups.Copy (Copy (..), How (Recover), StartRefusal (Diverges, LacksRecorded, StillServed), decodeCopy, encodeCopy)
 import KelGroups.Group (Action (..), Hosted (..), Payload (Genesis), decodeAction, movedAway)
 import KelGroups.Kel.Codec (decodeSignedEvent)
-import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), hostedNow, lookupGroup, startFrom, startOver)
+import KelGroups.Kel.Store (MemberKels, StoreRefusal (CopyRefused), groupNow, lookupGroup, startFrom, startOver)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (fitsACopy, largestCopy, passOver, refusal, refused, replay, skew, upTo)
@@ -361,7 +361,7 @@ onlyFounders contact fs@(Founders c) kels = do
         pure (n > (0 :: Int))
     -- Neither waiting for its admins nor gone: kelgroups refuses its copy
     served g = do
-        now <- hostedNow kels
+        now <- groupNow kels g
         pure (Map.member g (hostedChains now) && Map.notMember g (hostedWaits now) && isNothing (movedAway now g))
     mayStart g = do
         given <- recoveries

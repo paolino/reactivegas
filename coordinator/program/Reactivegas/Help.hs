@@ -11,12 +11,13 @@ command somebody probably meant.
 module Reactivegas.Help (
     packedVersion,
     identityLine,
+    builtAs,
     commandAsked,
     epilogue,
     suggestion,
 ) where
 
-import Data.List (isPrefixOf, minimumBy)
+import Data.List (isInfixOf, isPrefixOf, minimumBy)
 import Data.Ord (comparing)
 import Data.Version (Version (..), showVersion)
 
@@ -31,6 +32,14 @@ a new commit does not recompile the program.
 commit :: String
 commit = "@the-commit-goes-here-when-it-is-packed@"
 {-# NOINLINE commit #-}
+
+{- | The version and the commit of a program that was packaged from a commit;
+nothing for one built by hand or with changes of no commit.
+-}
+builtAs :: Maybe String
+builtAs
+    | "@" `isPrefixOf` commit || "dirty" `isInfixOf` commit = Nothing
+    | otherwise = Just (written <> " " <> commit)
 
 {- | The version the packaging wrote, with the label that a Cabal version
 cannot have: 2.0.0-alpha.

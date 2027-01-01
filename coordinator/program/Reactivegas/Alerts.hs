@@ -46,7 +46,7 @@ import Database.SQLite.Simple
 import KelGroups.Access (Access, Reader (..), sessionReader)
 import KelGroups.Group (Hosted (..), members, roster)
 import KelGroups.Kel (currentKeys)
-import KelGroups.Kel.Store (MemberKels, hostedNow)
+import KelGroups.Kel.Store (MemberKels, personNow)
 import Network.HTTP.Client qualified as HTTP
 import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Network.HTTP.Types
@@ -114,10 +114,9 @@ withAlerts histories clock names access kels use =
                 ("GET", ["alerts"]) -> respond (answered ["key" .= publicText secret])
                 ("POST", "alerts" : what) | what `elem` [[], ["wake"]] -> do
                     body <- strictRequestBody req
-                    hosted <- hostedNow kels
-                    signedIn hosted req >>= \case
+                    signedIn req >>= \case
                         Nothing -> respond (refusal status401 NotYours "Sign in first.")
-                        Just reader -> case what of
+                        Just (reader, hosted) -> case what of
                             [] -> with body respond $ \Here{hereEndpoint, hereKey, hereAuth} ->
                                 case browserFrom hereEndpoint hereKey hereAuth of
                                     Nothing -> pure (refusal status400 NotAnAddress "This is not where a browser is told something.")
@@ -153,14 +152,16 @@ withAlerts histories clock names access kels use =
                 _ -> app req respond
   where
     owner = "https://" <> maybe "localhost" (T.takeWhile (/= ':')) (listToMaybe names)
-    signedIn hosted req = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
+    -- who it is, and the group they are in
+    signedIn req = case lookup hAuthorization (requestHeaders req) >>= BS.stripPrefix "Bearer " of
         Nothing -> pure Nothing
         Just token -> do
-            found <- sessionReader access (TE.decodeUtf8Lenient token)
-            pure $ do
-                reader <- found
-                kel <- Map.lookup (readerPrefix reader) (hostedKels hosted)
-                if currentKeys kel == readerKeys reader then Just reader else Nothing
+            sessionReader access (TE.decodeUtf8Lenient token) >>= \case
+                Nothing -> pure Nothing
+                Just reader -> do
+                    hosted <- personNow kels (readerPrefix reader)
+                    let keys = currentKeys <$> Map.lookup (readerPrefix reader) (hostedKels hosted)
+                    pure (if keys == Just (readerKeys reader) then Just (reader, hosted) else Nothing)
     with body respond act = either (\e -> respond (refusal status400 NotAChange (T.pack e))) (act >=> respond) (eitherDecode body)
     asText = T.pack . show
 

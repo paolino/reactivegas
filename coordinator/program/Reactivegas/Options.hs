@@ -46,7 +46,7 @@ data Options = Options
     deriving stock (Show)
 
 data Command
-    = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) (Maybe Text) [Text]
+    = Serve Int (Maybe String) FilePath (Maybe FilePath) (Maybe Text) (Maybe Text) Bool [Text]
     | Backup FilePath FilePath
     | InFounders FilePath FounderCommand
     | Recovering FilePath FilePath Text (Maybe FilePath)
@@ -344,6 +344,12 @@ serveParser =
                 , metavar "PIN"
                 ]
             )
+        <*> setting
+            [ help "Read every signed action again from the first before serving, and stop if one is not as it was signed; a program of another version always does"
+            , switch True
+            , long "check"
+            , value False
+            ]
         <*> many
             ( setting
                 [ help "A name members reach this server under, as in its address, with the port if it has one (default: localhost and 127.0.0.1 with the port)"
