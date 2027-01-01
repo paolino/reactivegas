@@ -339,8 +339,8 @@ let
           "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "adopting", "naming", "firststeps", "arriving", "late", "parts", "talking", "opinions", "telling", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
-        // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are the
-        // halves two machines share: one language each
+        // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are
+        // one language each, and PART=1/4 and PART=3/4 the halves of the first
         const only = process.env.JOURNEYS?.split(" ");
         const [part, of] = (process.env.PART || "1/1").split("/").map(Number);
         const said = await inTurn([

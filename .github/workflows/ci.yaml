@@ -136,16 +136,47 @@ jobs:
       - name: Test the program
         run: nix --quiet flake check -L ./coordinator
 
-      # The other half runs with the packaged program, in "Build artifacts"
-      - name: Go through half the browser journeys
+      # Half of those in English. The others in English are the next job's, and
+      # those in Italian run with the packaged program, in "Build artifacts"
+      - name: Go through a quarter of the browser journeys
         env:
-          PART: 1/2
+          PART: 1/4
         run: nix --quiet run ./coordinator#browser-journey
 
       - name: Build in the development shell
         run: |
           cd coordinator
           nix --quiet develop --command cabal build all
+
+  # The other half of the browser journeys in English, on a machine of its own:
+  # after the tests of the program there was no time for all of them
+  journeys:
+    name: More browser journeys
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Free disk space in the foreground
+        run: |
+          df -h /
+          sudo rm -rf /opt/hostedtoolcache
+          df -h /
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            trusted-public-keys = cache.iog.io:WRJe6Seo/cztEAe2f1vTQw26eX+7A37tnps9jdUsgJA= hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ= cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY=
+            substituters = https://cache.iog.io https://cache.nixos.org/
+            accept-flake-config = true
+
+      - uses: cachix/cachix-action@v15
+        with:
+          name: paolino
+          authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
+
+      - name: Go through another quarter of the browser journeys
+        env:
+          PART: 3/4
+        run: nix --quiet run ./coordinator#browser-journey
 
   # The Lean jobs enter `.#lean`: the same Lean as the default shell, without
   # the Haskell toolchain, so they do not wait for it to be built.

@@ -208,7 +208,10 @@ async (page, people, T) => {
   const rows = (w) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who") });
   await must("who joined does not read the inviter's name", async () => {
     await go(bruno, T.parts.group);
-    await rows(bruno).filter({ hasText: "Anna" }).waitFor(short);
+    // by the name alone: a row also has an identifier, which can spell anything
+    await rows(bruno).locator(".who", { hasText: /^Anna$/ }).first().waitFor(short);
+    const read = await rows(bruno).locator(".who").allInnerTexts();
+    check(read.filter((n) => n.trim() === "Anna").length === 1, "the members are called " + read.join(", "));
   });
 
   // The name he asked with is offered to be said on whichever part he opens,
