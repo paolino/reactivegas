@@ -17,6 +17,7 @@ name the server is reached under.
 module Reactivegas.Client (
     Server,
     connect,
+    clockWith,
     Problem (..),
     Session (behind),
     signIn,
@@ -47,11 +48,13 @@ import Data.Aeson (FromJSON (..), Value, decode, eitherDecode, encode, object, w
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
+import Data.ByteString.Char8 qualified as BC
 import Data.ByteString.Lazy (ByteString)
 import Data.ByteString.Lazy qualified as LB
 import Data.Char (isHexDigit)
 import Data.Either (lefts)
-import Data.Foldable (find)
+import Data.Foldable (find, for_)
+import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing, listToMaybe)
@@ -59,9 +62,11 @@ import Data.Set (Set)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as TE
+import Data.Time (NominalDiffTime, defaultTimeLocale, parseTimeM)
+import Data.Time.Clock.POSIX (getPOSIXTime, utcTimeToPOSIXSeconds)
 import KelGroups.Address (Address, addressText)
 import KelGroups.Checkpoint (standings)
-import KelGroups.Group (Group (place))
+import KelGroups.Group (Group (place), clockSkew)
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, Standing (standingSn, standingTip), kelEvents, kelPrefix, replayKel, replayOn, standing)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
 import KelGroups.Pieces (KeyTold, decodeKeyTold)
@@ -97,12 +102,32 @@ import Reactivegas.Whole (placeOf)
 data Server = Server
     { manager :: Manager
     , base :: Text
+    , aheadBy :: IORef NominalDiffTime
+    -- ^ How much later the clock here is than its own, by its last answer
     }
 
 connect :: Text -> IO Server
 connect address = do
     manager <- newManager tlsManagerSettings
-    pure Server{manager, base = T.dropWhileEnd (== '/') address}
+    aheadBy <- newIORef 0
+    pure Server{manager, base = T.dropWhileEnd (== '/') address, aheadBy}
+
+{- | The time to read and sign at. A server takes nothing signed later than its
+own clock: one here that is ahead, by no more than what it grants to one that is
+behind, goes by the server's. Further ahead, the person is told.
+-}
+clockWith :: Server -> IO Integer
+clockWith Server{aheadBy} = do
+    here <- getPOSIXTime
+    ahead <- readIORef aheadBy
+    pure (floor (if ahead > 0 && ahead <= fromInteger clockSkew then here - ahead else here))
+
+-- | What the server says the time is, beside each answer.
+hears :: Server -> [Header] -> IO ()
+hears Server{aheadBy} headers =
+    for_ (lookup "Date" headers >>= parseTimeM True defaultTimeLocale "%a, %d %b %Y %H:%M:%S GMT" . BC.unpack) $ \there -> do
+        here <- getPOSIXTime
+        writeIORef aheadBy (here - utcTimeToPOSIXSeconds there)
 
 data Problem
     = -- | No answer
@@ -134,7 +159,7 @@ request at session path body = fmap snd <$> requested at session path body
 
 -- | The same, and what the answer carries beside it.
 requested :: Server -> Maybe Text -> Text -> Maybe ByteString -> IO (Either Problem ([Header], ByteString))
-requested Server{manager, base} session path body = do
+requested to@Server{manager, base} session path body = do
     answer <- try $ do
         plain <- parseRequest (T.unpack (base <> path))
         let held =
@@ -145,6 +170,7 @@ requested Server{manager, base} session path body = do
         flip httpLbs manager $ case body of
             Nothing -> held
             Just b -> held{method = "POST", requestBody = RequestBodyLBS b}
+    for_ answer (hears to . responseHeaders)
     pure $ case answer of
         Left e -> Left (Unreachable (base <> ": " <> whyNot e))
         Right res

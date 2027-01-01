@@ -339,7 +339,8 @@ Every action names the one before it, so two people cannot both write the next
 step: the second is refused, reads again and signs again on its own.
 
 The time in an action must not be before the group's last action, nor after the
-server's clock, nor more than five minutes old. Silences and deadlines that fell
+server's clock, nor more than five minutes old. Whoever signs on a device whose
+clock is ahead by no more than that goes by the time the server says. Silences and deadlines that fell
 before that time are applied first.
 
 So the history records a silence or a passed deadline only with the next action.

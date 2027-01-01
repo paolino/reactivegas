@@ -175,9 +175,15 @@ async (page, T) => {
   const file = async (path, password) => {
     await choosing.setInputFiles(path);
     await card(tablet, first).getByText(path.split("/").pop()).waitFor();
-    await fill(tablet, first, "open-password", password);
+    await fill(tablet, first, "file-password", password);
     await press(tablet, first, T.identity.openFile);
   };
+  // a file is never tried without its password: the page asks for it
+  await file(old, "");
+  await refused(tablet, T.problem.passwordOfFile);
+  await fill(tablet, first, "open-name", "Anna");
+  await press(tablet, first, T.identity.openCopy);
+  await refused(tablet, T.problem.openerOfCopy);
   await file(old, "parola della nonna");
   await refused(tablet, T.refusals.oldKeys);
   await door(computer, T.first.file);

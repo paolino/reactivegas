@@ -159,7 +159,9 @@ the same address, as in one house, share the limit, and a script that signs one
 thing after another is asked to wait.
 
 Every action carries the time of the device that signs it. The server refuses one
-that is in the future or more than five minutes old, so keep the clocks right.
+that is in the future or more than five minutes old. A device whose clock is ahead
+by no more than five minutes signs at the time the server says; further ahead, it
+is told to set the clock right.
 
 ## Run a server for other groups
 

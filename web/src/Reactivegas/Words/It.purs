@@ -239,6 +239,7 @@ it =
       , chooseFile: "Scegli un file"
       , noFile: "Nessun file scelto"
       , openFile: "Apri il file"
+      , passwordOfFile: "La password che hai scelto quando l'hai salvato"
       }
   , entrance:
       { name: "Nome del gruppo, lo vedono tutti quelli che ne fanno parte (puoi scriverlo dopo)"
@@ -933,6 +934,8 @@ it =
       , writeDays: "Scrivi quanti giorni: un numero intero, da uno in su."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."
       , differentPasswords: "Le due password sono diverse."
+      , openerOfCopy: "Scrivi il nome della copia e la sua password."
+      , passwordOfFile: "Il file è chiuso con una password: scrivi quella che hai scelto quando l'hai salvato."
       , groupNotYours: "Questo gruppo esiste già e non ne sei un membro. Premi di nuovo Crea il gruppo per avviarne un altro."
       , cannotWrite: "La tua richiesta non può essere riscritta: il server non accetta la chiave conservata qui per questo gruppo. Se hai sostituito la chiave altrove, porta qui quella nuova, da un file o dalla copia sul server. Se il tuo posto in lista d'attesa è stato dato a qualcun altro, manda la richiesta dal browser o dal dispositivo da cui l'hai chiesta, oppure chiedi di nuovo da un altro browser o da un altro profilo di questo."
       , amount: "Scrivi una cifra come 12,50."

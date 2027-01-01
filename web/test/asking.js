@@ -342,7 +342,7 @@ async (first, allow, T, own, shots) => {
   await shut(b, T.join.already).click();
   await b.card(T.join.already).getByText(T.join.elsewhere).waitFor();
   await b.page.locator("input[name=open-file]").setInputFiles(file);
-  await b.fill("open-password", password);
+  await b.fill("file-password", password);
   await b.press(T.identity.openFile);
   await openUp(b, T.letter.title);
   check((await b.heading(T.first.title).count()) === 0, "asked how to keep what came from a file");

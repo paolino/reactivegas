@@ -1162,7 +1162,7 @@ look a =
         known' <- Memory.knownOf folder g
         gave <- Memory.givenUpOf folder g
         checks <- Memory.checksKept folder g
-        clock <- now
+        clock <- clockWith (at a)
         fetchGroup (session a) (reader a) most (Memory.from <$> base) checks clock g >>= \case
             Left e -> pure (Left e)
             -- it was read in pieces from another history: from the start again
@@ -1973,7 +1973,7 @@ wholeGroup a = do
     let gid = group (held (me a))
     seen <- see a
     body <- believed (downloadGroup (session a) gid)
-    clock <- now
+    clock <- clockWith (at a)
     whole <- either (stop . ("The server gave no good copy. " <>)) pure (checked clock body)
     unless (copyGroup (copy whole) == gid && Move.holds (headDigest seen) whole) $
         stop "The server gave a copy that is not of this group as it stands."
@@ -2465,8 +2465,8 @@ create folder h0 rules = do
             T.putStrLn i
             toldOf m
         Left (Refused "notAMember" _) -> do
-            moment <- now
             key <- fetchServerKey to >>= believed . pure
+            moment <- clockWith to
             (digest, answer) <- send a [] moment Nothing (Genesis (settings Buying.newestRules rules) key)
             confirmed a digest answer >>= \case
                 Right _ -> pure ()

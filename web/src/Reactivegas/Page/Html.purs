@@ -140,7 +140,7 @@ filledWith :: String -> String
 filledWith key =
   if Array.elem key [ "identity-name", "open-name" ] then "username"
   else if Array.elem key [ "identity-password", "identity-again", "owner-new", "owner-again" ] then "new-password"
-  else if Array.elem key [ "open-password", "owner-password" ] then "current-password"
+  else if Array.elem key [ "open-password", "file-password", "owner-password" ] then "current-password"
   else "on"
 
 longField :: forall m. State -> String -> String -> Html m

@@ -255,6 +255,7 @@ type Words =
       , chooseFile :: String
       , noFile :: String
       , openFile :: String
+      , passwordOfFile :: String
       }
   , entrance ::
       { name :: String
@@ -972,6 +973,8 @@ type Words =
       , writeDays :: String
       , writePassword :: String
       , differentPasswords :: String
+      , openerOfCopy :: String
+      , passwordOfFile :: String
       , groupNotYours :: String
       , cannotWrite :: String
       , amount :: String

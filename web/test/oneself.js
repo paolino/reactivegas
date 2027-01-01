@@ -58,7 +58,7 @@ async (first, allow, disallow, T, own) => {
     await unfold(p, known ? T.identity.title : T.join.already);
     if (known) await door(p, T.identity.replaced);
     await p.locator("input[name=open-file]").setInputFiles(file);
-    await p.locator("input[name=open-password]").fill(password);
+    await p.locator("input[name=file-password]").fill(password);
     await press(p, T.identity.openFile);
     await p.locator(".busy").waitFor({ state: "detached" });
   };
