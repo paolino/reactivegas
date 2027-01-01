@@ -289,6 +289,9 @@ parse = withObject "question" $ \o -> do
             checks <- checksOfQuestion o
             from <- o .:? "from"
             told <- o .:? "keys" >>= traverse (mapM decodeKeyTold)
+            -- a piece that somebody who comes back takes as if they had
+            -- connected then: what there is to ask about it is asked
+            theirs <- o .:? "theirs" .!= False
             pure $ do
                 kept <- keptBy who from
                 kels <- historiesSince kept histories
@@ -310,8 +313,9 @@ parse = withObject "question" $ \o -> do
                     -- What an identity file says was seen, and nothing else does
                     heard = guard (isJust hadGone && hadGone /= lastGone) *> hadTime
                     hadSeen = Set.fromList (map fst before <> toList had <> givenUp)
-                    -- of a piece that is not the end nothing can be said yet
-                    piece = hadSeen <$ told
+                    -- of a piece of a first reading that is not the end nothing
+                    -- can be said yet
+                    piece = guard (not theirs) *> (hadSeen <$ told)
                     asked' =
                         guard (isNothing piece)
                             *> questionOn

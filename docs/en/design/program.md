@@ -102,9 +102,16 @@ person's own until the end: only there can be said whether something they had se
 missing, and whether there is something to ask them. A part is read as it is in the whole
 history
 ([proved of the model](https://github.com/paolino/kelgroups/blob/60c1dfaf6a754def99a72c9ca1657c5bd5ad08a5/lean/KelGroups/Sovereign/CheckpointKeys.lean#L104)),
-and the tests read every group they build in parts too, and compare. A server of an earlier release gives
-the history whole, as before, and so is it read where the browser keeps nothing or what
-it had and what the server shows do not fit together.
+and the tests read every group they build in parts too, and compare. A server of an
+earlier release gives the history whole, as before, and so is it read where the browser
+keeps nothing or what it had and what the server shows do not fit together.
+
+Who comes back after a long time reads what they missed in parts too, some hundred
+actions each. They have a state already, and each part takes its place as soon as it is
+read, as if they had connected at that moment: the same is asked, and the same is
+refused. Where a part has something to ask them, where something they had seen is missing
+from it, or where the group waits for its admins or has moved, nothing of it is kept, and
+all that is new is read at once.
 
 The commands do the same. They keep what the group had come to in a small database for
 each group, in the folder with the person's keys, and write it whole or not at all: two

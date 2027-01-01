@@ -1423,7 +1423,7 @@ main = hspec $ do
                             pieces <- askedNow
                             length (filter (KeyMap.member "most") pieces) `shouldSatisfy` (> 1)
                             -- the next ones go on from the end
-                            KeyMap.member "most" (last pieces) `shouldBe` False
+                            length (nub (map (KeyMap.lookup "have") (drop (length pieces - 2) pieces))) `shouldBe` 1
                         -- cut short after two pieces, it goes on from there
                         nothingKept who
                         _ <- swapMVar atOnce (Just 2)
@@ -1437,6 +1437,35 @@ main = hspec $ do
                         _ <- swapMVar atOnce Nothing
                         nothingKept who
                         same
+            -- who comes back after a while reads what they missed so, and each
+            -- piece is theirs as soon as it is read
+            member w "elsa"
+            askedIn <- request w "elsa" group []
+            says w "anna" ["group", "add", askedIn, "--yes"] "is a member"
+            identifier w "elsa" >>= \i -> did "anna" ["name", i, "elsa"]
+            for_ [1 :: Int .. 4] $ \n -> did "anna" ["money", "deposit", "dora", show n]
+            -- the key changes, and then somebody comes in again
+            did "elsa" ["group", "leave", "--yes"]
+            for_ [5 :: Int .. 8] $ \n -> did "anna" ["money", "deposit", "dora", show n]
+            standing (spare w) app $ \there -> movedTo w "dora" there $ do
+                let haves = map (KeyMap.lookup "have") <$> askedNow
+                    plain = map (filter (\l -> not (there `isInfixOf` l || address w `isInfixOf` l)) . lines)
+                _ <- askedNow
+                _ <- swapMVar atOnce (Just 1)
+                _ <- swapMVar left 4
+                (code, _, _) <- command w "dora" ["group", "show"]
+                code `shouldBe` ExitFailure 1
+                stopped <- haves
+                length (nub stopped) `shouldSatisfy` (> 2)
+                -- cut short, it goes on from where it was
+                back <- asks "dora"
+                again <- haves
+                take 1 again `shouldBe` drop (length stopped - 1) stopped
+                length (nub again) `shouldSatisfy` (> 3)
+                _ <- swapMVar atOnce Nothing
+                nothingKept "dora"
+                whole <- asks "dora"
+                plain back `shouldBe` plain whole
 
         it "takes many commands of the same person at the same moment, and keeps one group" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
