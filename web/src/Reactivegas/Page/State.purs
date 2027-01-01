@@ -501,7 +501,7 @@ openHelp at = do
   { words, manual } <- H.get
   unless (Object.member words.code manual) do
     H.modify_ _ { manualUnread = false }
-    liftAff (request (Browser.get ("/help/" <> words.code <> ".json"))) >>= \read -> case read of
+    liftAff (request (Browser.file ("help/" <> words.code <> ".json"))) >>= \read -> case read of
       Left t -> H.modify_ _ { manualUnread = true } *> failed t
       Right text -> case Manual.leaves text of
         Nothing -> H.modify_ _ { manualUnread = true } *> complain _.help.unread
@@ -534,7 +534,7 @@ goTo part thing = do
 -- | from a press, so it is fetched as soon as the producers are in view.
 readForAi :: forall o m. MonadAff m => Handler o m
 readForAi = H.get >>= \st -> when (st.part == Producers && isNothing st.forAi) $
-  liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
+  liftAff (request (Browser.file "offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
 
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m

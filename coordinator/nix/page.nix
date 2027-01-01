@@ -45,6 +45,7 @@ let
         node ${web}/unit/days.mjs output
         node ${web}/unit/rules.mjs output
         node ${web}/unit/silence.mjs output
+        node ${web}/unit/server.mjs output
         node ${web}/unit/alerts.mjs output
         node ${web}/unit/words.mjs output
         node ${web}/unit/contacts.mjs output

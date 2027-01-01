@@ -1,8 +1,10 @@
 -- | What the page needs of the browser.
 module Reactivegas.Browser
   ( Answer
+  , file
   , get
   , getAs
+  , getFrom
   , post
   , postAs
   , toTop
@@ -61,6 +63,7 @@ import Data.Either (Either(..))
 import Data.Maybe (Maybe(..))
 import Effect (Effect)
 import Effect.Aff (Aff, makeAff, nonCanceler)
+import Effect.Class (liftEffect)
 import Effect.Exception (Error)
 
 type Answer = { status :: Int, body :: String }
@@ -75,7 +78,8 @@ foreign import remove :: String -> Effect Unit
 -- | What is kept under names that begin with this, each with its own.
 foreign import under :: String -> Effect (Array { key :: String, value :: String })
 
--- | The server's address, and its name as a sign-in writes it.
+-- | The address of the server the page talks to, and its name as a sign-in
+-- | writes it.
 foreign import origin :: Effect String
 foreign import host :: Effect String
 
@@ -179,19 +183,34 @@ request method url session body = makeAff \done -> do
   fetchImpl method url session body (done <<< Left) (done <<< Right)
   pure nonCanceler
 
+-- | One of the files of the page, which are where the page is, whatever server
+-- | it talks to.
+file :: String -> Aff Answer
+file name = request "GET" name "" ""
+
+-- | What another server says to anybody, by its address and the path there.
+getFrom :: String -> String -> Aff Answer
+getFrom server path = request "GET" (server <> path) "" ""
+
+-- | All that follows is asked of the server the page talks to, by the path.
+ofServer :: String -> String -> String -> String -> Aff Answer
+ofServer method path session body = do
+  server <- liftEffect origin
+  request method (server <> path) session body
+
 get :: String -> Aff Answer
-get url = request "GET" url "" ""
+get path = ofServer "GET" path "" ""
 
 -- | Read as a signed-in member.
 getAs :: String -> String -> Aff Answer
-getAs session url = request "GET" url session ""
+getAs session path = ofServer "GET" path session ""
 
 post :: String -> String -> Aff Answer
-post url = request "POST" url ""
+post path = ofServer "POST" path ""
 
 -- | Send as a signed-in member; with no session, as anybody.
 postAs :: String -> String -> String -> Aff Answer
-postAs session url = request "POST" url session
+postAs session path = ofServer "POST" path session
 
 -- | Open the page the server has now. It comes back only if that did not
 -- | arrive.
