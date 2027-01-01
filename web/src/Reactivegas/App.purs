@@ -343,7 +343,7 @@ act = case _ of
   NotMove -> H.modify_ _ { moving = Nothing }
   StartFromFile -> working startFromFile
   ComeHere address -> working do
-    liftAff (Server.signsWith "") >>= either failed \key ->
+    liftAff Server.ownKey >>= either failed \key ->
       sign _.done.comeSigned (encodeJson { t: "come", to: address, key })
   GoThere -> working do
     H.gets _.loaded >>= traverse_ \l -> for_ (l.question >>= _.key) \key -> do
@@ -783,7 +783,7 @@ createGroup = do
                   if replaced then Groups.moveKeys home.secrets first else pure (Right unit)
               r <- liftAff $ begins >>= case _ of
                 Left refusal -> pure (Left (Refused refusal))
-                Right _ -> Server.signsWith "" >>= case _ of
+                Right _ -> Server.ownKey >>= case _ of
                   Left refusal -> pure (Left (Refused refusal))
                   Right server -> Server.send home.secrets first Nothing (const Nothing) (encodeJson { t: "genesis", config: c, server })
               case r of

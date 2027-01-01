@@ -12,6 +12,7 @@ module Reactivegas.Server
   , announce
   , offer
   , answered
+  , ownKey
   , signsWith
   , everything
   , history
@@ -258,12 +259,17 @@ unreachable t = t.error == "noAnswer" || t.error == "status404" || String.take 7
 -- | group to be read from the start: let in, no longer in, other keys.
 data News = Same (Maybe Actor) | Newer Actor Loaded | Unanswered | Otherwise
 
--- | The key a server says it signs with; nothing before the address for the
--- | one this page is from.
+-- | The key the server of this page says it signs with.
+ownKey :: Aff (Either Trouble String)
+ownKey = keyIn (Browser.get "/server")
+
+-- | The key that the server at this address says it signs with.
 signsWith :: String -> Aff (Either Trouble String)
-signsWith url =
-  map (_ >>= parsed) (request (Browser.get (url <> "/server")))
-    >>>= \(it :: { key :: String }) -> pure (Right it.key)
+signsWith address = keyIn (Browser.getFrom address "/server")
+
+keyIn :: Aff Browser.Answer -> Aff (Either Trouble String)
+keyIn answer =
+  map (_ >>= parsed) (request answer) >>>= \(it :: { key :: String }) -> pure (Right it.key)
 
 -- | Ask only for the newest action, and read the group if it is another, or if
 -- | time alone may have changed it. The session in use serves until the server

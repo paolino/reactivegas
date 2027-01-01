@@ -68,9 +68,18 @@ export const webOrigin = (address) => {
   }
 };
 
-// The server's address, and the part of it a sign-in names.
-export const origin = () => location.origin;
-export const host = () => location.host;
+// The server the page talks to: where the page came from, unless index.html
+// names another. A name that is no address stops the page: to go on with where
+// it came from would be to talk to another server than the one that was meant.
+export const origin = () => {
+  const named = document.querySelector("meta[name=server]")?.content ?? "";
+  if (named === "") return location.origin;
+  const server = webOrigin(named);
+  if (server === "") throw new Error("index.html names no address of a server: " + named);
+  return server;
+};
+// The part of that address a sign-in names.
+export const host = () => new URL(origin()).host;
 
 export const now = () => Math.floor(Date.now() / 1000);
 

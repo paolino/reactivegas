@@ -104,6 +104,7 @@
         supply = ../web/test/supply.js;
         naming = ../web/test/naming.js;
         elsewhere = ../web/test/elsewhere.js;
+        apart = ../web/test/apart.js;
         gone = ../web/test/gone.js;
         leaving = ../web/test/leaving.js;
         asked = ../web/test/asked.js;
