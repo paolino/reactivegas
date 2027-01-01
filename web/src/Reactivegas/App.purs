@@ -1319,11 +1319,11 @@ attend = do
 -- | purchase that is over is shown as it ended.
 standing :: State -> State
 standing st = case st.loaded of
-  Just l | not (stands st l st.thing) -> standing st { thing = next st.thing }
+  Just l | not (stands st l st.thing) -> standing st { thing = next l st.thing }
   _ -> st
   where
-  next thing = case thing of
-    [ "purchase", name ] | st.part == Purchases -> [ "over", name ]
+  next l thing = case thing of
+    [ "purchase", name ] | st.part == Purchases, Array.any (\o -> o.purchase == name) l.view.over -> [ "over", name ]
     _ -> Part.outer thing
 
 -- | Whether what is open is drawn in this part for who reads the page: nothing is
