@@ -206,9 +206,9 @@ let
       fs.writeFileSync(folder + "/" + who + "/identity.json", JSON.stringify(identity), { mode: 0o600 });
       if (seen) fs.writeFileSync(folder + "/" + who + "/seen/" + group + ".json", JSON.stringify(seen), { mode: 0o600 });
     };
-    // The command line two minutes from now, to read what will have happened
+    // The command line seven minutes from now, further than a clock that is only wrong, to read what will have happened
     const later = (who, ...args) =>
-      answerOf("faketime", ["--exclude-monotonic", "-f", "+120s", "${reactivegas}/bin/reactivegas",
+      answerOf("faketime", ["--exclude-monotonic", "-f", "+400s", "${reactivegas}/bin/reactivegas",
         "--home", folder + "/" + who, ...args]);
     const allow = (identifier) =>
       answerOf(program, ["founder", "allow", identifier, "--data", data]).then((said) => console.log(said.trim()));

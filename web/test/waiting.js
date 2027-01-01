@@ -38,7 +38,7 @@ async (page, flood, people, T) => {
     const bring = card(w, T.join.already);
     await bring.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await bring.locator("input[name=open-file]").setInputFiles(path);
-    await bring.locator("input[name=open-password]").fill(password);
+    await bring.locator("input[name=file-password]").fill(password);
     await press(w, T.join.already, T.identity.openFile);
     // what would be passed to an admin is taken here
     await w.p.evaluate(() =>

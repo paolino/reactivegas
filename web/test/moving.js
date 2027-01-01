@@ -47,7 +47,7 @@ async (page, there, allow, people, T) => {
   const openIdentity = async (w, bytes) => {
     await unfold(w, T.join.already);
     await w.p.locator("input[name=open-file]").setInputFiles(given("identity.json", bytes));
-    await w.p.locator("input[name=open-password]").fill(password);
+    await w.p.locator("input[name=file-password]").fill(password);
     await press(w, T.join.already, T.identity.openFile);
   };
   const deposit = async (admin, member, amount) => {

@@ -239,6 +239,7 @@ en =
       , chooseFile: "Choose a file"
       , noFile: "No file chosen"
       , openFile: "Open the file"
+      , passwordOfFile: "The password of the file"
       }
   , entrance:
       { name: "Name of the group, everybody in it sees it (you can write it later)"
@@ -928,6 +929,8 @@ en =
       , writeDays: "Write how many days: a whole number, one or more."
       , writePassword: "Write a password, or let the page suggest one."
       , differentPasswords: "The two passwords are different."
+      , openerOfCopy: "Write the name of the copy and its password."
+      , passwordOfFile: "The file is locked: write the password you chose when you saved it."
       , groupNotYours: "This group exists already and you are not a member of it. Press Create the group again to start another."
       , cannotWrite: "Your request cannot be written again: the server does not take the key kept here for this group. If you replaced your key elsewhere, bring the new one here, from a file or from the copy on the server. If your place in the waiting list was given to somebody else, send the request from the browser or device where you asked, or ask anew from another browser or another profile of this one."
       , amount: "Write an amount like 12.50."

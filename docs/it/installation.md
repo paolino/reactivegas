@@ -162,7 +162,9 @@ stesso indirizzo, come in una stessa casa, si dividono il limite, e a uno script
 che firma una cosa dopo l'altra si chiede di aspettare.
 
 Ogni azione porta l'ora del dispositivo che la firma. Il server rifiuta quelle nel
-futuro o più vecchie di cinque minuti: tieni giusti gli orologi.
+futuro o più vecchie di cinque minuti. Un dispositivo con l'orologio avanti di non
+più di cinque minuti firma all'ora che dice il server; se è più avanti, gli si dice
+di regolarlo.
 
 ## Un server per altri gruppi
 

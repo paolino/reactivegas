@@ -229,8 +229,11 @@ async (first, allow, T, own, shots) => {
   // Look again after the yes: the page begins by saying it came and what is left
   const afterTheYes = async (b, identifier, how = {}) => {
     await allow(identifier);
-    await b.press(T.letter.lookAgain);
-    await b.card(T.entrance.startTitle).getByText(T.start.yes).waitFor();
+    // The page looks by itself too: on a slow machine the yes can be there before
+    // the button is pressed, and the button is gone with it
+    const yes = b.card(T.entrance.startTitle).getByText(T.start.yes);
+    await Promise.race([b.press(T.letter.lookAgain), yes.waitFor()]);
+    await yes.waitFor();
     check((await b.page.locator("main section:visible h2").first().innerText()) === T.entrance.startTitle, "the yes is not where it was asked for");
     // and among one's groups it is what waits for them
     await goTo(b, T.groups.title);
@@ -342,7 +345,7 @@ async (first, allow, T, own, shots) => {
   await shut(b, T.join.already).click();
   await b.card(T.join.already).getByText(T.join.elsewhere).waitFor();
   await b.page.locator("input[name=open-file]").setInputFiles(file);
-  await b.fill("open-password", password);
+  await b.fill("file-password", password);
   await b.press(T.identity.openFile);
   await openUp(b, T.letter.title);
   check((await b.heading(T.first.title).count()) === 0, "asked how to keep what came from a file");

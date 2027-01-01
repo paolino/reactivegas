@@ -578,6 +578,14 @@ main = hspec $ do
                 says w "anna" ["group", "use", here] "You are a member"
                 says w "anna" ["group", "present"] ""
 
+        it "signs at the server's time where the clock here is a little ahead" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            says w{later = "+200s"} "anna" ["group", "present"] "You signed that you are taking part."
+            says w "anna" ["group", "present"] "You signed that you are taking part."
+            -- a new group too, and a clock that is far ahead has to be put right
+            _ <- output w{later = "+200s"} "anna" ["group", "create", "--majority", "more-than-1/2", "--silence", "14d", "--wait", "3d"]
+            refuses w{later = "+2000s"} "anna" ["group", "present"] "The clock of this computer is ahead."
+
         it "says what to do when the server has no room, and sends the request later" $ withServer $ \w -> do
             _ <- start w "anna" []
             group <- groupOf w "anna"

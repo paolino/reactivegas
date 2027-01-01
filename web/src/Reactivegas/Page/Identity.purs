@@ -149,16 +149,18 @@ openCopy :: forall o m. MonadAff m => Handler o m
 openCopy = working do
   name <- input "open-name"
   secret <- input "open-password"
-  r <- liftAff (Carry.opener name secret >>>= Carry.openCopy)
-  either failed (openHere Home.addCopied) r
+  -- an empty one is no try: the server grants few wrong ones to one house
+  if name == "" || secret == "" then complain _.problem.openerOfCopy
+  else liftAff (Carry.opener name secret >>>= Carry.openCopy) >>= either failed (openHere Home.addCopied)
 
 openFile :: forall o m. MonadAff m => Handler o m
 openFile = working do
-  secret <- input "open-password"
+  secret <- input "file-password"
   text <- liftAff (attempt (Browser.chosenFile "open-file"))
   case text of
     Left e -> failed { error: "notAFile", detail: message e }
     Right "" -> complain _.problem.chooseFile
+    Right _ | secret == "" -> complain _.problem.passwordOfFile
     Right t -> liftAff (Carry.unlock secret t) >>= either failed (openHere Home.addFiled)
 
 welcome :: forall m. State -> Html m
@@ -304,14 +306,18 @@ keptElsewhere st = Array.all elsewhere st.home.secrets
     Array.elem secret st.home.filed
       || st.copied /= Just false && Array.elem secret st.home.copied
 
--- | Opening a file or the copy on the server.
+-- | Opening a file or the copy on the server: each asks for its own password.
 bring :: forall m. State -> Array (Html m)
 bring st =
-  [ HH.form_
   [ note w.identity.bring
+  , HH.form_
+  [ HH.p_ [ HH.b_ [ HH.text w.first.copy ] ]
   , field st "open-name" w.identity.nameOfCopy
   , password st "open-password" w.identity.itsPassword
   , row [ keyed [ "open-password", "open-name" ] st OpenCopy w.identity.openCopy ]
+  ]
+  , HH.form_
+  [ HH.p_ [ HH.b_ [ HH.text w.first.file ] ]
   -- the browser's own file control speaks the browser's language: it is kept
   -- for the keyboard and the file chooser, out of sight
   , HH.div [ cls "row" ]
@@ -321,7 +327,8 @@ bring st =
           ]
       , HH.span [ cls "note" ] [ HH.text (fromMaybe w.identity.noFile st.chosen) ]
       ]
-  , row [ button st OpenFile w.identity.openFile ]
+  , password st "file-password" w.identity.passwordOfFile
+  , row [ keyed [ "file-password" ] st OpenFile w.identity.openFile ]
   ] ]
   where
   w = st.words

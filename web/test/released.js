@@ -69,7 +69,7 @@ async (page, [kept, fresh], cli, folder, people, T, made, file) => {
     await w.p.locator("input[name=open-file]").setInputFiles({
       name: "identity.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(made.identities[who])),
     });
-    await w.p.locator("input[name=open-password]").fill(made.password);
+    await w.p.locator("input[name=file-password]").fill(made.password);
     await takes.getByRole("button", { name: T.identity.openFile, exact: true }).click();
     await idle(w);
   };

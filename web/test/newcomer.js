@@ -289,7 +289,7 @@ async (page, asking, allow, people, T) => {
   const bring = card(tablet, T.join.already);
   await bring.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await bring.locator("input[name=open-file]").setInputFiles(await saved.path());
-  await bring.locator("input[name=open-password]").fill("parola della nonna");
+  await bring.locator("input[name=file-password]").fill("parola della nonna");
   await press(tablet, T.join.already, T.identity.openFile);
   await card(tablet, T.account.outside).waitFor();
   await must("who waits cannot send their request from the other phone", async () => {
@@ -408,7 +408,7 @@ async (page, asking, allow, people, T) => {
   const fold = card(phone, T.join.already);
   await fold.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await fold.locator("input[name=open-file]").setInputFiles(await taken.path());
-  await fold.locator("input[name=open-password]").fill("parola dello zio");
+  await fold.locator("input[name=file-password]").fill("parola dello zio");
   await press(phone, T.join.already, T.identity.openFile);
   if (!(await card(phone, T.members.title).count()))
     await openGroup(phone);
@@ -506,7 +506,7 @@ async (page, asking, allow, people, T) => {
   const ninoFile = card(other, T.join.already);
   await ninoFile.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
   await ninoFile.locator("input[name=open-file]").setInputFiles(await ninos.path());
-  await ninoFile.locator("input[name=open-password]").fill("parola del nonno");
+  await ninoFile.locator("input[name=file-password]").fill("parola del nonno");
   await press(other, T.join.already, T.identity.openFile);
   await reopen(other, root + "#group=" + once);
   await card(other, T.members.title).waitFor();

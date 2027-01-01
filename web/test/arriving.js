@@ -166,6 +166,20 @@ async (page, people, T) => {
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await arrives(bruno, card(bruno, "soap"));
 
+  // a clock a little ahead goes by the server's: what is signed is taken. One
+  // that is far ahead has to be put right
+  const ahead = async (seconds, goods) => {
+    await bruno.p.clock.setSystemTime(Date.now() + seconds * 1000);
+    await bruno.p.reload();
+    await card(bruno, "soap").waitFor();
+    await card(bruno, goods).locator("input").first().fill("1");
+    await press(bruno, goods, T.purchase.pledge);
+  };
+  await ahead(200, "soap");
+  await bruno.p.getByRole("status").getByText(T.done.pledged("|").split("|")[0]).waitFor();
+  await ahead(2000, "rice");
+  await bruno.p.getByRole("alert").getByText(T.refusals.timeAhead).waitFor();
+
   await close();
   const other = problems.filter((p) => !/ERR_FAILED|Load failed|NetworkError|due to access control/.test(p));
   if (other.length) throw new Error(JSON.stringify(other));

@@ -152,7 +152,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await cli(quiet, "purchase", "open", "jam", "--from", "Cascina", "--until", "2099-12-31");
   await cli(quiet, "purchase", "ask", "jam");
   await cli(quiet, "purchase", "vote", "jam", "yes");
-  await otto.p.clock.setSystemTime(Date.now() + 120000);
+  await otto.p.clock.setSystemTime(Date.now() + 400000);
   await admitted(otto);
   await must("nothing says the vote passed without the silent admin", () =>
     shows(otto, "jam", T.purchase.votedWithout(dino.id.slice(0, 10))));
@@ -186,7 +186,7 @@ async (page, there, allow, past, cli, later, people, T) => {
     await card(w, T.join.already).waitFor();
     await unfold(w);
     await w.p.locator("input[name=open-file]").setInputFiles(given("identity.json", bytes));
-    await w.p.locator("input[name=open-password]").fill(password);
+    await w.p.locator("input[name=file-password]").fill(password);
     await press(w, T.join.already, T.identity.openFile);
   };
   // Carla's file from before her key was replaced, and one from after

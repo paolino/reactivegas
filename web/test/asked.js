@@ -40,7 +40,7 @@ async (page, [old, fresh, further, rescue], people, T) => {
     const takes = w.p.locator("section").filter({ has: w.p.locator("input[name=open-file]") });
     await takes.locator("details:not([open])").evaluateAll((all) => all.forEach((d) => (d.open = true)));
     await w.p.locator("input[name=open-file]").setInputFiles(given("identity.json", bytes));
-    await w.p.locator("input[name=open-password]").fill(password);
+    await w.p.locator("input[name=file-password]").fill(password);
     await takes.getByRole("button", { name: T.identity.openFile, exact: true }).click();
     await idle(w);
   };
