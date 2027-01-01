@@ -76,6 +76,8 @@ export const host = () => location.host;
 // The server takes nothing signed later than its own clock, and the clocks of
 // phones are often a little ahead. What it said the time was, and when: a clock
 // ahead by no more than this goes by that. Further ahead, the person is told.
+// It can be a second or two late, never early: good to sign at, not to say that
+// something comes from the future.
 const AHEAD = 300;
 let heard = null;
 const hear = (answer) => {

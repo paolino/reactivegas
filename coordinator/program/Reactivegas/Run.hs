@@ -1973,7 +1973,9 @@ wholeGroup a = do
     let gid = group (held (me a))
     seen <- see a
     body <- believed (downloadGroup (session a) gid)
-    clock <- clockWith (at a)
+    -- by the clock here: what the server says of its own can be a second late,
+    -- and what was signed in that second would be taken for the future
+    clock <- now
     whole <- either (stop . ("The server gave no good copy. " <>)) pure (checked clock body)
     unless (copyGroup (copy whole) == gid && Move.holds (headDigest seen) whole) $
         stop "The server gave a copy that is not of this group as it stands."

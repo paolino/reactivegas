@@ -17,6 +17,7 @@ import Data.Argonaut.Core (jsonEmptyObject)
 import Data.Argonaut.Encode ((:=), (~>))
 import Data.Either (Either(..))
 import Data.Maybe (Maybe(..))
+import Data.Number as Number
 import Effect.Aff (Aff)
 import Effect.Class (liftEffect)
 import Reactivegas.Browser as Browser
@@ -49,7 +50,9 @@ placeOf written = place written Nothing >>>= \there ->
 
 readCopy :: String -> Maybe String -> Aff (Either Trouble Copied)
 readCopy text action = do
-  now <- liftEffect Browser.now
+  -- by the clock here: what the server says of its own can be a second late, and
+  -- what was signed in that second would be taken for the future
+  now <- liftEffect (Number.floor <<< (_ / 1000.0) <$> Browser.nowExactly)
   ask ("ask" := "copy" ~> "copy" := text ~> "holds" := action ~> "now" := now ~> jsonEmptyObject)
     >>>= (pure <<< decoded)
 
