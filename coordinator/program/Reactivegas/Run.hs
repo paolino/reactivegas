@@ -1144,13 +1144,18 @@ look a =
     -- and then, when this many were an answer of this size: about a million
     -- characters at a time, however much is in an action
     atOnce = 50
+    -- who comes back has rarely missed this many
+    whenBack = 300
     nextTime most size = max 10 (min 1000 (most * 1000 `div` max 1 (size `div` 1000)))
-    once whole = some' whole atOnce
-    some' whole most = do
+    once whole = some' whole (if whole then Nothing else Just Nothing)
+    -- the second: nothing for all there is at once, or how many were asked for
+    some' whole parts = do
         placeRemembered a
         own <- if whole then pure Nothing else Memory.keptBy folder g who
         base <- if whole || isJust own then pure own else Memory.begunBy folder g who
         let first' = not whole && isNothing own
+            most = fromMaybe (if first' then atOnce else whenBack) <$> parts
+            more how = some' whole (Just (Just (maybe atOnce how most)))
         -- what is in what is kept need not be remembered beside it
         before <- maybe (Memory.remembered folder g) (Memory.rememberedSince folder g) base
         saidBefore <- Memory.signedBefore folder g
@@ -1158,20 +1163,32 @@ look a =
         gave <- Memory.givenUpOf folder g
         checks <- Memory.checksKept folder g
         clock <- now
-        fetchGroup (session a) (reader a) (guard first' $> most) (Memory.from <$> base) checks clock g >>= \case
+        fetchGroup (session a) (reader a) most (Memory.from <$> base) checks clock g >>= \case
             Left e -> pure (Left e)
             -- it was read in pieces from another history: from the start again
             Right Nothing | first' -> Memory.dropBegun folder g who *> once whole
             -- what is kept and what the server has are no one history
             Right Nothing -> once True
+            -- who comes back takes each piece as if they had connected then. Where
+            -- there is something to ask them, or to tell, all that is new is read
+            -- at once
+            Right (Just found)
+                | fetchedMore found
+                , isJust own -> do
+                    (put, seen) <- if fetchedStays found then fmap Just <$> judged base before saidBefore known' gave found else pure (False, Nothing)
+                    if
+                        | put -> more (`nextTime` fetchedSize found)
+                        -- there is nothing to go on from just after members changed
+                        | Just s <- seen, isNothing (question s), isNothing (lost s) -> more (* 2)
+                        | otherwise -> some' whole Nothing
             Right (Just found) | fetchedMore found -> case pieceOf before gave base found of
                 -- there is nothing to go on from just after members changed
-                Nothing -> some' whole (2 * most)
-                Just piece -> Memory.keepPiece folder g base (actionsOf (fetchedSeen found)) piece *> some' whole (nextTime most (fetchedSize found))
+                Nothing -> more (* 2)
+                Just piece -> Memory.keepPiece folder g base (actionsOf (fetchedSeen found)) piece *> more (`nextTime` fetchedSize found)
             Right (Just found) -> do
                 -- a reading that stops keeps the names it had
                 Memory.keepChecks folder g (Reading.checksOf (fetchedSeen found))
-                Right <$> judged base before saidBefore known' gave found
+                Right . snd <$> judged base before saidBefore known' gave found
     pieceOf before gave base Fetched{fetchedKels = kels, fetchedHead = end, fetchedSeen = within} =
         let hadSeen = Set.union gave (Set.fromList (map fst before))
             told' = Kept.pastOn who (Kept.resumed (Memory.from <$> base) within) (fst (walkOn within))
@@ -1180,6 +1197,7 @@ look a =
                 (const Nothing)
                 (\p -> Just (Memory.Put who p end count (rowsOf (Kept.history told') (Reading.notCounted within))))
                 (Kept.keptOf who (Just hadSeen) kels within told')
+    -- whether it was put away, and what there is
     judged base before saidBefore known' gave Fetched{fetchedKels = kels, fetchedHead = headDigest, fetchedMoved = moved, fetchedWaits = waits, fetchedSaid = said, fetchedSeen = within@Reading.Seen{Reading.latest, Reading.money, Reading.time}} = do
         let actions = actionsOf within
             already = Reading.earlier within
@@ -1220,7 +1238,7 @@ look a =
             [] -> pure (isJust gone && Memory.knownAt known' == Just url)
             ds -> if isJust gone then hadThere folder g url ds else pure False
         let seen = Seen{latest, money, headDigest, gid = g, time, histories = kels, moved, waits, recorded, within, past, uncounted, putAway' = (\b -> (Memory.under b, Memory.ofActions b)) <$> base, lost = gone, lostThere, shownBy = url, brokenWord, word, question = asked}
-        pure $ if put then seen{past = sinceThen told' past, uncounted = [], putAway' = Just (who, count)} else seen
+        pure (put, if put then seen{past = sinceThen told' past, uncounted = [], putAway' = Just (who, count)} else seen)
     -- what time alone did since the last action is put away by nobody
     sinceThen before after =
         let (was, is) = (Kept.history before, Kept.history after)

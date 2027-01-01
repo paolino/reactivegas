@@ -180,6 +180,41 @@ async (page, people, T) => {
     check((await wholePage()) === asRead, "a group read in pieces is shown otherwise the next time");
   }
 
+  // who comes back after a while reads what they missed so too, each piece on
+  // from the one before it, and what stops them costs only the last
+  await carla.p.goto("about:blank");
+  for (const amount of ["2", "3", "4", "6"]) {
+    await anna.p.locator("select[name=cash-member]").selectOption(carla.id);
+    await anna.p.locator("input[name=cash]").fill(amount);
+    await press(anna, T.cash.title, T.cash.deposit);
+    await answered(anna, somebody((name) => T.done.deposited(T.amount(100 * amount))(name)));
+  }
+  const haves = [];
+  let left = 3;
+  const oneAtATime = (route) => {
+    const question = route.request().postDataJSON();
+    haves.push(JSON.stringify(question.have));
+    return left-- === 0 ? route.abort() : route.continue({ postData: JSON.stringify(question.most ? { ...question, most: 1 } : question) });
+  };
+  const different = (some) => new Set(some).size;
+  const before = problems.length;
+  await carla.p.context().route("**/news", oneAtATime);
+  await carla.p.goto(url);
+  await idle(carla).catch(() => {});
+  check(different(haves) > 2, "who comes back does not read what they missed some actions at a time: " + haves.join(" "));
+  const stopped = haves.splice(0);
+  await again(carla);
+  check(haves[0] === stopped.at(-1), "who was stopped does not go on from where they were");
+  await card(carla, "strawberries").waitFor();
+  await carla.p.context().unroute("**/news", oneAtATime);
+  problems.push(...problems.splice(before).filter((said) => !said.includes("Failed to load resource")));
+  check((await inBase("keys")).every((name) => name === anna.id), "who comes back leaves pieces behind: " + (await inBase("keys")));
+  const back = await wholePage();
+  await inBase("drop");
+  await again(carla);
+  const afresh = await wholePage();
+  check(back === afresh, "what was missed, read some actions at a time, is shown otherwise:\n" + afresh + "\n" + back);
+
   // a first long opening says in plain sight that the group is being opened;
   // with a copy kept it is not the first time. The rules are made slow here
   const slow = () => {

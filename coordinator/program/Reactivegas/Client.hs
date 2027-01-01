@@ -350,6 +350,8 @@ data Fetched = Fetched
     -}
     , fetchedSize :: Int
     -- ^ How long the answer was
+    , fetchedStays :: Bool
+    -- ^ Whether the server says that the group is here, and waits for nobody
     }
 
 {- | What a server has of a group after what the reader kept, or all of it where
@@ -384,10 +386,10 @@ fetchGroup Session{server, token} me most kept checks now gid = do
             (Just _, _) -> Right Nothing
   where
     asking more = request server (Just token) ("/groups/" <> gid <> "/news") (Just (encode (object (("have" .= maybe Map.empty keptHave kept) : more))))
-    readFrom (Index headDigest _ _ _ _ news (Just (end, told))) = do
+    readFrom (Index _ _ moved waits _ news (Just (end, told))) = do
         kels <- kelsOf news (Map.keys news)
         seen <- first notRead (seeGroupFrom buyingProgram (keptFrom <$> kept) (readerOfPiece gid told me) now kels checks gid end)
-        pure (Fetched kels headDigest Nothing Nothing Nothing seen True 0)
+        pure (Fetched kels end Nothing Nothing Nothing seen True 0 (isNothing moved && isNothing waits))
     readFrom (Index headDigest ends moved waits said news Nothing) = do
         known <- kelsOf news (map fst ends)
         seen <- first notRead (seeGroupFrom buyingProgram (keptFrom <$> kept) me now known checks gid headDigest)
@@ -395,7 +397,7 @@ fetchGroup Session{server, token} me most kept checks now gid = do
         unless (isNothing moved || moved == fmap addressText voted) $
             believe (Left "it says that the group has moved where its admins did not vote")
         there <- traverse (either (believe . Left . T.unpack) Right . placeOf) waits
-        pure (Fetched known headDigest (voted <* moved) there said seen False 0)
+        pure (Fetched known headDigest (voted <* moved) there said seen False 0 (isNothing moved && isNothing waits))
     -- what is kept of everybody, with what is new of these
     kelsOf news who = do
         before <- maybe (Right Map.empty) (believe . first show . standings . keptPoint) kept

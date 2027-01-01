@@ -365,6 +365,10 @@ newsOf actor asked =
 atOnce :: Int
 atOnce = 50
 
+-- | And by who comes back to it: they have rarely missed this many.
+whenBack :: Int
+whenBack = 300
+
 -- | How many are read next, when this many were an answer of this size: about a
 -- | million characters at a time, however much is in an action.
 nextTime :: Int -> Int -> Int
@@ -375,15 +379,40 @@ everything :: Actor -> Aff (Either Trouble (Object (Array Json)))
 everything actor = map (map _.news) (whatIsNew actor Object.empty)
 
 read :: Int -> Memory.Actions -> Maybe Json -> Actor -> Kept.Base -> String -> Aff (Either Trouble (Tuple Kept.Kept { loaded :: Loaded, recorded :: Boolean }))
-read many before saidBefore actor = go atOnce
+read many before saidBefore actor first = go (if first.part then atOnce else whenBack) first
   where
   group = actor.entry.group
 
-  go most here signed = (if here.part then nextOf actor most else \have -> newsOf actor (encodeJson { have })) (Kept.have here) >>>= \{ given: index, size } -> case index.cut of
+  -- some actions at a time, where what is read can be put away
+  go most here signed
+    | here.part || Kept.goesOn here = nextOf actor most (Kept.have here) >>>= \{ given, size } -> piece most here signed given size
+    | otherwise = all here signed
+
+  -- all there is after what is here
+  all here signed = whatIsNew actor (Kept.have here) >>>= toTheEnd here signed
+
+  piece most here signed index size = case index.cut of
+    -- Who comes back takes each piece as if they had connected then. Where there
+    -- is something to ask them, or to tell, all that is new is read at once
+    Just cut | not here.part -> do
+      now <- liftEffect Browser.now
+      answer <-
+        if isJust index.movedTo || isJust index.waits then pure Nothing
+        else Just <$> rebuilt actor.secrets actor.entry now (upTo cut now here index) Nothing { signed: "", before, said: Nothing, saidBefore: Nothing, keys: index.keys, theirs: true }
+      case answer of
+        Just found@(Right { next, answer: { loaded: l } }) | isNothing l.question && isNothing l.view.missing ->
+          -- just after members changed there is nothing to go on from
+          if isNothing next then go (2 * most) here signed
+          else kept here "" index found >>>= \read'@(Tuple put { loaded }) -> case put of
+            Kept.Done -> go (nextTime most size) loaded.base signed
+            -- another tab has put away more: it is read on from there
+            Kept.Moved -> pure (Right read')
+            Kept.Not -> all here signed
+        _ -> all here signed
     Just cut -> do
       now <- liftEffect Browser.now
-      let base = here { read = now, latest = cut, news = Object.filter (not <<< Array.null) (Object.unionWith (<>) here.news index.news) }
-      rebuilt actor.secrets actor.entry now base Nothing { signed: "", before, said: Nothing, saidBefore: Nothing, keys: index.keys } >>= case _ of
+      let base = upTo cut now here index
+      rebuilt actor.secrets actor.entry now base Nothing { signed: "", before, said: Nothing, saidBefore: Nothing, keys: index.keys, theirs: false } >>= case _ of
         -- just after members changed there is nothing to go on from
         Right { next: Nothing } -> go (2 * most) here signed
         Right found@{ answer: { loaded: l } } -> do
@@ -398,6 +427,9 @@ read many before saidBefore actor = go atOnce
         Left t -> pure (Left t)
     Nothing -> toTheEnd here signed index
 
+  upTo cut now here index =
+    here { read = now, latest = cut, news = Object.filter (not <<< Array.null) (Object.unionWith (<>) here.news index.news) }
+
   -- all of it at once, from nothing but what the server has
   whole signed = Kept.dropBegun group *> go atOnce Kept.atStart signed
 
@@ -411,7 +443,7 @@ read many before saidBefore actor = go atOnce
         -- who is in the group no more is among them no more
         , news = Object.filter (not <<< Array.null) (Object.unionWith (<>) (Object.filterKeys (\who -> Array.any (\k -> k.prefix == who) index.kels) here.news) index.news)
         }
-    answer <- rebuilt actor.secrets actor.entry now base index.waits { signed, before, said: index.said, saidBefore, keys: Nothing }
+    answer <- rebuilt actor.secrets actor.entry now base index.waits { signed, before, said: index.said, saidBefore, keys: Nothing, theirs: false }
     case answer of
       -- A server put back to an older file may have gone on otherwise: what is
       -- here and what it says next are then no one history. Or it has only
@@ -595,9 +627,9 @@ rebuilt
   -> Number
   -> Kept.Base
   -> Maybe String
-  -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json, keys :: Maybe Json }
+  -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json, keys :: Maybe Json, theirs :: Boolean }
   -> Aff (Either Trouble Found)
-rebuilt secrets entry now base waits { signed, before, said, saidBefore, keys } = do
+rebuilt secrets entry now base waits { signed, before, said, saidBefore, keys, theirs } = do
   gone <- liftEffect (Memory.givenUp entry.group)
   had <- Array.find (\h -> not (Array.elem h.head gone)) <<< Array.fromFoldable <$> liftEffect (Memory.had entry.group)
   knew <- liftEffect (Memory.admins entry.group)
@@ -643,6 +675,7 @@ rebuilt secrets entry now base waits { signed, before, said, saidBefore, keys } 
         ~> "saidBefore" := saidBefore
         ~> "checked" := base.checked
         ~> "keys" := keys
+        ~> "theirs" := theirs
         ~> jsonEmptyObject
     ) <#> \answer -> do
     json <- answer
@@ -680,7 +713,7 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
   Just base -> do
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
-    answer <- rebuilt secrets entry now base Nothing { signed: "", before: [], said, saidBefore: Nothing, keys: Nothing }
+    answer <- rebuilt secrets entry now base Nothing { signed: "", before: [], said, saidBefore: Nothing, keys: Nothing, theirs: false }
     case answer of
       Left t | t.error == "newerKind" -> pure (Left t)
       Left _ -> pure (Right Nothing)
