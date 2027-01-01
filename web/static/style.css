@@ -2,7 +2,7 @@
   --ink: #17251d; --soft: #566759; --line: #d6dfd8; --ground: #f3f6f3; --card: #ffffff;
   --act: #17663f; --act-ink: #ffffff; --tint: #e3f0e8; --you: #a8420b; --you-paper: #fdeee3;
   --bad: #9c2b1f; --bad-paper: #fbeae7; --good-paper: #e3f0e8;
-  --bar: 3.75rem;
+  --bar: min(3.75rem, max(60px, 15vw));
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -26,7 +26,7 @@ header { position: sticky; top: 0; z-index: 3; margin: 0 -1rem 1rem; background:
 .top > div:empty { display: none; }
 .top h1 { font-size: 1.2rem; flex: 1 1 5rem; min-width: 0; margin: 0; }
 .top select { width: auto; }
-.top .back { border: 0; padding: 0; font-weight: 600; max-width: 12rem; text-align: left; overflow-wrap: anywhere; }
+.top .back { border: 0; padding: 0; font-weight: 600; max-width: min(12rem, max(45vw, 9rem)); text-align: left; overflow-wrap: anywhere; }
 .top .back { min-width: 2.75rem; }
 .top .busy, .top .late { position: absolute; right: 1rem; bottom: .05rem; font-size: .74rem; line-height: 1rem; }
 .top .late { color: var(--bad); }
@@ -183,7 +183,7 @@ li.good { grid-template-columns: 1fr auto; }
 }
 @media (max-width: 45.99rem) {
   .beside { display: none; }
-  .top > div:has(.back) + h1 { font-size: 1rem; font-weight: 500; color: var(--soft); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top > div:has(.back) + h1 { flex-basis: 3rem; font-size: 1rem; font-weight: 500; color: var(--soft); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .top > div:has(.back) + .group-name .to-groups { margin-left: auto; padding-right: .2rem; }
   .top > div:has(.back) + .group-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   main.unparted { padding-bottom: 1rem; }

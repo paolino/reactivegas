@@ -81,6 +81,18 @@ async (page, people, T) => {
       must((await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, at + "the order is wider than the screen");
       if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/large-${T.code}-${width}.png` });
     }
+    // as most people have it, the top of a phone stays one row: here the page is
+    // told what the browser was not asked for, half the size
+    await p.addStyleTag({ content: ":root { font-size: 50%; }" });
+    for (const width of [360, 320]) {
+      await p.setViewportSize({ width, height: 640 });
+      const rows = await p.evaluate(() => {
+        const all = [...document.querySelectorAll(".top > *")].map((e) => e.getBoundingClientRect()).filter((b) => b.width && b.height);
+        return { apart: Math.max(...all.map((b) => b.top)) >= Math.min(...all.map((b) => b.bottom)), out: Math.max(...all.map((b) => b.right)) - document.documentElement.clientWidth };
+      });
+      must(!rows.apart, width + " wide, text of the ordinary size: the top is broken in two");
+      must(rows.out <= 0, width + " wide, text of the ordinary size: the top goes out of the screen");
+    }
     if (wrong.length + problems.length) throw new Error(wrong.concat(problems.map(String)).join("\n - "));
     await close();
     return "text twice as large can be read and reached";
