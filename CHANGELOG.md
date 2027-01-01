@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.0-alpha.20](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.19...v2.0.0-alpha.20) (2027-01-01)
+
+
+### Features
+
+* the server works from the disk ([2e45c08](https://github.com/paolino/reactivegas/commit/2e45c082134f2385ffc659731ad6689bdaff2431))
+* the server works from the disk ([f840162](https://github.com/paolino/reactivegas/commit/f8401622706133bbb4934fa2388ed6b7c761a6a9))
+* who comes back after long reads what they missed in parts ([47fa569](https://github.com/paolino/reactivegas/commit/47fa5694d347b2253fcea60513341f56b820329e))
+
+
+### Bug Fixes
+
+* a downloaded group is judged by the clock here, which is not a second late ([d66f866](https://github.com/paolino/reactivegas/commit/d66f866301cd1ca968720bf5b46d68a84136cae7))
+* a file asks for its own password, and a clock a little ahead goes by the server's ([41287ce](https://github.com/paolino/reactivegas/commit/41287ce2a970708afff826d6d1fe42dd05e0c8f7))
+* a file asks for its own password, and a clock a little ahead goes by the server's ([c222e8c](https://github.com/paolino/reactivegas/commit/c222e8c87a9dcd68aed94ff79d3a26085bbeed69))
+* the label of the file's password leaves room for Show ([25b8c17](https://github.com/paolino/reactivegas/commit/25b8c175cc7135ab45cc60d13fbb208fff3792d1))
+
 ## [2.0.0-alpha.19](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.18...v2.0.0-alpha.19) (2027-01-01)
 
 
