@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.0.0-alpha.19](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.18...v2.0.0-alpha.19) (2027-01-01)
+
+
+### Features
+
+* a group goes back only when more than half of its admins say so, and each device asks first ([4c2cb87](https://github.com/paolino/reactivegas/commit/4c2cb871f015353a7ad329ab5e963663317a2862))
+* a long history is read in parts ([4b419c6](https://github.com/paolino/reactivegas/commit/4b419c6910f499f532a597eb068f5648bce9c355))
+* a long history is read in parts ([967aa02](https://github.com/paolino/reactivegas/commit/967aa02dd3fdaab048a56576e22b0749253b482e))
+* a newer program waits for its server, and a producer already there is said ([8d1731c](https://github.com/paolino/reactivegas/commit/8d1731c117d441ee88b0e867840ee97c16772128))
+* people are listed by name, and what is answered is not asked again ([97e581a](https://github.com/paolino/reactivegas/commit/97e581aa5ef1adb7b9f6abc2e25c4514df3eb8cd))
+* the command line goes on from its own checkpoint ([3742d82](https://github.com/paolino/reactivegas/commit/3742d826d1123a3a0087f14251935abccb93161d))
+* the page goes on from its own checkpoint, and going back is the admins' decision ([b9a128a](https://github.com/paolino/reactivegas/commit/b9a128ada933361981a4770b71627716b3b98e06))
+* the page goes on from what the browser kept, and keeps the rows on the disk ([f821b3c](https://github.com/paolino/reactivegas/commit/f821b3ca0027b68a455090441949b51b3bc5df96))
+* the program goes on from what a member's device kept, and tells the same as from the whole history ([d28062b](https://github.com/paolino/reactivegas/commit/d28062b5d7a47836890df1b0efc8dc2f7d2a5f83))
+* who writes a producer down is told when one with that name is there ([4a26e08](https://github.com/paolino/reactivegas/commit/4a26e088510f91a05575739e52a07ee37fdbe35a))
+
+
+### Bug Fixes
+
+* a program newer than its server signs nothing there ([21120a4](https://github.com/paolino/reactivegas/commit/21120a482d96e750dc52327de4b8dcd8c6dd53c1))
+* of many who sign together each has a turn ([86b6861](https://github.com/paolino/reactivegas/commit/86b6861479fda43437bf8152aa8da0ab4f5a8aeb))
+* what a server hides stays said after the page is opened again, and nothing is asked while a group waits ([25dcfd5](https://github.com/paolino/reactivegas/commit/25dcfd535b1345235db52310f38b8f55c35b6997))
+* who goes on from what they kept signs what they would from the whole history ([6fa441b](https://github.com/paolino/reactivegas/commit/6fa441b940e5ceb81b1393c4508083d403164314))
+
 ## [2.0.0-alpha.18](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.17...v2.0.0-alpha.18) (2026-12-31)
 
 
