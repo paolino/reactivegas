@@ -416,7 +416,7 @@ afterwards reader name g m = \case
 
 -- | Said of periods that leave no time to approve an election.
 noElection :: Text
-noElection = "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+noElection = "With these periods, if one day every admin is silent, the members cannot choose a new one: whoever is proposed stops counting before the wait ends. Choose a silence more than five minutes longer than the wait."
 
 -- | A proposed change as a phrase, to the reader.
 describe :: Text -> (Text -> Text) -> Mutation -> Text

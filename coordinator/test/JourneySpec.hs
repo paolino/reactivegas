@@ -890,12 +890,12 @@ main = hspec $ do
             says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "7d", "--wait", "7d"] "Proposed."
             periods <- proposalOf w "change the rules"
             refuses w "bruno" ["group", "approve", periods] "Not approved."
-            says w "bruno" ["group", "approve", periods, "--yes"] "With these periods an election never takes effect"
+            says w "bruno" ["group", "approve", periods, "--yes"] "With these periods, if one day every admin is silent, the members cannot choose a new one"
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund."
 
         it "says how long members have to approve an election, or that they have none, once a group is made or its rules changed" $ withServer $ \w -> do
-            let never = "With these periods an election never takes effect"
+            let never = "With these periods, if one day every admin is silent, the members cannot choose a new one"
                 rules command silence = ["group", command, "--majority", "more-than-1/2", "--silence", silence, "--wait", "6m"]
             member w "anna"
             member w "bruno"

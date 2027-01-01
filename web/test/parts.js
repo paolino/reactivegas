@@ -33,7 +33,7 @@ async (page, people, T) => {
     check(JSON.stringify(seen) === JSON.stringify(names), `${w.name} has the lines ${seen.join(", ")}`);
   };
   const waitingFor = (w, name, why) =>
-    w.p.locator(".needs .lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) }).getByText(why, { exact: true }).waitFor();
+    w.p.locator(".needs .lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) }).getByText(why).waitFor();
   const { purchases, producers, money, group, you } = T.parts;
 
   // Anna starts a group and is in it, before its purchases

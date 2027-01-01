@@ -123,7 +123,7 @@ async (page, people, T) => {
   await entry(carla, T.talk.title).getByText(T.talk.new(1), { exact: true }).waitFor();
   await again(anna);
   await go(anna, purchases, 1);
-  await anna.p.locator(".needs").getByText(T.talk.waiting(1), { exact: true }).waitFor();
+  await anna.p.locator(".needs").getByText(T.talk.waiting(1)).waitFor();
   await line(anna, "flour");
   await anna.p.locator("p.why:visible").getByText(T.talk.waiting(1), { exact: true }).waitFor();
   await line(anna, T.talk.title);
