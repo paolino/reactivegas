@@ -354,7 +354,8 @@ the group shows what you expect.
    back and start it again.
 
 Keep the old folder until members have signed something with the new version.
-Members reload the page.
+Members reload the page. Who uses the command line gets the new program after the server
+has it, not before: a program newer than its server reads the group and signs nothing there.
 
 ## Build from source
 

@@ -355,7 +355,9 @@ la pagina e controlla che il gruppo mostri ciò che ti aspetti.
    `/opt/reactivegas.old` e riavvialo.
 
 Tieni la cartella vecchia finché i membri non hanno firmato qualcosa con la
-versione nuova. I membri ricaricano la pagina.
+versione nuova. I membri ricaricano la pagina. Chi usa la riga di comando prende il
+programma nuovo dopo il server, non prima: un programma più nuovo del suo server legge
+il gruppo e lì non firma nulla.
 
 ## Costruire dai sorgenti
 

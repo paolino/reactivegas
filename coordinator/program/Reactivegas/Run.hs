@@ -1510,6 +1510,8 @@ send ::
     Payload ->
     IO (Text, Either Problem (Maybe Said))
 send a tried time seen payload = do
+    -- It would be signed for nobody: the server and the members' pages would not count it
+    when (behind (session a)) $ stop "This program is newer than the server, so nothing was signed: the server would not count it. Whoever runs the server updates it first. Until then use the program that goes with it."
     kel <- believed (maybe ownHistory (flip ownHistoryAfter) (Map.lookup (identity (held (me a))) . histories =<< seen) (session a))
     before <- maybe (pure []) (\s -> filterM (recorded s) tried) seen
     case find (`holdsEvent` kel) tried <|> listToMaybe before of
@@ -3100,7 +3102,16 @@ inProducer h a = \case
                         let number = Producers.nextNumber (Reading.supply (within seen)) (Reading.notebook (within seen))
                         pure (Producers.idOf number, Producers.Introduce number (Producers.Record n about []))
                     )
-                    (\_ _ -> [n <> " is written down. Say what you think of it with: reactivegas producer think " <> Listing.quoted n <> " yes|no WHY"])
+                    ( \seen mine ->
+                        let now = Producers.everyone (Reading.supply (within seen)) (Reading.notebook (within seen))
+                            own = Producers.knownId <$> mine
+                            same = [Producers.knownId k | k <- now, Just (Producers.knownId k) /= own, alike (Producers.recordName (Producers.knownRecord k)) == alike n]
+                            called = if null same then n else fromMaybe n own
+                         in (n <> " is written down. Say what you think of it with: reactivegas producer think " <> Listing.quoted called <> " yes|no WHY")
+                                : [ "There was one with this name already, number " <> T.intercalate ", " same <> ". If it is the same, an admin takes this one off with: reactivegas producer remove " <> called
+                                  | not (null same)
+                                  ]
+                    )
             else signedAbout n (Supply.ProposeProducer n about) $ \p ->
                 if Supply.producerListed p then n <> " is on the group's list." else n <> " is proposed."
     ThinkOfProducer n yes why ->

@@ -18,7 +18,7 @@ module Reactivegas.Client (
     Server,
     connect,
     Problem (..),
-    Session,
+    Session (behind),
     signIn,
     ownHistory,
     ownHistoryAfter,
@@ -84,12 +84,12 @@ import Network.HTTP.Client (
     parseRequest,
  )
 import Network.HTTP.Client.TLS (tlsManagerSettings)
-import Network.HTTP.Types (statusCode)
+import Network.HTTP.Types (Header, statusCode)
 import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Kept (Kept (keptPoint), keptFrom, keptHave)
 import Reactivegas.Reading (Earlier (earlierLast), Seen (earlier, latest), actionsOf, buyingProgram, readerOfPiece, seeGroupFrom, unreadable)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Reads (readsHeader)
+import Reactivegas.Reads (readsHeader, readsLess)
 import Reactivegas.Sentences (sentenceFor)
 import Reactivegas.ServerWord (Signed (..))
 import Reactivegas.Whole (placeOf)
@@ -130,7 +130,11 @@ instance FromJSON Refusal where
 
 -- | A request, with a session when it reads.
 request :: Server -> Maybe Text -> Text -> Maybe ByteString -> IO (Either Problem ByteString)
-request Server{manager, base} session path body = do
+request at session path body = fmap snd <$> requested at session path body
+
+-- | The same, and what the answer carries beside it.
+requested :: Server -> Maybe Text -> Text -> Maybe ByteString -> IO (Either Problem ([Header], ByteString))
+requested Server{manager, base} session path body = do
     answer <- try $ do
         plain <- parseRequest (T.unpack (base <> path))
         let held =
@@ -145,7 +149,7 @@ request Server{manager, base} session path body = do
         Left e -> Left (Unreachable (base <> ": " <> whyNot e))
         Right res
             -- 202: a group taken from its copy that waits for its admins
-            | statusCode (responseStatus res) `elem` [200, 202] -> Right (responseBody res)
+            | statusCode (responseStatus res) `elem` [200, 202] -> Right (responseHeaders res, responseBody res)
             | Right (Refusal name detail) <- eitherDecode (responseBody res) ->
                 Left (Refused name detail)
             | otherwise -> Left $ case statusCode (responseStatus res) of
@@ -182,6 +186,8 @@ data Session = Session
     { server :: Server
     , reader :: Text
     , token :: Text
+    , behind :: Bool
+    -- ^ The server reads less than this program: what is signed there may not count
     }
 
 newtype Challenge = Challenge Text
@@ -227,9 +233,9 @@ signIn at who = go "none of the keys kept here is in use"
                                     , "challenge" .= challenge
                                     , "signature" .= signWith seed (readProof name who challenge)
                                     ]
-                        opened <- request at Nothing "/sessions" (Just (encode proof))
-                        case opened >>= believe . eitherDecode of
-                            Right (Opened s) -> pure (Right (Session at who s))
+                        opened <- requested at Nothing "/sessions" (Just (encode proof))
+                        case opened >>= \(said, body) -> (said,) <$> believe (eitherDecode body) of
+                            Right (said, Opened s) -> pure (Right (Session at who s (readsLess said)))
                             -- The server says, when it can, that it has no
                             -- history of the identity, or that this key was
                             -- replaced

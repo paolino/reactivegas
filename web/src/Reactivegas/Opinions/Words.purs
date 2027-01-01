@@ -20,6 +20,8 @@ type Words =
   , write :: String
   , writeWhy :: String
   , writeExample :: String
+  -- above the producers already written down with the name being typed
+  , alreadyThere :: String
   , about :: String
   , lines :: String
   , linesWhy :: String
@@ -84,6 +86,7 @@ en =
   , write: "Write down a producer"
   , writeWhy: "The group knows it from then on: you can add its offers, ask for its goods, and an admin can open a purchase from it."
   , writeExample: "For example: Mill by the river, stone-ground flour, twenty minutes away."
+  , alreadyThere: "There is one with this name already. If it is the same, open it instead of writing it twice:"
   , about: "Who they are and what they sell"
   , lines: "Anything worth a line of its own"
   , linesWhy: "Such as quality, delivery or payment: a heading, and what you know of it."
@@ -145,6 +148,7 @@ it =
   , write: "Scrivi un produttore"
   , writeWhy: "Da quel momento il gruppo lo conosce: puoi aggiungere le sue offerte, chiedere le sue cose, e un responsabile può aprire un acquisto da lui."
   , writeExample: "Per esempio: Mulino sul fiume, farina macinata a pietra, a venti minuti da qui."
+  , alreadyThere: "Con questo nome ce n'è già uno. Se è lo stesso, aprilo invece di scriverlo due volte:"
   , about: "Chi è e cosa vende"
   , lines: "Quello che merita una riga a parte"
   , linesWhy: "Per esempio qualità, consegna o pagamento: un titolo, e quello che ne sai."

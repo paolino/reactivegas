@@ -1,6 +1,6 @@
 {- |
 Module      : Reactivegas.Reads
-Description : A page or a program that reads less than the server
+Description : A page or a program that reads less than the server, or more
 Copyright   : (c) 2026 Paolo Veronelli
 License     : BSD-3-Clause
 
@@ -12,10 +12,16 @@ nothing here and opens nothing here.
 
 One from before this was said is answered with a refusal it already has the
 words for: to reload the page, or to get the program that goes with the server.
+
+The other way round, a program newer than its server would sign what the server
+does not count, and what others sign after it would stop counting once the server
+is updated. So the server says with each answer up to where it reads, and a
+program that reads more signs nothing there.
 -}
 module Reactivegas.Reads (
     readsHeader,
     onlyWhoReads,
+    readsLess,
 ) where
 
 import Data.Aeson (encode, object, (.=))
@@ -40,15 +46,22 @@ named = "Reactivegas-Reads"
 readsHeader :: Header
 readsHeader = (named, B.pack (show readsUpTo))
 
-{- | Refuse a signed action, and a session to read a group with, to whoever
-reads less than this server.
+{- | Whether a server, by what its answer carries, reads less than this program.
+One that does not say it is of before it was said, and reads up to 9 at most.
+-}
+readsLess :: [Header] -> Bool
+readsLess answered = maybe 9 fst (B.readInt =<< lookup named answered) < readsUpTo
+
+{- | Say with each answer up to where this server reads. Refuse a signed action,
+and a session to read a group with, to whoever reads less.
 -}
 onlyWhoReads :: Middleware
-onlyWhoReads app req respond = case (requestMethod req, pathInfo req) of
+onlyWhoReads app req answer = case (requestMethod req, pathInfo req) of
     ("POST", ["actions"]) -> ifItReads "notAGroupAction"
     ("POST", ["sessions"]) -> ifItReads "badQuery"
     _ -> app req respond
   where
+    respond = answer . mapResponseHeaders (readsHeader :)
     ifItReads before = case fst <$> (B.readInt =<< lookup named (requestHeaders req)) of
         Just n
             | n >= readsUpTo -> app req respond

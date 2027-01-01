@@ -22,7 +22,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Model (Entry, Known, ProducerRecord, View, producerCalled)
+import Reactivegas.Model (Entry, Known, ProducerRecord, View, plain, producerCalled)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, explain, field, folded, line, lines, listed, longField, note, row, slot, strong, strongKeyed, them, typed)
 import Reactivegas.Page.Offers (offerLine, writeOffer)
 import Reactivegas.Page.State (Action(..), State, money)
@@ -187,7 +187,10 @@ writeCard :: forall m. Card -> Html m
 writeCard c = card w.opinions.write
   [ explain w.opinions.writeWhy
   , explain w.opinions.writeExample
-  , slot (recordFields c stem nothing)
+  , slot (Array.take 1 fields)
+  -- where one is writing, or on a phone it is not seen
+  , slot (if Array.null there then [] else [ note w.opinions.alreadyThere, lines st (map (\k -> line [ "producer", k.producer ] (producerCalled c.view k.producer) (thoughtOf w k) "") there) ])
+  , slot (Array.drop 1 fields)
   , row
       [ strongKeyed [ stem <> "name" ] st
           ( case written st stem nothing of
@@ -204,7 +207,12 @@ writeCard c = card w.opinions.write
   { st } = c
   w = c.words
   stem = "producer-"
+  fields = recordFields c stem nothing
   number = fromMaybe 1 c.view.supply.nextProducer
+  -- two may have one name: it is said, and forbids nothing
+  there = case plain (typed st (stem <> "name")) of
+    "" -> []
+    name -> Array.filter (\k -> plain (producerCalled c.view k.producer) == name) (fromMaybe [] c.view.supply.written)
   nothing = { name: "", about: "", entries: [] }
 
 -- | Propose how it should read instead.
