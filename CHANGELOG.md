@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.0-alpha.21](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.20...v2.0.0-alpha.21) (2027-01-01)
+
+
+### Bug Fixes
+
+* each part has the room its name needs ([025efef](https://github.com/paolino/reactivegas/commit/025efef3358118f053a5ba1544ba97194e3f563b))
+* on a small phone the top of the page stays one row ([e9380d8](https://github.com/paolino/reactivegas/commit/e9380d8cfd95d409b2938f659913f59346d020cc))
+* only a purchase that is over opens among those that are ([2e23611](https://github.com/paolino/reactivegas/commit/2e23611301ede24e965d68e699bfb921b2525a27))
+* the page with large text, and what was hard to find in it ([db11e1a](https://github.com/paolino/reactivegas/commit/db11e1a452a224ed34de208f2600fa237280f76c))
+* the page with large text, and what was hard to find in it ([d1670bc](https://github.com/paolino/reactivegas/commit/d1670bc7e645461a90143557da9c5e80439cc63a))
+
 ## [2.0.0-alpha.20](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.19...v2.0.0-alpha.20) (2027-01-01)
 
 
