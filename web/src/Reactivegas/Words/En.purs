@@ -239,7 +239,7 @@ en =
       , chooseFile: "Choose a file"
       , noFile: "No file chosen"
       , openFile: "Open the file"
-      , passwordOfFile: "The password you chose when you saved it"
+      , passwordOfFile: "The password of the file"
       }
   , entrance:
       { name: "Name of the group, everybody in it sees it (you can write it later)"

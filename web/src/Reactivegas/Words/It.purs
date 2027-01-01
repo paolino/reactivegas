@@ -239,7 +239,7 @@ it =
       , chooseFile: "Scegli un file"
       , noFile: "Nessun file scelto"
       , openFile: "Apri il file"
-      , passwordOfFile: "La password che hai scelto quando l'hai salvato"
+      , passwordOfFile: "La password del file"
       }
   , entrance:
       { name: "Nome del gruppo, lo vedono tutti quelli che ne fanno parte (puoi scriverlo dopo)"
