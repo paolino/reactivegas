@@ -32,7 +32,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Contacts (reached)
 import Reactivegas.May as May
 import Reactivegas.Model (at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, note, row, shownLink, slot, strong, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
@@ -43,14 +43,24 @@ import Reactivegas.Words (Words, refused)
 -- | Who is in the group, and for an admin the way to add somebody.
 membersCard :: forall m. Card -> Html m
 membersCard c = card w.members.title
-  [ HK.div_ (map (\i -> Tuple i (memberRow c i)) v.members)
-  , slot if me == "" then [] else inviting c
+  -- before the list, which can be many screens long
+  [ slot if me == "" then [] else inviting c
   , slot if admin then [ byHand ] else []
+  , slot if many then [ field st "find-member" w.members.find ] else []
+  , HK.div_ (map (\i -> Tuple i (memberRow c i)) found)
+  , slot if many && Array.null found then [ note w.members.notFound ] else []
   ]
   where
   { st, me, admin } = c
   v = c.view
   w = c.words
+  -- in a long list somebody is found by writing part of their name
+  many = Array.length v.members > 12
+  sought = String.toLower (String.trim (typed st "find-member"))
+  found
+    | many && sought /= "" = Array.filter (\i -> Array.any (String.contains (String.Pattern sought) <<< String.toLower) [ c.name i, i ]) ordered
+    | otherwise = ordered
+  ordered = inOrder c v.members
   -- A request or an identifier can still be pasted
   byHand = folded w.invite.byHandAdd $
     [ row
@@ -108,7 +118,8 @@ memberRow c i = HH.details_
               ( String.joinWith ", " $ Array.filter (_ /= "")
                   [ if isAdmin v i then w.members.admin else ""
                   , if at i v.money.cashBoxes /= 0.0 then w.members.holds (w.amount (at i v.money.cashBoxes)) else ""
-                  , if Array.elem i v.silent then w.members.silent else ""
+                  -- a member's silence matters only when they choose an admin
+                  , if Array.elem i v.silent && (isAdmin v i || Array.all (\a -> Array.elem a v.silent) v.admins) then w.members.silent else ""
                   ]
               )
           ]
@@ -219,7 +230,9 @@ confirmAdd = H.gets _.adding >>= traverse_ \adding -> do
   traverse_ (liftAff <<< Server.offer) adding.event
   sign _.done.added (encodeJson { t: "add", member: adding.identity })
   after <- H.get
-  when (isNothing after.trouble) do
+  -- another admin may have added them just before
+  let already = maybe false (Array.elem adding.identity <<< _.view.members) after.loaded
+  when (isNothing after.trouble || already) do
     -- what their introduction shows, or else what their link called them
     for_ (adding.name <|> adding.claimed) \name ->
       unless (Object.member adding.identity after.names) (heard adding.identity name)

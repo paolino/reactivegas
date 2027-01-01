@@ -20,22 +20,24 @@ import Data.ByteString qualified as BS
 import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
-import Data.Foldable (for_)
+import Data.Foldable (for_, toList)
+import Data.Functor ((<&>))
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, nub, sort)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromJust, fromMaybe, isJust)
+import Data.Maybe (fromJust, fromMaybe, isJust, listToMaybe)
+import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import Data.Text.IO qualified as T
 import Data.Traversable (for)
 import Data.Word (Word8)
-import Database.SQLite.Simple (Only (..), execute_, query, withConnection)
+import Database.SQLite.Simple (Only (..), execute, execute_, query, query_, withConnection)
 import KelGroups.Kel (kelEvents, kelPrefix)
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (RequestHeaders, Status, mkStatus, status200, status409, status410, status413, status429, status500, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, mkStatus, status200, status400, status409, status410, status413, status429, status500, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -44,10 +46,10 @@ import Reactivegas.Locked qualified as Locked
 import Reactivegas.Owner qualified as Owner
 import Reactivegas.Request (readRequest, requestEvent)
 import Stranger
-import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, makeAbsolute, setModificationTime)
+import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, makeAbsolute, removeDirectoryRecursive, removeFile, setModificationTime)
 import System.Environment (getEnvironment)
 import System.Exit (ExitCode (..))
-import System.FilePath (takeDirectory, (</>))
+import System.FilePath (dropExtension, takeDirectory, (</>))
 import System.IO (hGetLine)
 import System.IO.Temp (withSystemTempDirectory)
 import System.IO.Unsafe (unsafePerformIO)
@@ -1195,11 +1197,12 @@ main = hspec $ do
                             pure (out, err)
                     -- a damaged list of checked changes costs time only:
                     -- the group opens, and the loss is still told
-                    let record = folderOf w </> "bruno" </> "seen"
-                    [name] <- filter (".json" `isSuffixOf`) <$> listDirectory record
+                    [name] <- inSeen w "bruno"
                     for_ [Number 5, String "x", toJSON [5 :: Int], object [], Null] $ \damaged -> do
-                        kept <- decodeFileStrict (record </> name) >>= maybe (fail "no record") pure
-                        encodeFile (record </> name) (KeyMap.insert "checked" damaged kept)
+                        withConnection name $ \c -> do
+                            [Only kept] <- query_ c "SELECT value FROM about"
+                            about <- maybe (fail "no record") pure (decode kept)
+                            execute c "UPDATE about SET value = ?" (Only (encode (KeyMap.insert "checked" damaged about)))
                         (shown, _) <- warned "bruno" ["group", "show"]
                         shown `shouldSatisfy` ("12.00" `isInfixOf`)
                     -- reading goes on, and says so
@@ -1297,8 +1300,10 @@ main = hspec $ do
                     r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
                     when (path == "/actions") . void $ swapMVar hiding True
                     hidden <- readMVar hiding
-                    when (read' && not hidden) . modifyMVar_ shown $ pure . Map.insert path (Http.responseBody r)
-                    old <- if hidden && read' then Map.lookup path <$> readMVar shown else pure Nothing
+                    when (read' && not hidden) $ do
+                        whole <- wholly to req sent manager
+                        modifyMVar_ shown $ pure . Map.insert path whole
+                    old <- if hidden && read' then fmap (whatFollows sent) . Map.lookup path <$> readMVar shown else pure Nothing
                     respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
             standing (spare w) app $ \there ->
                 movedTo w "anna" there $ do
@@ -1326,6 +1331,142 @@ main = hspec $ do
             err `shouldSatisfy` ("no admin has added you yet" `isInfixOf`)
             err `shouldNotSatisfy` ("lost actions" `isInfixOf`)
 
+        it "says the same from what it kept as from the first action" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            let asks who = traverse (output w who) [["group", "show"], ["money", "history"], ["money", "history", "--fund"], ["money", "history", if who == "bruno" then "carla" else "bruno"], ["purchase", "history"]]
+                same who = do
+                    fromKept <- asks who
+                    removeDirectoryRecursive (folderOf w </> who </> "seen")
+                    asks who `shouldReturn` fromKept
+                did who args = () <$ output w who args
+            did "anna" ["money", "deposit", "bruno", "50"]
+            did "anna" ["money", "deposit", "carla", "20"]
+            did "bruno" ["money", "donate", "3"]
+            same "carla"
+            did "anna" ["purchase", "open", "oil", "--from", "mill", "--until", "2099-12-31"]
+            did "bruno" ["purchase", "pledge", "oil", "10"]
+            did "anna" ["purchase", "accept", "oil", "bruno"]
+            did "carla" ["purchase", "pledge", "oil", "5"]
+            same "bruno"
+            did "anna" ["purchase", "accept", "oil", "carla"]
+            did "anna" ["purchase", "cancel", "oil"]
+            did "bruno" ["group", "leave", "--yes"]
+            did "carla" ["group", "present"]
+            for_ ["anna", "carla"] same
+            -- it kept what the group had come to, and reads nothing before it
+            [name] <- inSeen w "anna"
+            kept <- withConnection name (`query_` "SELECT count, (SELECT count(*) FROM actions) FROM kept") :: IO [(Int, Int)]
+            kept `shouldSatisfy` \case
+                [(settled, all')] -> settled > 0 && settled <= all'
+                _ -> False
+
+        it "reads a long history some actions at a time, and comes to the same group" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let did who args = () <$ output w who args
+            did "anna" ["money", "deposit", "bruno", "50"]
+            did "anna" ["purchase", "open", "oil", "--from", "mill", "--until", "2099-12-31"]
+            did "bruno" ["purchase", "pledge", "oil", "10"]
+            group <- groupOf w "anna"
+            -- who comes later finds the keys there were before
+            for_ ["carla", "dora"] $ \who -> do
+                member w who
+                asked <- request w who group []
+                says w "anna" ["group", "add", asked, "--yes"] "is a member"
+                identifier w who >>= \i -> did "anna" ["name", i, who]
+                did "anna" ["money", "deposit", who, "5"]
+            did "anna" ["purchase", "accept", "oil", "bruno"]
+            did "anna" ["group", "make-admin", "bruno"]
+            did "anna" ["purchase", "cancel", "oil"]
+            did "carla" ["group", "leave", "--yes"]
+            did "anna" ["money", "deposit", "dora", "1"]
+            manager <- Http.newManager Http.defaultManagerSettings
+            asked <- newMVar []
+            atOnce <- newMVar (Just 2)
+            left <- newMVar (-1 :: Int)
+            -- gives only so many actions at a time, or as a server that does not
+            -- know how, and stops answering after so many times
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                    most <- readMVar atOnce
+                    let pass body = do
+                            r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
+                            respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+                        refused status body = respond (responseLBS status [] body)
+                    case decode sent of
+                        Just (Object o) | "/news" `B.isSuffixOf` rawPathInfo req -> do
+                            before <- readMVar asked
+                            modifyMVar_ asked (pure . (o :))
+                            -- where nothing can be put away so soon, it asks
+                            -- for more after the same
+                            let same = length (takeWhile ((== KeyMap.lookup "have" o) . KeyMap.lookup "have") before)
+                            more <- modifyMVar left (\n -> pure (n - 1, n))
+                            case (KeyMap.lookup "most" o, most) of
+                                _ | more == 0 -> refused status500 ""
+                                (Just _, Nothing) -> refused status400 "{\"error\":\"notDecodable\",\"detail\":\"no such field\"}"
+                                (Just _, Just n) -> pass (encode (KeyMap.insert "most" (toJSON (n * 2 ^ same :: Int)) o))
+                                _ -> pass sent
+                        _ -> pass sent
+                asks who = traverse (output w who) [["group", "show"], ["money", "history"], ["purchase", "history"]]
+                nothingKept who = removeDirectoryRecursive (folderOf w </> who </> "seen")
+                askedNow = swapMVar asked [] <&> reverse
+            standing (spare w) app $ \there ->
+                for_ [("anna", [1, 2, 5]), ("dora", [3])] $ \(who, sizes) -> do
+                    atOnceFirst <- asks who
+                    movedTo w who there $ do
+                        let same = asks who >>= \now' -> map (filter (not . (there `isInfixOf`)) . lines) now' `shouldBe` map (filter (not . (address w `isInfixOf`)) . lines) atOnceFirst
+                        for_ sizes $ \n -> do
+                            _ <- swapMVar atOnce (Just n)
+                            nothingKept who
+                            _ <- askedNow
+                            same
+                            pieces <- askedNow
+                            length (filter (KeyMap.member "most") pieces) `shouldSatisfy` (> 1)
+                            -- the next ones go on from the end
+                            KeyMap.member "most" (last pieces) `shouldBe` False
+                        -- cut short after two pieces, it goes on from there
+                        nothingKept who
+                        _ <- swapMVar atOnce (Just 2)
+                        _ <- swapMVar left 2
+                        (code, _, _) <- command w who ["group", "show"]
+                        code `shouldBe` ExitFailure 1
+                        _ <- askedNow
+                        same
+                        fmap (KeyMap.lookup "have") . listToMaybe <$> askedNow >>= (`shouldNotBe` Just (Just (object [])))
+                        -- a server that does not know how gives all of it
+                        _ <- swapMVar atOnce Nothing
+                        nothingKept who
+                        same
+
+        it "takes many commands of the same person at the same moment, and keeps one group" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "50"]
+            -- from nothing kept, and then from what the first ones kept
+            for_ [1 :: Int, 2] $ \time -> do
+                when (time == 1) $ removeDirectoryRecursive (folderOf w </> "anna" </> "seen")
+                answers <- for ([1 .. 8] :: [Int]) $ \n -> do
+                    done' <- newEmptyMVar
+                    _ <- forkIO (command w "anna" (if even n then ["money", "deposit", "bruno", "1"] else ["group", "show"]) >>= putMVar done')
+                    pure done'
+                for_ answers $ \done' -> do
+                    (code, _, err) <- takeMVar done'
+                    (code, err) `shouldBe` (ExitSuccess, "")
+            fromKept <- traverse (output w "anna") [["group", "show"], ["money", "history", "bruno"]]
+            fromKept `shouldSatisfy` any ("58.00" `isInfixOf`)
+            removeDirectoryRecursive (folderOf w </> "anna" </> "seen")
+            traverse (output w "anna") [["group", "show"], ["money", "history", "bruno"]] `shouldReturn` fromKept
+
+        it "reads the group again where what it kept is damaged, and says so" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            before <- output w "anna" ["group", "show"]
+            [name] <- inSeen w "anna"
+            writeFile name (replicate 5000 'x')
+            (code, shown, err) <- command w "anna" ["group", "show"]
+            (code, shown) `shouldBe` (ExitSuccess, before)
+            err `shouldSatisfy` ("What was kept here of the group is damaged" `isInfixOf`)
+            command w "anna" ["group", "show"] `shouldReturn` (ExitSuccess, before, "")
+
         it "goes back with no server that answers as it did before" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]
             let deposit n = () <$ output w "anna" ["money", "deposit", "bruno", n]
@@ -1340,8 +1481,10 @@ main = hspec $ do
                     r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
                     was <- readMVar older
                     let reads = requestMethod req == "GET" || "/news" `B.isSuffixOf` path
-                        old = if reads then Map.lookup path was else Nothing
-                    when reads . modifyMVar_ answers $ pure . Map.insert path (Http.responseBody r)
+                        old = if reads then whatFollows sent <$> Map.lookup path was else Nothing
+                    when reads $ do
+                        whole <- if "/news" `B.isSuffixOf` path then wholly to req sent manager else pure (Http.responseBody r)
+                        modifyMVar_ answers $ pure . Map.insert path whole
                     respond (responseLBS (Http.responseStatus r) [] (fromMaybe (Http.responseBody r) old))
             standing (spare w) app $ \there ->
                 movedTo w "bruno" there $ do
@@ -1521,6 +1664,36 @@ main = hspec $ do
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["say", "Hello"] "You said it."
+
+        it "answers one address only so many wrong names and passwords in an hour, wherever it says it is" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno", "carla"]
+            manager <- Http.newManager Http.defaultManagerSettings
+            let asks from place = do
+                    to <- Http.parseRequest (address w <> "/copies/" <> place)
+                    statusCode . Http.responseStatus <$> Http.httpLbs to{Http.requestHeaders = [("X-Forwarded-For", from)]} manager
+                opens who = typed w who "a b c" (["identity", "download", "anna"] <> serverOf w)
+            done (typed w "anna" "a b c" ["identity", "upload", "anna"]) "on the server"
+            -- the web server in front writes last who asks; what came before is theirs
+            answers <- for [1 .. 25 :: Int] $ \n -> asks (B.pack ("198.51.100." <> show n <> ", 203.0.113.7")) (show n)
+            answers `shouldBe` replicate 20 404 <> replicate 5 429
+            -- a home has a whole range of the long addresses
+            long <- for [1 .. 25 :: Int] $ \n -> asks (B.pack ("2001:db8:1:2::" <> show n)) (show n)
+            long `shouldBe` replicate 20 404 <> replicate 5 429
+            -- from elsewhere the copy opens
+            done (opens "phone") "here"
+            -- also this computer has only so many, and then not even the right one
+            -- opens; who asks at once is counted as who asks in turn
+            asked <- newMVar []
+            waits <- for [1 .. 30 :: Int] $ \n -> do
+                over <- newEmptyMVar
+                _ <- forkIO ((asks "" (show n) >>= \s -> modifyMVar_ asked (pure . (s :))) `finally` putMVar over ())
+                pure over
+            for_ waits takeMVar
+            readMVar asked >>= (`shouldBe` replicate 20 404 <> replicate 10 429) . sort
+            stopped (opens "tablet") "Too many wrong names or passwords"
+            -- a first copy is left all the same; moving one to another name is a try
+            done (typed w "bruno" "a b c" ["identity", "upload", "bruno"]) "on the server"
+            stopped (typed w "bruno" "a b c" ["identity", "upload", "carla"]) "Too many wrong names or passwords"
 
         it "follows its owner to another computer, and back after a new key" $ withServer $ \w -> do
             [anna, _] <- start w "anna" ["bruno"]
@@ -1882,8 +2055,8 @@ main = hspec $ do
             asked <- request w "bruno" group []
             says w "anna" ["group", "add", asked, "--yes"] "is a member"
             _ <- output w "bruno" ["group", "show"]
-            seen <- decodeFileStrict (folderOf w </> "bruno" </> "seen" </> group <> ".json")
-            let names = seen >>= parseMaybe (withObject "seen" (.: "checked"))
+            [Only about] <- withConnection (folderOf w </> "bruno" </> "seen" </> group <> ".db") (`query_` "SELECT value FROM about")
+            let names = decode about >>= parseMaybe (withObject "about" (.: "checked"))
             names `shouldSatisfy` maybe False (not . null @[] @String)
 
         it "asks before adding somebody, named by their request or by their identifier" $ withServer $ \w -> do
@@ -3231,6 +3404,40 @@ arrivals = describe "a group its admins brought to another server" $ do
                 (_, _, err) <- command w "anna" ["group", "show"]
                 err `shouldSatisfy` ("The server no longer has actions you have seen" `isInfixOf`)
 
+    it "takes no server that has again a key somebody replaced, until it has the change too" $
+        withSystemTempDirectory "reactivegas" $ \folder -> do
+            port <- freePort
+            let url = "http://127.0.0.1:" <> show port
+                histories = folder </> "group.db"
+                older = folder </> "older.db"
+                whole = folder </> "whole.json"
+                -- the server is stopped: nothing is beside the file
+                restored from = do
+                    beside <- filter (`elem` ["group.db-wal", "group.db-shm"]) <$> listDirectory folder
+                    for_ beside (removeFile . (folder </>))
+                    copyFile from histories
+            serving port folder $ \w -> do
+                _ <- start w "anna" ["bruno", "carla"]
+                () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            copyFile histories older
+            serving port folder $ \w -> do
+                says w "bruno" ["new-key"] "replaced in every group"
+                -- anna reads it; carla does not
+                _ <- output w "anna" ["group", "show"]
+                () <$ output w "anna" ["group", "download", whole]
+            restored older
+            serving port folder $ \w -> do
+                (_, _, err) <- command w "anna" ["group", "show"]
+                err `shouldSatisfy` ("The server no longer has actions you have seen: the change of key of bruno" `isInfixOf`)
+                refuses w "anna" ["money", "deposit", "bruno", "1"] "Nothing is signed there until it has them"
+                (_, _, nothing) <- command w "carla" ["group", "show"]
+                nothing `shouldBe` ""
+                (code, _, why) <- readProcessWithExitCode "reactivegas" ["recover", whole, "--data", histories, "--server", url] ""
+                (code, why) `shouldBe` (ExitSuccess, "")
+                command w "anna" ["group", "show"] >>= \(_, _, err) -> err `shouldBe` ""
+                says w "anna" ["money", "deposit", "bruno", "1"] "deposited"
+                says w "bruno" ["group", "present"] "taking part"
+
     it "asks also where a vote has moved the group since it arrived" $
         withServer $ \w -> withServer $ \other -> withServer $ \further -> do
             file <- broughtFrom w
@@ -3277,12 +3484,18 @@ arrivals = describe "a group its admins brought to another server" $ do
         for_ (KeyMap.lookup "identity" home) $ written (folder </> "identity.json")
         for_ (KeyMap.lookup "seen" home) $ \seen ->
             when (seen /= Null) $ written (folder </> "seen" </> T.unpack group <> ".json") seen
-    -- what a terminal remembers of the group, changed
+    -- what a terminal remembers of the group, changed, as a release before kept
+    -- it: this one takes it over
     rewritten w who change = do
-        let seen = folderOf w </> who </> "seen"
-        [name] <- filter (".json" `isSuffixOf`) <$> listDirectory seen
-        Just (Object kept') <- decodeFileStrict (seen </> name)
-        encodeFile (seen </> name) (Object (change kept'))
+        [name] <- inSeen w who
+        kept' <- withConnection name $ \c -> do
+            actions <- query_ c "SELECT digest, time FROM actions ORDER BY n" :: IO [(Text, Integer)]
+            shown <- query_ c "SELECT server, digest FROM shown" :: IO [(Text, Text)]
+            [Only value] <- query_ c "SELECT value FROM about"
+            about <- maybe (fail "nothing is known of the group") pure (decode value)
+            pure (KeyMap.insert "seen" (toJSON actions) (KeyMap.insert "on" (toJSON (Map.fromListWith (<>) [(server, [d]) | (server, d) <- shown])) about))
+        removeFile name
+        encodeFile (dropExtension name <> ".json") (Object (change kept'))
     without keys o = foldr KeyMap.delete o keys
     -- the old server gone, and dora's memory of the group changed so
     gone change =
@@ -3697,7 +3910,7 @@ withHistories kels =
     encode $
         object
             [ "head" .= ("" :: String)
-            , "kels" .= [object ["prefix" .= who] | (who, _) <- kels]
+            , "kels" .= [object ["prefix" .= who, "tip" .= ("" :: String)] | (who, _) <- kels]
             , "news" .= Map.fromList [(who, decode history :: Maybe Value) | (who, history) <- kels]
             ]
 
@@ -4143,6 +4356,29 @@ start w founder others = do
         , name /= who
         ]
     pure people
+
+-- | Where a terminal keeps what each group has come to.
+inSeen :: World -> String -> IO [FilePath]
+inSeen w who = map (seen </>) . filter (".db" `isSuffixOf`) <$> listDirectory seen
+  where
+    seen = folderOf w </> who </> "seen"
+
+-- | What a server says is new in a group to who has nothing of it.
+wholly :: Http.Request -> Request -> ByteString -> Http.Manager -> IO ByteString
+wholly to req _ manager =
+    Http.responseBody <$> Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS "{\"have\":{}}", Http.requestHeaders = kept req} manager
+
+{- | That answer, to who asks for what comes after so many of each history. Any
+other answer is as it is.
+-}
+whatFollows :: ByteString -> ByteString -> ByteString
+whatFollows sent whole = fromMaybe whole $ do
+    have <- decode sent >>= parseMaybe (withObject "asked" (.: "have")) :: Maybe (Map.Map Key Int)
+    Object said <- decode whole
+    Object news <- KeyMap.lookup "news" said
+    let since who (Array events) = Array (foldMap pure (drop (maybe 0 (+ 1) (Map.lookup who have)) (toList events)))
+        since _ other = other
+    pure (encode (Object (KeyMap.insert "news" (Object (KeyMap.mapWithKey since news)) said)))
 
 -- | Everything the server keeps, as text.
 readable :: FilePath -> IO T.Text

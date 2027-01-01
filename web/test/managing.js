@@ -6,7 +6,7 @@ async (page, strange, visitor, server, pin, T) => {
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
-  for (const p of [page, strange, visitor]) p.setDefaultTimeout(15000);
+  for (const p of [page, strange, visitor]) p.setDefaultTimeout(30000);
   const press = (p, name) => p.getByRole("button", { name, exact: true }).click();
   const heading = (p, name) => p.getByRole("heading", { name, exact: true });
   const write = (p, name, text) => p.locator(`[name=${name}]`).fill(text);

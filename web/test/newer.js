@@ -36,7 +36,7 @@ async (page, people, T, history, request) => {
   await card(anna, T.group.title).waitFor();
   await anna.p.evaluate(async ({ group, history }) => {
     const db = await new Promise((done, fail) => {
-      const opening = indexedDB.open("reactivegas", 2);
+      const opening = indexedDB.open("reactivegas");
       opening.onsuccess = () => done(opening.result);
       opening.onerror = () => fail(opening.error);
     });

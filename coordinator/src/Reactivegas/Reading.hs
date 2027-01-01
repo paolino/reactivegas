@@ -16,6 +16,7 @@ module Reactivegas.Reading (
 
     -- * Reading
     readerOf,
+    readerOfPiece,
     Seen (..),
     Countersigned (..),
     signers,
@@ -29,6 +30,7 @@ module Reactivegas.Reading (
     Earlier (..),
     nothingEarlier,
     earlierWith,
+    Came (..),
     checksOf,
     namesOfChecks,
     Unreadable (..),
@@ -51,6 +53,9 @@ module Reactivegas.Reading (
     actionsOf,
     Missing (..),
     missingFrom,
+    Ends,
+    endsOf,
+    goneEnds,
 
     -- * Signing
     freshFrom,
@@ -73,13 +78,13 @@ import Data.Foldable (toList)
 import Data.List (sortOn)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe, isJust, isNothing, listToMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (Address)
-import KelGroups.GoingBack (Arrived (cameWith), arrivals)
+import KelGroups.GoingBack (Arrived (cameWith, signedSince), arrivals)
 import KelGroups.GoingBack qualified as GoingBack
 import KelGroups.Group (
     Action (locking, payload, signer),
@@ -103,8 +108,9 @@ import KelGroups.Group (
     moveOf,
     viewOf,
  )
-import KelGroups.Kel (MemberKel)
+import KelGroups.Kel (MemberKel, Standing (standingTip), kelEvents, standsFrom, tip)
 import KelGroups.Locked (groupKey)
+import KelGroups.Pieces (KeyTold)
 import KelGroups.Reading (
     Countersigned (..),
     Fresh (..),
@@ -116,12 +122,16 @@ import KelGroups.Reading (
     Unwritten (..),
     Why (..),
     found,
+    keysFrom,
     readAt,
     readOn,
     write,
  )
+import KelGroups.Reading qualified as Reading (Held (heldAt, heldKey))
 import KelGroups.Replay (From (Founding, Own), ReplayError (ReplayRuleBroken), lineOf)
 import Keri.Crypto.Digest (computeSaid)
+import Keri.Event (eventDigest)
+import Keri.Kel (SignedEvent (event))
 import Numeric.Natural (Natural)
 import Reactivegas.Buying (Buying (Buying, spending), Spending (leavers), judgeOf, knowsByOpinion, nothingYet, toShare)
 import Reactivegas.Identity (Seed, publicKeyText, seedBytes)
@@ -190,7 +200,13 @@ canonical = \case
 -- | A member as the group knows them, with every key they have had.
 readerOf :: Text -> [Seed] -> Reader
 readerOf who seeds =
-    Reader who (Map.fromList [(publicKeyText s, seedBytes s) | s <- seeds])
+    Reader who (Map.fromList [(publicKeyText s, seedBytes s) | s <- seeds]) Map.empty
+
+{- | The same, of who reads a piece of the history that is not its end, with what
+the server tells of every change of the group's key ("KelGroups.Pieces").
+-}
+readerOfPiece :: Text -> [KeyTold] -> Reader -> Reader
+readerOfPiece group told me = me{readerFound = keysFrom me group told}
 
 -- | A group as it is now for one of its members.
 data Seen = Seen
@@ -237,20 +253,40 @@ data Earlier = Earlier
     -- ^ 'signedUpTo' them
     , earlierIn :: Bool
     -- ^ Whether the reader was let in by one of them
+    , earlierCame :: Maybe [Came]
+    {- ^ Of a group that is read for the first time, some actions at a time, and
+    not to its end yet: the arrivals so far. What there is to ask about them is
+    known at the end
+    -}
     }
     deriving stock (Eq, Show)
 
 nothingEarlier :: Earlier
-nothingEarlier = Earlier 0 Nothing 0 False
+nothingEarlier = Earlier 0 Nothing 0 False Nothing
 
--- | The same once the actions here are put away too, by who reads.
-earlierWith :: Text -> Seen -> Earlier
-earlierWith who seen@Seen{chain, earlier} =
+-- | An arrival in what was read, against what the reader had seen before.
+data Came = Came
+    { came :: Arrived
+    , cameKnown :: Bool
+    -- ^ Whether they had seen it
+    , cameNew :: Bool
+    -- ^ Whether nothing they had seen comes after it
+    , cameIn :: Bool
+    -- ^ Whether the reader was let in before it
+    }
+    deriving stock (Eq, Show)
+
+{- | The same once the actions here are put away too, by who reads. Of a piece
+that is not the end, with what they had seen of the group before.
+-}
+earlierWith :: Text -> Maybe (Set Text) -> Seen -> Earlier
+earlierWith who piece seen@Seen{chain, earlier} =
     Earlier
         { earlierCount = earlierCount earlier + length actions
         , earlierLast = Just (head chain)
         , earlierSigned = signedUpTo seen
         , earlierIn = earlierIn earlier || any (letsIn who) actions
+        , earlierCame = (\had -> comings who had seen) <$> piece
         }
   where
     actions = chainActions chain
@@ -285,22 +321,39 @@ server it was on then recorded no vote. A vote taken since does not hide it.
 Who was let in after it is not asked: the group was there already.
 -}
 cameBySignatures :: Text -> Set Text -> Seen -> Maybe Arrival
-cameBySignatures who seen Seen{chain, earlier} =
+cameBySignatures who seen shown =
     listToMaybe
-        [ arrivalOf a
-        | a <- reverse (arrivals chain)
-        , let digest = actionDigest (GoingBack.arrival a)
-        , digest `Set.member` newer
-        , who `notElem` cameWith a
-        , earlierIn earlier || any (letsIn who) (takeWhile ((/= digest) . actionDigest) actions)
+        [ arrivalOf (came c)
+        | c <- reverse (comings who seen shown)
+        , cameNew c
+        , cameIn c
+        , who `notElem` cameWith (came c)
         ]
+
+{- | Every arrival in what is shown, and in the pieces before it, against what
+the person had seen, oldest first.
+-}
+comings :: Text -> Set Text -> Seen -> [Came]
+comings who seen Seen{chain, earlier} = maybe [] (map later) (earlierCame earlier) <> map here (arrivals chain)
   where
     actions = chainActions chain
     newer = Set.fromList (takeWhile (`Set.notMember` seen) (map actionDigest (reverse actions)))
+    later c@Came{came = a} =
+        c
+            { came = a{signedSince = Set.toList (Set.fromList (signedSince a <> map signer actions))}
+            , cameNew = cameNew c && Set.size newer == length actions
+            }
+    here a =
+        Came
+            { came = a
+            , cameKnown = GoingBack.arrival a `Set.member` seen
+            , cameNew = GoingBack.arrival a `Set.member` newer
+            , cameIn = earlierIn earlier || any (letsIn who) (takeWhile ((/= GoingBack.arrival a) . actionDigest) actions)
+            }
 
 arrivalOf :: Arrived -> Arrival
 arrivalOf a =
-    Arrival (moveTime (moveOf (GoingBack.arrival a))) (GoingBack.arrivedAt a) (actionDigest (GoingBack.arrival a))
+    Arrival (GoingBack.arrivedOn a) (GoingBack.arrivedAt a) (GoingBack.arrival a)
 
 {- | What somebody had seen of a group, by whatever record there is of it,
 and the question they said yes to last.
@@ -357,12 +410,12 @@ questionOn who Before{hadSeen, notHere, knewIt, saidYes, knewAdmins, heardUpTo} 
     answered came = Question (Just (yes came)) (Just came) <$ guard (saidYes /= Just (yes came))
     yes came = "arrived " <> arrivalDigest came
     arrival = guard (knewIt && not waitsThere) *> cameBySignatures who hadSeen seen
-    back = guard (not waitsThere) *> (arrivalOf <$> GoingBack.asks who known came')
-    came' = arrivals (chain seen)
+    back = guard (not waitsThere) *> (arrivalOf <$> GoingBack.asks who known (map came came'))
+    came' = comings who hadSeen seen
     known =
         GoingBack.Known
             { GoingBack.knownAdmins = knewAdmins
-            , GoingBack.knownArrivals = [arrivalDigest a | a <- map arrivalOf came', arrivalDigest a `Set.member` hadSeen || maybe False (arrivedAt a <=) heardUpTo]
+            , GoingBack.knownArrivals = [GoingBack.arrival a | Came{came = a, cameKnown} <- came', cameKnown || maybe False (GoingBack.arrivedOn a <=) heardUpTo]
             }
 
 {- | The admins of a group that waits at an address who have said that it
@@ -385,17 +438,36 @@ data Missing = Missing
     { missingSince :: Integer
     -- ^ When the first of them was signed
     , missingCount :: Int
+    , missingKeys :: [Text]
+    -- ^ Whose change of key is gone, where that was all they did
     }
     deriving stock (Eq, Show)
 
+-- | The last event of each one's own history, by its digest.
+type Ends = Map Text Text
+
+endsOf :: Map Text MemberKel -> Ends
+endsOf = Map.map tip
+
+{- | Whose history has not the last event that was read of it. A change of key is
+an event there and no action of the group: a server put back to an older file
+can have every action and take what the replaced key signs (Lean
+@a_replaced_key_stays_replaced@). Nobody signs as who is shown no more.
+-}
+goneEnds :: Ends -> Map Text MemberKel -> [(Text, Text)]
+goneEnds known kels = [(who, end) | (who, (end, kel)) <- Map.toList (Map.intersectionWith (,) known kels), not (holds end kel)]
+  where
+    holds end kel = tip kel == end || any ((== end) . eventDigest . event) (kelEvents kel) || fmap standingTip (standsFrom kel) == Just end
+
 {- | What of the actions seen before is not among those of now. A server put
 back to an older file holds fewer: a group only grows otherwise, and takes
-them all with it where it moves.
+them all with it where it moves. Nor is a change of key gone, of 'goneEnds'.
 -}
-missingFrom :: Actions -> Actions -> Maybe Missing
-missingFrom before now = case [t | (d, t) <- before, d `Set.notMember` held] of
-    [] -> Nothing
-    times -> Just (Missing (minimum times) (length times))
+missingFrom :: Actions -> Actions -> [(Text, Text)] -> Maybe Missing
+missingFrom before now ends = case ([t | (d, t) <- before, d `Set.notMember` held], [who | (who, d) <- ends, d `notElem` map fst before]) of
+    ([], []) -> Nothing
+    ([], keys) -> Just (Missing 0 0 keys)
+    (times, keys) -> Just (Missing (minimum times) (length times) keys)
   where
     held = Set.fromList (map fst now)
 
@@ -472,11 +544,14 @@ seeGroupFrom :: Program Buying -> Maybe (Checkpoint, Earlier, Maybe Countersigne
 seeGroupFrom program from me now kels checked group digest = do
     chain <- first lineRefused (lineOf (maybe Founding (\(c, _, _) -> Own c) from) kels group digest)
     if isNothing (chainLocked chain) then Left InClear else Right ()
-    let on = readOn (from >>= \(_, _, signedFor) -> signedFor) program me kels
+    let on by = readOn (from >>= \(_, _, signedFor) -> signedFor) program by kels
+    reading <- first stoppedBy (on me checked chain)
     begun <- case from of
         Nothing -> Right (emptyGroup, start program)
-        Just (c, _, _) -> (pointState c,) . readState <$> first stoppedBy (on Set.empty (fromCheckpoint c))
-    reading <- first stoppedBy (on checked chain)
+        -- who came in since finds the key of then in what came since
+        Just (c, _, _) ->
+            let me' = me{readerFound = Map.fromList [(Reading.heldAt k, Reading.heldKey k) | k <- readKeys reading]}
+             in (pointState c,) . readState <$> first stoppedBy (on me' Set.empty (fromCheckpoint c))
     let time = max now (lastTime (readGroup reading))
         newest = rulesVersion (config (readGroup reading))
     (latest, now'@(Buying money supply _ notebook)) <-

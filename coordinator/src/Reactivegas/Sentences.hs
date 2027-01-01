@@ -40,6 +40,7 @@ data Own
     | NameTaken
     | OlderChange
     | TooManyCopies
+    | TooManyTries
     | NotAllowed
     | NotTheOwner
     | WrongPin
@@ -143,7 +144,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("purchaseExists", "A purchase with this name is already open. Choose another name.")
         , ("noSuchPurchase", "There is no open purchase with this name. Look with: reactivegas group show")
         , ("noSuchPledge", "This member has no such pledge in the purchase. Look with: reactivegas group show")
-        , ("alreadyPledged", "This member has already pledged to the purchase. Change that pledge instead.")
+        , ("alreadyPledged", "You have already pledged to this purchase. Change that pledge instead.")
         , ("amountNotPositive", "The amount must be greater than zero.")
         , ("amountNegative", "The amount cannot be less than zero.")
         , ("memberBalanceTooLow", "That member's account does not hold enough. Use a smaller amount, or first record more of their cash on it, with reactivegas money deposit NAME AMOUNT")
@@ -257,6 +258,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NameTaken -> "Choose another name or another password."
         OlderChange -> "The copy was changed from another device meanwhile. Try again."
         TooManyCopies -> "This server keeps no more copies for people who have not signed anything in a group yet. Sign something in yours first, or keep your identity in a file."
+        TooManyTries -> "Too many wrong names or passwords came from where you are, so the server opens no copy there now. Wait an hour and try again. An identity kept in a file opens at once."
         NotAllowed -> "On this server a new group is asked for by email. Create it when you are told that you can."
         NotTheOwner -> "This is not signed with the key that speaks for the owner of this server. Check the password. If another browser took over since, start the server with a new PIN and take over from this one."
         WrongPin -> "This is not the PIN the server was started with."

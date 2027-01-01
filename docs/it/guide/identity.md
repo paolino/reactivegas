@@ -8,13 +8,14 @@ puoi fare; i comandi fanno lo stesso, e aprono quello che ha scritto la pagina.
 |---|---|---|---|
 | solo qui | niente da fare | niente da fare | si perde con questo browser o computer |
 | in un file | **Con un file**, poi **Salva in un file** | `identity save FILE` | chi ha il file può provarci delle password |
-| sul server | **Con un nome e una password**, poi **Lascia una copia sul server** | `identity upload NAME` | chiunque può provarci nomi e password, attraverso il server |
+| sul server | **Con un nome e una password**, poi **Lascia una copia sul server** | `identity upload NAME` | chiunque può provarci nomi e password, venti sbagliati l'ora |
 
 Il file e la copia vengono chiusi con una password prima di lasciare il tuo computer.
-Il server non può aprire la copia. Però su entrambi si possono provare password
-quanto si vuole, senza che tu lo sappia. Una password corta si trova. Più parole a
-caso no, e la pagina può proporne sei. Nessuno può recuperare una password che
-dimentichi.
+Il server non può aprire la copia. Chi ha il file può provarci password quanto vuole,
+senza che tu lo sappia, e lo stesso può chi gestisce il server con la copia. Chiunque
+altro deve chiedere al server, che a uno stesso indirizzo risponde solo a venti nomi o
+password sbagliati l'ora. Una password corta si trova. Più parole a caso no, e la pagina
+può proporne sei. Nessuno può recuperare una password che dimentichi.
 
 Altrove, aprila con **Porta qui l'identità che hai altrove**, sulla prima pagina sotto
 **Hai già un'identità**, oppure con i comandi:

@@ -1629,7 +1629,7 @@ groupPage kept reader l =
 
   -- a file with one's identity says that something was seen, and not what
   lacking = isJust v.missing || maybe false _.lacks l.question
-  which = maybe "" (\gone -> w.elsewhere.which gone.count (Past.onDay w.code gone.since)) v.missing
+  which = maybe "" (\gone -> w.elsewhere.which gone.count (Past.onDay w.code gone.since) (listed c gone.keys)) v.missing
 
   -- where it came and, if the person knew it somewhere else, from where; a
   -- vote may have moved it on since
@@ -1681,8 +1681,9 @@ groupPage kept reader l =
       -- there is nothing to keep until a server shows it
       [ note w.kept.none ] <> if l.own || st.unanswered then [] else [ row [ button st AllowCopy w.kept.allow ] ]
 
-  lostCard gone = card w.lost.title
-    ( [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ]
+  lostCard gone = card (if gone.count == 0 then w.lost.keyTitle else w.lost.title)
+    ( (if gone.count == 0 then [] else [ note (w.lost.missing gone.count (Past.onDay w.code gone.since)) ])
+        <> (if Array.null gone.keys then [] else [ note (w.lost.keys (listed c gone.keys)) ])
         <> maybe [] (\s -> [ note ((if s.byAnother then w.server.anotherHadSigned else w.server.hadSigned) s.count (Past.onDay w.code s.at)) ]) gone.signed
         <> (if not l.copied || l.holding == Nought then [] else [ note (if l.holding == All then w.kept.hasMissing else w.kept.hasSome) ])
         <>

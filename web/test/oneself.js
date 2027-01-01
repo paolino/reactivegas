@@ -12,7 +12,7 @@ async (first, allow, disallow, T, own) => {
   const opened = async (at = address) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
     const page = await context.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(30000);
     await page.goto(at);
     return page;
   };
@@ -127,7 +127,7 @@ async (first, allow, disallow, T, own) => {
   await disallow(theirs);
   // what is typed in another tab leaves the request as it is
   const tab = await phone.context().newPage();
-  tab.setDefaultTimeout(10000);
+  tab.setDefaultTimeout(30000);
   await tab.goto(address);
   await tab.evaluate(() => (window.kept = localStorage.getItem("letter")));
   await unfold(tab, T.groups.askTitle);

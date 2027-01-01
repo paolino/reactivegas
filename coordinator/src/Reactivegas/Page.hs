@@ -173,6 +173,7 @@ import KelGroups.Group (
 import KelGroups.Group qualified as Group
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, kelEvents, kelIntroduction, kelPrefix, replayKel, replayOn)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import KelGroups.Pieces (decodeKeyTold)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
 import KelGroups.Reading qualified as Reading (Stopped (BadCheckpoint, Broken, NoKeyYet))
@@ -198,7 +199,7 @@ import Reactivegas.Identity (
     signWith,
  )
 import Reactivegas.Json (encodeMoney)
-import Reactivegas.Kept (Kept (keptPoint, keptReader), Past (boughtFrom, everCalled, moved, ordered, producerAsked, recordAsked), decodeKept, encodeKept, keptFrom, keptHave, keptOf, keptTips, pastOn, resumed)
+import Reactivegas.Kept (Kept (keptEarlier, keptPoint, keptReader), Past (boughtFrom, everCalled, moved, ordered, producerAsked, recordAsked), decodeKept, encodeKept, keptFrom, keptHave, keptOf, keptTips, pastOn, resumed)
 import Reactivegas.Kept qualified as Kept
 import Reactivegas.Locked (Change (..), Opener (..), listPlace, lock, open, openList, opener, seal, sealList, signChange, signListChange, unlock)
 import Reactivegas.Money (Departure (..), Money (purchases, votes), Pledge (..), Purchase (purchaseId), departure)
@@ -279,6 +280,7 @@ parse = withObject "question" $ \o -> do
             hadTime <- o .:? "hadTime"
             givenUp <- o .:? "givenUp" .!= []
             knewAdmins <- o .:? "admins" .!= []
+            knewEnds <- o .:? "ends" .!= mempty
             before <- o .:? "remembered" .!= []
             knew <- o .:? "knew" .!= False
             agreed <- o .:? "agreed"
@@ -286,10 +288,11 @@ parse = withObject "question" $ \o -> do
             wordBefore <- saidOf o "saidBefore"
             checks <- checksOfQuestion o
             from <- o .:? "from"
+            told <- o .:? "keys" >>= traverse (mapM decodeKeyTold)
             pure $ do
                 kept <- keptBy who from
                 kels <- historiesSince kept histories
-                seen <- seenBy kept (readerOf who keys) asked kels checks group headDigest
+                seen <- seenBy kept (maybe id (readerOfPiece group) told (readerOf who keys)) asked kels checks group headDigest
                 let voted = Group.place (latest seen)
                     (signed, timed) = walkOn seen
                     past = pastOn who (resumed kept seen) signed
@@ -300,22 +303,28 @@ parse = withObject "question" $ \o -> do
                 let shown = map fst (actionsOf seen) <> toList (earlierLast (earlier seen))
                     shown' = Set.fromList shown
                     gone' = [a | a@(d, _) <- before, d `notElem` shown']
-                    lastGone = guard (isNothing kept) *> listToMaybe (map fst (sortOn (Down . snd) gone'))
+                    lastGone = guard (maybe True (isJust . earlierCame . keptEarlier) kept) *> listToMaybe (map fst (sortOn (Down . snd) gone'))
                     hadGone = mfilter (`notElem` shown) (had :: Maybe Text)
+                    keysGone = goneEnds knewEnds kels
+                    anyGone = hadGone <|> lastGone <|> listToMaybe (map snd keysGone)
                     -- What an identity file says was seen, and nothing else does
                     heard = guard (isJust hadGone && hadGone /= lastGone) *> hadTime
+                    hadSeen = Set.fromList (map fst before <> toList had <> givenUp)
+                    -- of a piece that is not the end nothing can be said yet
+                    piece = hadSeen <$ told
                     asked' =
-                        questionOn
-                            who
-                            (Before (Set.fromList (map fst before <> toList had <> givenUp)) (hadGone <|> lastGone) knew agreed knewAdmins heard)
-                            (Held (isJust there) (isJust (served :: Maybe Text)))
-                            seen
+                        guard (isNothing piece)
+                            *> questionOn
+                                who
+                                (Before hadSeen anyGone knew agreed knewAdmins heard)
+                                (Held (isJust there) (isJust (served :: Maybe Text)))
+                                seen
                     -- A server the group left has rightly less
                     -- What the person gives up with their yes is lost no more
-                    goesBack = isNothing served && isJust (hadGone <|> lastGone) && isNothing asked'
+                    goesBack = isNothing served && isJust anyGone && isNothing asked'
                     -- Who goes on from what they put away gives as remembered only
                     -- what is not in it
-                    lost = guard (isNothing served && not goesBack) *> missingFrom gone' (actionsOf seen)
+                    lost = guard (isNothing served && not goesBack && isNothing piece) *> missingFrom gone' (actionsOf seen) keysGone
                     whole = isNothing lost && notElem Nothing (yesTo <$> asked')
                 pure $
                     encodeGroup
@@ -328,11 +337,12 @@ parse = withObject "question" $ \o -> do
                             (mine :: Maybe Text)
                             <> [ "movedTo" .= (served *> (Whole.urlOf <$> voted) :: Maybe Text)
                                , "actions" .= actionsOf seen
+                               , "ends" .= endsOf kels
                                , "waiting" .= fmap (waitingThere seen) there
-                               , "question" .= fmap (questionOf (isJust (hadGone <|> lastGone))) asked'
+                               , "question" .= fmap (questionOf (isJust anyGone)) asked'
                                , "checked" .= checksOf seen
                                , "count" .= (earlierCount (earlier seen) + length (actionsOf seen))
-                               , "kept" .= (if whole then either (const Null) (keeping past seen) (keptOf who kels seen past) else Null)
+                               , "kept" .= (if whole then either (const Null) (keeping past seen) (keptOf who piece kels seen past) else Null)
                                , "gaveUp" .= (if goesBack then map fst gone' <> toList hadGone else [])
                                , "missing" .= (gone (brokenAfter (earlier seen) group wordBefore word (actionsOf seen)) <$> lost)
                                , "server" .= wordOf (worthAfter (earlier seen) (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
@@ -683,10 +693,11 @@ parse = withObject "question" $ \o -> do
             SignedToComeHere -> "signedToComeHere"
             LacksRecorded -> "lacksRecorded"
     because name = Trouble name (sentenceFor name "")
-    gone proven Missing{missingSince, missingCount} =
+    gone proven Missing{missingSince, missingCount, missingKeys} =
         object
             [ "since" .= missingSince
             , "count" .= missingCount
+            , "keys" .= missingKeys
             , "signed" .= fmap (\Broken{signedAt, signedCount, byAnother, proof} -> object ["at" .= signedAt, "count" .= signedCount, "byAnother" .= byAnother, "proof" .= proof]) proven
             ]
     -- What cannot be read is as if it had not been signed

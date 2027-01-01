@@ -239,6 +239,12 @@ Un browser può buttare via quello che una pagina conserva, per esempio se il di
 pieno o, in Safari, se non apri la pagina per una settimana. Perciò è bene che un
 responsabile scarichi ogni tanto il gruppo in un file.
 
+Se un server è stato riportato a una copia più vecchia, chi aveva cambiato chiave può avere
+lì di nuovo quella vecchia, e chi l'avesse presa potrebbe usarla per firmare. Chi aveva
+letto il cambio viene avvisato: la pagina dice **È tornata una chiave vecchia**, e i comandi
+dicono di chi. Su quel server non firmano nulla finché il cambio non c'è di nuovo. Chi
+gestisce il server gli dà una copia più nuova del gruppo con `recover`.
+
 ### Spostarlo
 
 Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre

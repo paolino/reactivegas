@@ -44,6 +44,7 @@ library
     Reactivegas.Producers
     Reactivegas.Reading
     Reactivegas.Request
+    Reactivegas.Rows
     Reactivegas.Rules
     Reactivegas.Saved
     Reactivegas.Sentences
@@ -226,6 +227,7 @@ executable reactivegas
     Reactivegas.Report
     Reactivegas.Run
     Reactivegas.Serve
+    Reactivegas.Tries
 
   autogen-modules: Paths_reactivegas_coordinator
   ghc-options:     -threaded
@@ -240,6 +242,7 @@ executable reactivegas
     , http-client              >=0.7   && <0.8
     , http-client-tls          >=0.3   && <0.4
     , http-types               >=0.12  && <0.13
+    , iproute                  >=1.7   && <1.8
     , kelgroups
     , kelgroups:pure
     , keri-hs

@@ -342,6 +342,8 @@ type View =
   , count :: Int
   -- | What had been seen here and the server no longer has
   , missing :: Maybe Lost
+  -- | The last event of each one's own history, by its digest
+  , ends :: Object String
   -- | What the signature of the server is worth: "agreed", "denied",
   -- | "otherKey", with that key, or "unsigned"; and what is to be kept of it
   , server :: { worth :: String, key :: Maybe String, said :: Maybe Json }
@@ -405,7 +407,9 @@ type View =
 -- | Actions seen before that a group no longer holds.
 -- | With what the server had signed of them: when, of how many actions in all,
 -- | and the proof of it.
-type Lost = { since :: Number, count :: Int, signed :: Maybe { at :: Number, count :: Int, byAnother :: Boolean, proof :: Json } }
+-- | What the person had seen and the server has not: how many actions, since
+-- | when, and whose change of key.
+type Lost = { since :: Number, count :: Int, keys :: Array String, signed :: Maybe { at :: Number, count :: Int, byAnother :: Boolean, proof :: Json } }
 
 -- | A member's own secrets, kept in this browser only.
 type Identity = { identity :: String, secrets :: Array String }

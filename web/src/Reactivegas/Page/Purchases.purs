@@ -34,7 +34,7 @@ import Reactivegas.May as May
 import Reactivegas.Model (Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven)
 import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
-import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, orders, takeOut, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -290,17 +290,18 @@ closingScreen c p =
   [ HH.p_ [ HH.strong_ [ HH.text w.purchase.toClose ] ]
   , explain w.purchase.closeWhy
   ] <> beforePaying c p
+    <> [ row [ button st (Fill (map (\(Tuple u a) -> Tuple (partKey p.purchase u) (bareAmount w a)) asked)) w.purchase.allAsPledged ] ]
     <> map (\(Tuple u a) -> row [ field st (partKey p.purchase u) (w.purchase.part (c.name u) (w.amount a)) ]) asked
     <>
-      [ row [ button st (Fill (map (\(Tuple u a) -> Tuple (partKey p.purchase u) (bareAmount w a)) asked)) w.purchase.allAsPledged ]
-      , slot case figures st p of
+      [ slot case figures st p of
           Right each -> let spent = sum (map _.amount each) in [ note (w.purchase.spentSoFar (w.amount spent) (w.amount (accepted p - spent))) ]
           Left _ -> []
       , row [ strongKeyed (map (\(Tuple u _) -> partKey p.purchase u) asked) st (Pay p (settled c.view p)) w.purchase.closeNow ]
       ]
   where
   { st, words: w } = c
-  asked = parts p
+  asked = Array.sortWith (\(Tuple u _) -> Array.elemIndex u names) (parts p)
+  names = inOrder c (map (\(Tuple u _) -> u) (parts p))
 
 -- | Whose part is asked for: a pledge brought to nothing before the group had
 -- | these rules comes to nothing.
@@ -329,12 +330,15 @@ figures st p = traverse figure (pairs p.accepted)
 voting :: forall m. Card -> String -> Still -> Maybe String -> String -> Array String -> Array String -> Array (Html m)
 voting c asker shown buyer question yes no =
   [ note (w.vote.tally (listed c yes) (listed c no)) ]
+    <> given (admin && voted yes) [ note w.done.votedYes ]
+    <> given (admin && voted no) [ note w.done.votedNo ]
     <> Array.concatMap still (Array.fromFoldable (Object.lookup question v.lacking))
     <> given admin
       [ row
-          [ strong st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes
-          , button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no
-          ]
+          -- an answer already given is not offered again
+          ( (if voted yes then [] else [ (if voted no then button else strong) st (SignShown shown _.done.votedYes (ballot "yes")) w.vote.yes ])
+              <> (if voted no then [] else [ button st (SignShown shown _.done.votedNo (ballot "no")) w.vote.no ])
+          )
       ]
     <> given (admin && asker == me)
       [ row [ button st (SignShown (Still.voting question) _.done.voteTakenBack (money (encodeJson { t: "renounce", question }))) w.vote.takeBack ]
@@ -345,6 +349,9 @@ voting c asker shown buyer question yes no =
   v = c.view
   w = c.words
   given holds what = if holds then what else []
+  -- one that does not count, or no more, can be given again
+  voted given' = Array.elem me given'
+    && not (maybe false (\lacks -> Array.elem me lacks.toVote || Array.elem me lacks.uncounted) (Object.lookup question v.lacking))
   ballot b = money (encodeJson { t: "vote", question, ballot: b })
   still lacks = map note
     ( map w.vote.missing (Array.fromFoldable lacks.missing)

@@ -75,15 +75,15 @@ data Reading = Reading
     }
 
 -- | What this member, who calls the others so, reads of a group.
-readBy :: Text -> (Text -> Text) -> Seen.Seen -> Reading
-readBy self called seen =
+readBy :: Text -> (Text -> Text) -> [(PurchaseId, Text)] -> Seen.Seen -> Reading
+readBy self called fixed seen =
     Reading
         { self
         , called
         , view = viewOf (Seen.latest seen)
         , supply = Seen.supply seen
         , buying = onlyThisRound (sharesBySpending version) (sharingRound (Seen.sharingNow seen)) (Seen.money seen)
-        , fixed = Movements.fixed (Movements.history seen)
+        , fixed
         , most = version >= 3
         , notes = Seen.notebook seen
         , byOpinion = if knowsByOpinion version then Just (Group.thresholdOf rule) else Nothing

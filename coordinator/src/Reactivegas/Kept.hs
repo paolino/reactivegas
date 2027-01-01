@@ -40,6 +40,7 @@ module Reactivegas.Kept (
     resumed,
 ) where
 
+import Control.Monad ((<=<))
 import Data.Aeson (Value, toJSON)
 import Data.Aeson.Types (parseMaybe)
 import Data.List (foldl')
@@ -50,6 +51,7 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import KelGroups.Address (address, addressText)
 import KelGroups.Checkpoint (decodeCheckpoint, encodeCheckpoint)
+import KelGroups.GoingBack (Arrived (..))
 import KelGroups.Group (Checkpoint (..), Group, emptyGroup, encodeMutation, parseMutation)
 import KelGroups.Kel (MemberKel, Standing (..))
 import KelGroups.Reading (Countersigned (..), Reading (readState), Uncut, checkpointOf)
@@ -60,7 +62,7 @@ import Reactivegas.Money qualified as Money
 import Reactivegas.Movements (Decided (..), Ended (..), History (..), Line (..), Movement (..), Over (..), historyOn, noHistory)
 import Reactivegas.Producers (Known (..), Notebook (written))
 import Reactivegas.Producers qualified as Producers
-import Reactivegas.Reading (Earlier (..), Seen (Seen, begun, chain, countersigned, reading), buyingProgram, earlierWith)
+import Reactivegas.Reading (Came (..), Earlier (..), Seen (Seen, begun, chain, countersigned, reading), buyingProgram, earlierWith)
 import Reactivegas.Saved
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.Waiting (Moot (..))
@@ -141,16 +143,17 @@ data Kept = Kept
 {- | What to keep after this reading, with the past as the signed actions leave
 it, and nothing of what time alone did since. There is none just after members
 changed, until somebody signs: what was kept before stays, and what was signed
-since is read again.
+since is read again. Of a piece of the history that is not its end, with what the
+reader had seen of the group before.
 -}
-keptOf :: Text -> Map Text MemberKel -> Seen -> Past -> Either Uncut Kept
-keptOf who kels seen@Seen{chain, reading, countersigned} past = do
+keptOf :: Text -> Maybe (Set Text) -> Map Text MemberKel -> Seen -> Past -> Either Uncut Kept
+keptOf who piece kels seen@Seen{chain, reading, countersigned} past = do
     point <- checkpointOf buyingProgram kels chain reading
     pure
         Kept
             { keptReader = who
             , keptPoint = point
-            , keptEarlier = earlierWith who seen
+            , keptEarlier = earlierWith who piece seen
             , keptSigned = countersigned
             , keptPast =
                 past
@@ -229,6 +232,20 @@ theEarlier =
             <*> always "last" earlierLast (perhaps text)
             <*> always "signed" earlierSigned number
             <*> always "in" earlierIn truth
+            <*> sometimes Nothing "came" earlierCame (perhaps (listOf theComing))
+
+theComing :: Way Came
+theComing =
+    record $
+        (\d t at with since known new within -> Came (Arrived d t at with since) known new within)
+            <$> always "arrival" (arrival . came) text
+            <*> always "on" (arrivedOn . came) number
+            <*> always "at" (arrivedAt . came) (Way (toJSON . addressText) (either (fail . show) pure . address <=< load text))
+            <*> always "with" (cameWith . came) (listOf text)
+            <*> always "since" (signedSince . came) (listOf text)
+            <*> always "known" cameKnown truth
+            <*> always "new" cameNew truth
+            <*> always "in" cameIn truth
 
 theCountersigned :: Way Countersigned
 theCountersigned =

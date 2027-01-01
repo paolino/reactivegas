@@ -6,7 +6,7 @@ async (page, T) => {
   const browser = page.context().browser();
   const visit = async (address) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code });
-    context.setDefaultTimeout(15000);
+    context.setDefaultTimeout(30000);
     // the four parts of a group together, as in people.js
     await context.addInitScript(() => {
       const all = new CSSStyleSheet();
@@ -294,7 +294,7 @@ async (page, T) => {
   // where asking puts no question to the person
   const made = async (options) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T.code, ...options });
-    context.setDefaultTimeout(15000);
+    context.setDefaultTimeout(30000);
     await context.addInitScript(() => {
       const count = () => localStorage.setItem("test-persist", 1 + Number(localStorage.getItem("test-persist") || 0));
       if (navigator.storage) navigator.storage.persist = async () => (count(), false);

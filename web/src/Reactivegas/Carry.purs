@@ -191,7 +191,7 @@ leaveCopy entry by what = go 5
   go :: Int -> Aff (Either Trouble Kept)
   go tries =
     copyState entry.identity >>>= \before ->
-      theirs >>>= \found -> do
+      (if before.copy then theirs else pure (Right Nothing)) >>>= \found -> do
         let
           all = case found of
             Just k | Array.any (_ `Array.elem` what.secrets) k.secrets ->
@@ -207,7 +207,9 @@ leaveCopy entry by what = go 5
         case r of
           Left { error: "olderChange" } | tries > 1 -> go (tries - 1)
           _ -> pure (all <$ r)
-  -- Only a place known to be empty has nothing to keep
+  -- Only a place known to be empty has nothing to keep. A first copy is of
+  -- nobody else's place: the server refuses it there. To ask would be one of
+  -- the few tries with a wrong password that it grants to one house.
   theirs = thereIs by >>= case _ of
     Left { error: "noCopy" } -> pure (Right Nothing)
     Left t -> pure (Left t)

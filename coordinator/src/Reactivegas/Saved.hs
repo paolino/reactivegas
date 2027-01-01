@@ -24,6 +24,7 @@ module Reactivegas.Saved (
     Way (..),
     record,
     always,
+    sometimes,
     plain,
     text,
     number,
@@ -33,6 +34,7 @@ module Reactivegas.Saved (
     pairOf,
     byName,
     cases,
+    buy,
 ) where
 
 import Control.Monad ((>=>))
