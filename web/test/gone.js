@@ -336,7 +336,7 @@ async (page, server, people, T) => {
 
   // A copy that is damaged is as none, and the next reading takes its place
   const spoil = (how) => anna.p.evaluate((how) => new Promise((done, fail) => {
-    const opening = indexedDB.open("reactivegas", 2);
+    const opening = indexedDB.open("reactivegas");
     opening.onsuccess = () => {
       const all = opening.result.transaction("kept", "readwrite"), groups = all.objectStore("kept");
       const group = "somebody";

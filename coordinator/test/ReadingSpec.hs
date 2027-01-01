@@ -14,6 +14,8 @@ module ReadingSpec (
     with,
     later,
     sees,
+    seesCutAt,
+    seesOnce,
     anchorOf',
     record,
     put,
@@ -35,6 +37,7 @@ import Data.Aeson (Value (Array, Number, Object, String), decode, encode, object
 import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.KeyMap qualified as KeyMap
+import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as LB
@@ -47,11 +50,14 @@ import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding (decodeUtf8)
+import KelGroups.Address (address)
 import KelGroups.App (AppRules (..))
-import KelGroups.Group (Action (locking), Checkpoint (pointPeople), Config (..), Group (acceptedKey), Locking (keyChange), Move (..), Mutation (..), Payload (Add, App, Approve, Genesis, Leave, Present, Propose), ThresholdRule (..), actionAnchor, chainActions)
+import KelGroups.Group (Action (locking), Checkpoint (pointPeople), Config (..), Group (acceptedKey, groupRoster), Locking (keyChange), Move (..), Mutation (..), Payload (Add, App, Approve, Come, Genesis, Leave, Present, Propose), ThresholdRule (..), actionAnchor, chainActions)
+import KelGroups.Group qualified as Group (admins)
 import KelGroups.Group qualified as Payload (Payload (..))
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, Standing (..), appendInteraction, fromStanding, kelEvents, kelPrefix, replayKel, replayOn, tip)
 import KelGroups.Kel.Codec (encodeSignedEvent)
+import KelGroups.Pieces (Piece (..), decodeKeyTold, encodeKeyTold, keysTold, pieceOf)
 import KelGroups.Reading (Fresh, Program (..), Reading (..), checkTag, write)
 import KelGroups.Replay (From (Founding), lineOf)
 import KelGroups.Said (Answer (Last), Said (saidText), say)
@@ -325,7 +331,30 @@ spec = describe "a group read by its members" $ do
                 ]
             worlds = scanl (flip ($)) started steps
         for_ [(p, w) | p <- [anna, bruno], w <- worlds] $ \(p, w) ->
-            first (const ()) (() <$ seesCutAt (\n -> [1 .. n]) Set.empty p w) `shouldBe` Right ()
+            first (const ()) (() <$ seesCutAt (\n -> [1 .. n]) (\n -> [1 .. n]) False Set.empty p w) `shouldBe` Right ()
+
+    it "asks the same of who reads the group in pieces, wherever its admins brought it" $ do
+        let there name = right (address (name <> ".example"))
+            comes p to = put p (Come (there to) (signerKey anotherServer))
+            steps =
+                [ put anna (Propose (Grant (idOf bruno)))
+                , \w -> put anna (Approve (end w)) w
+                , comes anna "one"
+                , comes bruno "one"
+                , put anna Present
+                , put anna (Add (idOf carla))
+                , comes bruno "two"
+                , put carla Present
+                , comes anna "two"
+                , put bruno Present
+                ]
+            worlds = scanl (flip ($)) (with [carla] together) steps
+            reads' p w = either (const False) (const True) (seesOnce Set.empty p w)
+        -- every step counts, and is read by the admins
+        [(p', length (filter (reads' p) worlds)) | (p', p) <- [(1 :: Int, anna), (2, bruno), (3, carla)]] `shouldBe` [(1, 11), (2, 11), (3, 5)]
+        fmap (length . actionsOf) (seesOnce Set.empty anna (last worlds)) `shouldBe` Right (3 + length steps)
+        for_ [(p, w) | w <- worlds, p <- [anna, bruno, carla], reads' p w] $ \(p, w) ->
+            first (const ()) (() <$ seesCutAt (const []) (\n -> [1, 2, 3, n]) True Set.empty p w) `shouldBe` Right ()
 
     it "tells who the members chose as an admin, until the reader signs again" $ do
         let quiet = later 90000 together
@@ -533,19 +562,77 @@ seesOnce checked p World{kels, end, count, program} =
 
 {- | The same, by who kept these names of checks. Every group that a test looks
 at is also read by somebody who had put its history away half way, and just
-before the end, and nothing may differ.
+before the end, and a short one by somebody who reads it in pieces, and nothing
+may differ.
 -}
 seesWith :: Set Text -> Person -> World -> Either Text Seen
-seesWith = seesCutAt (\n -> Set.toList (Set.fromList [n `div` 2, n - 1, n]))
+seesWith = seesCutAt (\n -> Set.toList (Set.fromList [n `div` 2, n - 1, n])) (\n -> [max 1 (n `div` 3) | n <= 15]) False
 
--- | The same, put away after each of these numbers of actions, by how many there are.
-seesCutAt :: (Int -> [Int]) -> Set Text -> Person -> World -> Either Text Seen
-seesCutAt cutsOf checked p w@World{kels, end, count, program} = do
+{- | The same, put away after each of these numbers of actions, by how many there
+are, and read in pieces of each of these. What there is to ask is compared for
+everything a person may know, or for what most know.
+-}
+seesCutAt :: (Int -> [Int]) -> (Int -> [Int]) -> Bool -> Set Text -> Person -> World -> Either Text Seen
+seesCutAt cutsOf piecesOf everyKnowing checked p w@World{kels, end, count, program} = do
     seen <- seesOnce checked p w
-    case [d | n <- cutsOf (length (actionsOf seen)), d <- goingOnFrom n seen] of
+    let many = length (actionsOf seen)
+    case [d | n <- cutsOf many, d <- goingOnFrom n seen] <> [d | n <- piecesOf many, d <- inPieces n seen] of
         [] -> Right seen
         different -> error ("not the same group to who put its history away: " <> show (take 3 different))
   where
+    -- what somebody is told who reads the group for the first time so many
+    -- actions at a time, each piece by itself, beside what is told of the whole:
+    -- the same, whatever they had seen of it before
+    inPieces most seen =
+        [ (most, "in pieces, " <> what)
+        | hadSeen <- Set.fromList (take (length digests `div` 2) digests) : (if everyKnowing then [Set.empty, Set.fromList digests] else [])
+        , what <- pieces hadSeen Nothing [] most
+        ]
+      where
+        digests = map fst (actionsOf seen)
+        signedAll = pastOn who noPast (fst (walkOn seen))
+        everything = pastOn who signedAll (snd (walkOn seen))
+        told = keysTold who (chain seen)
+        pieces hadSeen before rows size =
+            let have = maybe Map.empty (Map.map toInteger . keptHave) before
+                since' = maybe (\_ kel -> kel) since before
+                after = seeGroupFrom program (keptFrom <$> before)
+             in case pieceOf kels (chain seen) have size of
+                    Just Piece{pieceEnd, pieceEvents} ->
+                        let known = Map.mapWithKey (\w' events -> maybe (replayed' events) (\k -> goneOn k w' events) before) pieceEvents
+                         in case after (readerOfPiece (idOf anna) (map toldAgain told) (readerOf who (seedsOf p))) moment (known <> standingsOf before) checked (idOf anna) pieceEnd of
+                                Left why -> ["a piece cannot be read: " <> unreadable why]
+                                Right part ->
+                                    let past = pastOn who (resumed before part) (fst (walkOn part))
+                                     in case keptOf who (Just hadSeen) (known <> standingsOf before) part past of
+                                            Left _ -> pieces hadSeen before rows (2 * size)
+                                            Right made -> pieces hadSeen (decodeKept (encodeKept made)) (rows <> rowsOf (history past) (notCounted part)) most
+                    Nothing -> case after (readerOf who (seedsOf p)) moment (Map.mapWithKey since' kels) checked (idOf anna) end of
+                        Left why -> ["the last piece cannot be read: " <> unreadable why]
+                        Right part ->
+                            let (signed, timed) = walkOn part
+                                now = pastOn who (resumed before part) signed
+                                plain it = [(k, v) | (k, v) <- KeyMap.toList (fieldsOf it), k `notElem` ["movements", "over", "notCounted"]]
+                             in [Key.toText k | ((k, v), (_, v')) <- zip (plain (encodeGroup who seen everything [])) (plain (encodeGroup who part (pastOn who now timed) [])), v /= v']
+                                    <> ["the rows put away" | inLists' (rows <> rowsOf (history now) (notCounted part)) /= inLists' (rowsOf (history signedAll) (notCounted seen))]
+                                    <> ["what is asked" | b <- befores hadSeen, h <- Held False False : (if everyKnowing then [Held True False, Held False True, Held True True] else []), questioned (questionOn who b h part) /= questioned (questionOn who b h seen)]
+                                    <> ["what is put away next" | fmap encodeKept (hush (keptOf who Nothing (Map.mapWithKey since' kels) part now)) /= fmap encodeKept (hush (keptOf who Nothing kels seen signedAll))]
+        befores hadSeen =
+            [ Before hadSeen gone' knew agreed admins' heard
+            | gone' <- [Nothing, Just "not here"]
+            , knew <- True : [False | everyKnowing]
+            , agreed <- Nothing : (if everyKnowing then map (Just . fst) (take 3 (reverse (actionsOf seen))) else [])
+            , admins' <- Group.admins (groupRoster (latest seen)) : (if everyKnowing then [[], [idOf anna]] else [])
+            , heard <- Nothing : [Just (snd (last (actionsOf seen))) | everyKnowing]
+            ]
+        questioned = fmap (\Question{yesTo, askedArrival} -> (yesTo, (\Arrival{arrivedAt, arrivedTo, arrivalDigest} -> (arrivedAt, arrivedTo, arrivalDigest)) <$> askedArrival))
+        toldAgain = fromJust . parseMaybe decodeKeyTold . encodeKeyTold
+        inLists' rs = Map.fromListWith (flip (<>)) [(list, [fmap encodeRow (decodeRow (encodeRow r))]) | r <- rs, list <- listsOf r]
+        hush = either (const Nothing) Just
+        goneOn k w' = case [s | s <- pointPeople (keptPoint k), standingPrefix s == w'] of
+            s : _ -> right . replayOn (right (fromStanding s))
+            [] -> replayed'
+        standingsOf = maybe Map.empty (\k -> Map.fromList [(standingPrefix s, right (fromStanding s)) | s <- pointPeople (keptPoint k)])
     who = idOf p
     moment = 1000 + count
     whole known digest = seeGroupBy program (readerOf who (seedsOf p)) moment known checked (idOf anna) digest
@@ -555,7 +642,7 @@ seesCutAt cutsOf checked p w@World{kels, end, count, program} = do
         | n > 0
         , Right early <- whole before (fst (actionsOf seen !! (n - 1)))
         , past <- pastOn who noPast (fst (walkOn early))
-        , Right made <- keptOf who before early past =
+        , Right made <- keptOf who Nothing before early past =
             let kept = fromJust (decodeKept (encodeKept made))
                 known = Map.mapWithKey (since kept) kels
              in case seeGroupFrom program (Just (keptFrom kept)) (readerOf who (seedsOf p)) moment known checked (idOf anna) end of
@@ -569,7 +656,7 @@ seesCutAt cutsOf checked p w@World{kels, end, count, program} = do
                                 <> [(n, "the rows put away") | inLists (rowsOf (history past) (notCounted early) <> rowsOf (history told) (notCounted later')) /= inLists (rowsOf (history signedAll) (notCounted seen))]
                                 <> [(n, "what the server's word is worth") | (word, asWhole) <- words', worthAfter (earlier later') (signerKey theServer) (idOf anna) (actionsOf later') (Just word) /= asWhole]
                                 <> [(n, "what is signed next") | signedOn known (Just later') /= signedOn kels (Just seen)]
-                                <> [(n, "what is put away next") | either (const Nothing) (Just . encodeKept) (keptOf who known later' told) /= either (const Nothing) (Just . encodeKept) (keptOf who kels seen signedAll)]
+                                <> [(n, "what is put away next") | either (const Nothing) (Just . encodeKept) (keptOf who Nothing known later' told) /= either (const Nothing) (Just . encodeKept) (keptOf who Nothing kels seen signedAll)]
         | otherwise = []
       where
         signedAll = pastOn who noPast (fst (walkOn seen))

@@ -307,7 +307,9 @@ look actor shown signed = go 5 shown
     keeps <- Kept.wanted group
     base <- case top of
       Just { base } | keeps || not (Kept.goesOn base) -> pure base
-      _ -> fromMaybe Kept.atStart <$> Kept.kept group
+      _ -> Kept.kept group >>= case _ of
+        Just there -> pure there
+        Nothing -> if keeps then fromMaybe Kept.inPieces <$> Kept.begun group else pure Kept.atStart
     once base >>= case _ of
       -- another tab has put away more: it is read on from there
       Right (Tuple Kept.Moved _) | n > 1 -> go (n - 1) Nothing
@@ -316,7 +318,7 @@ look actor shown signed = go 5 shown
       Right (Tuple _ { loaded }) | isJust loaded.view.missing -> map snd <$> once Kept.atStart
       answer -> pure (map snd answer)
   once base = do
-    before <- if Kept.goesOn base then pure [] else remembered group
+    before <- if Kept.goesOn base && not base.part then pure [] else remembered group
     said <- liftEffect (Memory.said group)
     read (maybe latest _.older.many shown) before said actor base signed
 
@@ -338,64 +340,113 @@ type Given =
   , waits :: Maybe String
   , said :: Maybe Json
   , news :: Object (Array Json)
+  -- | Where this ends, if there is more after it, and every change of the
+  -- | group's key, by which the reader opens what is in it
+  , cut :: Maybe String
+  , keys :: Maybe Json
   }
 
 whatIsNew :: Actor -> Object Int -> Aff (Either Trouble Given)
-whatIsNew actor have =
-  map (_ >>= parsed) $ request $ Browser.postAs actor.session ("/groups/" <> actor.entry.group <> "/news") $
-    stringify (encodeJson { have })
+whatIsNew actor have = map _.given <$> newsOf actor (encodeJson { have })
+
+-- | The same, some actions at a time. A server that does not know how gives all
+-- | of it.
+nextOf :: Actor -> Int -> Object Int -> Aff (Either Trouble { given :: Given, size :: Int })
+nextOf actor most have = newsOf actor (encodeJson { have, most, keys: true }) >>= case _ of
+  Left { error: "notDecodable" } -> newsOf actor (encodeJson { have })
+  answer -> pure answer
+
+-- | What is answered, and how long the answer is.
+newsOf :: Actor -> Json -> Aff (Either Trouble { given :: Given, size :: Int })
+newsOf actor asked =
+  map (_ >>= \text -> { given: _, size: String.length text } <$> parsed text) $ request $ Browser.postAs actor.session ("/groups/" <> actor.entry.group <> "/news") (stringify asked)
+
+-- | How many actions are read first by who reads a group from its start.
+atOnce :: Int
+atOnce = 50
+
+-- | How many are read next, when this many were an answer of this size: about a
+-- | million characters at a time, however much is in an action.
+nextTime :: Int -> Int -> Int
+nextTime most size = clamp 10 1000 (most * 1000 / max 1 (size / 1000))
 
 -- | Every signed action of a group, from its server.
 everything :: Actor -> Aff (Either Trouble (Object (Array Json)))
 everything actor = map (map _.news) (whatIsNew actor Object.empty)
 
 read :: Int -> Memory.Actions -> Maybe Json -> Actor -> Kept.Base -> String -> Aff (Either Trouble (Tuple Kept.Kept { loaded :: Loaded, recorded :: Boolean }))
-read many before saidBefore actor here signed =
-  whatIsNew actor (Kept.have here)
-    >>>= \index -> do
+read many before saidBefore actor = go atOnce
+  where
+  group = actor.entry.group
+
+  go most here signed = (if here.part then nextOf actor most else \have -> newsOf actor (encodeJson { have })) (Kept.have here) >>>= \{ given: index, size } -> case index.cut of
+    Just cut -> do
       now <- liftEffect Browser.now
-      let
-        group = actor.entry.group
-        base = here
-          { read = now
-          , latest = index.head
-          , movedTo = fromMaybe "" index.movedTo
-          -- who is in the group no more is among them no more
-          , news = Object.filter (not <<< Array.null) (Object.unionWith (<>) (Object.filterKeys (\who -> Array.any (\k -> k.prefix == who) index.kels) here.news) index.news)
-          }
-      answer <- rebuilt actor.secrets actor.entry now base index.waits { signed, before, said: index.said, saidBefore }
-      case answer of
-        -- A server put back to an older file may have gone on otherwise: what is
-        -- here and what it says next are then no one history. Or it has only
-        -- less: the reading takes all that is here, and what the server lacks
-        -- shows by where it says the group and every history end: a change of
-        -- key is no action of the group. Nothing is kept of either. Nor is what
-        -- was kept of somebody else, or by a program that this one is not
-        _ | not (Object.isEmpty (Kept.have here)) && not (agrees index base answer) -> do
+      let base = here { read = now, latest = cut, news = Object.filter (not <<< Array.null) (Object.unionWith (<>) here.news index.news) }
+      rebuilt actor.secrets actor.entry now base Nothing { signed: "", before, said: Nothing, saidBefore: Nothing, keys: index.keys } >>= case _ of
+        -- just after members changed there is nothing to go on from
+        Right { next: Nothing } -> go (2 * most) here signed
+        Right found@{ answer: { loaded: l } } -> do
+          let { base: next, rows } = away here found l
+          Kept.keepPiece group here next base.news rows >>= case _ of
+            Kept.Done -> go (nextTime most size) next { part = true } signed
+            -- another tab reads it too
+            Kept.Moved -> Kept.begun group >>= maybe (whole signed) (\there -> go atOnce there signed)
+            Kept.Not -> whole signed
+        -- what was read before was of another history
+        Left _ | Kept.goesOn here -> whole signed
+        Left t -> pure (Left t)
+    Nothing -> toTheEnd here signed index
+
+  -- all of it at once, from nothing but what the server has
+  whole signed = Kept.dropBegun group *> go atOnce Kept.atStart signed
+
+  toTheEnd here signed index = do
+    now <- liftEffect Browser.now
+    let
+      base = here
+        { read = now
+        , latest = index.head
+        , movedTo = fromMaybe "" index.movedTo
+        -- who is in the group no more is among them no more
+        , news = Object.filter (not <<< Array.null) (Object.unionWith (<>) (Object.filterKeys (\who -> Array.any (\k -> k.prefix == who) index.kels) here.news) index.news)
+        }
+    answer <- rebuilt actor.secrets actor.entry now base index.waits { signed, before, said: index.said, saidBefore, keys: Nothing }
+    case answer of
+      -- A server put back to an older file may have gone on otherwise: what is
+      -- here and what it says next are then no one history. Or it has only
+      -- less: the reading takes all that is here, and what the server lacks
+      -- shows by where it says the group and every history end: a change of
+      -- key is no action of the group. Nothing is kept of either. Nor is what
+      -- was kept of somebody else, or by a program that this one is not
+      _ | not (Object.isEmpty (Kept.have here)) && not (agrees index base answer) ->
+        if here.part then whole signed
+        else do
           all <- if Array.null before then remembered group else pure before
           read many all saidBefore actor Kept.atStart signed
-        -- A group that waits, or that the person has not yet said yes
-        -- to, takes the place of nothing they have
-        Right found@{ answer: { loaded: l@{ view, question } } }
-          | isJust view.waiting || (isJust question && (isNothing view.missing || isJust (question >>= _.key))) -> do
-              there <- Kept.kept group
-              own <- if isNothing view.missing || isNothing there then pure Nothing else join <<< hush <$> fromCopy actor.secrets actor.entry
-              let mine shown = Array.filter (\m -> Array.any (\x -> x.account == actor.entry.identity) m.lines) (shown.older.own.rows <> shown.view.movements)
-              pure (Right (Tuple Kept.Not found.answer { loaded = l { copied = isJust there, holding = holding there before view, dropped = maybe [] (\o -> Array.filter (\m -> not (Array.elem m view.movements)) (mine o)) own } }))
-        -- Who is an admin now has every action here
-        Right { answer: { loaded: { view } } }
-          | Kept.goesOn here && not here.logged && Array.elem actor.entry.identity view.admins && isNothing view.missing -> do
-              all <- remembered group
-              keeps <- Kept.wanted group
-              if keeps then read many all saidBefore actor Kept.atStart signed else kept index group answer
-        _ -> kept index group answer
-  where
-  kept index group = case _ of
+      -- A group that waits, or that the person has not yet said yes
+      -- to, takes the place of nothing they have
+      Right found@{ answer: { loaded: l@{ view, question } } }
+        | isJust view.waiting || (isJust question && (isNothing view.missing || isJust (question >>= _.key))) -> do
+            there <- Kept.kept group
+            own <- if isNothing view.missing || isNothing there then pure Nothing else join <<< hush <$> fromCopy actor.secrets actor.entry
+            let mine shown = Array.filter (\m -> Array.any (\x -> x.account == actor.entry.identity) m.lines) (shown.older.own.rows <> shown.view.movements)
+            l' <- withOlder actor.entry.identity many l
+            pure (Right (Tuple Kept.Not found.answer { loaded = l' { copied = isJust there, holding = holding there before view, dropped = maybe [] (\o -> Array.filter (\m -> not (Array.elem m view.movements)) (mine o)) own } }))
+      -- Who is an admin now has every action here
+      Right { answer: { loaded: { view } } }
+        | Kept.goesOn here && not here.logged && Array.elem actor.entry.identity view.admins && isNothing view.missing -> do
+            all <- remembered group
+            keeps <- Kept.wanted group
+            if keeps then Kept.begun group >>= \there -> read many all saidBefore actor (fromMaybe Kept.inPieces there) signed else kept here signed index answer
+      _ -> kept here signed index answer
+
+  kept here signed index = case _ of
     Right found@{ answer: { loaded: l@{ view } } } | isNothing view.missing -> do
       -- what they go on without is given up first: whatever is interrupted, it
       -- is not missing any more
       liftEffect (Memory.giveUp group found.gaveUp)
-      Tuple put loaded <- away found l
+      Tuple put loaded <- putAway here found l
       when (isNothing view.movedTo && put /= Kept.Moved) $ liftEffect do
         -- what is put away need not be remembered beside it
         Memory.keep group view.actions
@@ -408,7 +459,7 @@ read many before saidBefore actor here signed =
         Memory.dropHad group
         Memory.dropFrom group
       -- one that was put away by another tab is in no reading that goes on
-      recorded <- if found.answer.recorded || signed == "" then pure found.answer.recorded else not <<< Array.null <$> Kept.among group [ signed ]
+      recorded <- if found.answer.recorded || signed == "" then pure found.answer.recorded else not <<< Array.null <$> Kept.among group loaded.base [ signed ]
       pure (Right (Tuple put { loaded, recorded }))
     -- What is kept here stays as it is and stays on show, until the server has
     -- again what is missing or the admins choose to go on without. It may still be
@@ -428,9 +479,9 @@ read many before saidBefore actor here signed =
       else if not (Array.any (\(Tuple shown _) -> shown == base.latest) view.actions) then Some
       else Nought
     _ -> Nought
-  -- What the group has come to is put away, and what brought it there is let go.
-  -- Where nothing can be put away, the reading stays as it is in the page
-  away found l = do
+  -- What there is to put away: what the group has come to, and what will be told
+  -- no more
+  away here found l =
     let
       base = l.base { count = l.view.count }
       -- a key changed after somebody's last action is not in it yet
@@ -449,14 +500,20 @@ read many before saidBefore actor here signed =
           , notCounted: first k.notCounted found.rows.notCounted
           , actions: l.view.actions
           }
+    in
+      { base: fromMaybe base next, next, rows }
+  -- What the group has come to is put away, and what brought it there is let go.
+  -- Where nothing can be put away, the reading stays as it is in the page
+  putAway here found l = do
+    let { base, next, rows } = away here found l
     gone <- liftEffect (Memory.givenUp l.group)
-    put <- Kept.keep l.group gone (Array.elem actor.entry.identity l.view.admins) here (fromMaybe base next) base.news rows
+    put <- Kept.keep l.group gone (Array.elem actor.entry.identity l.view.admins) here base l.base.news rows
     case put, next, found.next of
       Kept.Done, Just after, Just k -> do
         there <- Kept.kept l.group
         let
           left = l
-            { base = after { logged = maybe false _.logged there }
+            { base = after { logged = maybe false _.logged there, part = false }
             , copied = true
             , view = l.view
                 { movements = Array.drop k.movements l.view.movements
@@ -494,7 +551,7 @@ withOlder me many shown
         l = shown { view = shown.view { over = Array.drop brought.over shown.view.over, notCounted = Array.drop brought.notCounted shown.view.notCounted } }
         about s = if s.about.t == "purchase" then { purchase: _, time: _ } <$> s.about.name <*> s.about.time else Nothing
         talked = Array.takeEnd latest (Array.nub (Array.mapMaybe about l.view.supply.statements))
-      there <- Kept.older l.group { own: me, fund: commonFund, many, talked }
+      there <- Kept.older l.group l.base { own: me, fund: commonFund, many, talked }
       let
         rows :: forall a. DecodeJson a => Array Json -> Array a
         rows = Array.mapMaybe (hush <<< decodeJson)
@@ -538,9 +595,9 @@ rebuilt
   -> Number
   -> Kept.Base
   -> Maybe String
-  -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json }
+  -> { signed :: String, before :: Memory.Actions, said :: Maybe Json, saidBefore :: Maybe Json, keys :: Maybe Json }
   -> Aff (Either Trouble Found)
-rebuilt secrets entry now base waits { signed, before, said, saidBefore } = do
+rebuilt secrets entry now base waits { signed, before, said, saidBefore, keys } = do
   gone <- liftEffect (Memory.givenUp entry.group)
   had <- Array.find (\h -> not (Array.elem h.head gone)) <<< Array.fromFoldable <$> liftEffect (Memory.had entry.group)
   knew <- liftEffect (Memory.admins entry.group)
@@ -549,7 +606,8 @@ rebuilt secrets entry now base waits { signed, before, said, saidBefore } = do
   known <- liftEffect (Memory.remembered entry.group)
   -- what somebody knew of the group elsewhere, or in a page of before, may be
   -- of long ago: no reading that goes on shows it
-  settled <- if Kept.goesOn base then Kept.among entry.group (Array.fromFoldable (map _.head had) <> map fst known) else pure []
+  let seenHere = if Kept.goesOn base && not base.part then known else before
+  settled <- if Kept.goesOn base then Kept.among entry.group base (Array.fromFoldable (map _.head had) <> map fst seenHere) else pure []
   let unsettled digest = not (Array.elem digest settled)
   home <- liftEffect Home.read
   origin <- liftEffect Browser.origin
@@ -576,7 +634,7 @@ rebuilt secrets entry now base waits { signed, before, said, saidBefore } = do
         ~> "admins" := (map _.admins had <|> knew)
         ~> "ends" := ends
         ~> "givenUp" := gone
-        ~> "remembered" := Array.filter (unsettled <<< fst) (if Kept.goesOn base then known else before)
+        ~> "remembered" := Array.filter (unsettled <<< fst) seenHere
         -- who never saw it, by any record there is of it, is not asked of an
         -- arrival
         ~> "knew" := (isJust had || isJust left || not (Array.null known))
@@ -584,6 +642,7 @@ rebuilt secrets entry now base waits { signed, before, said, saidBefore } = do
         ~> "said" := said
         ~> "saidBefore" := saidBefore
         ~> "checked" := base.checked
+        ~> "keys" := keys
         ~> jsonEmptyObject
     ) <#> \answer -> do
     json <- answer
@@ -621,7 +680,7 @@ fromCopy secrets entry = Kept.kept entry.group >>= case _ of
   Just base -> do
     now <- liftEffect Browser.now
     said <- liftEffect (Memory.said entry.group)
-    answer <- rebuilt secrets entry now base Nothing { signed: "", before: [], said, saidBefore: Nothing }
+    answer <- rebuilt secrets entry now base Nothing { signed: "", before: [], said, saidBefore: Nothing, keys: Nothing }
     case answer of
       Left t | t.error == "newerKind" -> pure (Left t)
       Left _ -> pure (Right Nothing)

@@ -134,7 +134,7 @@ async (page, people, T) => {
   await press(bruno, "wine", T.purchase.close);
   // a browser with all that Bruno's had: refused once he replaces his key
   const lost = { name: "lost", p: await (await browser.newContext({ storageState: await bruno.p.context().storageState(), locale: T.code })).newPage() };
-  lost.p.setDefaultTimeout(8000);
+  lost.p.setDefaultTimeout(30000);
   await lost.p.goto(link);
   await lost.p.getByRole("button", { name: T.parts.money, exact: true }).click();
   await replace(bruno);

@@ -24,6 +24,7 @@ module Reactivegas.Saved (
     Way (..),
     record,
     always,
+    sometimes,
     plain,
     text,
     number,

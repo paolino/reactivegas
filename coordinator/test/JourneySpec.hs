@@ -21,10 +21,11 @@ import Data.ByteString.Char8 qualified as B
 import Data.ByteString.Lazy.Char8 (ByteString)
 import Data.ByteString.Lazy.Char8 qualified as LB
 import Data.Foldable (for_, toList)
+import Data.Functor ((<&>))
 import Data.IORef (IORef, atomicModifyIORef', newIORef, readIORef)
 import Data.List (intercalate, isInfixOf, isPrefixOf, isSuffixOf, nub, sort)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromJust, fromMaybe, isJust)
+import Data.Maybe (fromJust, fromMaybe, isJust, listToMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
@@ -36,7 +37,7 @@ import KelGroups.Kel (kelEvents, kelPrefix)
 import Keri.Event (eventPrefix)
 import Keri.Kel qualified
 import Network.HTTP.Client qualified as Http
-import Network.HTTP.Types (RequestHeaders, Status, mkStatus, status200, status409, status410, status413, status429, status500, status503, statusCode)
+import Network.HTTP.Types (RequestHeaders, Status, mkStatus, status200, status400, status409, status410, status413, status429, status500, status503, statusCode)
 import Network.Socket
 import Network.Wai (Application, Request, rawPathInfo, requestHeaders, requestMethod, responseLBS, strictRequestBody)
 import Network.Wai.Handler.Warp qualified as Warp
@@ -1358,6 +1359,84 @@ main = hspec $ do
             kept `shouldSatisfy` \case
                 [(settled, all')] -> settled > 0 && settled <= all'
                 _ -> False
+
+        it "reads a long history some actions at a time, and comes to the same group" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            let did who args = () <$ output w who args
+            did "anna" ["money", "deposit", "bruno", "50"]
+            did "anna" ["purchase", "open", "oil", "--from", "mill", "--until", "2099-12-31"]
+            did "bruno" ["purchase", "pledge", "oil", "10"]
+            group <- groupOf w "anna"
+            -- who comes later finds the keys there were before
+            for_ ["carla", "dora"] $ \who -> do
+                member w who
+                asked <- request w who group []
+                says w "anna" ["group", "add", asked, "--yes"] "is a member"
+                identifier w who >>= \i -> did "anna" ["name", i, who]
+                did "anna" ["money", "deposit", who, "5"]
+            did "anna" ["purchase", "accept", "oil", "bruno"]
+            did "anna" ["group", "make-admin", "bruno"]
+            did "anna" ["purchase", "cancel", "oil"]
+            did "carla" ["group", "leave", "--yes"]
+            did "anna" ["money", "deposit", "dora", "1"]
+            manager <- Http.newManager Http.defaultManagerSettings
+            asked <- newMVar []
+            atOnce <- newMVar (Just 2)
+            left <- newMVar (-1 :: Int)
+            -- gives only so many actions at a time, or as a server that does not
+            -- know how, and stops answering after so many times
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    to <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                    most <- readMVar atOnce
+                    let pass body = do
+                            r <- Http.httpLbs to{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = kept req} manager
+                            respond (responseLBS (Http.responseStatus r) [] (Http.responseBody r))
+                        refused status body = respond (responseLBS status [] body)
+                    case decode sent of
+                        Just (Object o) | "/news" `B.isSuffixOf` rawPathInfo req -> do
+                            before <- readMVar asked
+                            modifyMVar_ asked (pure . (o :))
+                            -- where nothing can be put away so soon, it asks
+                            -- for more after the same
+                            let same = length (takeWhile ((== KeyMap.lookup "have" o) . KeyMap.lookup "have") before)
+                            more <- modifyMVar left (\n -> pure (n - 1, n))
+                            case (KeyMap.lookup "most" o, most) of
+                                _ | more == 0 -> refused status500 ""
+                                (Just _, Nothing) -> refused status400 "{\"error\":\"notDecodable\",\"detail\":\"no such field\"}"
+                                (Just _, Just n) -> pass (encode (KeyMap.insert "most" (toJSON (n * 2 ^ same :: Int)) o))
+                                _ -> pass sent
+                        _ -> pass sent
+                asks who = traverse (output w who) [["group", "show"], ["money", "history"], ["purchase", "history"]]
+                nothingKept who = removeDirectoryRecursive (folderOf w </> who </> "seen")
+                askedNow = swapMVar asked [] <&> reverse
+            standing (spare w) app $ \there ->
+                for_ [("anna", [1, 2, 5]), ("dora", [3])] $ \(who, sizes) -> do
+                    atOnceFirst <- asks who
+                    movedTo w who there $ do
+                        let same = asks who >>= \now' -> map (filter (not . (there `isInfixOf`)) . lines) now' `shouldBe` map (filter (not . (address w `isInfixOf`)) . lines) atOnceFirst
+                        for_ sizes $ \n -> do
+                            _ <- swapMVar atOnce (Just n)
+                            nothingKept who
+                            _ <- askedNow
+                            same
+                            pieces <- askedNow
+                            length (filter (KeyMap.member "most") pieces) `shouldSatisfy` (> 1)
+                            -- the next ones go on from the end
+                            KeyMap.member "most" (last pieces) `shouldBe` False
+                        -- cut short after two pieces, it goes on from there
+                        nothingKept who
+                        _ <- swapMVar atOnce (Just 2)
+                        _ <- swapMVar left 2
+                        (code, _, _) <- command w who ["group", "show"]
+                        code `shouldBe` ExitFailure 1
+                        _ <- askedNow
+                        same
+                        fmap (KeyMap.lookup "have") . listToMaybe <$> askedNow >>= (`shouldNotBe` Just (Just (object [])))
+                        -- a server that does not know how gives all of it
+                        _ <- swapMVar atOnce Nothing
+                        nothingKept who
+                        same
 
         it "takes many commands of the same person at the same moment, and keeps one group" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno"]

@@ -4,6 +4,7 @@ module MovementsSpec (spec) where
 
 import Data.List (sortOn)
 import Data.Maybe (fromJust, listToMaybe)
+import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.App (AppRules (..))
@@ -217,6 +218,13 @@ spec = describe "what moved the money" $ do
         length (notCounted (right (sees anna altered))) `shouldBe` 1
         movements (historyOf anna altered) `shouldBe` movements (historyOf anna honest)
 
+    it "is the same to who reads a long history in pieces" $
+        withMaxSuccess 12 $
+            forAllBlind genWorld $ \w ->
+                forAllBlind (elements everybody) $ \p ->
+                    forAll (chooseInt (1, 30)) $ \size ->
+                        either (const ()) (const ()) (seesCutAt (const []) (const [size]) False Set.empty p w) === ()
+
     it "adds up to the balances, for every account and whoever reads" $
         withMaxSuccess 40 $
             forAllBlind genWorld $ \w ->
@@ -354,7 +362,7 @@ step w =
         , (1, pure (later 90000 w))
         ]
   where
-    seen = right (sees anna w)
+    seen = right (seesOnce Set.empty anna w)
     opening = [(anna, signed (OpenPurchase c)) | c <- ["oil", "flour"]]
     pledges Seen{money = m} =
         [ (p, signed (MakePledge (idOf p) c 120))
@@ -382,7 +390,7 @@ tried (who, payload) w = case anchorOf' who payload w of
     Left _ -> w
     Right anchor ->
         let w' = record who anchor w
-         in if either (const False) (const True) (sees anna w') then w' else w
+         in if either (const False) (const True) (seesOnce Set.empty anna w') then w' else w
 
 plausible :: Seen -> [(Person, Payload)]
 plausible Seen{money = m, latest = g} =

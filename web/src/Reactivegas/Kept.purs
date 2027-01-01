@@ -12,6 +12,10 @@ module Reactivegas.Kept
   , among
   , actions
   , atStart
+  , begun
+  , inPieces
+  , keepPiece
+  , dropBegun
   , drop
   , refuse
   , allow
@@ -52,7 +56,8 @@ import Reactivegas.Browser as Browser
 -- | `checked` names the checks of changes of key that came out right, so the
 -- | next reading makes no copy of those. They are kept here and nowhere else: who
 -- | could put a name there could make a wrong change be taken. `logged` is
--- | whether every signed action is here too.
+-- | whether every signed action is here too. `part` is said of one that is read
+-- | some actions at a time and whose end is not read yet.
 type Base =
   { from :: Json
   , have :: Object Int
@@ -66,6 +71,7 @@ type Base =
   , movedTo :: String
   , checked :: Array String
   , logged :: Boolean
+  , part :: Boolean
   }
 
 -- | A group of which nothing is here.
@@ -83,7 +89,12 @@ atStart =
   , movedTo: ""
   , checked: []
   , logged: false
+  , part: false
   }
+
+-- | The same, to be read some actions at a time.
+inPieces :: Base
+inPieces = atStart { part = true }
 
 -- | Whether it is read on from what it had come to, not from its beginning.
 goesOn :: Base -> Boolean
@@ -117,6 +128,8 @@ noOlder = { own: none, fund: none, over: none, notCounted: none, talked: [] }
 
 type Put =
   { begun :: String
+  -- | Whether it goes on from what was read in pieces
+  , part :: Boolean
   -- | The actions given up with another history: what stands at one of them gives
   -- | way to a shorter one
   , givenUp :: Array String
@@ -126,12 +139,24 @@ type Put =
   , log :: Array { of :: String, sn :: Int, event :: Json }
   }
 
+type Piece =
+  { begun :: String
+  , base :: Base
+  , rows :: { movements :: Array Json, over :: Array Json, notCounted :: Array Json, actions :: Json }
+  , log :: Array { of :: String, sn :: Int, event :: Json }
+  }
+
+type Of = { group :: String, part :: Boolean }
+
 type Wanted = { own :: String, fund :: String, many :: Int, talked :: Array { purchase :: String, time :: Int } }
 
 foreign import keptImpl :: Maybe Base -> (Base -> Maybe Base) -> String -> (Maybe Base -> Effect Unit) -> Effect Unit
+foreign import begunImpl :: Maybe Base -> (Base -> Maybe Base) -> String -> (Maybe Base -> Effect Unit) -> Effect Unit
+foreign import keepPieceImpl :: String -> Piece -> (String -> Effect Unit) -> Effect Unit
+foreign import dropBegunImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
 foreign import keepImpl :: String -> Put -> (String -> Effect Unit) -> Effect Unit
-foreign import olderImpl :: String -> Wanted -> (Older -> Effect Unit) -> Effect Unit
-foreign import amongImpl :: String -> Array String -> (Array String -> Effect Unit) -> Effect Unit
+foreign import olderImpl :: Of -> Wanted -> (Older -> Effect Unit) -> Effect Unit
+foreign import amongImpl :: Of -> Array String -> (Array String -> Effect Unit) -> Effect Unit
 foreign import actionsImpl :: String -> (Array { digest :: String, time :: Number } -> Effect Unit) -> Effect Unit
 foreign import loggedImpl :: Maybe (Object (Array Json)) -> (Object (Array Json) -> Maybe (Object (Array Json))) -> String -> (Maybe (Object (Array Json)) -> Effect Unit) -> Effect Unit
 foreign import dropImpl :: String -> (Boolean -> Effect Unit) -> Effect Unit
@@ -148,25 +173,52 @@ wanted group = isNothing <$> liftEffect (Browser.load (refused group))
 -- | events too. Nothing is written where the member wants none, or where the
 -- | browser stores nothing: a full disk leaves what was there.
 keep :: String -> Array String -> Boolean -> Base -> Base -> Object (Array Json) -> Rows -> Aff Kept
-keep group givenUp admin before base read rows = wanted group >>= if _ then said <$> waitFor (keepImpl group put) else pure Not
+keep group givenUp admin before base read rows = wanted group >>= if _ then told <$> waitFor (keepImpl group put) else pure Not
   where
   put =
-    { begun: if goesOn before then before.latest else ""
+    { begun: from before
+    , part: before.part
     , givenUp
     , base
-    , rows: { movements: rows.movements, over: rows.over, notCounted: rows.notCounted, actions: encodeJson rows.actions }
+    , rows: stored rows
     , whole: admin
-    , log: if admin then Array.concatMap events (Object.toUnfoldable read) else []
+    , log: if admin then eventsOf before read else []
     }
+
+-- | Put away a piece that was read, after the one before it. Every event of it
+-- | is kept: who is an admin is known at the end.
+keepPiece :: String -> Base -> Base -> Object (Array Json) -> Rows -> Aff Kept
+keepPiece group before base read rows =
+  told <$> waitFor (keepPieceImpl group { begun: from before, base, rows: stored rows, log: eventsOf before read })
+
+from :: Base -> String
+from before = if goesOn before then before.latest else ""
+
+stored :: Rows -> { movements :: Array Json, over :: Array Json, notCounted :: Array Json, actions :: Json }
+stored rows = { movements: rows.movements, over: rows.over, notCounted: rows.notCounted, actions: encodeJson rows.actions }
+
+eventsOf :: Base -> Object (Array Json) -> Array { of :: String, sn :: Int, event :: Json }
+eventsOf before read = Array.concatMap events (Object.toUnfoldable read)
+  where
   events (Tuple who more) =
     let
       first = 1 + fromMaybe (-1) (Object.lookup who before.have)
     in
       Array.mapWithIndex (\i event -> { of: who, sn: first + i, event }) more
-  said = case _ of
-    "kept" -> Done
-    "moved" -> Moved
-    _ -> Not
+
+told :: String -> Kept
+told = case _ of
+  "kept" -> Done
+  "moved" -> Moved
+  _ -> Not
+
+-- | What was read so far of a group whose end is not read yet: it is gone on
+-- | from there, whatever stopped it.
+begun :: String -> Aff (Maybe Base)
+begun group = waitFor (begunImpl Nothing Just group)
+
+dropBegun :: String -> Aff Unit
+dropBegun group = void (waitFor (dropBegunImpl group))
 
 -- | When the group was read whole, if every signed action is here.
 wholeSince :: String -> Aff (Maybe Number)
@@ -180,13 +232,13 @@ whole base = base.logged || not (goesOn base)
 kept :: String -> Aff (Maybe Base)
 kept group = waitFor (keptImpl Nothing Just group)
 
-older :: String -> Wanted -> Aff Older
-older group what = waitFor (olderImpl group what)
+older :: String -> Base -> Wanted -> Aff Older
+older group base what = waitFor (olderImpl { group, part: base.part } what)
 
 -- | Which of these actions were read here before.
-among :: String -> Array String -> Aff (Array String)
-among _ [] = pure []
-among group digests = waitFor (amongImpl group digests)
+among :: String -> Base -> Array String -> Aff (Array String)
+among _ _ [] = pure []
+among group base digests = waitFor (amongImpl { group, part: base.part } digests)
 
 -- | Every action that was read here before what the group is read on from.
 actions :: String -> Aff (Array (Tuple String Number))

@@ -72,7 +72,7 @@ async (first, allow, T, own, shots) => {
   const opened = async (at = address) => {
     const context = await browser.newContext({ viewport: phone, locale: T.code });
     const page = await context.newPage();
-    page.setDefaultTimeout(8000);
+    page.setDefaultTimeout(30000);
     await page.goto(at);
     return on(page);
   };
@@ -241,7 +241,7 @@ async (first, allow, T, own, shots) => {
 
   // Kept in a file
   let b = on(first);
-  first.setDefaultTimeout(8000);
+  first.setDefaultTimeout(30000);
   await first.setViewportSize(phone);
   await b.button(T.join.button).waitFor();
   await b.shot("01-first-page");

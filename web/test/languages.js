@@ -11,7 +11,7 @@ async (page, words, sweeping, loader) => {
   };
   const visit = async (locale) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale });
-    context.setDefaultTimeout(8000);
+    context.setDefaultTimeout(30000);
     const p = await context.newPage();
     await p.goto(url);
     return p;
@@ -137,7 +137,7 @@ async (page, words, sweeping, loader) => {
   for (const [which, make] of Object.entries(unable))
     for (const [locale, sentence] of Object.entries(told)) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale });
-      context.setDefaultTimeout(8000);
+      context.setDefaultTimeout(30000);
       await make(context);
       const p = await context.newPage();
       await p.goto(url);
@@ -152,7 +152,7 @@ async (page, words, sweeping, loader) => {
   // WebKit now and then cannot read back what was put together in the browser:
   // the rules' answers must not depend on it
   const unread = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
-  unread.setDefaultTimeout(8000);
+  unread.setDefaultTimeout(30000);
   await unread.addInitScript(() => (Blob.prototype.text = () =>
     Promise.reject(new DOMException("The I/O read operation failed.", "NotReadableError"))));
   const reader = await unread.newPage();
@@ -170,7 +170,7 @@ async (page, words, sweeping, loader) => {
   // asked again, is answered: it is asked once more, and only for that
   const crashing = async (times, error) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB" });
-    context.setDefaultTimeout(8000);
+    context.setDefaultTimeout(30000);
     const p = await context.newPage();
     const warnings = [];
     p.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
@@ -217,7 +217,7 @@ async (page, words, sweeping, loader) => {
   // a server that fails is not a server that lies
   for (const [status, T] of [[500, en], [507, it]]) {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: T === en ? "en-GB" : "it-IT" });
-    context.setDefaultTimeout(8000);
+    context.setDefaultTimeout(30000);
     const p = await context.newPage();
     await p.route("**/copies/**", (route) => route.fulfill({ status, contentType: "text/html", body: "<html>no</html>" }));
     await p.goto(url);

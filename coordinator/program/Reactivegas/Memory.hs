@@ -29,6 +29,10 @@ module Reactivegas.Memory (
     keptBy,
     Put (..),
     keepReading,
+    begunBy,
+    isBegun,
+    keepPiece,
+    dropBegun,
     rowsIn,
     accountsIn,
     amongPutAway,
@@ -58,7 +62,7 @@ module Reactivegas.Memory (
 
 import Control.Applicative ((<|>))
 import Control.Exception (bracket, catch, throwIO)
-import Control.Monad (unless, when)
+import Control.Monad (mfilter, unless, when)
 import Data.Aeson (FromJSON, Key, decode, decodeFileStrict, encode, object, withObject, (.!=), (.:?), (.=))
 import Data.Aeson.Types (Object, Parser, parseMaybe)
 import Data.ByteString.Lazy (ByteString)
@@ -189,6 +193,8 @@ opened folder group act =
           -- the one the group goes on with: none is new if it is seen again
           "CREATE TABLE IF NOT EXISTS given_up (digest TEXT PRIMARY KEY) WITHOUT ROWID"
         , "CREATE TABLE IF NOT EXISTS kept (reader TEXT PRIMARY KEY, latest TEXT NOT NULL, count INTEGER NOT NULL, value BLOB NOT NULL)"
+        , -- the actions of what is read in pieces, until its end is read
+          "CREATE TABLE IF NOT EXISTS unfinished (reader TEXT, n INTEGER, digest TEXT NOT NULL, time INTEGER NOT NULL, PRIMARY KEY (reader, n)) WITHOUT ROWID"
         , -- each with how many actions the group had when it was put away
           "CREATE TABLE IF NOT EXISTS rows (reader TEXT, list TEXT, n INTEGER, settled INTEGER NOT NULL, value BLOB NOT NULL, PRIMARY KEY (reader, list, n)) WITHOUT ROWID"
         ]
@@ -246,16 +252,62 @@ data Base = Base
     -- ^ The last action that is in it
     , ofActions :: Int
     -- ^ How many are
+    , under :: Text
+    -- ^ The name what is put away for this reader is under
     }
 
 -- | What is kept of a group for this reader, if this program can read it.
 keptBy :: FilePath -> Text -> Text -> IO (Maybe Base)
-keptBy folder group reader = asked Nothing folder group $ \c -> do
-    found <- query c "SELECT value, latest, count FROM kept WHERE reader = ?" (Only reader)
+keptBy folder group name = asked Nothing folder group $ \c -> do
+    found <- query c "SELECT value, latest, count FROM kept WHERE reader = ?" (Only name)
     pure $ do
         (value, latest, count) <- listToMaybe found
         point <- decode value >>= decodeKept
-        pure (Base point latest count)
+        pure (Base point latest count name)
+
+{- | What is read of a group for the first time, some actions at a time, is not
+the person's own before its end is read, and what there is to ask about it is
+answered: until then it is put away under another name. A command that is
+stopped goes on from there the next time.
+-}
+unfinished :: Text -> Text
+unfinished reader = reader <> " unfinished"
+
+begunBy :: FilePath -> Text -> Text -> IO (Maybe Base)
+begunBy folder group reader = keptBy folder group (unfinished reader)
+
+isBegun :: Base -> Bool
+isBegun = (" unfinished" `T.isSuffixOf`) . under
+
+-- | Put away a piece that was read, after the one before it.
+keepPiece :: FilePath -> Text -> Maybe Base -> Actions -> Put -> IO Bool
+keepPiece folder group base actions Put{by, point, last', count', rows} = opened folder group $ \c -> withImmediateTransaction c $ do
+    let name = unfinished by
+    when (isNothing base) $ dropUnder c name
+    there <- listToMaybe <$> query c "SELECT latest FROM kept WHERE reader = ?" (Only name)
+    let mayPut = fmap fromOnly there == fmap upTo base
+    when mayPut $ do
+        for_ (zip [maybe 0 ofActions base ..] actions) $ \(n, (digest, at)) ->
+            execute c "INSERT INTO unfinished VALUES (?, ?, ?, ?)" (name, n, digest, at)
+        putRows c name count' rows
+        execute c "INSERT OR REPLACE INTO kept VALUES (?, ?, ?, ?)" (name, last', count', encode (encodeKept point))
+    pure mayPut
+
+-- | What was read in pieces is not of the history the server has now.
+dropBegun :: FilePath -> Text -> Text -> IO ()
+dropBegun folder group reader = change folder group $ \c -> dropUnder c (unfinished reader)
+
+dropUnder :: Connection -> Text -> IO ()
+dropUnder c name = do
+    execute c "DELETE FROM kept WHERE reader = ?" (Only name)
+    execute c "DELETE FROM rows WHERE reader = ?" (Only name)
+    execute c "DELETE FROM unfinished WHERE reader = ?" (Only name)
+
+putRows :: Connection -> Text -> Int -> [Row] -> IO ()
+putRows c name count rows =
+    for_ rows $ \row ->
+        for_ (listsOf row) $ \list ->
+            execute c "INSERT INTO rows SELECT ?, ?, coalesce(max(n) + 1, 0), ?, ? FROM rows WHERE reader = ? AND list = ?" (name, list, count, encode (encodeRow row), name, list)
 
 -- | What a reading leaves to put away.
 data Put = Put
@@ -274,8 +326,14 @@ has come to. Whether the last was put away: not where another command has gone
 on meanwhile.
 -}
 keepReading :: FilePath -> Text -> Text -> Maybe Base -> Actions -> Ends -> Maybe Said -> [Text] -> Maybe Put -> IO Bool
-keepReading folder group server base actions ends now admins put = opened folder group $ \c -> withImmediateTransaction c $ do
-    let begun = maybe 0 ofActions base
+keepReading folder group server based news ends now admins put = opened folder group $ \c -> withImmediateTransaction c $ do
+    -- what was read in pieces is all the person's own now, from its start
+    before <- case based of
+        Just Base{under} | maybe False isBegun based -> query c "SELECT digest, time FROM unfinished WHERE reader = ? ORDER BY n" (Only under)
+        _ -> pure []
+    let base = mfilter (not . isBegun) based
+        actions = before <> news
+        begun = maybe 0 ofActions base
     -- all that was put away before is on this server too
     here <- query c "SELECT 1 FROM actions JOIN shown USING (digest) WHERE place = ? AND server = ?" (begun - 1, server) :: IO [Only Int]
     when (null here) $
@@ -292,9 +350,10 @@ keepReading folder group server base actions ends now admins put = opened folder
                     Just Base{upTo} -> fmap fst there == Just upTo
             when mayPut $ do
                 when (isNothing base) $ execute c "DELETE FROM rows WHERE reader = ?" (Only by)
-                for_ rows $ \row ->
-                    for_ (listsOf row) $ \list ->
-                        execute c "INSERT INTO rows SELECT ?, ?, coalesce(max(n) + 1, 0), ?, ? FROM rows WHERE reader = ? AND list = ?" (by, list, count', encode (encodeRow row), by, list)
+                for_ (mfilter isBegun based) $ \Base{under} -> do
+                    execute c "UPDATE rows SET reader = ? WHERE reader = ?" (by, under)
+                    dropUnder c under
+                putRows c by count' rows
                 execute c "INSERT OR REPLACE INTO kept VALUES (?, ?, ?, ?)" (by, last', count', encode (encodeKept point))
             pure mayPut
   where
@@ -316,9 +375,12 @@ accountsIn folder group reader start = asked [] folder group $ \c ->
         <$> query c "SELECT DISTINCT list FROM rows WHERE reader = ? AND list >= ? AND list < ?" (reader, start, start <> "\x10FFFF")
 
 -- | Whether an action is among the first ones of the history, this many.
-amongPutAway :: FilePath -> Text -> Int -> Text -> IO Bool
-amongPutAway folder group count digest = asked False folder group $ \c ->
-    not . null <$> (query c "SELECT 1 FROM actions WHERE digest = ? AND place < ?" (digest, count) :: IO [Only Int])
+amongPutAway :: FilePath -> Text -> Base -> Text -> IO Bool
+amongPutAway folder group base digest = asked False folder group $ \c ->
+    not . null
+        <$> if isBegun base
+            then query c "SELECT 1 FROM unfinished WHERE reader = ? AND digest = ?" (under base, digest) :: IO [Only Int]
+            else query c "SELECT 1 FROM actions WHERE digest = ? AND place < ?" (digest, ofActions base)
 
 -- ----------------------------------------------------------
 -- What was seen
@@ -328,10 +390,12 @@ amongPutAway folder group count digest = asked False folder group $ \c ->
 remembered :: FilePath -> Text -> IO Actions
 remembered folder group = asked [] folder group $ \c -> query_ c "SELECT digest, time FROM actions ORDER BY n"
 
--- | Those that are not among the first ones of the history, this many.
-rememberedSince :: FilePath -> Text -> Int -> IO Actions
-rememberedSince folder group count = asked [] folder group $ \c ->
-    query c "SELECT digest, time FROM actions WHERE place IS NULL OR place >= ? ORDER BY n" (Only count)
+-- | Those that are not in what a reading goes on from.
+rememberedSince :: FilePath -> Text -> Base -> IO Actions
+rememberedSince folder group base = asked [] folder group $ \c ->
+    if isBegun base
+        then query c "SELECT digest, time FROM actions WHERE digest NOT IN (SELECT digest FROM unfinished WHERE reader = ?) ORDER BY n" (Only (under base))
+        else query c "SELECT digest, time FROM actions WHERE place IS NULL OR place >= ? ORDER BY n" (Only (ofActions base))
 
 hasSeen :: FilePath -> Text -> IO Bool
 hasSeen folder group = isJust <$> lastSeen folder group
@@ -427,6 +491,7 @@ goBack folder group server actions known' = change folder group $ \c -> do
     execute_ c "DELETE FROM actions WHERE place IS NULL"
     execute_ c "DELETE FROM kept"
     execute_ c "DELETE FROM rows"
+    execute_ c "DELETE FROM unfinished"
     about c $ \it -> it{said = Nothing, known = known'}
 
 givenUpOf :: FilePath -> Text -> IO (Set Text)

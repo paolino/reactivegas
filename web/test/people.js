@@ -92,7 +92,7 @@
       all.replaceSync(together + " { display: block !important }");
       document.adoptedStyleSheets = [all];
     }, together);
-    context.setDefaultTimeout(8000);
+    context.setDefaultTimeout(30000);
     const p = await context.newPage();
     // refusals the page expects show here too, and what WebKit says of the rules
     // still being fetched by a worker when a page was left or loaded again

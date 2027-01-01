@@ -85,7 +85,7 @@ async (page, people, T) => {
   // when the server does not answer if it is only the names of checks
   const damage = (checked, field = "checked") => carla.p.evaluate(async ({ group, checked, field }) => {
     const db = await new Promise((done, fail) => {
-      const opening = indexedDB.open("reactivegas", 2);
+      const opening = indexedDB.open("reactivegas");
       opening.onsuccess = () => done(opening.result);
       opening.onerror = () => fail(opening.error);
     });
@@ -123,6 +123,63 @@ async (page, people, T) => {
     await shown("with the server answering, " + field, value);
   }
 
+  // who reads the group for the first time reads some actions at a time, and
+  // comes to the same page; what stops them is gone on from
+  const inBase = (what) => carla.p.evaluate(async (what) => {
+    if (what === "drop") return new Promise((done, fail) => {
+      const dropping = indexedDB.deleteDatabase("reactivegas");
+      dropping.onsuccess = () => done();
+      dropping.onerror = () => fail(dropping.error);
+    });
+    const db = await new Promise((done, fail) => {
+      const opening = indexedDB.open("reactivegas");
+      opening.onsuccess = () => done(opening.result);
+      opening.onerror = () => fail(opening.error);
+    });
+    const keys = await new Promise((done) => {
+      const asked = db.transaction("kept").objectStore("kept").getAllKeys();
+      asked.onsuccess = () => done(asked.result);
+    });
+    db.close();
+    return keys;
+  }, what);
+  const wholePage = () => carla.p.locator("main").evaluate((main) => main.textContent);
+  await again(carla);
+  const asRead = await wholePage();
+  for (const most of [1, 2, 5]) {
+    const asked = [];
+    let left = most === 2 ? 2 : -1, few = most;
+    const fewAtATime = async (route) => {
+      const question = route.request().postDataJSON();
+      // where nothing can be put away so soon, it asks for more after the same
+      const again = JSON.stringify(question.have) === JSON.stringify(asked.at(-1)?.have);
+      few = again ? 2 * few : most;
+      asked.push(question);
+      if (left-- === 0) return route.abort();
+      return route.continue({ postData: JSON.stringify(question.most ? { ...question, most: few } : question) });
+    };
+    await inBase("drop");
+    const before = problems.length;
+    await carla.p.context().route("**/news", fewAtATime);
+    if (most === 2) {
+      await again(carla).catch(() => {});
+      check((await inBase("keys")).some((name) => name.startsWith("part:")), "what was read before the server went silent is not kept");
+      const last = asked.length;
+      left = -1;
+      await again(carla);
+      check(Object.keys(asked[last].have).length > 0, "a reading that was stopped begins again from nothing");
+    } else await again(carla);
+    await card(carla, "strawberries").waitFor();
+    await carla.p.context().unroute("**/news", fewAtATime);
+    problems.push(...problems.splice(before).filter((said) => !said.includes("Failed to load resource")));
+    check(asked.filter((question) => question.most).length > (most === 5 ? 1 : 2), "the group is not read some actions at a time");
+    check((await inBase("keys")).every((name) => name === anna.id), "what was read in pieces is left behind: " + (await inBase("keys")));
+    const now = await wholePage();
+    check(now === asRead, "a group read " + most + " actions at a time is shown otherwise:\n" + asRead + "\n" + now);
+    await again(carla);
+    check((await wholePage()) === asRead, "a group read in pieces is shown otherwise the next time");
+  }
+
   // a first long opening says in plain sight that the group is being opened;
   // with a copy kept it is not the first time. The rules are made slow here
   const slow = () => {
@@ -155,7 +212,7 @@ async (page, people, T) => {
   await anna.p.addInitScript(slow);
   await anna.p.evaluate(async (group) => {
     const db = await new Promise((done, fail) => {
-      const opening = indexedDB.open("reactivegas", 2);
+      const opening = indexedDB.open("reactivegas");
       opening.onsuccess = () => done(opening.result);
       opening.onerror = () => fail(opening.error);
     });

@@ -10,6 +10,11 @@
 //          read, but to save it in a file
 // "groups" whole copies, as pages of before kept them, until there is one of
 //          what the group has come to
+//
+// A group that is read for the first time is read some actions at a time. Until
+// its end is read what it had come to is under another name in "kept", and its
+// rows and events are in a place of their own: they become the group's at once,
+// when all of it is read and there is nothing to ask about it.
 const PATIENCE = 4000;
 const within = (stores, mode, act) => {
   let late;
@@ -23,7 +28,7 @@ const within = (stores, mode, act) => {
 
 const work = async (stores, mode, act) => {
   const db = await new Promise((done, fail) => {
-    const opening = indexedDB.open("reactivegas", 2);
+    const opening = indexedDB.open("reactivegas", 3);
     opening.onupgradeneeded = () => {
       const there = opening.result.objectStoreNames;
       for (const name of ["groups", "kept", "rows", "log"])
@@ -69,6 +74,24 @@ const listsOf = {
 const inList = (group, list) => IDBKeyRange.bound([group, list], [group, list, []]);
 const ofGroup = (group) => IDBKeyRange.bound([group], [group, []]);
 
+const nameOf = ({ group, part }) => (part ? "part:" + group : group);
+// Where the rows and the events are, of what is kept
+const slotOf = (group, kept) => kept?.slot ?? group;
+const otherSlot = (group, kept) => (slotOf(group, kept) === group ? group + "/2" : group);
+// What is kept under a name, and where its rows are
+const placed = (store, of, act) => {
+  const asked = store("kept").get(nameOf(of));
+  asked.onsuccess = () => act(slotOf(of.group, asked.result), asked.result);
+};
+const clear = (store, slot) => {
+  for (const name of ["rows", "log"]) store(name).delete(ofGroup(slot));
+};
+const putActions = (store, slot, actions, from) =>
+  actions.forEach(([digest, time], i) => store("rows").put([digest, time, from + i], [slot, "actions", digest]));
+const putLog = (store, slot, log) => {
+  for (const { of, sn, event } of log) store("log").put(event, [slot, of, sn]);
+};
+
 const putRows = (store, group, rows, afresh) => {
   const added = new Map();
   for (const [kind, lists] of Object.entries(listsOf))
@@ -89,47 +112,99 @@ export const keptImpl = (nothing) => (just) => (group) => (done) => () => {
     const asked = store("kept").get(group);
     asked.onsuccess = () => {
       const kept = asked.result;
-      if (sound(kept)) return tell({ ...kept, checked: names(kept.checked) });
+      if (sound(kept)) return tell({ ...kept, checked: names(kept.checked), part: false });
       const older = store("groups").get(group);
       older.onsuccess = () => {
         const copy = older.result;
         if (soundCopy(copy))
           tell({
             from: null, have: {}, tips: {}, head: "", latest: copy.head, count: 0, settled: 0, news: copy.histories,
-            read: copy.read, movedTo: copy.movedTo ?? "", checked: names(copy.checked), logged: false,
+            read: copy.read, movedTo: copy.movedTo ?? "", checked: names(copy.checked), logged: false, part: false,
           });
       };
     };
   }).then((found) => done(found === undefined ? nothing : just(found))(), () => done(nothing)());
 };
 
+// What was read so far of a group whose end is not read yet
+export const begunImpl = (nothing) => (just) => (group) => (done) => () => {
+  within(["kept"], "readonly", (store, tell) => {
+    const asked = store("kept").get(nameOf({ group, part: true }));
+    asked.onsuccess = () => sound(asked.result) && tell({ ...asked.result, checked: names(asked.result.checked), part: true });
+  }).then((found) => done(found === undefined ? nothing : just(found))(), () => done(nothing)());
+};
+
+// One piece more of it, on the one it goes on from: where another tab has read
+// more meanwhile nothing is written, and this answers "moved"
+export const keepPieceImpl = (group) => ({ begun, base, rows, log }) => (done) => () => {
+  within(["kept", "rows", "log"], "readwrite", (store, tell) => {
+    const own = store("kept").get(group);
+    own.onsuccess = () => {
+      const asked = store("kept").get(nameOf({ group, part: true }));
+      asked.onsuccess = () => {
+        const there = sound(asked.result) ? asked.result : null;
+        const afresh = begun === "";
+        if (afresh ? there : there?.latest !== begun) return tell(false);
+        const slot = afresh ? otherSlot(group, own.result) : slotOf(group, there);
+        if (afresh) clear(store, slot);
+        putRows(store("rows"), slot, rows, afresh);
+        putActions(store, slot, rows.actions, afresh ? 0 : there.settled);
+        putLog(store, slot, log);
+        store("kept").put({ ...base, logged: true, slot }, nameOf({ group, part: true }));
+        tell(true);
+      };
+    };
+  }).then((put) => done(put ? "kept" : "moved")(), () => done("not")());
+};
+
+export const dropBegunImpl = (group) => (done) => () => {
+  within(["kept", "rows", "log"], "readwrite", (store) => {
+    const own = store("kept").get(group);
+    own.onsuccess = () => {
+      clear(store, otherSlot(group, own.result));
+      store("kept").delete(nameOf({ group, part: true }));
+    };
+  }).then(() => done(true)(), () => done(false)());
+};
+
 // All that one reading changes is put away together or not at all, and only on
 // what that reading went on from: another tab may have gone on meanwhile, and
 // then this answers "moved", and nothing was written. A reading of the whole
 // history takes the place of what is there, if it is of no fewer actions, or if
-// the person gave up what is there because the admins chose another. Where nobody has made the key yet by which the group goes on, a whole copy is kept.
-export const keepImpl = (group) => ({ begun, givenUp, base, rows, whole, log }) => (done) => () => {
+// the person gave up what is there because the admins chose another. So does one
+// that was read in pieces, with all that they put away. Where nobody has made the
+// key yet by which the group goes on, a whole copy is kept.
+export const keepImpl = (group) => ({ begun, part, givenUp, base, rows, whole, log }) => (done) => () => {
   within(["kept", "rows", "log", "groups"], "readwrite", (store, tell) => {
+    const read = store("kept").get(nameOf({ group, part: true }));
     const asked = store("kept").get(group);
     asked.onsuccess = () => {
       const there = sound(asked.result) ? asked.result : null;
-      const afresh = begun === "";
+      const pieces = part && begun !== "" ? read.result : null;
+      const afresh = begun === "" || part;
       if (afresh ? there && there.count > base.count && !givenUp.includes(there.latest) : there?.latest !== begun) return tell(false);
+      if (pieces !== null && pieces?.latest !== begun) return tell(false);
+      const slot = pieces ? pieces.slot : slotOf(group, asked.result);
+      const before = pieces ?? (afresh ? null : there);
+      // what else is there is of this group no more
+      if (afresh) {
+        clear(store, otherSlot(group, { slot }));
+        store("kept").delete(nameOf({ group, part: true }));
+      }
       if (base.from === null) {
         const { latest, news, read, movedTo, checked } = base;
         store("groups").put({ head: latest, histories: news, read, movedTo, checked }, group);
-        for (const name of ["rows", "log"]) store(name).delete(ofGroup(group));
+        clear(store, slot);
         store("kept").delete(group);
         return tell(true);
       }
-      if (afresh) store("rows").delete(ofGroup(group));
-      putRows(store("rows"), group, rows, afresh);
-      rows.actions.forEach(([digest, time], i) =>
-        store("rows").put([digest, time, (afresh ? 0 : there.settled) + i], [group, "actions", digest]));
-      const logged = whole && (afresh || there.logged);
-      if (afresh || !logged) store("log").delete(ofGroup(group));
-      if (logged) for (const { of, sn, event } of log) store("log").put(event, [group, of, sn]);
-      store("kept").put({ ...base, logged }, group);
+      if (!before) store("rows").delete(ofGroup(slot));
+      putRows(store("rows"), slot, rows, !before);
+      putActions(store, slot, rows.actions, before ? before.settled : 0);
+      const logged = whole && (!before || before.logged);
+      if (!before || !logged) store("log").delete(ofGroup(slot));
+      if (logged) putLog(store, slot, log);
+      store("kept").put({ ...base, logged, slot }, group);
       store("groups").delete(group);
       tell(true);
     };
@@ -137,10 +212,10 @@ export const keepImpl = (group) => ({ begun, givenUp, base, rows, whole, log }) 
 };
 
 // The latest rows of what the reader looks at, and how many there are of each
-export const olderImpl = (group) => ({ own, fund, many, talked }) => (done) => () => {
+export const olderImpl = (of) => ({ own, fund, many, talked }) => (done) => () => {
   const none = { rows: [], count: 0 };
   const found = { own: none, fund: none, over: none, notCounted: none, talked: [] };
-  within(["rows"], "readonly", (store, tell) => {
+  within(["kept", "rows"], "readonly", (store, tell) => placed(store, of, (group) => {
     tell(found);
     const latest = (name, list) => {
       const range = inList(group, list), rows = [];
@@ -162,27 +237,27 @@ export const olderImpl = (group) => ({ own, fund, many, talked }) => (done) => (
       const asked = store("rows").get([group, "over " + purchase, time - 1]);
       asked.onsuccess = () => asked.result && found.talked.push(asked.result);
     }
-  }).then(() => done(found)(), () => done(found)());
+  })).then(() => done(found)(), () => done(found)());
 };
 
 // Which of these actions, by digest, are among those that were read
-export const amongImpl = (group) => (digests) => (done) => () => {
+export const amongImpl = (of) => (digests) => (done) => () => {
   const found = [];
-  within(["rows"], "readonly", (store, tell) => {
+  within(["kept", "rows"], "readonly", (store, tell) => placed(store, of, (group) => {
     tell(found);
     for (const digest of digests) {
       const asked = store("rows").getKey([group, "actions", digest]);
       asked.onsuccess = () => asked.result && found.push(digest);
     }
-  }).then(() => done(found)(), () => done([])());
+  })).then(() => done(found)(), () => done([])());
 };
 
 // All of them, in their order
 export const actionsImpl = (group) => (done) => () => {
-  within(["rows"], "readonly", (store, tell) => {
-    const asked = store("rows").getAll(inList(group, "actions"));
+  within(["kept", "rows"], "readonly", (store, tell) => placed(store, { group, part: false }, (slot) => {
+    const asked = store("rows").getAll(inList(slot, "actions"));
     asked.onsuccess = () => tell(asked.result.sort((a, b) => a[2] - b[2]).map(([digest, time]) => ({ digest, time })));
-  }).then((found) => done(found)(), () => done([])());
+  })).then((found) => done(found)(), () => done([])());
 };
 
 export const loggedImpl = (nothing) => (just) => (group) => (done) => () => {
@@ -197,7 +272,7 @@ export const loggedImpl = (nothing) => (just) => (group) => (done) => () => {
       if (!asked.result?.logged) return;
       const histories = {};
       tell(histories);
-      const walking = store("log").openCursor(ofGroup(group));
+      const walking = store("log").openCursor(ofGroup(slotOf(group, asked.result)));
       walking.onsuccess = () => {
         const at = walking.result;
         if (!at) return;
@@ -210,9 +285,8 @@ export const loggedImpl = (nothing) => (just) => (group) => (done) => () => {
 
 export const dropImpl = (group) => (done) => () => {
   within(["kept", "rows", "log", "groups"], "readwrite", (store) => {
-    store("kept").delete(group);
+    for (const part of [false, true]) store("kept").delete(nameOf({ group, part }));
     store("groups").delete(group);
-    store("rows").delete(ofGroup(group));
-    store("log").delete(ofGroup(group));
+    for (const slot of [group, group + "/2"]) clear(store, slot);
   }).then(() => done(true)(), () => done(false)());
 };

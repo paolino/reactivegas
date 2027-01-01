@@ -48,12 +48,13 @@ import Data.Aeson.Encoding (encodingToLazyByteString)
 import Data.Aeson.Types (parseMaybe)
 import Data.Bifunctor (first)
 import Data.ByteString.Lazy (ByteString)
+import Data.ByteString.Lazy qualified as LB
 import Data.Char (isHexDigit)
 import Data.Either (lefts)
 import Data.Foldable (find)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isNothing, listToMaybe)
+import Data.Maybe (isJust, isNothing, listToMaybe)
 import Data.Set (Set)
 import Data.Text (Text)
 import Data.Text qualified as T
@@ -63,6 +64,7 @@ import KelGroups.Checkpoint (standings)
 import KelGroups.Group (Group (place))
 import KelGroups.Kel (KelRefusal (NewerKind), MemberKel, Standing (standingSn, standingTip), kelEvents, kelPrefix, replayKel, replayOn, standing)
 import KelGroups.Kel.Codec (decodeSignedEvent, encodeSignedEvent)
+import KelGroups.Pieces (KeyTold, decodeKeyTold)
 import KelGroups.ReadProof (readProof)
 import KelGroups.Reading (Reader)
 import KelGroups.Said (Said)
@@ -85,7 +87,7 @@ import Network.HTTP.Client.TLS (tlsManagerSettings)
 import Network.HTTP.Types (statusCode)
 import Reactivegas.Identity (Seed, signWith)
 import Reactivegas.Kept (Kept (keptPoint), keptFrom, keptHave)
-import Reactivegas.Reading (Earlier (earlierLast), Seen (earlier, latest), actionsOf, buyingProgram, seeGroupFrom, unreadable)
+import Reactivegas.Reading (Earlier (earlierLast), Seen (earlier, latest), actionsOf, buyingProgram, readerOfPiece, seeGroupFrom, unreadable)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Reads (readsHeader)
 import Reactivegas.Sentences (sentenceFor)
@@ -292,7 +294,7 @@ and whom an admin is letting in.
 historyIn :: Session -> Text -> Text -> IO (Either Problem MemberKel)
 historyIn session gid who = historyAt session ("/groups/" <> gid <> "/kel/" <> who) who
 
-data Index = Index Text [(Text, Text)] (Maybe Text) (Maybe Text) (Maybe Said) (Map Text [Value])
+data Index = Index Text [(Text, Text)] (Maybe Text) (Maybe Text) (Maybe Said) (Map Text [Value]) (Maybe (Text, [KeyTold]))
 
 instance FromJSON Index where
     parseJSON = withObject "group" $ \o ->
@@ -303,6 +305,8 @@ instance FromJSON Index where
             <*> o .:? "waits"
             <*> (fmap (\(Signed s) -> s) <$> o .:? "said")
             <*> o .: "news"
+            -- where the next piece ends, when this is not the last
+            <*> (o .:? "cut" >>= traverse (\end -> (end,) <$> (o .: "keys" >>= traverse decodeKeyTold)))
 
 newtype Key = Key ServerKey
 
@@ -334,47 +338,70 @@ data Fetched = Fetched
     -- ^ What the server signs of it
     , fetchedSeen :: Seen
     -- ^ The group and its money, rebuilt from the histories
+    , fetchedMore :: Bool
+    {- ^ Whether this is a piece of the history, and more comes after it: then
+    it is what the group had come to there, and nothing else is said
+    -}
+    , fetchedSize :: Int
+    -- ^ How long the answer was
     }
 
 {- | What a server has of a group after what the reader kept, or all of it where
 nothing is kept. Nothing where the two make no one history: the server was put
 back to an older file and may have gone on otherwise, or lacks something. The
 group is then to be read from the server alone.
+
+Of more actions than so many, the first ones ("KelGroups.Pieces"). A server that
+does not give a history in pieces gives all of it.
 -}
 fetchGroup ::
     Session ->
     Reader ->
+    Maybe Int ->
     Maybe Kept ->
     Set Text ->
     Integer ->
     Text ->
     IO (Either Problem (Maybe Fetched))
-fetchGroup Session{server, token} me kept checks now gid = do
-    answer <- request server (Just token) ("/groups/" <> gid <> "/news") (Just (encode (object ["have" .= maybe Map.empty keptHave kept])))
+fetchGroup Session{server, token} me most kept checks now gid = do
+    answer <-
+        asking (["most" .= n | Just n <- [most]] <> ["keys" .= True | isJust most]) >>= \case
+            Left (Refused "notDecodable" _) | isJust most -> asking []
+            answer -> pure answer
     pure $ do
-        index <- answer >>= believe . eitherDecode
-        case (kept, readFrom index) of
+        text <- answer
+        index@(Index _ _ _ _ _ _ cut) <- believe (eitherDecode text)
+        fmap (\found -> found{fetchedSize = fromIntegral (LB.length text)}) <$> case (kept, readFrom index) of
             (Nothing, found) -> Just <$> found
+            (Just _, Right found) | isJust cut -> Right (Just found)
             (Just _, Right found) | goesOn index found -> Right (Just found)
             (Just _, _) -> Right Nothing
   where
-    readFrom (Index headDigest ends moved waits said news) = do
-        before <- maybe (Right Map.empty) (believe . first show . standings . keptPoint) kept
-        let since p = Map.findWithDefault [] p news
-            read' = [maybe (historyOf p) historyOn (Map.lookup p before) (since p) | (p, _) <- ends]
-        -- a false history is told before one that a newer program
-        -- wrote, whatever their order, as kelgroups tells a file
-        kels <- maybe (sequence read') Left (find (not . ofNewerProgram) (lefts read'))
-        let known = Map.fromList [(kelPrefix k, k) | k <- kels] <> before
+    asking more = request server (Just token) ("/groups/" <> gid <> "/news") (Just (encode (object (("have" .= maybe Map.empty keptHave kept) : more))))
+    readFrom (Index headDigest _ _ _ _ news (Just (end, told))) = do
+        kels <- kelsOf news (Map.keys news)
+        seen <- first notRead (seeGroupFrom buyingProgram (keptFrom <$> kept) (readerOfPiece gid told me) now kels checks gid end)
+        pure (Fetched kels headDigest Nothing Nothing Nothing seen True 0)
+    readFrom (Index headDigest ends moved waits said news Nothing) = do
+        known <- kelsOf news (map fst ends)
         seen <- first notRead (seeGroupFrom buyingProgram (keptFrom <$> kept) me now known checks gid headDigest)
         let voted = place (latest seen)
         unless (isNothing moved || moved == fmap addressText voted) $
             believe (Left "it says that the group has moved where its admins did not vote")
         there <- traverse (either (believe . Left . T.unpack) Right . placeOf) waits
-        pure (Fetched known headDigest (voted <* moved) there said seen)
+        pure (Fetched known headDigest (voted <* moved) there said seen False 0)
+    -- what is kept of everybody, with what is new of these
+    kelsOf news who = do
+        before <- maybe (Right Map.empty) (believe . first show . standings . keptPoint) kept
+        let since p = Map.findWithDefault [] p news
+            read' = [maybe (historyOf p) historyOn (Map.lookup p before) (since p) | p <- who]
+        -- a false history is told before one that a newer program
+        -- wrote, whatever their order, as kelgroups tells a file
+        kels <- maybe (sequence read') Left (find (not . ofNewerProgram) (lefts read'))
+        pure (Map.fromList [(kelPrefix k, k) | k <- kels] <> before)
     -- A change of key is no action of the group: every history has to end where
     -- the server says, and not only the group
-    goesOn (Index headDigest ends _ _ _ _) found =
+    goesOn (Index headDigest ends _ _ _ _ _) found =
         lastOf (map fst (actionsOf (fetchedSeen found))) (earlierLast (earlier (fetchedSeen found))) == Just headDigest
             && all (\(p, end) -> fmap standingTip (standing =<< Map.lookup p (fetchedKels found)) == Just end) ends
     lastOf new old = listToMaybe (reverse new) <|> old
