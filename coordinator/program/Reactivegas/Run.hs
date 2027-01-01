@@ -1510,6 +1510,8 @@ send ::
     Payload ->
     IO (Text, Either Problem (Maybe Said))
 send a tried time seen payload = do
+    -- It would be signed for nobody: the server and the members' pages would not count it
+    when (behind (session a)) $ stop "This program is newer than the server, so nothing was signed: the server would not count it. Whoever runs the server updates it first. Until then use the program that goes with it."
     kel <- believed (maybe ownHistory (flip ownHistoryAfter) (Map.lookup (identity (held (me a))) . histories =<< seen) (session a))
     before <- maybe (pure []) (\s -> filterM (recorded s) tried) seen
     case find (`holdsEvent` kel) tried <|> listToMaybe before of

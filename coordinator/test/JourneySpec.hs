@@ -2631,6 +2631,32 @@ main = hspec $ do
             _ <- start w "anna" []
             pure ()
 
+        it "signs nothing on a server that reads less than the program" $ withServer $ \w -> do
+            _ <- start w "anna" ["bruno"]
+            () <$ output w "anna" ["money", "deposit", "bruno", "12"]
+            manager <- Http.newManager Http.defaultManagerSettings
+            said <- newIORef Nothing
+            -- the same server, as if it were of another release
+            let app req respond = do
+                    sent <- strictRequestBody req
+                    r <- Http.parseRequest (address w <> B.unpack (rawPathInfo req))
+                    answered <- Http.httpLbs r{Http.method = requestMethod req, Http.requestBody = Http.RequestBodyLBS sent, Http.requestHeaders = kept req} manager
+                    lookup "Reactivegas-Reads" (Http.responseHeaders answered) `shouldBe` Just "9"
+                    reads' <- readIORef said
+                    respond (responseLBS (Http.responseStatus answered) [("Reactivegas-Reads", n) | Just n <- [reads']] (Http.responseBody answered))
+            standing (spare w) app $ \there ->
+                movedTo w "anna" there $ do
+                    let deposits = ["money", "deposit", "bruno", "1"]
+                    atomicModifyIORef' said (const (Just "8", ()))
+                    refuses w "anna" deposits "This program is newer than the server, so nothing was signed"
+                    -- what is there can still be read
+                    says w "anna" ["group", "show"] "12.00"
+                    -- one that reads as much or more takes it, and so does one from before this was said
+                    for_ (zip [Just "9", Just "10", Nothing] ["13.00", "14.00", "15.00"]) $ \(reads', now) -> do
+                        atomicModifyIORef' said (const (reads', ()))
+                        () <$ output w "anna" deposits
+                        says w "anna" ["group", "show"] now
+
         it "lets only allowed people create a group, one each" $
             withSystemTempDirectory "reactivegas" $ \folder -> do
                 port <- freePort
