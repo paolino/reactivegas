@@ -5,9 +5,14 @@ module Reactivegas.Past.Words
   ( Words
   , en
   , it
+  , theDay
   ) where
 
 import Prelude
+
+import Data.Array as Array
+import Data.Maybe (isJust)
+import Data.String as String
 
 type Words =
   { title :: String
@@ -184,8 +189,8 @@ it =
   , whenNotAdminYou: "annullato quando hai smesso di essere responsabile"
   , overTitle: "Acquisti conclusi"
   , noneOver: "Nessun acquisto è ancora concluso."
-  , paid: \buyer total day -> "Comprato da " <> buyer <> ", pagato " <> total <> " il " <> day
-  , cancelled: \buyer why day -> "Aperto da " <> buyer <> ", " <> why <> " il " <> day
+  , paid: \buyer total day -> "Comprato da " <> buyer <> ", pagato " <> total <> " " <> theDay day
+  , cancelled: \buyer why day -> "Aperto da " <> buyer <> ", " <> why <> " " <> theDay day
   , byBuyer: \by -> "annullato da " <> by
   , byVote: "annullato dopo il no del voto"
   , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
@@ -197,3 +202,7 @@ it =
   , strangers: \many names -> if many then "; gli impegni erano di " <> names <> ", che allora non erano tra i membri" else "; l'impegno era di " <> names <> ", che allora non era tra i membri"
   , strangerYou: "; era il tuo impegno: allora non eri tra i membri"
   }
+
+-- | A day in Italian with its article, which is another before eight and eleven.
+theDay :: String -> String
+theDay day = (if Array.any (\n -> isJust (String.stripPrefix (String.Pattern (n <> " ")) day)) [ "8", "11" ] then "l'" else "il ") <> day

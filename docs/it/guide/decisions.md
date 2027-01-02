@@ -126,7 +126,7 @@ qualcosa nel gruppo, o preme **Torna a contare**.
   silenzio.
 
 **Se tacciono tutti i responsabili**, i membri ne scelgono uno nuovo, e la pagina lo dice a
-ognuno in **Soldi**. In **Gruppo**, sotto **Membri**, un membro apre il nome di chi propone,
+ognuno in **Gruppo** e in **Soldi**. In **Gruppo**, sotto **Membri**, un membro apre il nome di chi propone,
 anche il suo, e preme **Proponi come nuovo responsabile**. Gli altri premono **Approva** in
 **Proposte**: ne serve almeno metà dei membri attivi, e poi si aspettano i giorni scelti.
 Qualunque cosa un responsabile faccia nel gruppo nel frattempo annulla la scelta.

@@ -67,7 +67,7 @@ import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canS
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf, wishKey)
+import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, membersChoose, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf, wishKey)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -1622,7 +1622,7 @@ groupPage kept reader l =
         absent = Parts.absent v me
         proposals why = line [ "proposals" ] w.proposals.title why (show (Array.length v.proposals))
       in
-        [ list "group" $
+        [ list "group" $ (if membersChoose v me then [ note w.account.chooseAdmin ] else []) <>
             needing
               ( (if Array.null asker || maybe false (\a -> Array.elem a.identity v.members) st.adding then [] else [ line [ "asker" ] w.adding.who w.why.asks "" ])
                   <> (if absent then [ line [ "absent" ] w.account.presentTitle "" "" ] else [])
@@ -1905,12 +1905,14 @@ groupPage kept reader l =
     offered (May.leave v me)
       ( case st.leaving of
           Just going ->
-            [ note
+            -- what was read stays as it was read, and is not said to be so still
+            [ slot if stale going then [ note w.group.leavingStale, row [ button st (Leaving (Just (departure v me))) w.group.leavingReread ] ] else []
+            , note
                 if going.account > 0.0 then w.group.leaving (w.amount going.account)
                 else w.group.leavingNothing
             ]
               -- it is more than the account says now
-              <> (let back = going.account - at me v.money.accounts in if back > 0.0 then [ note (w.group.leavingBack (w.amount back)) ] else [])
+              <> (let back = going.account - at me v.money.accounts in if back > 0.0 && not (stale going) then [ note (w.group.leavingBack (w.amount back)) ] else [])
               <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
               <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
               <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
@@ -1923,7 +1925,8 @@ groupPage kept reader l =
                     ]
                 )
               <>
-                [ row
+                [ note w.group.leavingAfter
+                , row
                     [ danger st (LeaveNow going) w.group.leaveNow
                     , button st (Leaving Nothing) w.group.stay
                     ]
@@ -1931,6 +1934,8 @@ groupPage kept reader l =
           Nothing -> [ note w.group.leaveFirst, row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
+
+  stale going = departure v me /= going
 
   buyersOf pledged = Array.mapMaybe (\pledge -> _.referente <$> Array.find (\p -> p.purchase == pledge.purchase) v.money.purchases) pledged
 

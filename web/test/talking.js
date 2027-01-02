@@ -39,7 +39,8 @@ async (page, people, T) => {
     await press(anna, T.members.title, T.members.add);
     await press(anna, T.members.title, T.adding.add);
     await said(anna, T.done.added);
-    await press(w, T.invite.waiting, T.group.readAgain);
+    // a page that has heard already has no button for it any more
+    await press(w, T.invite.waiting, T.group.readAgain).catch(() => {});
     await bar(w).waitFor();
   }
   await go(anna, purchases);

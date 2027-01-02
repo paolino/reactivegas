@@ -95,7 +95,7 @@ import Data.Argonaut.Decode (class DecodeJson)
 import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
-import Data.Foldable (for_, maximum, traverse_)
+import Data.Foldable (foldMap, for_, maximum, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
@@ -119,7 +119,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Kept as Kept
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupKey, learned, readAmount, cameAs)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupKey, learned, readAmount, cameAs, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Manual as Manual
 import Reactivegas.Page.Part (Part(..))
@@ -1189,9 +1189,23 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
         when (isNothing there) (toldOut st *> H.modify_ \s -> s { standings = Object.insert entry.identity NotMember s.standings })
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
-      say done
+      say \w -> String.joinWith " " (Array.cons (done w) (foldMap (broughtAbout w st.names entry.identity st.loaded) there))
       for_ (Array.zip (Array.fromFoldable st.loaded) (Array.fromFoldable there)) \(Tuple before now) ->
         tellOthers entry (Alerts.newlyAwaited entry.identity before.view now.view)
+
+-- | What else came with what this person has just signed, which the next thing
+-- | they sign would take away unread: a choice that ended because they count
+-- | again, and that what they proposed waits for nobody but them.
+broughtAbout :: Words -> Names -> String -> Maybe Loaded -> Loaded -> Array String
+broughtAbout w names me before now =
+  map (Tell.stopped (Tell.changesText w v.rules.config) w (seenBy me names) me)
+    (Array.filter (\s -> s.who == Just me && s.why == "adminCounts" && not (Array.elem s (maybe [] _.view.stopped before))) v.stopped)
+    <>
+      ( if Array.any (\p -> p.proposer == me && p.mayApprove && not (Array.elem p.proposal (maybe [] (map _.proposal <<< _.view.proposals) before))) v.proposals then [ w.proposals.yoursCounts ]
+        else []
+      )
+  where
+  v = now.view
 
 -- | Have the members told for whom something waits now. The server learns whom,
 -- | not why; nothing hangs on whether it does it.

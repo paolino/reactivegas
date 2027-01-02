@@ -123,7 +123,7 @@ anything in the group, or press **Be counted again**.
   until when. The wait starts with the first thing somebody signs in the group after the silence.
 
 **If every admin is silent**, the members choose a new one, and the page tells each of them so
-in **Money**. In **Group**, under **Members**, a member opens the name of whoever they propose,
+in **Group** and in **Money**. In **Group**, under **Members**, a member opens the name of whoever they propose,
 themselves included, and presses **Propose as the new admin**. The others press **Approve** in
 **Proposals**: at least half of the active members are needed, and then the days chosen go by.
 Anything an admin does in the group in the meantime cancels the choice.

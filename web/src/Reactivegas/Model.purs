@@ -41,6 +41,7 @@ module Reactivegas.Model
   , Departure
   , Lost
   , departure
+  , membersChoose
   , Reason
   , Stopped
   , Lacking
@@ -612,6 +613,10 @@ type Departure =
 departure :: View -> String -> Departure
 departure v me = fromMaybe { account: 0.0, cash: 0.0, purchases: [], pledged: [] }
   (Object.lookup me v.departures)
+
+-- | While every admin is silent the members choose a new one.
+membersChoose :: View -> String -> Boolean
+membersChoose v me = me /= "" && Array.null v.presentAdmins && not (isAdmin v me)
 
 -- | What this purchase is of.
 buyOf :: View -> String -> Maybe Buy
