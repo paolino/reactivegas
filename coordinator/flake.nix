@@ -87,6 +87,7 @@
             told = ../web/test/told.js;
             decides = ../web/test/decides.js;
             typing = ../web/test/typing.js;
+            room = ../web/test/room.js;
             adopting = ../web/test/adopting.js;
             returning = ../web/test/returning.js;
             closing = ../web/test/closing.js;
