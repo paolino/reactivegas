@@ -74,15 +74,21 @@ Everybody in the group then sees you by it. Until you do, the others see the fir
 your identifier; the admin who added you from your link sees the name you asked
 with. You can change it when you like, in **You**. An admin says what the group is
 called in the same way, under **This group** in **Group**: in less than a minute the new name is
-at the top of everybody's page, but for whoever has written one of their own.
+at the top of everybody's page.
 
 Everybody writes their own name and nobody checks it, so a name proves nothing about
 who somebody is. Two people who go by the same name are shown with letters of their
 identifiers in brackets, as in `Maria (FKgLcp)`, and so is somebody who calls
 themselves "me", "you", "io" or "tu". An admin is told before adding a second one.
-If you would rather see somebody by a name of your own, press their line under **Members**, write it and press **Save**: only you see
-it, and it stays whatever they call themselves later. Who is not an admin can do the
-same with the name of the group, under **This group**.
+
+What each person says of themselves, and what the admins say of the group, are the
+**official names**. You can still call anybody by a name of your own: press their line
+under **Members**, write it and press **Save**. Only you see it, and it stays whatever
+they call themselves later. You can do the same with the group, under **This group**.
+The official name stays beside yours in brackets, as in `Auntie (Maria)`, so you
+always know who the others mean. **Use the official name** takes yours back. If you
+would rather not see the brackets, go to **You**, **Official names**, and press
+**Hide them**.
 
 ## How to be reached {#reach}
 

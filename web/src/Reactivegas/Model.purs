@@ -28,6 +28,10 @@ module Reactivegas.Model
   , learned
   , cameAs
   , namesakes
+  , officialName
+  , offName
+  , showOfficial
+  , showsOfficial
   , plain
   , saysCalled
   , groupKey
@@ -468,7 +472,39 @@ readAmount text = case String.split (String.Pattern ".") (dotted (unsigned (Stri
     | otherwise = Nothing
 
 called :: Names -> String -> String
-called names i = fromMaybe (String.take 10 i) (Object.lookup i names)
+called names i = maybe (String.take 10 i) (beside names i) (Object.lookup i names)
+
+-- | A name of the reader's own, with the official one beside it, unless they
+-- | chose not to see it.
+beside :: Names -> String -> String -> String
+beside names key own = case Object.lookup (officialKey key) names of
+  Just official | showsOfficial names -> own <> " (" <> official <> ")"
+  _ -> own
+
+-- | Whether the official names are shown beside the reader's own.
+showsOfficial :: Names -> Boolean
+showsOfficial = not <<< Object.member officialHidden
+
+-- | Show the official names beside the reader's own, or do not.
+showOfficial :: Boolean -> Names -> Names
+showOfficial yes = if yes then Object.delete officialHidden else Object.insert officialHidden "1"
+
+-- | The official name of somebody, or of a group, that the reader calls otherwise.
+officialName :: Names -> String -> Maybe String
+officialName names key = Object.lookup (officialKey key) names
+
+-- | Take back the reader's own name: the official one is used again, and the
+-- | next that is said.
+offName :: String -> Names -> Names
+offName key names = Object.delete (officialKey key) case officialName names key of
+  Just n -> said key n names
+  Nothing -> Object.delete key names
+
+officialHidden :: String
+officialHidden = "official names hidden"
+
+officialKey :: String -> String
+officialKey = ("official " <> _)
 
 -- | The names as a group's sentences use them for who reads it. Every identity
 -- | kept here is "me": another of the reader's own, met in a group, goes by the
@@ -482,11 +518,12 @@ groupKey :: String -> String
 groupKey = ("group " <> _)
 
 groupCalled :: Names -> String -> String
-groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) names)
+groupCalled names g = maybe (String.take 10 g) (beside names (groupKey g)) (Object.lookup (groupKey g) names)
 
 -- | The names this reader has, with those the group says: what each member says of
 -- | themselves, or what they were called when they came, and what an admin calls the
--- | group. One written by this reader stays; one learned follows the group. Whoever
+-- | group. One written by this reader stays, and the official one is kept to be
+-- | shown beside it; one learned follows the group. Whoever
 -- | has no name goes by the first ten characters of their identifier.
 -- |
 -- | What is shown is what is compared: as long as two of a group are shown alike,
@@ -495,13 +532,26 @@ groupCalled names g = fromMaybe (String.take 10 g) (Object.lookup (groupKey g) n
 -- | start; so has one with a character that can pass for another. The command line
 -- | has the same rule (`Reactivegas.Called`).
 learned :: String -> View -> Names -> Names
-learned group v names = Array.foldl learn names
-  (Array.mapMaybe labelled (apart (map start others)) <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+learned group v names = Array.foldl official
+  ( Array.foldl learn names
+      (Array.mapMaybe labelled (apart (map start others)) <> maybe [] (\n -> [ Tuple (groupKey group) n ]) v.supply.groupName)
+  )
+  (Array.snoc (map (\i -> Tuple i (officially (start i))) everybody) (Tuple (groupKey group) v.supply.groupName))
   where
   everybody = Array.nub (v.members <> map _.member v.supply.called)
   others = Array.filter (not <<< mine names) everybody
   -- those the reader named are shown so
-  fixed = Array.mapMaybe (\i -> if mine names i then plain <$> Object.lookup i names else Nothing) everybody
+  fixed = Array.concatMap (\i -> if mine names i then map plain (written i) else []) everybody
+  written i = case Object.lookup i names of
+    Just own -> [ own ] <> maybe [] (\n -> if differs own n then [ own <> " (" <> n <> ")" ] else []) (officially (start i))
+    Nothing -> []
+  -- one that can pass for something else has some of the identifier here too
+  officially c = (\n -> if c.more == 0 then n else n <> " (" <> String.take 6 c.member <> ")") <$> c.name
+  -- the reader's own identity is "me", and has no other name to see
+  differs own n = own /= "me" && plain own /= plain n
+  official known (Tuple key name) = case name, Object.lookup key known of
+    Just n, Just own | mine known key && differs own n -> Object.insert (officialKey key) n known
+    _, _ -> Object.delete (officialKey key) known
   start member = { member, name, more: if maybe false looksLikeAnother name then 1 else 0 }
     where
     name = case saysCalled v member of

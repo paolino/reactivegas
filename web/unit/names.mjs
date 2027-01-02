@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
 const from = (name) => import(pathToFileURL(resolve(process.argv[2], name, "index.js")));
-const { learned, called, invitedTo, groupCalled } = await from("Reactivegas.Model");
+const { learned, called, invitedTo, groupCalled, showOfficial, offName } = await from("Reactivegas.Model");
 const { Nothing, Just } = await from("Data.Maybe");
 
 // the group is called as the invitation calls it until an admin calls it
@@ -29,7 +29,17 @@ const { Nothing, Just } = await from("Data.Maybe");
   }
   const later = invited(learned("group")(nobody(Just.create("Borgo")))(invited({})));
   assert.equal(now(later, Just.create("Nuovo")), "Nuovo");
-  assert.equal(now(invited({ "group group": "mine" }), Just.create("Borgo")), "mine");
+  assert.equal(now(invited({ "group group": "mine" }), Just.create("Borgo")), "mine (Borgo)");
+  // the official one follows, is not said twice, and can be hidden or used again
+  const mine = learned("group")(nobody(Just.create("Borgo")))({ "group group": "mine" });
+  assert.equal(now(mine, Just.create("Nuovo")), "mine (Nuovo)");
+  assert.equal(now(mine, Just.create("Mine")), "mine");
+  assert.equal(now(mine, Nothing.value), "mine");
+  assert.equal(now(showOfficial(false)(mine), Just.create("Nuovo")), "mine");
+  assert.equal(now(showOfficial(true)(showOfficial(false)(mine)), Just.create("Nuovo")), "mine (Nuovo)");
+  assert.equal(groupCalled(offName("group group")(mine))("group"), "Borgo");
+  assert.equal(now(offName("group group")(mine), Just.create("Nuovo")), "Nuovo");
+  assert.deepEqual(offName("group group")({ "group group": "mine" }), {});
 }
 
 let seed = 7;

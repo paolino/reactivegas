@@ -87,5 +87,6 @@ about part thing = case part, thing of
   You, [ "reach" ] -> "guide/the-page#reach"
   You, [ "alerts" ] -> "guide/the-page#alerts"
   You, [ "language" ] -> "guide/the-page"
+  You, [ "names" ] -> "guide/the-page#names"
   You, [ "explained" ] -> "guide/the-page"
   You, _ -> "guide/identity"

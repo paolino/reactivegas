@@ -67,9 +67,26 @@ async (page, people, T) => {
     await tell(bruno, "Bruno R.");
     await said(bruno, T.done.called);
     await again(anna);
-    await sees(anna, "Zio Bruno");
+    await sees(anna, "Zio Bruno (Bruno R.)");
     await again(carla);
     await sees(carla, "Bruno R.");
+  });
+
+  await must("the official names cannot be hidden and shown again", async () => {
+    const official = card(anna, T.called.officialTitle);
+    await official.getByRole("button", { name: T.called.officialHide, exact: true }).click();
+    await sees(anna, "Zio Bruno");
+    await again(anna);
+    await sees(anna, "Zio Bruno");
+    await official.getByRole("button", { name: T.called.officialShow, exact: true }).click();
+    await sees(anna, "Zio Bruno (Bruno R.)");
+  });
+  await must("there is no way back from a name of one's own", async () => {
+    const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: "Zio Bruno" });
+    if (!(await row.evaluate((d) => d.open))) await row.locator("> summary").click();
+    await row.getByText(T.members.official("Bruno R.")).waitFor();
+    await row.getByRole("button", { name: T.members.useOfficial, exact: true }).click();
+    await sees(anna, "Bruno R.");
   });
 
   // Two by one name are told apart, however it is written
@@ -105,6 +122,15 @@ async (page, people, T) => {
       await w.p.getByRole("heading", { level: 1, name: "Borgo e Valle", exact: true }).waitFor();
       check((await w.p.locator("input[name=group-name]").count()) === 0, "a member is offered to name it");
     }
+  });
+  await must("a group called otherwise hides what the others call it", async () => {
+    for (const w of [anna, carla]) {
+      await w.p.locator("input[name^='name-group ']").fill("La spesa");
+      await press(w, T.group.title, T.members.save);
+      await w.p.getByRole("heading", { level: 1, name: "La spesa (Borgo e Valle)", exact: true }).waitFor();
+    }
+    await again(bruno);
+    await bruno.p.getByRole("heading", { level: 1, name: "Borgo e Valle", exact: true }).waitFor();
   });
 
   if (failed.length) throw new Error(T.code + ": " + failed.length + " places\n - " + failed.join("\n - "));

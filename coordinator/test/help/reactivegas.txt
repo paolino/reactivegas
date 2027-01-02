@@ -14,24 +14,25 @@ Available settings:
   env: REACTIVEGAS_HOME DIR
 
 Available commands:
-  join       Set up here, and ask to join a group                                                                     
-  group      Create a group, see it, and decide who is in it                                                          
-  money      Deposits, withdrawals, donations, and their history                                                      
-  purchase   Open a purchase, pledge to it, vote on it, pay it                                                        
-  share      Share out the common fund among the members                                                              
-  producer   Choose together whom the group buys from                                                                 
-  offer      The producers' lists of goods and prices                                                                 
-  request    Ask for a purchase, and join what others ask                                                             
-  say        Tell the group what you think                                                                            
-  contact    How members can be reached outside the group                                                             
-  name       Say what you are called, or name somebody for yourself                                                   
-  whoami     Show your identifier in the group you work in                                                            
-  new-key    Replace your keys in every group, say after losing a device                                              
-  identity   Use your identities on another computer or browser too                                                   
-  serve      Run a server, for any number of groups                                                                   
-  backup     Copy everything your server keeps, while it runs                                                         
-  founder    Choose who can create a group on your server                                                             
-  recover    Give your server a group back from a copy: one its old server lost with itself, or actions yours has lost
+  join             Set up here, and ask to join a group                                                                     
+  group            Create a group, see it, and decide who is in it                                                          
+  money            Deposits, withdrawals, donations, and their history                                                      
+  purchase         Open a purchase, pledge to it, vote on it, pay it                                                        
+  share            Share out the common fund among the members                                                              
+  producer         Choose together whom the group buys from                                                                 
+  offer            The producers' lists of goods and prices                                                                 
+  request          Ask for a purchase, and join what others ask                                                             
+  say              Tell the group what you think                                                                            
+  contact          How members can be reached outside the group                                                             
+  name             Say what you are called, or name somebody for yourself                                                   
+  official-names   Show the official names in brackets beside the names you gave, or hide them                              
+  whoami           Show your identifier in the group you work in                                                            
+  new-key          Replace your keys in every group, say after losing a device                                              
+  identity         Use your identities on another computer or browser too                                                   
+  serve            Run a server, for any number of groups                                                                   
+  backup           Copy everything your server keeps, while it runs                                                         
+  founder          Choose who can create a group on your server                                                             
+  recover          Give your server a group back from a copy: one its old server lost with itself, or actions yours has lost
 
 Examples:
   reactivegas serve --port 8080 --data group.db

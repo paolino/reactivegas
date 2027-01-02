@@ -1,0 +1,13 @@
+Usage: reactivegas official-names show|hide
+
+Show the official names in brackets beside the names you gave, or hide them
+
+Available settings:
+  Show this help text
+  switch: -h|--help
+
+  show or hide
+  argument: show|hide
+
+Examples:
+  reactivegas official-names hide

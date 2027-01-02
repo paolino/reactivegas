@@ -47,7 +47,6 @@ import Reactivegas.Amount (showAmount, showQuantity, showSum)
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
 import Reactivegas.Buying (knowsByOpinion, sharesBySpending)
 import Reactivegas.Money (Money (purchases), Pledge (..), Purchase (..), PurchaseId, Sharing (sharingRound), onlyThisRound)
-import Reactivegas.Movements qualified as Movements
 import Reactivegas.Producers (Change (..), Entry (..), Known (..), Notebook, Opinion (..), Record (..), enough, everyone)
 import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading qualified as Seen

@@ -54,6 +54,7 @@ data Command
     | WhoAmI
     | NewKey
     | Name Text Text
+    | OfficialNames Bool
     | InIdentity IdentityCommand
     | InGroup GroupCommand
     | InMoney MoneyCommand
@@ -256,7 +257,9 @@ optionsParser =
                 , command "name" "Say what you are called, or name somebody for yourself" $
                     Name
                         <$> text "MEMBER" "me or group, said to everybody; else a member's identifier or its first letters, named for you alone"
-                        <*> text "NAME" "The name to use from now on; only an admin names the group"
+                        <*> text "NAME" "The name to use from now on; only an admin names the group. Somebody's official name takes yours away"
+                , command "official-names" "Show the official names in brackets beside the names you gave, or hide them" $
+                    OfficialNames <$> shownOrHidden
                 , command "whoami" "Show your identifier in the group you work in" $
                     pure WhoAmI
                 , command "new-key" "Replace your keys in every group, say after losing a device" $
@@ -435,7 +438,7 @@ groupParser =
         , command "use" "Choose the group you work in, among yours" $
             Use <$> text "GROUP" "The group's identifier, its name, or its first letters"
         , command "name" "Give the group you work in a name that only you see" $
-            NameGroup <$> text "NAME" "What you call it"
+            NameGroup <$> text "NAME" "What you call it; write its official name to go back to that"
         , command "add" "Add a member who sent you a request (any admin)" $
             Add
                 <$> text "REQUEST" "The request they sent, or its link, or their identifier"
@@ -842,6 +845,18 @@ figureSetting =
     readFigure s = case break (== '=') (reverse s) of
         (v, '=' : who) | not (null who) -> (\a -> (T.pack (reverse who), a)) <$> readAmount (reverse v)
         _ -> Left "write it as bruno=13.40"
+
+shownOrHidden :: Parser Bool
+shownOrHidden =
+    setting
+        [ help "show or hide"
+        , reader $ eitherReader $ \case
+            "show" -> Right True
+            "hide" -> Right False
+            other -> Left ("say show or hide, not " <> show other)
+        , argument
+        , metavar "show|hide"
+        ]
 
 ballot :: Parser Bool
 ballot =

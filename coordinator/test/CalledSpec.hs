@@ -10,10 +10,10 @@ module CalledSpec (spec) where
 
 import Data.Aeson (FromJSON (..), eitherDecodeFileStrict', withObject, (.:))
 import Data.Map.Strict (Map)
-import Data.Map.Strict qualified as Map
+import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import Data.Text qualified as T
-import Reactivegas.Called (learned)
+import Reactivegas.Called (beside, learned)
 import Test.Hspec
 
 data Case = Case
@@ -39,7 +39,7 @@ spec = describe "what members are called" $
         [ (members c, got)
           | c <- cases
           , let names = learned "group" (says c) Nothing (members c) (mine c)
-                got = [Map.findWithDefault (T.take 10 m) m names | m <- members c]
+                got = [fromMaybe (T.take 10 m) (beside names m) | m <- members c]
           , got /= shown c
           ]
             `shouldBe` []

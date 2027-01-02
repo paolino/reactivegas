@@ -29,6 +29,7 @@ module Reactivegas.Page.Html
   , onShow
   , only
   , outermost
+  , ownName
   , password
   , passwordInUse
   , pick
@@ -64,7 +65,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Good, Line, View, offerOf, producerCalled, saysCalled)
+import Reactivegas.Model (Good, Line, View, officialName, offerOf, producerCalled, saysCalled)
 import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
@@ -380,3 +381,15 @@ rest c many = { many, button: button c.st Earlier }
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m
 shownLink link = HH.textarea [ HP.name "link", HP.value link, HP.readOnly true, HP.rows (if String.length link < 120 then 2 else 4) ]
+
+-- | Where the reader writes a name of their own for somebody or for a group,
+-- | with the way back to the official one.
+ownName :: forall m. State -> String -> String -> Html m
+ownName st key says = HH.div_
+  [ row [ field st ("name-" <> key) says, keyed [ "name-" <> key ] st (NameMember key) w.save ]
+  , slot case officialName st.names key of
+      Just official -> [ note (w.official official), row [ button st (UseOfficialName key) w.useOfficial ] ]
+      Nothing -> []
+  ]
+  where
+  w = st.words.members

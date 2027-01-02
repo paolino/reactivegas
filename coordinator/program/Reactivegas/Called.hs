@@ -3,7 +3,8 @@ Module: Reactivegas.Called
 Description: The names a group says, beside the reader's own
 
 The same rule as the page's (@learned@ in @web/src/Reactivegas/Model.purs@):
-a name the reader wrote stays; else a member goes by the name they said, and
+a name the reader wrote stays, with the official one shown beside it unless they
+chose not to see it; else a member goes by the name they said, and
 the group by the one an admin said. Whoever has
 no name goes by the first ten letters of their identifier.
 
@@ -15,6 +16,9 @@ letters of English and of its neighbours, whole, signs and pictures.
 -}
 module Reactivegas.Called (
     learned,
+    calling,
+    beside,
+    showOfficial,
     alike,
 ) where
 
@@ -41,12 +45,30 @@ learned ::
     Map Text Text ->
     Map Text Text
 learned gid said groupName members names =
-    foldl' learn names (mapMaybe labelled (apart (map start others)) <> [("group " <> gid, n) | Just n <- [groupName]])
+    foldl'
+        official
+        (foldl' learn names (mapMaybe labelled (apart (map start others)) <> [(groupKey, n) | Just n <- [groupName]]))
+        ([(member, officially (start member)) | member <- everybody] <> [(groupKey, groupName)])
   where
+    groupKey = "group " <> gid
     everybody = nub (members <> map fst said)
     others = filter (not . mine names) everybody
     -- those the reader named are shown so
-    fixed = [alike name | member <- everybody, mine names member, Just name <- [Map.lookup member names]]
+    fixed =
+        [ alike name
+        | member <- everybody
+        , mine names member
+        , Just own <- [Map.lookup member names]
+        , name <- own : [own <> " (" <> n <> ")" | Just n <- [officially (start member)], differs own n]
+        ]
+    -- one that can pass for something else has some of the identifier here too
+    officially Label{member, name, more} =
+        (\n -> if more == 0 then n else n <> " (" <> T.take 6 member <> ")") <$> name
+    -- the reader's own identity is "me", and has no other name to see
+    differs own n = own /= "me" && alike own /= alike n
+    official known (key, name) = case (name, Map.lookup key known) of
+        (Just n, Just own) | mine known key && differs own n -> Map.insert (officialKey key) n known
+        _ -> Map.delete (officialKey key) known
     start member =
         let name = lookup member said
          in Label{member, name, more = if maybe False (looksLikeAnother member) name then 1 else 0}
@@ -71,7 +93,41 @@ learned gid said groupName members names =
     mine known key = case Map.lookup key known of
         Nothing -> False
         now -> now /= Map.lookup (saidKey key) known
-    saidKey = ("said " <>)
+
+{- | The names, with one the reader gives to this key. The official name, written
+here, is not a name of theirs: the key goes by what is official again, also when
+that changes.
+-}
+calling :: Text -> Text -> Map Text Text -> Map Text Text
+calling key name names
+    | Map.lookup (officialKey key) names == Just name = Map.delete (officialKey key) (Map.insert (saidKey key) name given)
+    | otherwise = given
+  where
+    given = Map.insert key name names
+
+-- | Where the name last heard from the group is kept.
+saidKey :: Text -> Text
+saidKey = ("said " <>)
+
+{- | The name this key goes by, with the official one beside it where it is the
+reader's own, unless they chose not to see it.
+-}
+beside :: Map Text Text -> Text -> Maybe Text
+beside names key = shownOwn <$> Map.lookup key names
+  where
+    shownOwn own = case Map.lookup (officialKey key) names of
+        Just official | not (Map.member officialHidden names) -> own <> " (" <> official <> ")"
+        _ -> own
+
+-- | Show the official names beside the reader's own, or do not.
+showOfficial :: Bool -> Map Text Text -> Map Text Text
+showOfficial yes = if yes then Map.delete officialHidden else Map.insert officialHidden "1"
+
+officialHidden :: Text
+officialHidden = "official names hidden"
+
+officialKey :: Text -> Text
+officialKey = ("official " <>)
 
 -- | How somebody is shown: the name they said, and how much of the identifier.
 data Label = Label {member :: Text, name :: Maybe Text, more :: Int}
