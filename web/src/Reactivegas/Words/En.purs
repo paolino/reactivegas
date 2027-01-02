@@ -797,7 +797,7 @@ en =
       , olderSent: "The server had an older key of yours in this group: the newer one was sent again."
       , keyReplaced: "You replaced your key. The old one signs nothing any more, on any device. A file saved before is worth nothing now: save a new one."
       , copyHasKey: "The copy on the server has the new key already."
-      , identityHere: "Your identity is in this browser. The device before still signs as you too: if you lost it, go to Your identity and replace the key, then save a new file."
+      , identityHere: "Your identity is in this browser. The device before still signs as you too: if you lost it, go to Your identity and replace the key. A copy on the server gets the new key too; a file does not, so save a new one."
       , groupThere: "This group was already made: an earlier try did not hear back. These are its rules, whatever is chosen here now:"
       , groupUnnamed: "It has no name yet: write it again in the group's page."
       , memberThere: "You are a member of this group already: there is nothing to send."

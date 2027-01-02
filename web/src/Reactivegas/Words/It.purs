@@ -802,7 +802,7 @@ it =
       , olderSent: "Il server aveva una tua chiave vecchia in questo gruppo: quella nuova è stata mandata di nuovo."
       , keyReplaced: "Hai sostituito la tua chiave. Quella vecchia non firma più nulla, su nessun dispositivo. Un file salvato prima non vale più: salvane uno nuovo."
       , copyHasKey: "La copia sul server è già aggiornata con la chiave nuova."
-      , identityHere: "La tua identità è in questo browser. Anche il dispositivo di prima firma ancora come te: se l'hai perso, vai in La tua identità e sostituisci la chiave, poi salva un file nuovo."
+      , identityHere: "La tua identità è in questo browser. Anche il dispositivo di prima firma ancora come te: se l'hai perso, vai in La tua identità e sostituisci la chiave. Una copia sul server riceve anche lei la chiave nuova; un file no, quindi salvane uno nuovo."
       , groupThere: "Questo gruppo era già stato creato: un tentativo precedente non ha ricevuto risposta. Queste sono le sue regole, qualunque cosa sia scelta ora qui:"
       , groupUnnamed: "Non ha ancora un nome: scrivilo di nuovo nella pagina del gruppo."
       , memberThere: "Sei già un membro di questo gruppo: non c'è niente da mandare."

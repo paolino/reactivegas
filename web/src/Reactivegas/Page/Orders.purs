@@ -20,6 +20,7 @@ module Reactivegas.Page.Orders
 import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
+import Control.Alt ((<|>))
 import Data.Array as Array
 import Data.Either (Either(..))
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
@@ -220,11 +221,12 @@ orderPledging c p b offer =
   keys = map (quantityKey stem <<< _.code) offer.goods
 
 -- | What the reader ordered the last time something was bought from this producer,
+-- | in the purchase of the same name if there was one,
 -- | and a button that writes it in the boxes: they sign it, or not, as any order.
 -- | A code can be that of another good in another offer: only what has the same
 -- | code, the same name and the same measure is the same.
 lastTime :: forall m. Card -> Buy -> Offering -> String -> Array (Html m)
-lastTime c b offer stem = case Array.last (Array.mapMaybe mine c.view.over) of
+lastTime c b offer stem = case Array.last (Array.filter (\was -> was.purchase == b.purchase) before) <|> Array.last before of
   Nothing -> []
   Just was ->
     let
@@ -237,6 +239,7 @@ lastTime c b offer stem = case Array.last (Array.mapMaybe mine c.view.over) of
         <> (if Array.null again then [] else [ row [ button c.st (Quantity stem offer.goods [] (Object.fromFoldable again)) w.supply.sameAgain ] ])
   where
   w = c.words
+  before = Array.mapMaybe mine c.view.over
   mine o = do
     of' <- o.of
     lines <- map _.lines (Array.find (\x -> x.member == c.me) of'.orders)
