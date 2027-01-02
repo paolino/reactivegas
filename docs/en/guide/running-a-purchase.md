@@ -25,6 +25,10 @@ agreed elsewhere.
 From what a member asked for: press **Open the purchase** there. If you cancel it later,
 what was asked is there again for anybody.
 
+One you have made before, paid or cancelled: in **Purchases that are over** press **Open it
+again**. The name, the producer and their latest offer are written already: check them and say
+the two days.
+
 ## The vote of the admins {#vote}
 
 Open the purchase and ask for the vote: best at once, while the others order. The admins

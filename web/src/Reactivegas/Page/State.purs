@@ -75,6 +75,7 @@ module Reactivegas.Page.State
   , signName
   , tellName
   , signWritten
+  , signWrittenIf
   , start
   , prepare
   , Owner
@@ -384,6 +385,7 @@ data Action
   | AskVote Still String Target
   -- | Sign this, and when it is done empty these fields
   | SignWritten (Array String) (Words -> String) Json
+  | SignWrittenIf Still (Array String) (Words -> String) Json
   -- | So much of a good, in an order or a request: its fields, the goods, what
   -- | they started from, and what was written
   | Quantity String (Array Good) (Array Line) (Object String)
@@ -629,9 +631,13 @@ tellName name = do
 -- | Sign what these fields say. Done, they are emptied for the next one; what is
 -- | refused stays, to be changed, and so does what was typed meanwhile.
 signWritten :: forall o m. MonadAff m => Array String -> (Words -> String) -> Json -> Handler o m
-signWritten keys done payload = do
+signWritten = signWrittenIf (const Nothing)
+
+-- | The same, if the group still says what one saw.
+signWrittenIf :: forall o m. MonadAff m => Still -> Array String -> (Words -> String) -> Json -> Handler o m
+signWrittenIf still keys done payload = do
   before <- H.gets _.inputs
-  sign done payload
+  signShown still done payload
   after <- H.get
   let same key = Object.lookup key before == Object.lookup key after.inputs
   when (isNothing after.trouble) $

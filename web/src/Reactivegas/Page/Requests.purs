@@ -3,6 +3,7 @@
 module Reactivegas.Page.Requests
   ( askCard
   , latestOffer
+  , openFrom
   , offersOf
   , opens
   , requestCard
@@ -22,7 +23,7 @@ import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Model (Line, Offering, Request, View, offerOf, producerCalled)
+import Reactivegas.Model (Line, Offering, Request, View, buyOf, offerOf, producerCalled)
 import Reactivegas.Page.Days (askArrival, askLast)
 import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, listed, longField, note, only, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
@@ -31,6 +32,7 @@ import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Past (dayOver)
+import Reactivegas.Still as Still
 import Reactivegas.Supply (bare, portion, quantityKey)
 
 -- | The line of a request: who asked, and how many want it.
@@ -112,7 +114,7 @@ requestCard c r = card r.request
     | otherwise = ThenOpen (this <> [ "until" ]) (Type nameKey itsName)
   by = r.offer <|> map _.offer picked
   orders = isJust by
-  opening x = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWritten ([ nameKey, offerKey ] <> x.keys) _.done.opened
+  opening x = ThenOpen (purchaseThing (String.trim itsName) "") $ SignWrittenIf (Still.opening { name: c.name, reader: c.reader } r.producer (openFrom v r.producer)) ([ nameKey, offerKey ] <> x.keys) _.done.opened
     (money (opens { purchase: String.trim itsName, producer: r.producer, offer: by, request: Just r.request, closes: x.closes, arrives: x.arrives }))
 
 -- | The opening of a purchase. By an offer, ordering pledges what it comes to. The
@@ -200,6 +202,10 @@ askCard c = card w.supply.askFor
                   )
               )
           )
+
+-- | The names of the purchases open from this producer.
+openFrom :: View -> String -> Array String
+openFrom v producer = map _.purchase (Array.filter (\p -> maybe false (\b -> b.producer == producer) (buyOf v p.purchase)) v.money.purchases)
 
 -- | The last offer written for this producer whose days are not over.
 latestOffer :: View -> String -> Maybe String

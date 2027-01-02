@@ -35,7 +35,7 @@ import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, 
 import Reactivegas.Days (dayNamed, toCome)
 import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
-import Reactivegas.Page.Offers (chosen, picker)
+import Reactivegas.Page.Offers (chosen, inBox, picker)
 import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Part (purchaseThing)
 import Reactivegas.Page.Requests (wishesOf)
@@ -155,6 +155,7 @@ orderPledging c p b offer =
     -- before what was written in it, which would seem to stand
     , slot gone
     ]
+      <> [ slot (if open && Array.null base && want == Right [] then lastTime c b offer stem else []) ]
       <> (if open then [ slot (picker c stem offer.goods base) ] else [ isClosed c b ] <> map read standing)
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
       <> besides c b offer
@@ -216,6 +217,33 @@ orderPledging c p b offer =
     | v.admins == [ me ] = w.supply.moreCashOnlyAdmin
     | otherwise = w.supply.moreCashAdmin
   keys = map (quantityKey stem <<< _.code) offer.goods
+
+-- | What the reader ordered the last time something was bought from this producer,
+-- | and a button that writes it in the boxes: they sign it, or not, as any order.
+-- | A code can be that of another good in another offer: only what has the same
+-- | code, the same name and the same measure is the same.
+lastTime :: forall m. Card -> Buy -> Offering -> String -> Array (Html m)
+lastTime c b offer stem = case Array.last (Array.mapMaybe mine c.view.over) of
+  Nothing -> []
+  Just was ->
+    let
+      again = Array.mapMaybe (\l -> map (\g -> Tuple (quantityKey stem g.code) (inBox w g l.quantity)) (same was.goods l.code)) was.lines
+      gone = Array.filter (isNothing <<< same was.goods <<< _.code) was.lines
+      said = String.joinWith ", " <<< map (portion w was.goods)
+    in
+      [ note (w.supply.lastTime was.purchase (said was.lines)) ]
+        <> (if Array.null gone then [] else [ note (w.supply.notOffered (said gone)) ])
+        <> (if Array.null again then [] else [ row [ button c.st (Quantity stem offer.goods [] (Object.fromFoldable again)) w.supply.sameAgain ] ])
+  where
+  w = c.words
+  mine o = do
+    of' <- o.of
+    lines <- map _.lines (Array.find (\x -> x.member == c.me) of'.orders)
+    goods <- map _.goods (of'.offer >>= offerOf c.view)
+    if of'.producer == b.producer && not (Array.null lines) then Just { purchase: o.purchase, lines, goods } else Nothing
+  same goods code = do
+    then' <- Array.find (\g -> g.code == code) goods
+    Array.find (\g -> g.code == code && g.title == then'.title && g.measure == then'.measure) offer.goods
 
 -- | Whoever takes care of the purchase gives back the money of an order they
 -- | accepted, and the order goes with it.

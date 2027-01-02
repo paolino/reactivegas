@@ -653,6 +653,8 @@ type Words =
       -- a purchase that ended while one was writing an order in it
       , overMeanwhile :: String -> String
       , requestOpened :: String -> String
+      , openedMeanwhile :: String -> String -> String
+      , openedMeanwhileYou :: String -> String
       , requestGone :: String -> String
       , voteOver :: Boolean -> String
       , voteTakenBack :: String
@@ -749,6 +751,7 @@ type Words =
       , adminsChange :: String -> String
       , voted :: String
       , pending :: String
+      , pendingYours :: String
       , propose :: String
       -- the newer rules for the money, while the group is on older ones
       , newer :: String

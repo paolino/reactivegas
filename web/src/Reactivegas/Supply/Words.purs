@@ -171,6 +171,10 @@ type Words =
   , moreCashOnlyAdmin :: String
   , comesTo :: String -> String
   , orderAgain :: String
+  , openAgain :: String
+  , lastTime :: String -> String -> String
+  , sameAgain :: String
+  , notOffered :: String -> String
   , waitsFor :: String -> String
   , waitsForYou :: String
   , acceptedBy :: String -> String
@@ -443,6 +447,10 @@ en =
   , moreCashOnlyAdmin: "Order less. To put in more cash you need another admin, because nobody records their own: propose a member as admin in Group, under Members."
   , comesTo: \amount -> "This order comes to " <> amount <> ". You signed nothing: look at it, then order."
   , orderAgain: "You can order again."
+  , openAgain: "Open it again"
+  , lastTime: \purchase took -> "Last time, in “" <> purchase <> "”, you ordered: " <> took <> "."
+  , sameAgain: "Write the same again"
+  , notOffered: \what -> "Not in this offer: " <> what <> "."
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
   , waitsForYou: "Your order waits for you to accept it, above."
   , acceptedBy: \buyer -> buyer <> " accepted your order. If you change it, it has to be accepted again."
@@ -712,6 +720,10 @@ it =
   , moreCashOnlyAdmin: "Ordina di meno. Per mettere altri contanti serve un altro responsabile, perché nessuno registra i propri: proponi un membro come responsabile in Gruppo, sotto Membri."
   , comesTo: \amount -> "Questo ordine fa " <> amount <> ". Non hai firmato nulla: guardalo, poi ordina."
   , orderAgain: "Puoi ordinare di nuovo."
+  , openAgain: "Aprilo di nuovo"
+  , lastTime: \purchase took -> "L'ultima volta, in «" <> purchase <> "», avevi ordinato: " <> took <> "."
+  , sameAgain: "Riscrivi lo stesso"
+  , notOffered: \what -> "In questa offerta non c'è: " <> what <> "."
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
   , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."
   , acceptedBy: \buyer -> buyer <> " ha accettato il tuo ordine. Se lo cambi, va accettato di nuovo."

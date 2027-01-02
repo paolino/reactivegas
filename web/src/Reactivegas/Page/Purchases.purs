@@ -4,6 +4,7 @@ module Reactivegas.Page.Purchases
   , asksDays
   , hasScreen
   , newPurchase
+  , openAgain
   , partsFrom
   , pay
   , payable
@@ -40,9 +41,10 @@ import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, goneSaid, notReached, orders, takeOut, takenAway, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Parts (reasons)
-import Reactivegas.Page.Requests (offersOf, opens)
+import Reactivegas.Page.Requests (latestOffer, offersOf, openFrom, opens)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, fresh, inView, money, partKey, priceKey, signUnless)
+import Reactivegas.Past as Past
 import Reactivegas.Rules (ask)
 import Reactivegas.Server (Loaded)
 
@@ -459,6 +461,27 @@ voting c asker shown buyer question yes no =
       | otherwise -> [ w.vote.buyerCanCancel (name who) ]
     Nothing -> []
 
+-- | Open once more a purchase that is over, paid or cancelled: the questions of a new
+-- | one, with the name, the producer and their latest offer written already. What is
+-- | signed is an opening as any other.
+openAgain :: forall m. Card -> Past.Over -> Array (Html m)
+openAgain c o = case o.of of
+  Just was | c.admin, Array.any (\p -> p.producer == was.producer) (onTheList v), not (Array.any (\p -> p.purchase == o.purchase) v.money.purchases) ->
+    [ row
+        [ button c.st
+            ( ThenOpen [ "open" ] $ Fill
+                [ Tuple "purchase" o.purchase
+                , Tuple "purchase-producer" was.producer
+                , Tuple "purchase-offer" (fromMaybe "" (latestOffer v was.producer))
+                ]
+            )
+            c.words.supply.openAgain
+        ]
+    ]
+  _ -> []
+  where
+  v = c.view
+
 -- | Open a purchase from a producer on the list, by an offer if there is one:
 -- | what it is of, then until when one orders, then when the goods arrive.
 newPurchase :: forall m. Card -> Html m
@@ -488,13 +511,13 @@ newPurchase c = card w.purchase.openTitle
   w = c.words
   itsName = String.trim (typed st "purchase")
   producer = typed st "purchase-producer"
-  others = map _.purchase (Array.filter (\p -> maybe false (\b -> b.producer == producer) (buyOf c.view p.purchase)) c.view.money.purchases)
+  others = openFrom c.view producer
   offer = offerOf c.view (typed st "purchase-offer") >>= \o -> if o.producer == producer then Just o.offer else Nothing
   next
     | itsName == "" = Unwritten _.problem.purchaseName
     | producer == "" = Unwritten _.supply.problem.producer
     | otherwise = Open [ "open", "until" ]
-  opening x = ThenOpen (purchaseThing itsName "") $ SignWritten ([ "purchase", "purchase-producer", "purchase-offer" ] <> x.keys) _.done.opened
+  opening x = ThenOpen (purchaseThing itsName "") $ SignWrittenIf (Still.opening { name: c.name, reader: c.reader } producer others) ([ "purchase", "purchase-producer", "purchase-offer" ] <> x.keys) _.done.opened
     (money (opens { purchase: itsName, producer, offer, request: Nothing, closes: x.closes, arrives: x.arrives }))
 
 -- | Whether the questions after the first can be on the screen: what was

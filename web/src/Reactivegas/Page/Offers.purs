@@ -4,6 +4,7 @@ module Reactivegas.Page.Offers
   ( addGood
   , chosen
   , goodsList
+  , inBox
   , noDraft
   , offerCard
   , offerLine
@@ -110,7 +111,7 @@ picker c stem goods now =
   one g =
     let
       key = quantityKey stem g.code
-      standing = maybe "" (\l -> bareNumber (quantity w g.measure l.quantity)) (has g.code)
+      standing = maybe "" (\l -> inBox w g l.quantity) (has g.code)
     in
       HH.label [ cls "good" ]
         [ HH.span_ [ HH.text g.title, HH.small_ [ HH.text (price w g) ] ]
@@ -124,11 +125,14 @@ picker c stem goods now =
         , maybe (HH.text "") (\part -> HH.small_ [ HH.text part ])
             (readQuantity g.measure (fromMaybe standing (Object.lookup key st.inputs)) >>= partOfBox w g)
         ]
-  bareNumber = String.takeWhile (_ /= String.codePointFromChar ' ')
   sign = case _ of
     "gram" -> "kg"
     "millilitre" -> "l"
     _ -> "0"
+
+-- | A quantity as it is written in the box of a good, which says the measure.
+inBox :: Words -> Good -> Number -> String
+inBox w g = String.takeWhile (_ /= String.codePointFromChar ' ') <<< quantity w g.measure
 
 -- | What these fields say is wanted, or the good whose quantity is no number.
 chosen :: Card -> String -> Array Good -> Array Line -> Either Good (Array Line)

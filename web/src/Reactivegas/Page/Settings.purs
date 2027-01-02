@@ -473,11 +473,12 @@ rulesCard st v me = card w.rules.title $
   [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
     <> [ note w.settings.peopleNeed ]
-    <> [ slot if Array.any (\p -> isJust (p.change.mutation >>= _.config)) v.proposals then [ note w.rules.pending, row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
+    <> [ slot if not (Array.null waiting) then [ note (if me /= "" && Array.all (\p -> p.proposer == me) waiting then w.rules.pendingYours else w.rules.pending), row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
     <> (if may then [ folded w.rules.change form ] else if me == "" || Array.null v.presentAdmins then [] else [ note (w.rules.adminsChange (String.joinWith ", " (map (called st.names) v.presentAdmins))) ])
     <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where
   may = isAdmin v me
+  waiting = Array.filter (\p -> isJust (p.change.mutation >>= _.config)) v.proposals
 
   -- the money rules this page knows and the group is not on yet
   newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> (if bySpending v.rules.config then [] else [ w.rules.newerSharing ]) <> [ w.rules.newerProducers, w.rules.newerKept ])

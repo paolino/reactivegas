@@ -20,6 +20,10 @@ la pagina fa il conto. **Ordina e impegna** toglie quella cifra dal tuo conto e 
 parte per questo acquisto. Non puoi ordinare più di quello che hai sul conto: se non basta,
 la pagina dice quanto hai. Ordina meno, o prima dai altri contanti a un responsabile.
 
+Se hai già ordinato da quel produttore, la pagina dice che cosa avevi preso l'ultima volta.
+**Riscrivi lo stesso** riempie le caselle, con i prezzi di oggi: non ordini nulla finché non
+premi il pulsante che ordina.
+
 **Per cambiare idea** scrivi altre quantità e premi **Cambia l'ordine**: la differenza
 torna sul tuo conto, o ne esce. **Togli il tuo ordine** ti restituisce tutto, anche se era
 già stato accettato. Solo tu puoi cambiare il tuo ordine.

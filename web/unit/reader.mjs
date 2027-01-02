@@ -230,8 +230,9 @@ const read = (html, texts, stills, answers) => {
 // Said of somebody who cannot be the reader: the reader is not on the list of
 // whose cash to take, and nobody else's words are drawn on this page. What the
 // pledges come to is looked at when paying, and names nobody; and a purchase that
-// ended while one was writing is said of the purchase alone
-const unreachable = ["changed.holds", "changed.total", "changed.overMeanwhile", "changed.requestOpened", "changed.requestGone"];
+// ended while one was writing is said of the purchase alone. What others opened
+// meanwhile is looked at with a form that is filled in, which this view is not
+const unreachable = ["changed.openedMeanwhile", "changed.openedMeanwhileYou", "changed.holds", "changed.total", "changed.overMeanwhile", "changed.requestOpened", "changed.requestGone"];
 
 // The group of the check, and three more it can be
 const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));
