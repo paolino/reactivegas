@@ -37,6 +37,24 @@ and you can order again.
 If a purchase has no list of things, write an amount and press **Pledge**: what is bought
 with that money is agreed elsewhere.
 
+### With an AI assistant {#assistant}
+
+If you use an assistant such as ChatGPT or Claude, it can prepare your order from what you
+say in your own words. It cannot order: that is always your press of the button.
+
+1. In **Your order** open **Order with an AI assistant** and press **Copy the purchase**.
+2. Paste it to the assistant and say what you want: "pasta for two weeks, under 20 €, and keep
+   the flour I ordered".
+3. Copy its answer, paste it there and press **Put it in the order**. The boxes
+   fill in: look at them, then press the button that orders, as always.
+
+What you copy holds the goods, the prices, what you ordered here and how much you can spend.
+It holds no member's name. Whoever runs the assistant can read it.
+
+An assistant that runs on your computer can use the command line instead: with
+`reactivegas --draft` before an action it prints what would be signed, and signs nothing. For an
+order it also prints a link, which opens this page with the boxes filled in.
+
 ## When one can no longer order {#closed}
 
 There are two reasons, and the page says which:

@@ -16,6 +16,9 @@ spiegata. Le regole sui soldi cambiano solo in un gruppo i cui responsabili
   cosa, anche quando è finito. [Come decide il gruppo](decisions.md)
 - **Una decisione che aspetta** dice il giorno e l'ora in cui vale.
   [Come decide il gruppo](decisions.md)
+- **Ordinare con un assistente AI**: copi un acquisto, dici al tuo assistente che cosa vuoi e
+  incolli la sua risposta. Le caselle si riempiono, e il pulsante lo premi tu.
+  [Comprare](buying.md#assistant)
 - **Link corti** per gli inviti e per le richieste di entrare.
 
 ## 1 gennaio 2027

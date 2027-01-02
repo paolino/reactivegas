@@ -235,6 +235,8 @@ type State =
   , costs :: Object { lines :: Array Line, cost :: Number }
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
+  -- | The same for an order
+  , orderForAi :: Maybe String
   -- | How much of what was written about each purchase this browser has shown,
   -- | in which group; and of the one that is open, how much it had when it was
   -- | opened
@@ -403,6 +405,8 @@ data Action
   | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number, none :: Boolean }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
+  -- | Put an order that somebody else wrote in the boxes: nothing is signed
+  | ReadDraft Purchase
   | AddGood String
   | RemoveGood String String
   | NoDraft String
@@ -571,11 +575,16 @@ goTo part thing = do
   where
   opened = String.joinWith "/"
 
--- | What an AI is told to read offers with. Copying is allowed only straight
--- | from a press, so it is fetched as soon as the producers are in view.
+-- | What an AI is told to read offers with, or to prepare an order. Copying is
+-- | allowed only straight from a press, so it is fetched as soon as the producers,
+-- | or the purchases, are in view.
 readForAi :: forall o m. MonadAff m => Handler o m
-readForAi = H.get >>= \st -> when (st.part == Producers && isNothing st.forAi) $
-  liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
+readForAi = do
+  st <- H.get
+  when (st.part == Producers && isNothing st.forAi) $ fetched "/offer-for-ai.txt" \text -> _ { forAi = Just text }
+  when (st.part == Purchases && isNothing st.orderForAi) $ fetched "/order-for-ai.txt" \text -> _ { orderForAi = Just text }
+  where
+  fetched file with = liftAff (request (Browser.get file)) >>= either (const (pure unit)) (H.modify_ <<< with)
 
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m

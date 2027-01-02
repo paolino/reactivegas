@@ -10,7 +10,9 @@ module Reactivegas.Page.Orders
   , goneSaid
   , order
   , orderShown
+  , openDraft
   , orders
+  , readDraft
   , takeOut
   , takenAway
   , takesNow
@@ -20,6 +22,7 @@ module Reactivegas.Page.Orders
 
 import Prelude
 
+import Data.Argonaut.Core (stringifyWithIndent)
 import Data.Argonaut.Encode (encodeJson)
 import Control.Alt ((<|>))
 import Data.Array as Array
@@ -33,15 +36,16 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
+import Halogen.HTML.Properties as HP
 import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, closing, costOf, covered, decided, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, questionsOn, seenBy, uneven, mostPaid)
-import Reactivegas.Days (dayNamed, toCome)
+import Reactivegas.Days (dayNamed, lastDay, toCome)
 import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
-import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
-import Reactivegas.Page.Offers (chosen, inBox, picker)
+import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, longField, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed, typed)
+import Reactivegas.Page.Offers (chosen, inBox, picker, quantityTyped)
 import Reactivegas.Page.Opinions (thoughts)
-import Reactivegas.Page.Part (purchaseThing)
+import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Requests (wishesOf)
-import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
+import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, goTo, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
 import Reactivegas.Past as Past
 import Reactivegas.Rules (ask)
@@ -163,8 +167,10 @@ orderPledging c p b offer =
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
       <> besides c b offer
       <> (if open then [ note (canCome w has (has - at me v.money.accounts)) ] else [])
+      <> [ slot (if open && changed && not (Array.null standing) then [ note (w.supply.replaces (String.joinWith ", " (map (portion w offer.goods) standing))) ] else []) ]
       <> (if open then next else [])
       <> stands
+      <> (if open then [ assisted c p b offer { lines: standing, canSpend: max 0.0 has } ] else [])
   where
   { st, me, name } = c
   v = c.view
@@ -220,6 +226,83 @@ orderPledging c p b offer =
     | v.admins == [ me ] = w.supply.moreCashOnlyAdmin
     | otherwise = w.supply.moreCashAdmin
   keys = map (quantityKey stem <<< _.code) offer.goods
+
+-- | The same order through an assistant: what it is given, and its answer, which
+-- | goes in the boxes above and is signed from there as any order.
+assisted :: forall m. Card -> Purchase -> Buy -> Offering -> { lines :: Array Line, canSpend :: Number } -> Html m
+assisted { st, words: w } p b offer mine = folded w.supply.withAssistant
+  [ note w.supply.assistantDoes
+  , note w.supply.assistantSees
+  , row
+      [ case st.orderForAi of
+          Just how -> button st (Copy _.supply.copiedForAssistant (how <> "\n" <> shown)) w.supply.copyForAssistant
+          Nothing -> HH.a [ cls "button", HP.href "order-for-ai.txt", HP.target "_blank" ] [ HH.text w.supply.copyForAssistant ]
+      ]
+  , longField st (answerOf p) w.supply.assistantAnswer
+  , row [ button st (if String.trim (typed st (answerOf p)) == "" then Unwritten _.supply.problem.paste else ReadDraft p) w.supply.fillOrder ]
+  ]
+  where
+  shown = stringifyWithIndent 1 $ bare $ encodeJson
+    { purchase: p.purchase
+    , lastDay: map (lastDay w.code) b.closes
+    , arrives: b.arrives
+    , terms: offer.terms
+    , note: offer.note
+    , goods: offer.goods
+    , ordered: mine.lines
+    , canSpend: mine.canSpend
+    }
+
+answerOf :: Purchase -> String
+answerOf p = "assistant " <> stemOf p
+
+-- | Put the order of an assistant's answer in the boxes. It is the whole order:
+-- | what it does not name is emptied. Nothing is signed.
+readDraft :: forall o m. MonadAff m => Purchase -> Handler o m
+readDraft p = do
+  text <- H.gets \st -> typed st (answerOf p)
+  orderIn text \name lines ->
+    if name /= p.purchase then complain \w -> w.supply.otherPurchase name
+    else fill p.purchase lines
+
+-- | The same for a draft that came in a link: the order it is for is opened.
+openDraft :: forall o m. MonadAff m => String -> Handler o m
+openDraft text = orderIn text \name lines -> do
+  goTo Purchases (purchaseThing name "order")
+  fill name lines
+
+-- | The one order a draft holds, or why there is none.
+orderIn :: forall o m. MonadAff m => String -> (String -> Array Line -> Handler o m) -> Handler o m
+orderIn text go = do
+  r <- liftAff (ask (encodeJson { ask: "drafted", text }))
+  case r >>= decoded of
+    Left _ -> complain _.supply.notADraft
+    Right (draft :: { steps :: Array { data :: Maybe { t :: String, purchase :: Maybe String, lines :: Maybe (Array Line) } } }) ->
+      case Array.filter (\e -> e.t == "order") (Array.mapMaybe _."data" draft.steps) of
+        [ { purchase: Just name, lines: Just lines } ] -> go name lines
+        _ -> complain _.supply.noOrderThere
+
+-- | Write these lines, and nothing else, in the boxes of the order.
+fill :: forall o m. MonadAff m => String -> Array Line -> Handler o m
+fill name lines = do
+  st <- H.get
+  inView >>= traverse_ \entry -> case found =<< st.loaded of
+    Nothing -> complain _.changed.gone
+    Just { v, p, b, offer } -> case Array.filter (\x -> not (Array.any (\g -> g.code == x.code) offer.goods)) lines of
+      [] -> do
+        H.modify_ \s -> s { inputs = Object.delete (answerOf p) s.inputs }
+        quantityTyped (stemOf p) offer.goods (fromMaybe (ordered b entry.identity) (map _.lines (Object.lookup name v.wished)))
+          (Object.fromFoldable (map (boxed st.words p) offer.goods))
+        H.modify_ _ { noted = Just { refused: false, what: if Array.null lines then _.supply.emptied else _.supply.filled } }
+      unknown -> complain \w -> w.supply.unknownCodes (String.joinWith ", " (map _.code unknown))
+  where
+  found l = do
+    p <- Array.find (\x -> x.purchase == name) l.view.money.purchases
+    b <- buyOf l.view name
+    offer <- offerOf l.view =<< b.offer
+    if takesNow b then Just { v: l.view, p, b, offer } else Nothing
+  boxed w p g = Tuple (quantityKey (stemOf p) g.code)
+    (maybe "" (inBox w g <<< _.quantity) (Array.find (\x -> x.code == g.code) lines))
 
 -- | What the reader ordered the last time something was bought from this producer,
 -- | in the purchase of the same name if there was one,

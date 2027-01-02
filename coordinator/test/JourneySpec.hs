@@ -254,6 +254,15 @@ main = hspec $ do
             says w "anna" ["money", "deposit", "bruno", "10"] "deposited"
             says w "anna" ["money", "deposit", "carla", "10"] "deposited"
             says w "anna" ["purchase", "open", "flour", "--from", "mill", "--until", "2099-12-31", "--by", "spring"] "open for orders"
+            -- written down for somebody else to sign, it changes nothing; what
+            -- the rules refuse is not written down
+            written <- output w "bruno" ["--draft", "purchase", "order", "flour", "farina=1.5kg", "eggs=6"]
+            written `shouldSatisfy` ("{\"data\":{\"lines\":[" `isInfixOf`)
+            written `shouldSatisfy` ("\"purchase\":\"flour\"" `isInfixOf`)
+            written `shouldSatisfy` ("&draft=%7B%22" `isInfixOf`)
+            says w "bruno" ["purchase", "orders", "flour"] "Nobody has ordered yet."
+            refuses w "bruno" ["--draft", "purchase", "order", "flour", "farina=999kg"] "The account does not hold enough"
+            refuses w "bruno" ["--draft", "group", "leave"] "This command has no draft"
             says w "bruno" ["purchase", "order", "flour", "farina=1.5kg", "eggs=6"] "farina 1.5kg, eggs 6, 3.85 €."
             -- the purchase is talked about, also once it is over, and who
             -- reads it finds how to reach who opened it

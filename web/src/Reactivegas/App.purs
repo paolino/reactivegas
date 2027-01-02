@@ -44,7 +44,7 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCa
 import Reactivegas.Page.Joining (Opened, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
-import Reactivegas.Page.Orders (order, orderShown, tookIt)
+import Reactivegas.Page.Orders (openDraft, order, orderShown, readDraft, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Days (arriving)
@@ -135,6 +135,7 @@ blank =
   , drafts: Object.empty
   , costs: Object.empty
   , forAi: Nothing
+  , orderForAi: Nothing
   , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
   , manual: Object.empty
@@ -224,7 +225,10 @@ act = case _ of
       -- before the page writes its own address over it
       when opened.unheard (liftEffect Browser.stays)
       remember opened
+      -- the page writes its own address over that of the link
+      drafted <- liftEffect Browser.addressDraft
       start
+      when (drafted /= "") (working (openDraft drafted))
       -- the answers for a new group may be from before the page was closed
       Settings.askElectionTime "start wait"
       arrive opened
@@ -425,6 +429,7 @@ act = case _ of
   Order purchase pledging -> order purchase pledging
   OrderPledging purchase shown -> orderShown purchase shown
   ReadOffer producer -> working (readOffer producer)
+  ReadDraft purchase -> working (readDraft purchase)
   AddGood producer -> addGood producer
   RemoveGood producer code -> removeGood producer code
   NoDraft producer -> noDraft producer
@@ -489,6 +494,7 @@ linked = do
   else if link.here || isJust st.owner then liftEffect Browser.openAgain
   else do
     asked <- liftEffect Browser.helpAsked
+    drafted <- liftEffect Browser.addressDraft
     opened <- openLink
     -- only now: what was going on when the link was tapped may end while the
     -- server is asked, and would put its own address over the link
@@ -504,6 +510,7 @@ linked = do
           for_ opened.view \at -> goTo at.part at.thing
           refresh
           look
+          when (drafted /= "") (openDraft drafted)
         arrive opened
 
 -- | What a short link says is asked of the server: until it answers, the page

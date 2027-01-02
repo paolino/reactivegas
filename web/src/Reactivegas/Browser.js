@@ -132,6 +132,10 @@ export const addressView = () => {
   }
 };
 
+// What an assistant wrote for its person to sign, in the link it gave them. The
+// address the page writes does not keep it.
+export const addressDraft = () => new URLSearchParams(location.hash.slice(1)).get("draft") ?? "";
+
 // Each screen one goes to is an entry of the browser's history, so that its
 // back button, and the phone's, goes to the screen before. An entry says which
 // screen it is of, the one before it, and a number that grows along the history.

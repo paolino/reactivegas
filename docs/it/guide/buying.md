@@ -35,6 +35,24 @@ Non devi fare altro. Se lo rifiuta i soldi tornano sul tuo conto, e puoi ordinar
 Se un acquisto non ha un elenco di cose, scrivi una cifra e premi **Impegna**: che cosa si
 compra con quei soldi lo decidete altrove.
 
+### Con un assistente AI {#assistant}
+
+Se usi un assistente come ChatGPT o Claude, può prepararti l'ordine da quello che gli dici a
+parole tue. Non può ordinare: quello lo fai sempre tu, premendo il pulsante.
+
+1. In **Il tuo ordine** apri **Ordina con un assistente AI** e premi **Copia l'acquisto**.
+2. Incollalo all'assistente e digli che cosa vuoi: "pasta per due settimane, sotto i 20 €, e
+   tieni la farina che avevo ordinato".
+3. Copia la sua risposta, incollala lì e premi **Mettila nell'ordine**. Le caselle
+   si riempiono: guardale, poi premi il pulsante che ordina, come sempre.
+
+Quello che copi contiene le cose in vendita, i prezzi, quello che hai ordinato qui e quanto puoi
+spendere. Non contiene il nome di nessuno. Chi gestisce l'assistente può leggerlo.
+
+Un assistente che gira sul tuo computer può usare invece la riga di comando: con
+`reactivegas --draft` prima di un'azione scrive che cosa si firmerebbe, e non firma niente. Per
+un ordine scrive anche un link, che apre questa pagina con le caselle già piene.
+
 ## Non si può più ordinare {#closed}
 
 Succede per due motivi, e la pagina dice quale:

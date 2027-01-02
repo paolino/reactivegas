@@ -16,6 +16,8 @@ explained. The rules about money change only in a group whose admins
   who voted what, also once it is over. [How the group decides](decisions.md)
 - **A decision that waits** says the day and the hour it takes effect.
   [How the group decides](decisions.md)
+- **Order with an AI assistant**: copy a purchase, tell your assistant what you want, and paste
+  its answer. The boxes fill in, and you press the button. [Buying](buying.md#assistant)
 - **Short links** for invitations and for requests to join.
 
 ## 1 January 2027
