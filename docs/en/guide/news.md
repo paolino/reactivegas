@@ -22,6 +22,22 @@ explained. The rules about money change only in a group whose admins
   the rules would leave the members no time to choose an admin.
 - **Rules say whose yes is missing**, and a proposal says when newer rules proposed beside it
   hold it already: then it can be withdrawn.
+- **The quantities you write** in an order stay there if the page is read again, until you
+  close it or the order is sent.
+- **Who leaves or is removed** closes what they had proposed: the page lists it before.
+- **Cash between admins** says what the group's cash is made of: the members' accounts, what is
+  set aside in purchases and the common fund. [Money](money.md)
+- **Below zero** the common fund says how much is missing, and how the cash somebody still holds
+  brings it up again. [Money](money.md)
+- **New rules** to approve say how long the members would have to choose an admin, if every admin
+  were silent.
+- **After a no**, while the admins are voting again on a purchase, only whoever opened it can cancel it.
+- **A list of movements** says how many there are and how many you are reading.
+- **Who can do it** is said where you look for it: who opens a purchase, and who adds somebody,
+  also who was here before.
+- **Leaving the group** says from the start which purchases of yours are cancelled, and once you
+  have left, what cash of the group is still in your hands. [Leaving or being removed](leaving.md)
+- **You are silent** says after how long, and that reading or writing in the chat is not signing.
 
 ## 1 January 2027
 

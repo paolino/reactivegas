@@ -123,6 +123,7 @@ it =
   , invite:
       { somebody: "Invita qualcuno"
       , forAll: "Basta un link solo per tutti. Chi lo apre ne ha uno suo da rimandarti: un responsabile apre quello, qui, e aggiunge la persona."
+      , whoAdds: \names -> "Chi può aggiungere qualcuno adesso, anche chi c'era già: " <> names <> "."
       , invited: "Hai un invito in un gruppo"
       , invitedTo: \group -> "Hai un invito in " <> group
       , invitedBy: \by -> by <> " ti invita."
@@ -454,7 +455,7 @@ it =
       }
   , account:
       { title: "Il tuo conto"
-      , stalled: "La cassa comune è sotto zero: non escono soldi fino a una donazione."
+      , stalled: \missing -> "Alla cassa comune mancano " <> missing <> ". Finché non torna sopra zero nessuno può ordinare, pagare o riavere soldi. Se qualcuno tiene dei contanti del gruppo, un responsabile li registra sul conto di un membro, e quel membro li dà alla cassa comune."
       , outside: "Non sei un membro di questo gruppo"
       , setAside: \money -> "Impegnati in acquisti non ancora pagati, e non più su questo conto: " <> money <> "."
       , youHold: \cash -> "Tieni " <> cash <> " di contanti del gruppo: banconote che hai in mano per gli altri."
@@ -464,7 +465,7 @@ it =
       , recordedBy: \names -> "Adesso può registrarli: " <> names <> "."
       , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri in Gruppo la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
-      , silent: "Sei rimasto in silenzio: i voti non ti aspettano finché non firmi qualcosa: un ordine, un voto, o solo Torna a contare. Quello che avevi già votato conta ancora."
+      , silent: "Sei rimasto in silenzio: i voti non ti aspettano finché non firmi qualcosa: un ordine, un voto, o solo Torna a contare. Leggere la pagina o scrivere nella chat non è firmare. Quello che avevi già votato conta ancora."
       , present: "Torna a contare"
       , presentTitle: "Sei in silenzio"
       , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro sotto Membri, in Gruppo, e proponilo."
@@ -572,7 +573,7 @@ it =
       , collect: "Registra i contanti del gruppo che ti ha dato"
       , over: \admin held amount -> admin <> " tiene " <> held <> " di contanti del gruppo, e stai registrando " <> amount <> ". Non si registra nulla finché non confermi."
       , anyway: "Registra comunque"
-      , theirOwn: \admin where_ -> admin <> " è responsabile. Questi sono soldi suoi, per il suo conto. Per i contanti del gruppo, apri " <> where_ <> "."
+      , theirOwn: \admin where_ -> "Qui registri soldi di " <> admin <> ", sul suo conto. Solo se sono contanti del gruppo, che " <> admin <> " tiene da responsabile, usa invece " <> where_ <> "."
       }
   , between:
       { title: "Contanti tra responsabili"
@@ -582,6 +583,7 @@ it =
       , gave: "Registra sempre chi riceve. Se i contanti li hai dati tu, non scrivere niente qui: li segna l'altro responsabile, dalla sua pagina."
       , onlyYou: "Sei l'unico responsabile: non c'è nessuno a cui passare i contanti del gruppo."
       , pocket: \amount -> "ha messo " <> amount <> " di tasca sua"
+      , madeOf: \m -> "In tutto " <> m.all <> ". Sono i conti dei membri, " <> m.accounts <> ", quello che è impegnato negli acquisti, " <> m.aside <> ", e la cassa comune, " <> m.fund <> "."
       }
   , fund:
       { title: "Cassa comune"
@@ -601,6 +603,7 @@ it =
       , partFor: \name amount -> name <> ": " <> amount
       , tooLittle: \amount -> amount <> " non bastano per darne a tutti: restano nella cassa comune. Quello che avete speso conta per la prossima volta."
       , nothingBought: \amount -> "Nella cassa ci sono " <> amount <> ", e si dividono secondo quanto ha speso ognuno. Dall'ultima volta nessun acquisto è stato pagato: per ora non c'è nulla da dividere."
+      , belowZero: "Non c'è nulla da dividere finché la cassa comune è sotto zero."
       , nothingToShare: "Ora non c'è nulla da dividere: la cassa è vuota, o nessuno ha comprato nulla dall'ultima volta."
       , adminsAsk: "Un responsabile può chiedere ai responsabili di votarlo."
       , askSharing: "Chiedi ai responsabili di dividerla"
@@ -653,6 +656,8 @@ it =
       , proposerNotCounted: \name -> "L'ha proposta " <> name <> ": il suo sì conta solo finché non c'è un altro responsabile attivo, e adesso c'è."
       , proposerApart: "Chi l'ha proposta non conta fra chi approva."
       , sayingNo: "Non sei d'accordo? Non approvare, e dillo agli altri: senza abbastanza approvazioni non cambia niente."
+      , endWith: \name list -> "Quello che ha proposto " <> name <> " si chiude senza effetto: " <> list <> ". Un altro può proporlo di nuovo."
+      , endWithYou: \list -> "Quello che hai proposto si chiude senza effetto: " <> list <> ". Un altro può proporlo di nuovo."
       , oneMore: "Con un responsabile in più può servire un sì in più anche per le altre proposte aperte, comprese quelle che stanno per avere effetto."
       , waitsFor: \n names -> (if n == 1 then "Serve ancora 1 approvazione. Può venire da: " else "Servono ancora " <> show n <> " approvazioni. Possono venire da: ") <> names <> "."
       , quiet: \who day wait -> who <> " non fa niente nel gruppo da più di un giorno. Se continua così, dopo " <> Past.theDay day <> " non si aspetta più: la decisione prende altro tempo, " <> wait <> ", e poi passa se basta chi resta."
@@ -714,8 +719,8 @@ it =
       , notMemberYou: "Non sei più nel gruppo."
       , notAdmin: \name -> name <> " non è più responsabile."
       , notAdminYou: "Non sei più responsabile."
-      , adminCounts: \name -> name <> ", responsabile, conta di nuovo."
-      , adminCountsYou: "Tu, responsabile, conti di nuovo."
+      , adminCounts: \name -> name <> " è responsabile e non è in silenzio: decidono di nuovo i responsabili."
+      , adminCountsYou: "Sei responsabile e non sei in silenzio: decidono di nuovo i responsabili."
       , alreadyAdmin: \name -> name <> " è già responsabile."
       , alreadyAdminYou: "Sei già responsabile."
       , withdrawn: \name -> "L'ha ritirata " <> name <> "."
@@ -783,7 +788,7 @@ it =
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
       , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se lasci il gruppo vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile, e aspetta che li registri."
       , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se lasci il gruppo restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
-      , leavingPurchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
+      , leavingPurchases: \names -> "Se lasci il gruppo, gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> ". Se devono andare avanti, prima pagali."
       , leavingPledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> ". Se uno torna indietro quando non sei più tra i membri, va alla cassa comune."
       , leavingPledgedHow: \who -> "Per togliere prima un ordine vai in Acquisti. Se gli ordini sono chiusi li può riaprire " <> who <> "; se la merce si compra a scatole intere, sentitevi prima."
       , leaveChanged: "Nel frattempo è cambiato quello che succede se lasci il gruppo. Leggi le nuove cifre e conferma di nuovo."
@@ -791,6 +796,7 @@ it =
       , stay: "Resta"
       , leavingStale: "Da quando hai aperto questa domanda, quello che succede se lasci il gruppo è cambiato."
       , leavingReread: "Mostra com'è adesso"
+      , leavingOpinions: \producers -> "Si toglie anche quello che hai detto dei produttori: " <> producers <> "."
       , leavingAfter: "Da fuori non vedi più il gruppo, nemmeno che cosa ha mosso il tuo conto. Se poi torni, quello che hai speso finora non conta quando si divide la cassa comune."
       , leavingNothing: "Sul tuo conto non c'è niente: se lasci il gruppo non passa nulla alla cassa comune."
       , leavingBack: \amount -> "Di questi, " <> amount <> " sono impegnati adesso, e tornano sul conto perché con te finisce quell'ordine o quell'acquisto."
@@ -859,6 +865,8 @@ it =
       , present: "Conti di nuovo."
       , left: "Hai lasciato il gruppo."
       , leftFund: \amount -> "Alla cassa comune sono passati " <> amount <> " dal tuo conto."
+      , leftCash: \cash -> "Hai ancora in mano " <> cash <> " di contanti del gruppo, che mancano alla cassa comune: dalli a un responsabile."
+      , leftPurchases: \names -> "Annullati, con gli impegni restituiti: " <> names <> "."
       , putAway: "Hai tolto il gruppo dal tuo elenco. Se ci rientri, torna da solo."
       , requestReady: "Manda la tua richiesta a un responsabile del gruppo, che con essa può aggiungerti."
       , olderRequest: "L'identità conservata qui per questo gruppo era di una versione precedente, perciò ne è stata creata una nuova: il tuo identificativo è cambiato. Manda a un responsabile la nuova richiesta, non una di prima."
@@ -1010,6 +1018,7 @@ it =
       , needsYou: "Tocca a te"
       , yourMoney: "i tuoi soldi"
       , nothingOpen: "Nessun acquisto aperto."
+      , whoOpens: \names -> "Un acquisto lo apre un responsabile. Chiedi a uno di loro: " <> names <> "."
       , openNow: "Aperti adesso"
       , more: "Altro"
       , close: "Chiudi"

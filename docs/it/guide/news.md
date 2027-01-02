@@ -22,6 +22,22 @@ spiegata. Le regole sui soldi cambiano solo in un gruppo i cui responsabili
   regole non lascerebbero ai membri il tempo di scegliere un responsabile.
 - **Le regole dicono di chi manca il sì**, e una proposta dice quando delle regole più nuove,
   proposte accanto, la comprendono già: allora si può ritirare.
+- **Le quantità che scrivi** in un ordine restano se la pagina viene riletta, finché non la
+  chiudi o non mandi l'ordine.
+- **Chi esce o viene tolto** chiude quello che aveva proposto: la pagina lo elenca prima.
+- **Contanti tra responsabili** dice di che cosa sono fatti i contanti del gruppo: i conti dei
+  membri, quello che è impegnato negli acquisti e la cassa comune. [I soldi](money.md)
+- **Sotto zero** la cassa comune dice quanto manca, e come i contanti che qualcuno tiene ancora la
+  fanno tornare su. [I soldi](money.md)
+- **Le regole nuove** da approvare dicono quanto tempo avrebbero i membri per scegliere un
+  responsabile, se tutti fossero in silenzio.
+- **Dopo un no**, mentre i responsabili rivotano un acquisto, può annullarlo solo chi l'ha aperto.
+- **Un elenco di movimenti** dice quanti sono e quanti ne stai leggendo.
+- **Chi può farlo** è scritto dove lo cerchi: chi apre un acquisto, e chi aggiunge una persona,
+  anche se c'era già stata.
+- **Lasciare il gruppo** dice dall'inizio quali acquisti tuoi vengono annullati e, una volta
+  uscito, quali contanti del gruppo hai ancora in mano. [Andarsene o essere tolti](leaving.md)
+- **Sei in silenzio** dice dopo quanto tempo, e che leggere o scrivere nella chat non è firmare.
 
 ## 1 gennaio 2027
 

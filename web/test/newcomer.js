@@ -129,6 +129,8 @@ async (page, asking, allow, people, T) => {
   await add(anna, brunos, T.adding.noIntroduction);
   await admitted(bruno);
   await must("an empty account does not say how money gets there", () => shows(bruno, T.account.title, T.account.putMoney));
+  await must("a member is not told who adds somebody", () => card(bruno, T.members.title).getByText(T.invite.whoAdds("|").split("|")[0]).first().waitFor({ timeout: 8000 }));
+  await must("a member is not told who opens a purchase", () => bruno.p.getByText(T.parts.whoOpens("|").split("|")[0]).first().waitFor({ timeout: 8000 }));
 
   // a purchase is called by its name everywhere, so it has one
   await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("  ");

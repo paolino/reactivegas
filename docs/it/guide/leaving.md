@@ -38,6 +38,9 @@ elenco**. Se un giorno ci rientri, torna da solo.
   Un altro responsabile li prende in consegna prima, in **Contanti tra responsabili**.
 - Chi ha pagato di tasca sua per il gruppo si faccia dare prima i contanti da un altro
   responsabile: altrimenti quel credito resta alla cassa comune.
+- Quello che ha proposto ed è ancora aperto si chiude con lui: un altro può proporlo di nuovo. La
+  pagina lo elenca prima che esca, e prima che i responsabili lo tolgano.
+- Si toglie anche quello che ha detto dei produttori: se torna, può dirlo di nuovo.
 - Se chi non è più responsabile consegna i contanti più tardi, il responsabile che li riceve
   li registra sul conto di un membro, e quel membro preme **Dai alla cassa comune**.
 

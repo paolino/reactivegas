@@ -41,7 +41,7 @@ const change = (t, member) => ({ t: "group", mutation: just({ t, member: member 
 const because = (why, who) => ({ why, who: just(who) });
 // each said of the reader, and of somebody else
 const either = [reader, bruno];
-const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: n === 2 ? [] : [reader, bruno], needs: n === 2 ? 0 : 1 + n % 2, othersDecide: n === 0, moot, noElection: n === 8 });
+const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: n === 2 ? [] : [reader, bruno], needs: n === 2 ? 0 : 1 + n % 2, othersDecide: n === 0, moot, noElection: n === 8, electionTime: n === 7 ? just(82800) : nothing });
 const proposals = [
   change("remove", reader), change("remove", bruno), change("revoke", reader), change("revoke", bruno),
   change("grant", reader), change("grant", carla), change("elect", reader), change("elect", carla),

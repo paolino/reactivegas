@@ -31,7 +31,9 @@ Un responsabile ha due tipi di soldi, che la pagina tiene separati:
 **Registra contanti** è per i soldi di un membro, e cambia il conto di quel membro.
 **Contanti tra responsabili** non cambia il conto di nessuno. Un responsabile che paga
 un fornitore con più di quello che tiene ha messo il resto di tasca sua: la pagina
-dice quanto, finché i contanti che riceve e registra non lo coprono.
+dice quanto, finché i contanti che riceve e registra non lo coprono. Sotto l'elenco la pagina dice
+di che cosa sono fatti tutti quei contanti: i conti dei membri, quello che è impegnato
+negli acquisti e la cassa comune. La somma è sempre uguale ai contanti.
 
 ## Una cifra registrata sbagliata {#mistake}
 
@@ -105,3 +107,7 @@ finché i responsabili non adottano le nuove: vedi
 Finché la cassa comune è sotto zero, nessun impegno nuovo si può fare o accettare,
 nessun acquisto si può pagare e niente si può restituire. Torna su quando i
 membri le danno qualcosa.
+
+Di solito succede perché un responsabile è uscito tenendo ancora dei contanti del gruppo. Quei
+contanti non sono persi se qualcuno li ha: un responsabile li registra sul conto di un membro, e quel
+membro preme **Dai alla cassa comune**. Vedi [Andarsene o essere tolti](leaving.md#money).

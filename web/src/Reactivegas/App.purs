@@ -39,12 +39,12 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Kept as Kept
 import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
-import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
+import Reactivegas.Page.Decisions (decisionsCard, notCountedCard, proposalsOf)
 import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
 import Reactivegas.Page.Joining (Opened, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
-import Reactivegas.Page.Orders (order, orderShown, tookIt)
+import Reactivegas.Page.Orders (keepBoxes, order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Days (arriving)
@@ -134,6 +134,7 @@ blank =
   , chosenGroup: Nothing
   , drafts: Object.empty
   , costs: Object.empty
+  , boxes: Nothing
   , forAi: Nothing
   , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
@@ -160,7 +161,7 @@ handleAction action = do
   -- the answer to the last button goes when the next one is pressed
   when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing }
   before <- H.get
-  act action *> matchCaption *> meetInviter *> Alerts.keepTelling
+  act action *> keepBoxes before *> matchCaption *> meetInviter *> Alerts.keepTelling
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
   Settings.readRules
@@ -413,7 +414,13 @@ act = case _ of
   LeaveNow shown -> inView >>= traverse_ \entry ->
     signUnless
       (\l -> if departure l.view entry.identity == shown then Nothing else Just _.group.leaveChanged)
-      (\w -> w.done.left <> if shown.account > 0.0 then " " <> w.done.leftFund (w.amount shown.account) else "")
+      ( \w -> String.joinWith " "
+          ( [ w.done.left ]
+              <> (if shown.account > 0.0 then [ w.done.leftFund (w.amount shown.account) ] else [])
+              <> (if shown.cash > 0.0 then [ w.done.leftCash (w.amount shown.cash) ] else [])
+              <> (if Array.null shown.purchases then [] else [ w.done.leftPurchases (String.joinWith ", " shown.purchases) ])
+          )
+      )
       (encodeJson { t: "leave" })
   Sign done payload -> sign done payload
   Unwritten why -> complain why
@@ -1581,6 +1588,8 @@ groupPage kept reader l =
                 )
               <> titled w.parts.openNow (map (purchaseLine c) shared.no)
               <> (if Array.null v.money.purchases then [ note w.parts.nothingOpen ] else [])
+              -- who looks for the button that opens one is told whose it is
+              <> (if admin || me == "" || Array.null v.presentAdmins then [] else [ note (w.parts.whoOpens (listed c v.presentAdmins)) ])
               <> titled w.supply.requests (map (requestLine c) waited)
               <> titled w.parts.more
                 ( (if me == "" then [] else [ line [ "ask" ] w.supply.askFor "" "" ])
@@ -1739,7 +1748,7 @@ groupPage kept reader l =
   c = { st, view: v, me, admin, name, words: w, reader, group: l.group }
 
   stalled = HH.p [ cls "trouble" ]
-    [ HH.text w.account.stalled ]
+    [ HH.text (w.account.stalled (w.amount (negate v.money.commonFund))) ]
 
   -- a slow server is not said to be gone while it is still being asked
   ownCard = card (if st.busy then w.kept.notYet else w.kept.title)
@@ -1891,6 +1900,7 @@ groupPage kept reader l =
 
   absentCard = card w.account.presentTitle
     [ note w.account.silent
+    , slot if admin then [ note (w.settings.silentAfter (duration w v.rules.config.silence)) ] else []
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
 
@@ -1969,6 +1979,13 @@ groupPage kept reader l =
                     ]
                 )
               <>
+                map note (proposalsOf c me)
+              <>
+                ( case Array.filter (\k -> Array.any (\o -> o.author == me) k.opinions) (fromMaybe [] v.supply.written) of
+                    [] -> []
+                    some -> [ note (w.group.leavingOpinions (String.joinWith ", " (map (producerCalled v <<< _.producer) some))) ]
+                )
+              <>
                 [ note w.group.leavingAfter
                 , row
                     -- nobody says yes to figures that are no longer so
@@ -1976,7 +1993,13 @@ groupPage kept reader l =
                     , button st (Leaving Nothing) w.group.stay
                     ]
                 ]
-          Nothing -> [ note w.group.leaveFirst, row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
+          Nothing ->
+            [ note w.group.leaveFirst
+            , slot case (departure v me).purchases of
+                [] -> []
+                names -> [ note (w.group.leavingPurchases (String.joinWith ", " names)) ]
+            , row [ danger st (Leaving (Just (departure v me))) w.group.leave ]
+            ]
       )
       <> instead w [ May.leave v me ]
 

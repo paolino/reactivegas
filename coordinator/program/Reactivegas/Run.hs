@@ -129,7 +129,7 @@ import Reactivegas.Options qualified as Options
 import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, cashHistory, describe, noElection, notOpen, purchaseHistory, report, spans, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, cashHistory, describe, noElection, notOpen, proposedBy, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
 import Reactivegas.Rows (Row (..), ofAccount, ofCash, overs, oversOf, rowsOf)
@@ -1785,6 +1785,11 @@ inGroup folder h = \case
         unless yes $ do
             seen <- see a
             let Departure _ _ _ staying = departure (viewOf (latest seen)) (identity (held (me a))) (money seen)
+                ending = proposedBy (my a) (called h) (latest seen) (my a)
+            unless (null ending) . T.putStrLn $
+                "What you have proposed ends without effect: " <> T.intercalate "; " ending <> ". Another can propose it again."
+            let said = [Producers.recordName (Producers.knownRecord k) | k <- Producers.everyone (Reading.supply (within seen)) (Reading.notebook (within seen)), any ((== my a) . Producers.opinionAuthor) (Producers.knownOpinions k)]
+            unless (null said) . T.putStrLn $ "What you said of the producers goes with you: " <> T.intercalate ", " said <> "."
             unless (null staying) $ do
                 T.putStrLn
                     ( "You have pledges in others' purchases, which stay in them: "
@@ -3027,7 +3032,7 @@ sharesNow h seen =
     ("The common fund holds " <> euros (Money.commonFund (money seen)) <> ".")
         : if worthSharing seen
             then "Shared out now, by what each member spent since the last time:" : partsShown h seen (Reading.sharingNow (within seen))
-            else [sentenceFor "nothingToShare" "nothingToShare"]
+            else [if Money.commonFund (money seen) < 0 then "There is nothing to share out while the common fund is below zero." else sentenceFor "nothingToShare" "nothingToShare"]
 
 -- | Would anybody get a cent if the admins were asked now?
 worthSharing :: Seen -> Bool

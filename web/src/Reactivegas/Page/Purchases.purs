@@ -214,7 +214,7 @@ purchaseCard c p =
                 else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ]
               ]
             <> instead w [ accepting, paying ]
-            <> (if c.admin && not isOwner then [ note (w.purchase.onlyOpener (them c p.referente)) ] else [])
+            <> (if c.admin && not isOwner && closingIt /= Offered then [ note (w.purchase.onlyOpener (them c p.referente)) ] else [])
       , lines st
           ( ( if not (hasScreen v me p "order") then []
               else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if isJust offer && over then w.days.closed else "") (if mine == 0.0 then "" else w.amount mine) ]

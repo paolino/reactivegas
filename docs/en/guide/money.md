@@ -31,7 +31,9 @@ An admin has two kinds of money, which the page keeps apart:
 **Record cash** is for a member's own money, and changes that member's account.
 **Cash between admins** changes no account. An admin who pays a supplier with more
 than they hold has paid the rest from their own pocket: the page says how much, until
-the cash they receive and record makes up for it.
+the cash they receive and record makes up for it. Under the list the page says what all
+that cash is made of: the members' accounts, what is set aside in purchases, and the
+common fund. The sum is always the same as the cash.
 
 ## A wrong amount was recorded {#mistake}
 
@@ -103,3 +105,7 @@ admins take the newer ones: see [Newer rules for the money](decisions.md#new-rul
 
 While the common fund is below zero, no new pledge can be made or accepted, no purchase
 can be paid, and no money can be given back. It comes up again when members give to it.
+
+It usually happens because an admin left with cash of the group still in hand. That cash is not
+lost if somebody has it: an admin records it on a member's account, and that member presses **Give
+to the common fund**. See [Leaving or being removed](leaving.md#money).

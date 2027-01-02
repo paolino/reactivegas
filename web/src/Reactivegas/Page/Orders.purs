@@ -8,6 +8,7 @@ module Reactivegas.Page.Orders
   , beforePaying
   , changedSince
   , goneSaid
+  , keepBoxes
   , order
   , orderShown
   , orders
@@ -20,34 +21,38 @@ module Reactivegas.Page.Orders
 
 import Prelude
 
+import Data.Argonaut.Core (stringify)
 import Data.Argonaut.Encode (encodeJson)
 import Control.Alt ((<|>))
 import Data.Array as Array
-import Data.Either (Either(..))
+import Data.Either (Either(..), hush)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.Number as Number
+import Data.String (Pattern(..))
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Effect.Aff.Class (class MonadAff, liftAff)
+import Effect.Class (liftEffect)
 import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
+import Reactivegas.Browser as Browser
 import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, closing, costOf, covered, decided, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, questionsOn, seenBy, uneven, mostPaid)
 import Reactivegas.Days (dayNamed, toCome)
 import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
-import Reactivegas.Page.Offers (chosen, inBox, picker)
+import Reactivegas.Page.Offers (chosen, inBox, picker, quantityTyped)
 import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Part (purchaseThing)
 import Reactivegas.Page.Requests (wishesOf)
-import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, fresh, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
 import Reactivegas.Past as Past
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
-import Reactivegas.Supply (asks, bare, boxesOf, linesOf, portion, quantity, quantityKey, totals, vatSaid)
-import Reactivegas.Talk (decoded)
+import Reactivegas.Supply (asks, bare, boxesOf, isQuantity, linesOf, portion, quantity, quantityKey, totals, vatSaid)
+import Reactivegas.Talk (decoded, parsed)
 import Reactivegas.Words (Words)
 
 -- | Whom it is from, by which offer, and the request it answers.
@@ -504,6 +509,34 @@ orderShown p shown = fresh \l -> do
       _, _ -> complain _.changed.gone
   where
   stem = stemOf p
+
+-- | The quantities written and not signed are kept until the tab is closed: a
+-- | page read again has them still, each group its own. Those of a purchase that is
+-- | over go with it: another may have its name.
+keepBoxes :: forall o m. MonadAff m => State -> Handler o m
+keepBoxes before = do
+  st <- H.get
+  for_ st.loaded \l -> do
+    let key = "boxes:" <> l.group
+    if st.boxes == Just l.group then
+      when (boxes l.view st /= maybe Object.empty (\was -> boxes was.view before) before.loaded) (liftEffect (Browser.tabSave key (stringify (encodeJson (boxes l.view st)))))
+    else do
+      held <- liftEffect (Browser.tabLoad key)
+      H.modify_ \s -> s
+        { boxes = Just l.group
+        , inputs = Object.union (if isNothing s.boxes then s.inputs else Object.filterKeys (not <<< isQuantity) s.inputs)
+            (fromMaybe Object.empty (held >>= (hush <<< parsed)))
+        }
+      -- and what they come to is worked out again
+      now <- H.get
+      for_ l.view.money.purchases \p -> for_ (buyOf l.view p.purchase) \b -> for_ (b.offer >>= offerOf l.view) \offer -> do
+        let stem = stemOf p
+        when (Array.any (\g -> Object.member (quantityKey stem g.code) now.inputs) offer.goods) $ inView >>= traverse_ \entry ->
+          quantityTyped stem offer.goods (maybe (ordered b entry.identity) _.lines (Object.lookup p.purchase l.view.wished)) Object.empty
+  where
+  boxes v st = Object.filterKeys (\key -> isQuantity key && (not (isJust (String.stripPrefix (Pattern "[\"take ") key)) || Array.any (\p -> isJust (String.stripPrefix (Pattern (start p)) key)) v.money.purchases)) st.inputs
+  -- the name of a field, up to the good
+  start p = let whole = quantityKey (stemOf p) "" in String.take (String.length whole - 3) whole
 
 -- | What was written is in the order now, unless it was refused.
 written :: forall o m. MonadAff m => String -> Array Good -> Handler o m

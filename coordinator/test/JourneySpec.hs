@@ -792,12 +792,14 @@ main = hspec $ do
             _ <- start w "anna" ["bruno", "carla"]
             says w "anna" ["group", "make-admin", "bruno"] "Proposed and approved."
             says w "bruno" ["money", "deposit", "carla", "10"] "deposited"
+            says w "bruno" ["group", "make-admin", "carla"] "Proposed."
             says w "anna" ["group", "unmake-admin", "bruno"] "Proposed."
             ending <- proposalOf w "end the admin role of bruno"
             (code, warned, refused) <- command w "bruno" ["group", "approve", ending]
             code `shouldBe` ExitFailure 1
             refused `shouldSatisfy` ("Not approved." `isInfixOf`)
             warned `shouldSatisfy` ("You hold 10.00 € of the group's cash" `isInfixOf`)
+            warned `shouldSatisfy` ("What you have proposed ends without effect: make carla an admin." `isInfixOf`)
             says w "bruno" ["group", "approve", ending, "--yes"] "Approved."
 
         it "gives a pledge back to the common fund once its owner has left" $ withServer $ \w -> do

@@ -134,6 +134,7 @@ type Words =
   , invite ::
       { somebody :: String
       , forAll :: String
+      , whoAdds :: String -> String
       , invited :: String
       , invitedTo :: String -> String
       , invitedBy :: String -> String
@@ -466,7 +467,7 @@ type Words =
       }
   , account ::
       { title :: String
-      , stalled :: String
+      , stalled :: String -> String
       , outside :: String
       , setAside :: String -> String
       , youHold :: String -> String
@@ -613,6 +614,7 @@ type Words =
       , gave :: String
       , onlyYou :: String
       , pocket :: String -> String
+      , madeOf :: { all :: String, accounts :: String, aside :: String, fund :: String } -> String
       }
   , fund ::
       { title :: String
@@ -635,6 +637,7 @@ type Words =
       , partFor :: String -> String -> String
       , nothingBought :: String -> String
       , nothingToShare :: String
+      , belowZero :: String
       , tooLittle :: String -> String
       , adminsAsk :: String
       , askSharing :: String
@@ -697,6 +700,8 @@ type Words =
       , proposerNotCounted :: String -> String
       , proposerApart :: String
       , sayingNo :: String
+      , endWith :: String -> String -> String
+      , endWithYou :: String -> String
       , oneMore :: String
       , waitsFor :: Int -> String -> String
       , quiet :: String -> String -> String -> String
@@ -834,6 +839,7 @@ type Words =
       , leavingStale :: String
       , leavingReread :: String
       , leavingAfter :: String
+      , leavingOpinions :: String -> String
       , leavingNothing :: String
       , leavingBack :: String -> String
       , sameIdentifier :: String
@@ -902,6 +908,8 @@ type Words =
       , present :: String
       , left :: String
       , leftFund :: String -> String
+      , leftCash :: String -> String
+      , leftPurchases :: String -> String
       , putAway :: String
       , requestReady :: String
       , olderRequest :: String
@@ -1055,6 +1063,7 @@ type Words =
       , needsYou :: String
       , yourMoney :: String
       , nothingOpen :: String
+      , whoOpens :: String -> String
       , openNow :: String
       , more :: String
       , close :: String

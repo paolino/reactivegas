@@ -6,6 +6,7 @@ module Reactivegas.Page.Decisions
   , ifRemoved
   , ifRevoked
   , notCountedCard
+  , proposalsOf
   ) where
 
 import Prelude
@@ -26,8 +27,9 @@ import Reactivegas.Tell as Tell
 -- | What waits for the admins' approval, and what became of what did.
 decisionsCard :: forall m. Card -> Html m
 decisionsCard c = card w.proposals.title $
-  -- who finds nothing to press here is told why
-  ( if me == "" || isAdmin v me || Array.null v.proposals || Array.any _.mayApprove v.proposals then [] else [ note w.proposals.adminsDecide ] ) <>
+  -- who finds nothing to press here is told why: not who has just approved, nor
+  -- while every admin is silent and the members choose
+  ( if me == "" || isAdmin v me || Array.null v.proposals || Array.null v.presentAdmins || Array.any (\p -> p.mayApprove || Array.elem me p.approvals) v.proposals then [] else [ note w.proposals.adminsDecide ] ) <>
   ( if Array.null v.proposals then [ note w.proposals.none ]
     else map
       ( \p ->
@@ -49,6 +51,7 @@ decisionsCard c = card w.proposals.title $
                 <> (if gone p then [] else consequences c p)
                 -- who approves these periods reads what whoever proposed them read
                 <> (if p.noElection then [ note w.settings.electionNever ] <> map (\r -> note (w.settings.bothPeriods (Tell.duration w r.silence) (Tell.duration w r.wait))) (Array.fromFoldable (p.change.mutation >>= _.config)) else [])
+                <> (if gone p then [] else map (\time -> note (w.settings.electionTime (String.joinWith w.and (Tell.spans w time)))) (Array.fromFoldable p.electionTime))
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                   -- a wait that stands still until somebody signs is moved by a press
@@ -121,13 +124,13 @@ consequences c p = case p.change.mutation of
 
 -- | What becomes of somebody's money, cash and purchases once they are removed.
 ifRemoved :: forall m. Card -> String -> Array (Html m)
-ifRemoved c x = map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x <> votesOf c x)
+ifRemoved c x = map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x <> votesOf c x <> proposalsOf c x)
   where
   w = c.words
 
 -- | What ending their role does: the account and the pledges stay theirs.
 ifRevoked :: forall m. Card -> String -> Array (Html m)
-ifRevoked c x = map note $ (_ <> votesOf c x) case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
+ifRevoked c x = map note $ (_ <> votesOf c x <> proposalsOf c x) case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
   [] -> [ if x == c.reader then w.proposals.nothingHeldYou else w.proposals.nothingHeld (c.name x) ]
   some -> some
   where
@@ -201,6 +204,19 @@ votesOf c x =
   w = c.words
   about = map (\q -> fromMaybe w.fund.title (q.target >>= _.purchase))
     (Array.filter (\q -> Array.elem x (q.yes <> q.no)) v.money.questions)
+
+-- | What they have proposed and is still open: it ends with them. Not what is
+-- | about themselves, which is what makes them go.
+proposalsOf :: Card -> String -> Array String
+proposalsOf c x = if Array.null theirs then [] else [ (if x == c.reader then w.proposals.endWithYou else w.proposals.endWith (c.name x)) (String.joinWith "; " theirs) ]
+  where
+  v = c.view
+  w = c.words
+  theirs = Array.filter (\p -> p.proposer == x && isNothing p.moot && not (aboutThem p.change.mutation)) v.proposals <#> \p ->
+    Tell.changeFrom (Tell.changesText w v.rules.config) w c.st.names c.reader p.change
+  aboutThem = case _ of
+    Just { t, member: Just who } -> who == x && (t == "remove" || t == "revoke")
+    _ -> false
 
 -- | What they have pledged.
 pledgesOf :: Card -> String -> Array String

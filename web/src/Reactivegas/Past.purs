@@ -124,7 +124,9 @@ note text = HH.p [ cls "note" ] [ HH.text text ]
 -- | The first ones, and the rest behind their number.
 long :: forall w i. Reading -> Rest w i -> Array (HH.HTML w i) -> Array (HH.HTML w i)
 long r rest rows =
-  [ HH.ul [ cls "past" ] (Array.take shown rows) ]
+  [ if Array.length rows <= shown then HH.text "" else note (r.words.latestOf shown (Array.length rows + rest.many))
+  , HH.ul [ cls "past" ] (Array.take shown rows)
+  ]
     <>
       if Array.length rows <= shown then []
       else
