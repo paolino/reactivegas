@@ -143,6 +143,8 @@ async (page, past, cli, people, T, E) => {
   await follow(anna, oil);
   await must("another admin does not see the purchase as it was", () =>
     card(anna, "rice").getByRole("button", { name: T.purchase.ask, exact: true }).waitFor(short));
+  await must("who took the vote back is not named to the others", () => shows(anna, "rice", T.purchase.voteTaken(id(bruno))));
+  await must("who took the vote back is not told so", () => shows(bruno, "rice", T.purchase.voteTakenYou));
   await must("a vote taken back lets another admin cancel the purchase", () =>
     none(card(anna, "rice").getByRole("button", { name: T.why.stop }), "the way to it"));
   await must("the command line lets another admin cancel it", async () => {

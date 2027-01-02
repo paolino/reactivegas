@@ -21,6 +21,9 @@ contanti rimasti a un altro responsabile, che li registra.
 Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dopo. Quello che
 era scritto prima lo poteva leggere, e può averlo tenuto.
 
+Il gruppo resta nel tuo elenco, in **I tuoi gruppi**: aprilo e premi **Togli il gruppo dal tuo
+elenco**. Se un giorno ci rientri, torna da solo.
+
 ## Se restano soldi {#money}
 
 - Quello che resta sul conto passa alla cassa comune.

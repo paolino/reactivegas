@@ -104,6 +104,7 @@ blank =
 
   , knownAdmin: []
   , seenAdmin: []
+  , putAway: []
   , asked: Nothing
   , shown: Nothing
   , overdrawn: Nothing
@@ -284,6 +285,10 @@ act = case _ of
     else liftEffect (Browser.follow written)
   TryLink -> liftEffect Browser.openAgain
   LeaveLink -> H.modify_ _ { unopened = false }
+  PutAway away group -> do
+    H.modify_ \s -> s { putAway = (if away then flip Array.snoc group else identity) (Array.delete group s.putAway) }
+    H.gets _.putAway >>= keep "put-away" <<< encodeJson
+    when away (closeGroup *> H.modify_ _ { noted = Just { refused: false, what: _.done.putAway } })
   KnowAdmin here -> do
     H.modify_ \s -> s { knownAdmin = Array.snoc s.knownAdmin here }
     H.gets _.knownAdmin >>= keep "admin-told" <<< encodeJson
@@ -470,9 +475,11 @@ linked = do
   if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> linked
   else if link.here || isJust st.owner then liftEffect Browser.openAgain
   else do
-    liftEffect Browser.opening
     asked <- liftEffect Browser.helpAsked
     opened <- openLink
+    -- only now: what was going on when the link was tapped may end while the
+    -- server is asked, and would put its own address over the link
+    liftEffect Browser.opening
     if asked /= "" then openHelp asked
     else do
       H.modify_ _ { help = Nothing }
@@ -1168,6 +1175,7 @@ outsideCard st entry =
                 [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
                 , button st Refresh w.group.readAgain
                 ]
+            , slot if passed || copied then [] else [ row [ button st (PutAway (not away) entry.group) (if away then w.groups.putBack else w.groups.putAway) ] ]
             ]
       )
   where
@@ -1176,6 +1184,7 @@ outsideCard st entry =
   -- it copied, to paste it
   passed = (st.joining >>= _.passed) == Just true
   copied = (st.joining >>= _.copied) == Just true
+  away = Array.elem entry.group st.putAway
 
 askToJoinCard :: forall m. State -> Html m
 askToJoinCard st = card w.groups.askTitle $
@@ -1242,7 +1251,9 @@ groupsList st = HH.section [ cls "bare" ]
   where
   w = st.words
   -- a group once, as the identity taken for it
-  mine = Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
+  mine = Array.filter onList $ Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
+  -- one taken off the list is there again as soon as one is a member again
+  onList e = not (Array.elem e.group st.putAway) || Object.lookup e.identity st.standings == Just Member || st.group == Just e.group
   elsewhere = Array.nubBy (comparing _.group)
     (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
   -- an address that is none of the web's opens nothing, and is no link

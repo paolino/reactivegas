@@ -45,6 +45,6 @@ più posti](identity.md). Se il gruppo lo tieni tu, manda questa pagina a chi in
 - **Chi ti ha invitato non è un responsabile.** Può girare la tua richiesta a uno di loro.
 - **Hai aperto il link in un altro browser.** Lì sei un'altra persona: torna a quello da cui
   hai chiesto di entrare, oppure portaci [la tua identità](identity.md).
-- **Sei uscito dal gruppo.** Non vedi più i suoi acquisti e i suoi soldi. Per rientrare manda
-  a un responsabile l'identificativo che la pagina mostra.
+- **Sei uscito dal gruppo.** Non vedi più i suoi acquisti e i suoi soldi. Per rientrare premi
+  **Manda la tua richiesta a un responsabile**, oppure mandagli l'identificativo che la pagina mostra.
 - **Il server non risponde.** Lascia aperta la pagina e riprova più tardi: il link vale ancora.

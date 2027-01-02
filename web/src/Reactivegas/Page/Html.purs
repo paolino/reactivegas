@@ -364,4 +364,4 @@ rest c many = { many, button: button c.st Earlier }
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m
-shownLink link = HH.textarea [ HP.name "link", HP.value link, HP.readOnly true, HP.rows 4 ]
+shownLink link = HH.textarea [ HP.name "link", HP.value link, HP.readOnly true, HP.rows (if String.length link < 120 then 2 else 4) ]

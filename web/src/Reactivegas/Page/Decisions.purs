@@ -12,7 +12,7 @@ import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isJust, maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (Change, departure, isAdmin)
@@ -54,7 +54,12 @@ decisionsCard c = card w.proposals.title $
                       else []
                   -- what takes effect with time waits for nobody
                   , if me == "" || isJust p.due || Array.null p.awaited then HH.text "" else note (w.proposals.waitsFor p.needs (voters c p.awaited))
+                  -- why the yes of who proposed it is not among those still to come
+                  , slot
+                      if me /= "" && isNothing p.due && p.needs > 0 && Array.elem p.proposer v.admins && not (Array.elem p.proposer p.awaited) && not (Array.elem p.proposer p.approvals) then [ note w.proposals.proposerApart ]
+                      else []
                   , slot (if me == "" || isJust p.due then [] else map note (quiet c (\who day -> w.proposals.quiet who day (Tell.whole w v.rules.config.wait)) p.awaited))
+                  , slot if may && p.proposer /= me then [ note w.proposals.sayingNo ] else []
                   , if me == "" || not (may || p.proposer == me) then HH.text ""
                     else row
                       ( (if may then [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ] else [])

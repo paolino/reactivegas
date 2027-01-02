@@ -179,6 +179,8 @@ type State =
   , knownAdmin :: Array String
   -- where this browser has seen the reader be an admin, told so or not
   , seenAdmin :: Array String
+  -- | Groups one is in no more and has taken off one's list
+  , putAway :: Array String
   -- | The request link last opened, to add who it is about
   , asked :: Maybe Invitation.Request
   -- | A link that could not be passed on: it is shown, to be selected
@@ -329,6 +331,8 @@ data Action
   | TryLink
   | LeaveLink
   | KnowAdmin String
+  -- | Take a group one is in no more off one's list, or put it back
+  | PutAway Boolean String
   | KnowNoAdmin String
   | CopyRequest String
   | CloseGroup
@@ -459,6 +463,7 @@ start = do
   prepare
   knownAdmin <- stored "admin-told"
   seenAdmin <- stored "admin-seen"
+  putAway <- stored "put-away"
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
@@ -474,7 +479,7 @@ start = do
     screen = Manual.unframed <<< _.screen <$> left
     -- a link, or a bookmark, says what to open as well
     at = maybe (if group == Just named then Part.called view else Nothing) (Part.called <<< _.screen) screen
-  H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin, seenAdmin = fromMaybe [] seenAdmin }
+  H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin, seenAdmin = fromMaybe [] seenAdmin, putAway = fromMaybe [] putAway }
   lean <- liftEffect (Browser.load "lean")
   H.modify_ \s -> s { lean = lean == Just "1", help = s.help <|> (_.help =<< screen) }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
@@ -651,7 +656,10 @@ passOn text link = do
   case how of
     SentByMenu -> note _.invite.sent
     MenuClosed -> pure unit
-    Copied -> note _.invite.copied
+    Copied -> do
+      -- a short one can be read, and written by hand
+      when (String.length url < 120) $ H.modify_ _ { shown = Just url }
+      note _.invite.copied
     ToSelect -> do
       H.modify_ _ { shown = Just url }
       note _.invite.select

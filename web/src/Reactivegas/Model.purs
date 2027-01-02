@@ -320,6 +320,8 @@ type View =
   , notCounted :: Array NotCounted
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
+  -- | Who took back the latest vote asked about a purchase
+  , takenBack :: Object String
   -- | The reader's pledges another changed or refused since the reader last
   -- | signed
   , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number, refused :: Boolean }

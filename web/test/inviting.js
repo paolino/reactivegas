@@ -234,10 +234,18 @@ async (page, people, T) => {
 
   // Anna taps the request in the page she has open: it goes to the group part
   // and shows who asks, and adds nobody yet
-  await go(anna, T.parts.purchases);
   const members = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator(".who") });
   await must("the request tapped by an admin does not show who asks", async () => {
+    // what was pressed just before ends while the server is asked what the link
+    // stands for, and does not take its place
+    const slow = (ms) => async (route) => { await new Promise((on) => setTimeout(on, ms)); await route.continue().catch(() => {}); };
+    await anna.p.route((url) => !url.pathname.includes("/links/"), slow(700));
+    await anna.p.route("**/links/*", slow(2000));
+    await go(anna, T.parts.purchases);
     await tap(anna, request);
+    await anna.p.waitForTimeout(2100);
+    await idle(anna);
+    await anna.p.unrouteAll({ behavior: "wait" });
     const asks = card(anna, T.adding.who);
     await asks.getByText(T.invite.claims("Bruno")).waitFor(short);
     check((await asks.locator("code").innerText(short)).startsWith(brunoId), "not the identifier of who asks");

@@ -21,6 +21,9 @@ the cash that is left to another admin, who records it.
 Somebody who left or was removed reads nothing that is written afterwards. What was written
 before, they could read, and may have kept.
 
+The group stays on your list, in **Your groups**: open it and press **Take the group off your
+list**. If you come back to it some day, it returns by itself.
+
 ## If money is left {#money}
 
 - What is left on the account goes to the common fund.

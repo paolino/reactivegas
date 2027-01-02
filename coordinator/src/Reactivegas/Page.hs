@@ -352,6 +352,7 @@ parse = withObject "question" $ \o -> do
                                , "server" .= wordOf (worthAfter (earlier seen) (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
                                ]
                             <> [ "votedWithout" .= Changes.votedWithout changes
+                               , "takenBack" .= Changes.takenBack changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
                                , "stopped" .= map stoppedProposal (Changes.stopped changes)
                                , "chosen" .= Changes.chosen changes

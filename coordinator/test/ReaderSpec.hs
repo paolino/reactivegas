@@ -115,6 +115,7 @@ changes :: Changes
 changes =
     Changes
         { votedWithout = Map.fromList [("1", [reader, bruno]), ("2", [reader])]
+        , takenBack = Map.fromList [("1", reader), ("2", bruno)]
         , pledgesChanged = [PledgeChange "1" by 100 200 False | by <- either']
         , stopped =
             [ Gone m by why'

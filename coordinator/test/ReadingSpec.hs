@@ -418,6 +418,17 @@ spec = describe "a group read by its members" $ do
         fmap (Map.lookup "oil" . votedWithout) (changed anna alone) `shouldBe` Right (Just [idOf bruno])
         fmap (Map.lookup "oil" . votedWithout) (changed anna both) `shouldBe` Right Nothing
 
+    it "tells who took a vote back, until another is asked" $ do
+        let two = put anna (Approve (end proposed)) proposed
+            proposed = put anna (Propose (Grant (idOf bruno))) pledged
+            asked = signs anna (AskBound "q" (ClosePermission "oil")) two
+            back = signs anna (RenounceQuestion "q") asked
+            again = signs anna (AskBound "q2" (ClosePermission "oil")) back
+            taken = fmap (Map.lookup "oil" . takenBack) . changed bruno
+        taken asked `shouldBe` Right Nothing
+        taken back `shouldBe` Right (Just (idOf anna))
+        taken again `shouldBe` Right Nothing
+
     it "still tells it when the vote passed with time and somebody acted since" $ do
         let two = put anna (Approve (end proposed)) proposed
             proposed = put anna (Propose (Grant (idOf bruno))) pledged

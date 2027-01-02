@@ -13,7 +13,7 @@ Who decides what:
 |---|---|
 | Adding a member | one admin alone |
 | Leaving | each for themselves; the last admin cannot while there are other members |
-| Removing a member, making or unmaking an admin, changing the rules | at least half of the admins: two of three or of four, three of five |
+| Removing a member, making or unmaking an admin, changing the rules | at least half of the admins: two of three or of four, three of five. Whoever proposes does not count among those who approve |
 | Saying yes to a purchase, sharing out the common fund | the part of the admins the group chose in its **Rules** |
 | Paying for a purchase, after that yes | whoever opened it, and nobody else |
 

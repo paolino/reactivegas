@@ -46,6 +46,9 @@ offer has a **Name of the offer**, press **Add the offer**: until then nothing i
 An offer binds nobody, can be used for as many purchases as you like and cannot be changed.
 If the prices change, add another.
 
+What is bought only by whole boxes says how many pieces are in one. Each orders as much as they want,
+also less than a box: the group fills them together.
+
 ### VAT
 
 Say of each price whether it has the VAT in it or is without. If it is in, whoever orders

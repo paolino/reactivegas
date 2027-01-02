@@ -94,6 +94,8 @@ type Words =
   , litre :: String
   , goodTax :: String
   , goodBox :: String
+  , goodBoxKilos :: String
+  , goodBoxLitres :: String
   , addGood :: String
   , understood :: String
   , checkIt :: String
@@ -148,6 +150,7 @@ type Words =
   , quantity :: String
   , total :: String -> String
   , besides :: String -> String
+  , besidesPaid :: String
   , canPledge :: String -> String
   , canPledgeMore :: String -> String -> String -> String
   , orderAndPledge :: String -> String
@@ -177,6 +180,7 @@ type Words =
   , orderBack :: String
   , otherAmount :: String
   , wanted :: String
+  , wantedHow :: String
   , beingVoted :: String
   , waitsVote :: String
   , voteGone :: String
@@ -361,6 +365,8 @@ en =
   , litre: "a litre"
   , goodTax: "Tax, in percent. If it is in the price, you can leave it empty"
   , goodBox: "How many in a box, only if it is sold by whole boxes: for example 12"
+  , goodBoxKilos: "How many kilos in a box, only if it is sold by whole boxes: for example 10"
+  , goodBoxLitres: "How many litres in a box, only if it is sold by whole boxes: for example 6"
   , addGood: "Add this"
   , understood: "The offer, to check"
   , checkIt: "Check it against the price list before you sign. Prices here have the tax in them."
@@ -412,7 +418,8 @@ en =
   , howMany: \n -> if n == 1 then "One thing on the list." else show n <> " things on the list."
   , quantity: "Quantity"
   , total: \amount -> "It comes to " <> amount <> "."
-  , besides: \amount -> "Delivery is not in it: it costs " <> amount <> " without tax for the whole purchase, to share among those who order."
+  , besides: \amount -> "These amounts leave out the delivery: " <> amount <> " without tax for the whole purchase, to share among those who order."
+  , besidesPaid: "What you pay here does not count it: whoever ordered gives you their share of the delivery by hand."
   , canPledgeMore: \here left most -> "You have " <> here <> " pledged here and " <> left <> " still on your account: this order can come to " <> most <> " in all."
   , canPledge: \amount -> "With the money you have, this order can come to " <> amount <> " in all."
   , orderAndPledge: \amount -> "Order and pledge " <> amount
@@ -440,6 +447,7 @@ en =
   , orderBack: "You took your order away, and its money is on your account again."
   , otherAmount: "Pledge another amount"
   , wanted: "What was asked for"
+  , wantedHow: "This request has become this purchase. Asking was not ordering: if you want it too, write your order."
   , beingVoted: "being voted"
   , waitsVote: "The members are voting on the producer: a purchase can be opened once it is on the list."
   , voteGone: "That vote is over: you signed nothing."
@@ -464,7 +472,7 @@ en =
       , boxes: \least now -> "At least " <> least <> " boxes: " <> now <> " full now."
       , freeFrom: \a -> "Free delivery from " <> a <> " without tax."
       , delivery: \a -> "Delivery costs " <> a <> " without tax, and is not in what each one pays."
-      , share: "The delivery is not in what you pay here: agree with the others on how to share it."
+      , share: "Agree among you on how to share the delivery: the page does not do it."
       , reached: "Reached."
       , notReached: "Not reached."
       }
@@ -621,7 +629,9 @@ it =
   , litre: "un litro"
   , goodTax: "IVA, in percentuale. Se è già nel prezzo, puoi lasciarla vuota"
   , goodBox: "Quanti in un cartone, solo se si compra a cartoni interi: per esempio 12"
-  , addGood: "Aggiungi"
+  , goodBoxKilos: "Quanti chili in un cartone, solo se si compra a cartoni interi: per esempio 10"
+  , goodBoxLitres: "Quanti litri in un cartone, solo se si compra a cartoni interi: per esempio 6"
+  , addGood: "Aggiungi questo articolo"
   , understood: "L'offerta, da controllare"
   , checkIt: "Confrontala con il listino prima di firmare. Qui i prezzi hanno già l'IVA."
   , removeGood: "Togli"
@@ -672,7 +682,8 @@ it =
   , howMany: \n -> if n == 1 then "Una voce nel listino." else show n <> " voci nel listino."
   , quantity: "Quantità"
   , total: \amount -> "Fanno " <> amount <> "."
-  , besides: \amount -> "Il trasporto non c'è: costa " <> amount <> " senza IVA per tutto l'acquisto, da dividere fra chi ordina."
+  , besides: \amount -> "Queste cifre non comprendono il trasporto: " <> amount <> " senza IVA per tutto l'acquisto, da dividere fra chi ordina."
+  , besidesPaid: "Quello che paghi qui non lo conta: chi ha ordinato ti dà a mano la sua parte di trasporto."
   , canPledgeMore: \here left most -> "Hai già impegnato qui " <> here <> " e sul conto ti restano " <> left <> ": questo ordine può arrivare a " <> most <> " in tutto."
   , canPledge: \amount -> "Con i soldi che hai questo ordine può arrivare a " <> amount <> " in tutto."
   , orderAndPledge: \amount -> "Ordina e impegna " <> amount
@@ -700,6 +711,7 @@ it =
   , orderBack: "Hai tolto il tuo ordine, e i suoi soldi sono di nuovo sul tuo conto."
   , otherAmount: "Impegna un'altra cifra"
   , wanted: "Cosa era stato chiesto"
+  , wantedHow: "Questa richiesta è diventata questo acquisto. Chiedere non era ordinare: se lo vuoi anche tu, scrivi il tuo ordine."
   , beingVoted: "si sta votando"
   , waitsVote: "I membri stanno votando sul produttore: un acquisto si può aprire quando è nella lista."
   , voteGone: "Quella votazione è finita: non hai firmato nulla."
@@ -724,7 +736,7 @@ it =
       , boxes: \least now -> "Almeno " <> least <> " cartoni: adesso ne sono pieni " <> now <> "."
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
       , delivery: \a -> "Il trasporto costa " <> a <> " senza IVA, e non è in quello che paga ciascuno."
-      , share: "Il trasporto non è in quello che paghi qui: accordati con gli altri su come dividerlo."
+      , share: "Accordatevi su come dividere il trasporto: la pagina non lo fa."
       , reached: "Raggiunto."
       , notReached: "Non raggiunto."
       }

@@ -104,6 +104,9 @@ scritti nell'offerta. Se il produttore chiede di più puoi:
 - annullare, aggiungere un'offerta con i prezzi nuovi e aprire un altro acquisto. Conviene
   quando la differenza è grande e non hai ancora comprato.
 
+Anche il **trasporto** non è negli ordini: dividilo fra chi ha ordinato e fattelo dare a mano. La pagina
+non ne tiene traccia.
+
 ## Annullare {#cancelling}
 
 **Ferma questo acquisto** lo annulla e restituisce tutto a tutti. Prima accetta o rifiuta gli

@@ -58,7 +58,7 @@ about c b =
     <> (if maybe false dayOver (b.offer >>= offerOf c.view >>= _.until) then [ note w.supply.daysOver ] else [])
     <> thoughts c b.producer
     <> case b.request >>= \r -> Array.find (\x -> x.request == r) c.view.supply.requests of
-      Just r -> [ folded w.supply.wanted ((if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ]) <> wishesOf c r) ]
+      Just r -> [ folded w.supply.wanted ((if takesNow b && not (Array.any (\x -> x.member == c.me) b.orders) then [ note w.supply.wantedHow ] else []) <> (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ]) <> wishesOf c r) ]
       Nothing -> []
   where
   w = c.words
@@ -328,8 +328,14 @@ beforePaying c p = case buyOf c.view p.purchase of
     let
       left = Array.filter (not <<< covered c.view p) (map _.member b.orders)
     in
-      if Array.null left then [] else [ note (c.words.supply.leftOut (listed c left)) ]
+      ( if Array.null left then [] else [ note (c.words.supply.leftOut (listed c left)) ] )
+        <> delivery b
   _ -> []
+  where
+  -- who pays the producer pays the delivery too, out of the group's books
+  delivery b = case b.offer >>= offerOf c.view of
+    Just offer | told <- besides c b offer, not (Array.null told) -> told <> [ note c.words.supply.besidesPaid ]
+    _ -> []
 
 -- | The accepted pledges that are not what the order comes to, and that nobody
 -- | set so: said to everybody, and put right by the buyer with one button.

@@ -286,6 +286,15 @@ async (page, asking, allow, people, T) => {
     await outside().getByRole("button", { name: T.groups.askAgain, exact: true }).waitFor({ timeout: 4000 });
   });
 
+  // a group one is in no more is taken off the list, and stays off it
+  await must("a group one has left cannot be taken off one's list", async () => {
+    await press(carla, T.account.outside, T.groups.putAway);
+    await said(carla, T.done.putAway);
+    await card(carla, T.groups.title).getByText(T.groups.none).waitFor({ timeout: 4000 });
+    await carla.p.reload();
+    await card(carla, T.groups.title).getByText(T.groups.none).waitFor({ timeout: 8000 });
+  });
+
   // Opened on another phone before any admin has added: the request can be sent
   // from there too
   const ida = await person("ida");

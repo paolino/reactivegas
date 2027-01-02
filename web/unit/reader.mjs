@@ -85,6 +85,7 @@ const view = {
   proposals,
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
   votedWithout: { wine: [reader, bruno], bread: [reader] },
+  takenBack: { bread: reader, wine: bruno },
   wished: { wine: { lines: [{ code: "flour", quantity: 2 }], cost: 200 } },
   endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],
   uneven: either.flatMap((member) => [[0, 100], [300, 100], [50, 100]].map(([cost, pledged]) => ({ purchase: "wine", member, cost, pledged }))),

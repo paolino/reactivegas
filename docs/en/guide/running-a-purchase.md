@@ -104,6 +104,9 @@ in the offer. If the producer asks for more you can:
 - cancel, add an offer with the new prices and open another purchase. It is worth it when the
   difference is large and you have not bought yet.
 
+The **delivery** is not in the orders either: share it among those who ordered and have it by hand. The
+page keeps no trace of it.
+
 ## Cancelling {#cancelling}
 
 **Stop this purchase** cancels it and gives everything back to everybody. First accept or

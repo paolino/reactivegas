@@ -300,6 +300,7 @@ theChanges =
     record $
         Changes
             <$> always "votedWithout" votedWithout (byName (listOf text))
+            <*> always "takenBack" takenBack (byName text)
             <*> always "pledges" pledgesChanged (listOf pledgeChange)
             <*> always "stopped" stopped (listOf gone)
             <*> always "chosen" chosen (listOf text)

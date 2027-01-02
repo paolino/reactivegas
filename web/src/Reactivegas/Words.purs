@@ -256,6 +256,7 @@ type Words =
       , lost :: String
       , replaceHow :: String
       , replaceCopy :: String
+      , passwordSeen :: String
       , replaceMaybeCopy :: String
       , replace :: String
       , replaceNow :: String
@@ -301,6 +302,8 @@ type Words =
       -- the address of the other server
       , elsewhere :: String -> String
       , notMember :: String
+      , putAway :: String
+      , putBack :: String
       , unsent :: String
       , name :: String
       , yourIdentifier :: String
@@ -438,6 +441,7 @@ type Words =
       , threshold :: Boolean -> String -> String
       , before :: String -> String
       , aPurchaseNeeds :: String -> String
+      , peopleNeed :: String
       , silentAfter :: String -> String
       , silentWaits :: String -> String
       , mostPaid :: String
@@ -473,6 +477,8 @@ type Words =
       , meanwhile :: String
       , votedNo :: String
       , collecting :: String
+      , voteTaken :: String -> String
+      , voteTakenYou :: String
       , waiting :: String -> String -> String
       , amount :: String
       , newAmount :: String
@@ -650,6 +656,8 @@ type Words =
       , yoursCounts :: String
       , yoursNotCounted :: String
       , proposerNotCounted :: String -> String
+      , proposerApart :: String
+      , sayingNo :: String
       , waitsFor :: Int -> String -> String
       , quiet :: String -> String -> String -> String
       -- before the names of the parts where something else is voted on
@@ -836,6 +844,7 @@ type Words =
       , approved :: String
       , present :: String
       , left :: String
+      , putAway :: String
       , requestReady :: String
       , olderRequest :: String
       , olderFounder :: String

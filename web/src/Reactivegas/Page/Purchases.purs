@@ -160,6 +160,9 @@ purchaseCard c p =
           ]
             <> map (note <<< without)
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
+            -- whoever was about to vote is told where the buttons went
+            <> map (\x -> note (if x == reader then w.purchase.voteTakenYou else w.purchase.voteTaken (name x)))
+              (if p.permitted || isJust outcome || over || not (Array.null questions) then [] else Array.fromFoldable (Object.lookup p.purchase v.takenBack))
             <> map
               ( \x -> note
                   if x.refused then w.purchase.refusedYours (name x.by) (w.amount x.from)

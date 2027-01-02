@@ -13,7 +13,7 @@ Chi decide che cosa:
 |---|---|
 | Aggiungere un membro | un responsabile, da solo |
 | Andarsene | ognuno per sé; l'ultimo responsabile non può finché ci sono altri membri |
-| Togliere un membro, nominare o revocare un responsabile, cambiare le regole | almeno metà dei responsabili: due su tre o su quattro, tre su cinque |
+| Togliere un membro, nominare o revocare un responsabile, cambiare le regole | almeno metà dei responsabili: due su tre o su quattro, tre su cinque. Chi propone non conta fra chi approva |
 | Dire sì a un acquisto, dividere la cassa comune | la parte di responsabili scelta dal gruppo nelle **Regole** |
 | Pagare un acquisto, dopo quel sì | chi l'ha aperto, e nessun altro |
 
