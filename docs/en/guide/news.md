@@ -16,6 +16,9 @@ explained. The rules about money change only in a group whose admins
   who voted what, also once it is over. [How the group decides](decisions.md)
 - **A decision that waits** says the day and the hour it takes effect.
   [How the group decides](decisions.md)
+- **Let an assistant prepare it.** Copy the group into the chat you already use, say what you want,
+  and paste its answer: you read each thing in plain words and sign it.
+  [Buying](buying.md#assistant)
 - **Short links** for invitations and for requests to join.
 - **The page says by itself** who can change the group's name, who can pay or cancel a
   purchase, how much the producer asks for before anybody has ordered, and when the days in

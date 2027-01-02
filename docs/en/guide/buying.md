@@ -37,6 +37,33 @@ and you can order again.
 If a purchase has no list of things, write an amount and press **Pledge**: what is bought
 with that money is agreed elsewhere.
 
+### Let an assistant prepare it {#assistant}
+
+If you use a chat such as ChatGPT, Claude or Gemini, it can do the work for you: you say what
+you want in your own words, and you only sign. It works with the subscription you have, also a
+free one, and not only for an order: also a request, a message, and for an admin the cash, a new
+purchase or a vote.
+
+1. In **Purchases** open **Let an assistant prepare it** and press **Copy the group for the
+   assistant**.
+2. Paste it in your chat and say what you want: "pasta for two weeks, under 20 €, and keep the
+   flour I ordered". Talk about it as long as you like.
+3. Copy its answer, paste it in the page and press **Show me what to sign**.
+4. You read each thing in plain words, one at a time. Press **Sign** if it is what you want, or
+   **Leave it out**. An order can also go in the boxes, with **Change it first**.
+
+Nothing happens in the group until you sign, and the assistant can prepare only what you could
+do yourself. What you have not signed yet waits on this device, at the top of **Purchases**.
+
+What you copy holds the purchases, the prices, the accounts and the requests. The members are
+numbers in it; messages and contacts are not in it. Whoever runs the chat can read it. If you
+want the assistant to know who is who, press **Copy it with the names too**. You can also just
+name somebody in the chat as you call them here: the page finds them.
+
+An assistant that runs on your computer can use the command line instead: with
+`reactivegas --draft` before an action it prints what would be signed, and signs nothing. For an
+order it also prints a link, which opens this page with the order to sign.
+
 ## When one can no longer order {#closed}
 
 There are two reasons, and the page says which:

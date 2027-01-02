@@ -44,6 +44,7 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCa
 import Reactivegas.Page.Joining (Opened, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
+import Reactivegas.Page.Assistant (assistantCards, changeStep, leaveStep, leaveSteps, readAnswer, signStep, takeIn, tellAssistant)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
@@ -135,6 +136,8 @@ blank =
   , drafts: Object.empty
   , costs: Object.empty
   , forAi: Nothing
+  , assistantHow: Nothing
+  , steps: []
   , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
   , manual: Object.empty
@@ -218,6 +221,7 @@ act = case _ of
     else do
       -- reading a link takes it out of the address
       asked <- liftEffect Browser.helpAsked
+      drafted <- liftEffect Browser.addressDraft
       H.modify_ _ { help = if asked == "" then Nothing else Just asked }
       speakAsChosen
       opened <- openLink
@@ -225,6 +229,7 @@ act = case _ of
       when opened.unheard (liftEffect Browser.stays)
       remember opened
       start
+      when (drafted /= "") (working (takeIn drafted))
       -- the answers for a new group may be from before the page was closed
       Settings.askElectionTime "start wait"
       arrive opened
@@ -425,6 +430,12 @@ act = case _ of
   Order purchase pledging -> order purchase pledging
   OrderPledging purchase shown -> orderShown purchase shown
   ReadOffer producer -> working (readOffer producer)
+  TellAssistant withNames -> tellAssistant withNames
+  ReadAnswer -> working readAnswer
+  SignStep step said -> signStep step said
+  ChangeStep step -> working (changeStep step)
+  LeaveStep step -> leaveStep step
+  LeaveSteps -> leaveSteps
   AddGood producer -> addGood producer
   RemoveGood producer code -> removeGood producer code
   NoDraft producer -> noDraft producer
@@ -447,7 +458,7 @@ leaveGroup :: forall o m. MonadAff m => Handler o m
 leaveGroup = do
   liftEffect (Browser.save "group" "")
   forgetPasswords
-  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], steps = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | To one's groups. What is being signed is for the group in view: that
 -- | finishes first, and how it went is said there.
@@ -489,6 +500,7 @@ linked = do
   else if link.here || isJust st.owner then liftEffect Browser.openAgain
   else do
     asked <- liftEffect Browser.helpAsked
+    drafted <- liftEffect Browser.addressDraft
     opened <- openLink
     -- only now: what was going on when the link was tapped may end while the
     -- server is asked, and would put its own address over the link
@@ -504,6 +516,7 @@ linked = do
           for_ opened.view \at -> goTo at.part at.thing
           refresh
           look
+          when (drafted /= "") (takeIn drafted)
         arrive opened
 
 -- | What a short link says is asked of the server: until it answers, the page
@@ -954,6 +967,7 @@ render st = Frame.frame
   inside = isNothing st.owner && here.thing /= []
   outside = if paged st then opener else if unparted st then w.start.back else if here.part == You then w.parts.you else w.groups.title
   opener = case Part.outer st.thing of
+    [ "assistant" ] -> w.assistant.title
     [ "open" ] -> w.purchase.openTitle
     [ "over" ] -> w.past.overTitle
     [ "open", _ ] -> w.days.lastTitle
@@ -1471,6 +1485,7 @@ stands st l thing = thing == [] || case st.part of
     [ "request", name, "until" ] -> admin && request name && named name
     [ "request", name, "until", "arrives" ] -> admin && request name && named name && arriving (typed st) ("open " <> name <> " ")
     [ "ask" ] -> me /= ""
+    [ "assistant" ] -> me /= ""
     [ "open" ] -> admin
     [ "open", which ] -> admin && asksDays (typed st) [ which ]
     [ "open", which, next ] -> admin && asksDays (typed st) [ which, next ]
@@ -1576,21 +1591,22 @@ groupPage kept reader l =
             -- alone, there is nobody to buy with yet
             (if admin && v.members == [ me ] then [ card w.invite.alone ([ note w.invite.aloneWhy ] <> inviting c) ] else [])
               <> needing
-                ( map (purchaseLine c) shared.yes
+                ( (if Array.null st.steps || me == "" then [] else [ line [ "assistant" ] (w.assistant.toSign (Array.length st.steps)) w.assistant.toSignWhy "" ])
+                    <> map (purchaseLine c) shared.yes
                     <> (if Array.null talked then [] else [ line [ "over" ] w.past.overTitle (w.talk.over (String.joinWith ", " (Array.nub (map _.purchase talked)))) "" ])
                 )
               <> titled w.parts.openNow (map (purchaseLine c) shared.no)
               <> (if Array.null v.money.purchases then [ note w.parts.nothingOpen ] else [])
               <> titled w.supply.requests (map (requestLine c) waited)
               <> titled w.parts.more
-                ( (if me == "" then [] else [ line [ "ask" ] w.supply.askFor "" "" ])
+                ( (if me == "" then [] else [ line [ "ask" ] w.supply.askFor "" "" ] <> if Array.null st.steps then [ line [ "assistant" ] w.assistant.title "" "" ] else [])
                     <> (if admin then [ line [ "open" ] w.purchase.openTitle "" "" ] else [])
                     <> (if Array.null talked then [ line [ "over" ] w.past.overTitle "" (show (l.older.over + Array.length v.over)) ] else [])
                 )
         ]
           <> map (\p -> Tuple ("purchase " <> p.purchase) (outermost st [ "purchase", p.purchase ] (purchaseCard c p))) v.money.purchases
           <> map (\r -> let thing = [ "request", r.request ] in Tuple (String.joinWith "\n" thing) (outermost st thing (requestCard c r))) waited
-          <> (if me == "" then [] else [ alone [ "ask" ] (askCard c) ])
+          <> (if me == "" then [] else [ alone [ "ask" ] (askCard c), Tuple "assistant" (only st [ "assistant" ] (assistantCards c)) ])
           <> (if admin then [ Tuple "open" (outermost st [ "open" ] (newPurchase c)) ] else [])
           <> [ alone [ "over" ] (ended l.older.over v.over) ]
           <>

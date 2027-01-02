@@ -57,6 +57,7 @@ about part thing = case part, thing of
   Purchases, [ "open", _ ] -> "guide/running-a-purchase#days"
   Purchases, [ "open", _, _ ] -> "guide/running-a-purchase#days"
   Purchases, [ "ask" ] -> "guide/buying#asking"
+  Purchases, [ "assistant" ] -> "guide/buying#assistant"
   Purchases, [ "request", _ ] -> "guide/buying#asking"
   Purchases, [ "purchase", _, "order" ] -> "guide/buying#ordering"
   Purchases, [ "purchase", _, "talk" ] -> "guide/buying#questions"

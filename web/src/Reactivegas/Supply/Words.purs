@@ -175,6 +175,10 @@ type Words =
   , openAgain :: String
   , lastTime :: String -> String -> String
   , sameAgain :: String
+  , replaces :: String -> String
+  , filled :: String
+  , emptied :: String
+  , unknownCodes :: String -> String
   , notOffered :: String -> String
   , waitsFor :: String -> String
   , waitsForYou :: String
@@ -452,6 +456,10 @@ en =
   , openAgain: "Open it again"
   , lastTime: \purchase took -> "Last time, in “" <> purchase <> "”, you ordered: " <> took <> "."
   , sameAgain: "Write the same again"
+  , replaces: \what -> "It takes the place of what you have now: " <> what <> "."
+  , filled: "The order is filled in. Nothing is ordered yet: check it and press the button."
+  , emptied: "The assistant proposes to take your whole order away. Nothing has changed yet: press the button if you want that."
+  , unknownCodes: \what -> "This purchase does not have: " <> what <> ". Ask the assistant to answer again with what is in the list."
   , notOffered: \what -> "Not in this offer: " <> what <> "."
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
   , waitsForYou: "Your order waits for you to accept it, above."
@@ -726,6 +734,10 @@ it =
   , openAgain: "Aprilo di nuovo"
   , lastTime: \purchase took -> "L'ultima volta, in «" <> purchase <> "», avevi ordinato: " <> took <> "."
   , sameAgain: "Riscrivi lo stesso"
+  , replaces: \what -> "Prende il posto di quello che hai adesso: " <> what <> "."
+  , filled: "L'ordine è riempito. Non hai ancora ordinato niente: controlla e premi il bottone."
+  , emptied: "L'assistente propone di togliere tutto il tuo ordine. Non è ancora cambiato niente: premi il bottone se vuoi questo."
+  , unknownCodes: \what -> "In questo acquisto non c'è: " <> what <> ". Chiedi all'assistente di rispondere di nuovo con quello che c'è nella lista."
   , notOffered: \what -> "In questa offerta non c'è: " <> what <> "."
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."
   , waitsForYou: "Il tuo ordine aspetta che tu lo accetti, qui sopra."

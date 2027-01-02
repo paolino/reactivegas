@@ -29,6 +29,7 @@ module Reactivegas.Options (
 ) where
 
 import Data.Char (isControl, isSpace)
+import Data.Maybe (isJust)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Time.Calendar (Day)
@@ -41,6 +42,8 @@ import Text.Read (readMaybe)
 
 data Options = Options
     { home :: Maybe FilePath
+    , draft :: Bool
+    -- ^ Write down what would be signed, and sign nothing
     , command' :: Command
     }
     deriving stock (Show)
@@ -230,6 +233,15 @@ optionsParser =
                     , env "REACTIVEGAS_HOME"
                     , metavar "DIR"
                     ]
+                )
+            <*> ( isJust
+                    <$> optional
+                        ( setting
+                            [ help "Sign nothing: print what the command would sign, for somebody to look at and sign"
+                            , switch ()
+                            , long "draft"
+                            ]
+                        )
                 )
             <*> commands
                 [ command "join" "Set up here, and ask to join a group" $

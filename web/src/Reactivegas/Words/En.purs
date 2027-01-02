@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -97,6 +98,7 @@ en =
   , past: Past.en
   , supply: Supply.en
   , days: Days.en
+  , assistant: Assistant.en
   , opinions: Opinions.en
   , amount: \n -> showAmount n <> "\x00a0€"
   , you: { them: "you", listed: "you" }
@@ -1096,6 +1098,7 @@ en =
       , lastAdmin: "The group needs an admin while it has members. Make another member an admin first."
       , noSuchProposal: "This proposal is no longer open. Look at how the group is now."
       , alreadyApproved: "You have approved this already. It waits for the others."
+      , notADraft: "This cannot be read as something to sign. Ask for it again."
       , ownProposal: "You cannot approve your own proposal while others can. Ask another to approve it."
       , notProposer: "Only whoever made this proposal can withdraw it."
       , adminPresent: "An admin is active: a new one is chosen only when all are silent. Ask that admin."

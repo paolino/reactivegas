@@ -42,8 +42,9 @@ import Data.Set (Set)
 import Data.Set qualified as Set
 import Data.Text (Text)
 import Data.Text qualified as T
-import Data.Text.Encoding (decodeUtf8', encodeUtf8)
+import Data.Text.Encoding (decodeUtf8', decodeUtf8Lenient, encodeUtf8)
 import Data.Text.IO qualified as T
+import Data.Text.Lazy qualified as TL
 import Data.Text.Lazy.IO qualified as TL
 import Data.Text.Normalize (NormalizationMode (NFKC), normalize)
 import Data.Time.Calendar (Day, addDays, showGregorian)
@@ -71,7 +72,7 @@ import KelGroups.Vote.Types (Ballot (..), Threshold, Verdict (Negative, Positive
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
-import Network.HTTP.Types (parseQueryText)
+import Network.HTTP.Types (parseQueryText, urlEncode)
 import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount, showSum)
 import Reactivegas.Backup (backup)
@@ -79,6 +80,7 @@ import Reactivegas.Buying qualified as Buying
 import Reactivegas.Called (alike, beside, calling, learned, showOfficial)
 import Reactivegas.Changes (changesNow)
 import Reactivegas.Client
+import Reactivegas.Draft (Draft (..), encodeDraft)
 import Reactivegas.Founders (Founder (Founder), Recovery (..), allow, anIdentifier, disallow, founders, letGo, putAway, recovering, withFounders)
 import Reactivegas.Home (Home (..), Mine (..), changeHome, createHome, homeFolder, readHome)
 import Reactivegas.Identity
@@ -139,10 +141,11 @@ import Reactivegas.Serve (serve)
 import Reactivegas.ServerWord (Broken (..), Worth (..), brokenAfter, worthAfter)
 import Reactivegas.Short qualified as Short
 import Reactivegas.Supply qualified as Supply
-import Reactivegas.SupplyJson (Offered (..), encodeBuyingEvent, encodeSupply, largestContact, largestName, mostContacts, readOffered, supplyRefusalName)
+import Reactivegas.SupplyJson (Offered (..), decodeBuyingEvent, encodeBuyingEvent, encodeSupply, largestContact, largestName, mostContacts, readOffered, supplyRefusalName)
 import Reactivegas.Waiting (electionTime, electionsStall, othersDecide)
 import Reactivegas.Walk (walkOn)
 import System.Directory (createDirectoryIfMissing, doesFileExist, doesPathExist, removeFile, renameFile)
+import System.Exit (exitSuccess)
 import System.FilePath (takeDirectory, takeFileName, (</>))
 import System.IO (hClose, hFlush, hIsTerminalDevice, hSetEcho, isEOF, openBinaryTempFile, stderr, stdin, stdout)
 import System.IO.Error (isAlreadyExistsError)
@@ -160,8 +163,10 @@ stop :: Text -> IO a
 stop = throwIO . Stop
 
 run :: Options -> IO ()
-run (Options folder' command) = do
+run (Options folder' drafted command) = do
     folder <- homeFolder folder'
+    let here = (fmap . fmap) (\a -> a{drafting = drafted}) (known folder >>= current)
+    when (drafted && not (drafts command)) $ stop "This command has no draft: leave --draft out."
     case command of
         Serve port listen db web contact pin check reached -> serve port listen db web contact pin check reached
         Backup db to -> backup db to
@@ -187,17 +192,32 @@ run (Options folder' command) = do
         -- whoever has the file starts it, with no identity
         InGroup (Options.Start file at) -> startFrom file at
         InGroup c -> known folder >>= \h -> inGroup folder h c
-        InMoney c -> known folder >>= current >>= \(h, a) -> inMoney h a c
-        InPurchase c -> known folder >>= current >>= \(h, a) -> inPurchase h a c
-        InShare c -> known folder >>= current >>= \(h, a) -> inShare h a c
-        InProducer c -> known folder >>= current >>= \(h, a) -> inProducer h a c
-        InRequest c -> known folder >>= current >>= \(h, a) -> inRequest h a c
+        InMoney c -> here >>= \(h, a) -> inMoney h a c
+        InPurchase c -> here >>= \(h, a) -> inPurchase h a c
+        InShare c -> here >>= \(h, a) -> inShare h a c
+        InProducer c -> here >>= \(h, a) -> inProducer h a c
+        InRequest c -> here >>= \(h, a) -> inRequest h a c
         -- a file is read with no group and no identity
         InOffer (CheckOffer path) -> checkOffer path
-        InOffer c -> known folder >>= current >>= \(h, a) -> inOffer h a c
-        Saying about words' -> known folder >>= current >>= \(_, a) -> saying a (`identified` about) words'
-        SayingOf c words' -> known folder >>= current >>= \(_, a) -> saying a (lastNamed c) words'
-        InContact c -> known folder >>= current >>= \(h, a) -> inContact h a c
+        InOffer c -> here >>= \(h, a) -> inOffer h a c
+        Saying about words' -> here >>= \(_, a) -> saying a (`identified` about) words'
+        SayingOf c words' -> here >>= \(_, a) -> saying a (lastNamed c) words'
+        InContact c -> here >>= \(h, a) -> inContact h a c
+
+-- | The commands whose only effect is what they sign in the group in use.
+drafts :: Command -> Bool
+drafts = \case
+    InMoney _ -> True
+    InPurchase _ -> True
+    InShare _ -> True
+    InProducer _ -> True
+    InRequest _ -> True
+    InOffer (CheckOffer _) -> False
+    InOffer _ -> True
+    Saying _ _ -> True
+    SayingOf _ _ -> True
+    InContact _ -> True
+    _ -> False
 
 inFounders :: FilePath -> FounderCommand -> IO ()
 inFounders db c = do
@@ -375,6 +395,8 @@ data Actor = Actor
     -- ^ Whether actions missing have been said already
     , wholly :: Bool
     -- ^ Whether the group is read from its first action, and not from what is kept
+    , drafting :: Bool
+    -- ^ Whether what would be signed is only written down
     }
 
 signedIn :: Home -> Mine -> IO (Either Problem Actor)
@@ -382,7 +404,7 @@ signedIn h m = do
     server <- connect (Locked.server (held m))
     let seeds = keysOf h m
     said <- newIORef False
-    let entered = fmap (\s -> Actor m server s seeds (homeIn h) said False) <$> signIn server (identity (held m)) seeds
+    let entered = fmap (\s -> Actor m server s seeds (homeIn h) said False False) <$> signIn server (identity (held m)) seeds
     entered >>= \case
         -- Who waits to be added can lose the place to another: the first
         -- event, which the request holds, takes one again
@@ -1467,6 +1489,7 @@ signedOn a choose = go tries []
         when (isNothing (waits seen) && isJust (unagreed seen)) $
             stop "Nothing was signed. This group came here by its admins' own signatures: see from where, and who its admins are now, with reactivegas group follow."
         payload <- choose seen
+        when (drafting a) $ writtenDown a seen payload
         (digest, answer) <- send a (map fst tried) (time seen) (Just seen) payload
         confirmed a digest answer >>= \case
             -- An earlier attempt may be the one recorded
@@ -1528,6 +1551,28 @@ confirmed a digest answer = do
     unknown =
         stop "It is not known whether this was recorded. Before trying again, look with: reactivegas group show"
 
+{- | Print what would be signed here, and stop: no key is used on it. The rules
+judge it first, as they would judge it signed now, so what they refuse is not
+handed to anybody.
+-}
+writtenDown :: Actor -> Seen -> Payload -> IO a
+writtenDown a seen payload = do
+    kel <- believed (maybe ownHistory (flip ownHistoryAfter) (Map.lookup (identity (held (me a))) (histories seen)) (session a))
+    _ <- anchored a kel (time seen) (Just seen) payload
+    T.putStrLn written
+    -- the page writes an order in its boxes; the rest it cannot open yet
+    when (isOrder payload) $
+        T.putStrLn ("To look at it and sign it on the page: " <> Locked.server (held (me a)) <> "/#group=" <> gid seen <> "&draft=" <> inLink written)
+    exitSuccess
+  where
+    written =
+        TL.toStrict . encodeToLazyText . encodeDraft $
+            Draft{draftGroup = Just (gid seen), draftBy = Just (identity (held (me a))), draftSteps = [payload]}
+    inLink = decodeUtf8Lenient . urlEncode True . encodeUtf8
+    isOrder = \case
+        App d | Right (Buying.OfSupply (Supply.PlaceOrder _ _)) <- decodeBuyingEvent d -> True
+        _ -> False
+
 {- | Sign a payload and send it; the digest names what was signed. If one of
 the earlier attempts is recorded after all, that one stands and nothing is
 signed.
@@ -1547,13 +1592,18 @@ send a tried time seen payload = do
     case find (`holdsEvent` kel) tried <|> listToMaybe before of
         Just digest -> pure (digest, Right Nothing)
         Nothing -> do
-            fresh <- getRandomBytes 56 >>= maybe (stop "No good random numbers here.") pure . Reading.freshFrom
-            others <- maybe (pure Map.empty) (arriving payload) seen
-            let known' = Map.insert (kelPrefix kel) kel (maybe Map.empty histories seen <> others)
-                here = (\s -> (gid s, within s)) <$> seen
-            anchor <- either (stop . unsigned) pure (Reading.signedAnchor (reader a) known' here fresh time payload)
+            anchor <- anchored a kel time seen payload
             event <- maybe wrongKeys pure (interaction (keys a) anchor kel)
             (,) (eventDigest (Keri.event event)) <$> submit (at a) event
+
+-- | What a signature would hold, if the rules take it here and now.
+anchored :: Actor -> MemberKel -> Integer -> Maybe Seen -> Payload -> IO Value
+anchored a kel time seen payload = do
+    fresh <- getRandomBytes 56 >>= maybe (stop "No good random numbers here.") pure . Reading.freshFrom
+    others <- maybe (pure Map.empty) (arriving payload) seen
+    let known' = Map.insert (kelPrefix kel) kel (maybe Map.empty histories seen <> others)
+        here = (\s -> (gid s, within s)) <$> seen
+    either (stop . unsigned) pure (Reading.signedAnchor (reader a) known' here fresh time payload)
   where
     -- The key of who comes in: the group's is locked for them now
     arriving (Group.Add who) s

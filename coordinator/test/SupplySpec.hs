@@ -18,10 +18,13 @@ import Data.List (find, foldl', partition)
 import Data.Maybe (fromJust, isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Data.Text.Encoding (decodeUtf8)
 import KelGroups.App (Change (..), Happening (..))
+import KelGroups.Group (Payload (App))
 import KelGroups.GroupView (GroupView, groupView)
 import KelGroups.Vote.Types (Ballot (..), Threshold)
 import Reactivegas.Buying (Buying (..), Event (..), Refusal (..), Spending (spent), applyChange, applyEvent, applyWithRest, judgeOf, nothingYet, toShare)
+import Reactivegas.Draft (Draft (..), encodeDraft, readDraft)
 import Reactivegas.Money (Sharing (sharingSpent))
 import Reactivegas.Money qualified as Money
 import Reactivegas.Producers qualified as Producers
@@ -545,6 +548,27 @@ spec = describe "what the group buys, and from whom" $ do
             forAll genEvent $ \e -> case encodeBuyingEvent e of
                 Object o -> isLeft (decodeBuyingEvent (Object (KeyMap.insert "more" "x" o)))
                 _ -> False
+
+        describe "as a draft for somebody to sign" $ do
+            let inWords v = decodeUtf8 (LB.toStrict (encode v))
+            it "is read back as it was written" $
+                forAll (listOf genEvent) $ \es ->
+                    let draft = Draft (Just "group") (Just "bruno") (map (App . encodeBuyingEvent) es)
+                     in readDraft (inWords (encodeDraft draft)) === Right draft
+            it "is found among the words of who wrote it, alone or with its steps" $
+                forAll genEvent $ \e ->
+                    let action = encodeBuyingEvent e
+                     in readDraft ("Here it is:\n```json\n" <> inWords action <> "\n```\nLook at it first.") === Right (Draft Nothing Nothing [App action])
+            it "takes no field it does not know, and nothing that is not an action"
+                $ for_
+                    [ object ["steps" .= ([] :: [Value]), "signature" .= ("x" :: Text)]
+                    , object ["steps" .= [object ["t" .= ("nonsense" :: Text)]]]
+                    , object ["t" .= ("nonsense" :: Text)]
+                    ]
+                $ \v -> readDraft (inWords v) `shouldSatisfy` isLeft
+            it "takes no words without one" $
+                for_ ["", "Two packs, then.", "}{"] $
+                    \t -> readDraft t `shouldSatisfy` isLeft
 
         it "takes no name with spaces around it, no name of two lines and no text without end" $
             for_ [" mill", "mill ", "mi\nll", T.replicate 81 "a"] $ \n ->

@@ -18,6 +18,7 @@ module Reactivegas.Browser
   , remove
   , now
   , chance
+  , addressDraft
   , addressGroup
   , addressMoved
   , addressView
@@ -96,6 +97,9 @@ foreign import addressMoved :: Effect Boolean
 
 -- | The name of the screen the address says, or nothing.
 foreign import addressView :: Effect String
+
+-- | The draft in the address, when a link brings one: nothing in it is signed.
+foreign import addressDraft :: Effect String
 
 -- | A screen of the page: of a group, which of its parts; of none, which
 -- | question about a new one, if any.

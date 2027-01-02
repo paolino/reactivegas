@@ -16,6 +16,9 @@ spiegata. Le regole sui soldi cambiano solo in un gruppo i cui responsabili
   cosa, anche quando è finito. [Come decide il gruppo](decisions.md)
 - **Una decisione che aspetta** dice il giorno e l'ora in cui vale.
   [Come decide il gruppo](decisions.md)
+- **Fai preparare a un assistente.** Copi il gruppo nella chat che usi già, dici che cosa vuoi e
+  incolli la risposta: leggi ogni cosa in parole semplici e la firmi.
+  [Comprare](buying.md#assistant)
 - **Link corti** per gli inviti e per le richieste di entrare.
 - **La pagina dice da sola** chi può cambiare il nome del gruppo, chi può pagare o annullare un
   acquisto, quanto chiede il produttore prima che qualcuno ordini, e quando i giorni delle

@@ -21,7 +21,7 @@ async (page, server, people, T) => {
       const shelves = await caches.keys();
       return shelves.length ? (await (await caches.open(shelves[shelves.length - 1])).keys()).length : 0;
     };
-    for (let tries = 0; tries < 100 && (await files()) !== 9; tries++) await new Promise((done) => setTimeout(done, 100));
+    for (let tries = 0; tries < 100 && (await files()) !== 12; tries++) await new Promise((done) => setTimeout(done, 100));
     return files();
   });
   const release = (w) => w.p.evaluate(() => document.querySelector("meta[name=release]").content);
@@ -46,7 +46,7 @@ async (page, server, people, T) => {
   await deposit("30");
   await promote(anna, bruno);
   await again(bruno);
-  check((await settled(bruno)) === 11, "the page is not kept whole");
+  check((await settled(bruno)) === 12, "the page is not kept whole");
   await card(bruno, T.kept.cardTitle).getByText(T.kept.hereWhole).waitFor();
   const given = await saves(bruno, T.group.title, T.moved.download);
 
@@ -91,7 +91,7 @@ async (page, server, people, T) => {
     await again(bruno);
     await card(bruno, T.account.title).getByText(T.amount(3000)).first().waitFor();
     check((await release(bruno)) === wanted, what + ": the page is of release " + (await release(bruno)));
-    check((await settled(bruno)) === 11, what + ": the page is not kept whole");
+    check((await settled(bruno)) === 12, what + ": the page is not kept whole");
     await leave();
   };
   await opened("a release that lacks a file", await server.released("second", { without: "rules.wasm" }), first);
@@ -139,7 +139,7 @@ async (page, server, people, T) => {
   await renewed.click();
   await bruno.p.waitForFunction(() => document.querySelector("meta[name=release]")?.content === "seventh", null, { timeout: 30000 });
   await bruno.p.context().unroute("**/challenges", takesNoOlder);
-  check((await settled(bruno)) === 11, "the page that was asked for is not kept whole");
+  check((await settled(bruno)) === 12, "the page that was asked for is not kept whole");
   await again(bruno);
   await own.waitFor();
   check((await tooOld.count()) === 0, "the new page is said to be old");

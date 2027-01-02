@@ -14,6 +14,7 @@ import Data.String as String
 import Foreign.Object as Object
 import Reactivegas.Past.Words as Past
 import Reactivegas.Rules (Trouble)
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -101,6 +102,7 @@ type Words =
   , past :: Past.Words
   , supply :: Supply.Words
   , days :: Days.Words
+  , assistant :: Assistant.Words
   , opinions :: Opinions.Words
   , working :: String
   , choose :: String
@@ -1154,6 +1156,7 @@ type Refusals =
   , lastAdmin :: String
   , noSuchProposal :: String
   , alreadyApproved :: String
+  , notADraft :: String
   , ownProposal :: String
   , notProposer :: String
   , adminPresent :: String

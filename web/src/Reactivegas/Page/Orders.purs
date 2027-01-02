@@ -7,6 +7,7 @@ module Reactivegas.Page.Orders
   , beforeAccepting
   , beforePaying
   , changedSince
+  , fill
   , goneSaid
   , order
   , orderShown
@@ -36,10 +37,10 @@ import Halogen.HTML as HH
 import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, closing, costOf, covered, decided, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, questionsOn, seenBy, uneven, mostPaid)
 import Reactivegas.Days (dayNamed, toCome)
 import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
-import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
-import Reactivegas.Page.Offers (chosen, inBox, picker)
+import Reactivegas.Page.Html (Card, Html, button, cls, folded, keyed, line, lines, listed, note, row, slot, strong, strongKeyed, them, toOthers, tookIn)
+import Reactivegas.Page.Offers (chosen, inBox, picker, quantityTyped)
 import Reactivegas.Page.Opinions (thoughts)
-import Reactivegas.Page.Part (purchaseThing)
+import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Requests (wishesOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
@@ -163,8 +164,10 @@ orderPledging c p b offer =
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
       <> besides c b offer
       <> (if open then [ note (canCome w has (has - at me v.money.accounts)) ] else [])
+      <> [ slot (if open && changed && not (Array.null standing) then [ note (w.supply.replaces (String.joinWith ", " (map (portion w offer.goods) standing))) ] else []) ]
       <> (if open then next else [])
       <> stands
+      <> (if open then [ row [ button st (Begin Purchases [ "assistant" ] []) w.assistant.title ] ] else [])
   where
   { st, me, name } = c
   v = c.view
@@ -220,6 +223,27 @@ orderPledging c p b offer =
     | v.admins == [ me ] = w.supply.moreCashOnlyAdmin
     | otherwise = w.supply.moreCashAdmin
   keys = map (quantityKey stem <<< _.code) offer.goods
+
+-- | Write these lines, and nothing else, in the boxes of the order.
+fill :: forall o m. MonadAff m => String -> Array Line -> Handler o m
+fill name lines = do
+  st <- H.get
+  inView >>= traverse_ \entry -> case found =<< st.loaded of
+    Nothing -> complain _.changed.gone
+    Just { v, p, b, offer } -> case Array.filter (\x -> not (Array.any (\g -> g.code == x.code) offer.goods)) lines of
+      [] -> do
+        quantityTyped (stemOf p) offer.goods (fromMaybe (ordered b entry.identity) (map _.lines (Object.lookup name v.wished)))
+          (Object.fromFoldable (map (boxed st.words p) offer.goods))
+        H.modify_ _ { noted = Just { refused: false, what: if Array.null lines then _.supply.emptied else _.supply.filled } }
+      unknown -> complain \w -> w.supply.unknownCodes (String.joinWith ", " (map _.code unknown))
+  where
+  found l = do
+    p <- Array.find (\x -> x.purchase == name) l.view.money.purchases
+    b <- buyOf l.view name
+    offer <- offerOf l.view =<< b.offer
+    if takesNow b then Just { v: l.view, p, b, offer } else Nothing
+  boxed w p g = Tuple (quantityKey (stemOf p) g.code)
+    (maybe "" (inBox w g <<< _.quantity) (Array.find (\x -> x.code == g.code) lines))
 
 -- | What the reader ordered the last time something was bought from this producer,
 -- | in the purchase of the same name if there was one,

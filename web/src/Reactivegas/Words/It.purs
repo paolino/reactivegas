@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -97,6 +98,7 @@ it =
   , past: Past.it
   , supply: Supply.it
   , days: Days.it
+  , assistant: Assistant.it
   , opinions: Opinions.it
   , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> "\x00a0€"
   , nobody: "nessuno"
@@ -1101,6 +1103,7 @@ it =
       , lastAdmin: "Finché ha membri il gruppo vuole un responsabile. Prima nominane un altro."
       , noSuchProposal: "Questa proposta non è più aperta. Guarda com'è il gruppo adesso."
       , alreadyApproved: "L'hai già approvata. Si aspettano gli altri."
+      , notADraft: "Non si legge come una cosa da firmare. Chiedila di nuovo."
       , ownProposal: "Non puoi approvare una tua proposta finché possono farlo altri. Chiedilo a un altro."
       , notProposer: "Solo chi ha fatto questa proposta può ritirarla."
       , adminPresent: "C'è un responsabile attivo: se ne sceglie uno nuovo solo quando tacciono tutti. Chiedi a lui."

@@ -68,6 +68,7 @@
         inherit pkgs rules help;
         web = ../web;
         offerSkill = ../skills/reactivegas-offer/SKILL.md;
+        assistantSkill = ../skills/reactivegas-assistant/SKILL.md;
       };
       journeys = {
         inherit pkgs;

@@ -1,4 +1,4 @@
-Usage: reactivegas [--home DIR] COMMAND
+Usage: reactivegas [--home DIR] [--draft] COMMAND
 
 Buy together: shared money, purchases and votes, signed by the members.
 
@@ -12,6 +12,9 @@ Available settings:
   Folder with your keys and settings (default: reactivegas in your data folder)
   option: --home DIR
   env: REACTIVEGAS_HOME DIR
+
+  Sign nothing: print what the command would sign, for somebody to look at and sign
+  switch: --draft
 
 Available commands:
   join             Set up here, and ask to join a group                                                                     
@@ -35,9 +38,8 @@ Available commands:
   recover          Give your server a group back from a copy: one its old server lost with itself, or actions yours has lost
 
 Examples:
-  reactivegas serve --port 8080 --data group.db
   reactivegas join --server https://gas.example.org
-  reactivegas group list
+  reactivegas --draft purchase order flour farina=1.5kg
   reactivegas group --help
 
 Exit status:
