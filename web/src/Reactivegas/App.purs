@@ -1395,12 +1395,23 @@ attend = do
       else when (st.thing /= [ "asker" ] && a.out) (H.modify_ _ { adding = Nothing, asked = Nothing })
 
 -- | What is open can be gone: then one is back where it was opened from. A
--- | purchase that is over is shown as it ended.
+-- | purchase that is over is shown as it ended, and who was writing an order in
+-- | it is told that it was not sent.
 standing :: State -> State
 standing st = case st.loaded of
-  Just l | not (stands st l st.thing) -> standing st { thing = next l st.thing }
+  Just l | not (stands st l st.thing) -> case next l st.thing of
+    thing@[ "over", name ] -> standing (unsent name st { thing = thing })
+    thing -> standing st { thing = thing }
   _ -> st
   where
+  unsent name s =
+    let
+      -- the name of a quantity is that of the order and the code of the good
+      written = (\text -> String.take (String.length text - 1) text) (stringify (encodeJson [ "take " <> name ])) <> ","
+      { yes, no } = Array.partition (\(Tuple key _) -> key == "pledge-" <> name || isJust (String.stripPrefix (String.Pattern written) key)) (Object.toUnfoldable s.inputs)
+    in
+      if Array.all (\(Tuple _ x) -> String.trim x == "") yes then s
+      else s { inputs = Object.fromFoldable no, noted = s.noted <|> Just { refused: false, what: \w -> w.changed.overMeanwhile name } }
   next l thing = case thing of
     [ "purchase", name ] | st.part == Purchases, Array.any (\o -> o.purchase == name) l.view.over -> [ "over", name ]
     _ -> Part.outer thing
@@ -1632,7 +1643,7 @@ groupPage kept reader l =
           <> [ alone [ "members" ] (membersCard c), alone [ "proposals" ] (decisionsCard c) ]
           <> (if Array.null v.notCounted then [] else [ alone [ "notCounted" ] (notCountedCard c l.older.notCounted) ])
           <> [ alone [ "said" ] (card w.supply.saidGroup (statements c { t: "group", name: Nothing })) ]
-          <> [ alone [ "rules" ] (Settings.rulesCard st v (admin && isNothing v.movedTo)), alone [ "group" ] groupCard, alone [ "copy" ] copyCard ]
+          <> [ alone [ "rules" ] (Settings.rulesCard st v me), alone [ "group" ] groupCard, alone [ "copy" ] copyCard ]
     You ->
       let
         called' why = line [ "called" ] w.called.title why (fromMaybe "" (saysCalled v me))

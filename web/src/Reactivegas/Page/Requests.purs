@@ -144,7 +144,7 @@ askCard c = card w.supply.askFor
     , row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
     ]
   else
-    [ explain w.supply.requestsExplain
+    [ note w.supply.requestsExplain
     , field st "request" w.supply.askWhat
     , pick st "request-producer" w.supply.fromWhom w.supply.choose
         ( map

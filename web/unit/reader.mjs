@@ -96,8 +96,8 @@ const view = {
   rulesChanged: true,
   lacking: {
     "wine-1": { missing: just(1), toVote: [reader], uncounted: [reader], silentCounted: [reader], noHolds: [reader], silentCanReturn: [reader] },
-    "bread-1": { missing: just(2), toVote: [reader, carla], uncounted: [carla, reader], silentCounted: [carla, reader], noHolds: [reader, carla], silentCanReturn: [carla, reader] },
-    "oil-1": { missing: nothing, toVote: [], uncounted: [], silentCounted: [bruno], noHolds: [bruno], silentCanReturn: [] },
+    "bread-1": { missing: just(2), toVote: [reader, carla], uncounted: [carla, reader], silentCounted: [carla, reader], noHolds: [], silentCanReturn: [carla, reader] },
+    "oil-1": { missing: nothing, toVote: [], uncounted: [], silentCounted: [bruno], noHolds: [bruno, reader], silentCanReturn: [] },
   },
   departures: {},
   countersigned: just({ by: bruno, signed: [bruno], missing: [carla], enough: false }),
@@ -228,8 +228,9 @@ const read = (html, texts, stills, answers) => {
 
 // Said of somebody who cannot be the reader: the reader is not on the list of
 // whose cash to take, and nobody else's words are drawn on this page. What the
-// pledges come to is looked at when paying, and names nobody
-const unreachable = ["changed.holds", "changed.total"];
+// pledges come to is looked at when paying, and names nobody; and a purchase that
+// ended while one was writing is said of the purchase alone
+const unreachable = ["changed.holds", "changed.total", "changed.overMeanwhile"];
 
 // The group of the check, and three more it can be
 const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));

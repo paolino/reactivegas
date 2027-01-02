@@ -9,6 +9,7 @@ Looking for one thing?
 - [How much is missing to the least order](#least-order)
 - [Ask something about a purchase](#questions)
 - You open the purchase, or have opened it: [running a purchase](running-a-purchase.md)
+- Give something away, or tell everybody something: [the group's board](the-page.md#board)
 - Write down a producer or its prices: [producers and offers](producers.md)
 
 ## Ordering {#ordering}

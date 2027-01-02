@@ -561,7 +561,7 @@ type Words =
       , remove :: String
       , removing :: String
       , revoking :: String
-      , adminsPropose :: String
+      , adminsPropose :: String -> String
       , revoke :: String
       , grant :: String
       , elect :: String
@@ -643,6 +643,8 @@ type Words =
       , paidBy :: String -> String -> String
       , closedBy :: String -> String -> String
       , gone :: String
+      -- a purchase that ended while one was writing an order in it
+      , overMeanwhile :: String -> String
       , voteOver :: Boolean -> String
       , voteTakenBack :: String
       , voting :: String
@@ -732,6 +734,7 @@ type Words =
       { title :: String
       , changed :: String
       , change :: String
+      , adminsChange :: String -> String
       , voted :: String
       , pending :: String
       , propose :: String

@@ -130,10 +130,15 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
                     | who == reader -> ["You can cancel the purchase."]
                     | otherwise -> [name who <> ", who opened it, can cancel the purchase."]
                 Nothing -> []
+            -- where a no holds it, how many yes are missing asks for what cannot come
+            held = case shortfall of
+                Just (NoHolds _) -> True
+                _ -> False
          in [ if n == 1
                 then "1 more yes is needed."
                 else T.pack (show n) <> " more yes are needed."
-            | Just n <- [missing]
+            | not held
+            , Just n <- [missing]
             ]
                 <> ["Can still vote: " <> voters toVote <> "." | not (null toVote)]
                 <> ["Silent, counted because they voted: " <> voters silentCounted <> "." | not (null silentCounted)]

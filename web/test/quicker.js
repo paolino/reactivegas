@@ -216,6 +216,10 @@ async (page, past, people, T, E) => {
   await press(bruno, "flour", T.vote.no);
   await read(anna);
   await read(bruno);
+  await must("after a no, giving everything back is not what is offered first", async () => {
+    const first = card(anna, "flour").locator("button.strong").filter({ hasText: T.why.stop });
+    if ((await first.count()) !== 1) throw new Error("no such button");
+  });
   await press(anna, "flour", T.purchase.close);
   await press(bruno, "flour", T.purchase.close);
   await must("closing a purchase already closed answers something else", () =>

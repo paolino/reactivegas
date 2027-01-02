@@ -528,6 +528,25 @@ async (page, people, T, folder) => {
   await press(anna, T.purchase.openTitle, T.purchase.open);
   await said(anna, T.done.opened);
   await seen(anna, "opened by an offer");
+  // it is cancelled while Bruno writes what he wants: he is told that nothing was sent
+  const second = "Pasta di febbraio";
+  // who starts another from the same producer is told of it
+  await back(anna);
+  await line(anna, T.purchase.openTitle);
+  await anna.p.locator("select[name=purchase-producer]").selectOption("Iris");
+  await shows(anna, T.purchase.openTitle, S.alreadyFrom(second));
+  await back(anna);
+  await line(anna, second);
+  await again(bruno);
+  await go(bruno, purchases);
+  await line(bruno, second);
+  await line(bruno, S.yourOrder);
+  await type(bruno, of(`take ${second}`, "1204"), "3");
+  await line(anna, T.why.stop);
+  await press(anna, second, T.purchase.cancel);
+  await said(anna, T.done.cancelled);
+  await said(bruno, T.changed.overMeanwhile(second));
+  await back(anna);
   // and one from a producer with nothing written down: amounts, as ever
   await back(anna);
   await line(anna, T.purchase.openTitle);

@@ -9,6 +9,7 @@ Cerchi una cosa precisa?
 - [Quanto manca all'ordine minimo](#least-order)
 - [Fare una domanda su un acquisto](#questions)
 - Apri tu l'acquisto, o l'hai già aperto: [tenere un acquisto](running-a-purchase.md)
+- Regalare qualcosa, o dire una cosa a tutti: [la bacheca](the-page.md#board)
 - Scrivere un produttore o i suoi prezzi: [produttori e offerte](producers.md)
 
 ## Ordinare {#ordering}
