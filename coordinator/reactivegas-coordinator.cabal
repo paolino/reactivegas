@@ -33,6 +33,7 @@ library
     Reactivegas.Asked
     Reactivegas.Buying
     Reactivegas.Changes
+    Reactivegas.Draft
     Reactivegas.Identity
     Reactivegas.Json
     Reactivegas.Kept

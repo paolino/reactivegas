@@ -10,6 +10,7 @@ module Reactivegas.Page.Settings
   , begin
   , begun
   , choice
+  , chosenAs
   , forgetChange
 
   , groupName
@@ -145,6 +146,20 @@ silence = { key: "silence", offers: silenceDays, inForce: _.silence }
 
 waiting :: Period
 waiting = { key: "wait", offers: waitDays, inForce: _.wait }
+
+-- | The answers of the form that changes the rules of this group, when they are these.
+chosenAs :: String -> Settings -> Array (Tuple String String)
+chosenAs group config = Array.concat
+  [ maybe [] (\(Tuple name _) -> [ Tuple (prefix <> "majority") name ]) (Array.find (\(Tuple _ t) -> t == config.threshold) thresholds)
+  , period silence
+  , period waiting
+  ]
+  where
+  prefix = changing group
+  period p = case wholeDays (p.inForce config) of
+    Just n | Array.elem n p.offers -> [ Tuple (prefix <> p.key) (show n) ]
+    Just n -> [ Tuple (prefix <> p.key) "other", Tuple (prefix <> p.key <> " days") (show n) ]
+    Nothing -> []
 
 -- | Whether the answer to a period is one of the days it offers, or another.
 other :: State -> Form -> Period -> Boolean

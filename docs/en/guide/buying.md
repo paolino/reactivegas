@@ -37,6 +37,8 @@ and you can order again.
 If a purchase has no list of things, write an amount and press **Pledge**: what is bought
 with that money is agreed elsewhere.
 
+You can also say what you want to [an assistant](assistant.md): it writes the order, and you sign it.
+
 ## When one can no longer order {#closed}
 
 There are two reasons, and the page says which:

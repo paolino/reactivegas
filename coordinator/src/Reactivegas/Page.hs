@@ -186,6 +186,7 @@ import Keri.Kel qualified as Keri
 import Reactivegas.Asked (Asked (..), Uneven (..), asked)
 import Reactivegas.Buying (knowsByOpinion, sharesBySpending)
 import Reactivegas.Changes qualified as Changes
+import Reactivegas.Draft (encodeDraft, readDraft)
 import Reactivegas.Identity (
     Purpose (..),
     holdsKey,
@@ -376,6 +377,10 @@ parse = withObject "question" $ \o -> do
             written <- o .: "text"
             pure . first (Trouble (ownName NotAnOffer) . T.pack) $
                 encodeOffered <$> readOffered written
+        "drafted" -> do
+            written <- o .: "text"
+            pure . first (Trouble (ownName NotADraft) . T.pack) $
+                encodeDraft <$> readDraft written
         "cost" -> do
             goods <- goodsOf o
             wanted <- linesOf o

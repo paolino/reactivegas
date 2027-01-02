@@ -35,6 +35,8 @@ Non devi fare altro. Se lo rifiuta i soldi tornano sul tuo conto, e puoi ordinar
 Se un acquisto non ha un elenco di cose, scrivi una cifra e premi **Impegna**: che cosa si
 compra con quei soldi lo decidete altrove.
 
+Puoi anche dire cosa vuoi a [un assistente](assistant.md): scrive lui l'ordine, e tu lo firmi.
+
 ## Non si può più ordinare {#closed}
 
 Succede per due motivi, e la pagina dice quale:

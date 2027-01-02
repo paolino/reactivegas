@@ -29,9 +29,9 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
-import Reactivegas.Contacts (contactsOf, reached)
+import Reactivegas.Contacts (reached)
 import Reactivegas.May as May
-import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, membersChoose, officialName, saysCalled, seenBy)
+import Reactivegas.Model (aside, at, called, contactsOf, groupCalled, groupKey, isAdmin, membersChoose, officialName, saysCalled, seenBy)
 import Reactivegas.Page.Decisions (ifRemoved, ifRevoked)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, listed, note, ownName, row, shownLink, slot, strong, keyed, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign, tellName)

@@ -16,6 +16,13 @@ explained. The rules about money change only in a group whose admins
   who voted what, also once it is over. [How the group decides](decisions.md)
 - **A decision that waits** says the day and the hour it takes effect.
   [How the group decides](decisions.md)
+- **An assistant.** In **Assistant** you ask how things stand, what you can do and what it would
+  cost. Once you have decided, it writes your decision in the right form and the page takes you
+  there: you read it and sign it. It does this for every form of a group. Use the chat you already have,
+  by copying and pasting, or talk with it in the page with your own key of OpenRouter.
+  [The assistant](assistant.md)
+- **A proposal that waits for an admin who is not there** says from which day they are waited for no
+  more, and when you can then approve it yourself. [How the group decides](decisions.md#silence)
 - **Short links** for invitations and for requests to join.
 - **The page says by itself** who can change the group's name, who can pay or cancel a
   purchase, how much the producer asks for before anybody has ordered, and when the days in

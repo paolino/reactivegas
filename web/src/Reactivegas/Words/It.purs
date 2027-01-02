@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -97,6 +98,7 @@ it =
   , past: Past.it
   , supply: Supply.it
   , days: Days.it
+  , assistant: Assistant.it
   , opinions: Opinions.it
   , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> "\x00a0€"
   , nobody: "nessuno"
@@ -661,6 +663,7 @@ it =
       , oneMore: "Con un responsabile in più può servire un sì in più anche per le altre proposte aperte, comprese quelle che stanno per avere effetto."
       , waitsFor: \n names -> (if n == 1 then "Serve ancora 1 approvazione. Può venire da: " else "Servono ancora " <> show n <> " approvazioni. Possono venire da: ") <> names <> "."
       , quiet: \who day wait -> who <> " non fa niente nel gruppo da più di un giorno. Se continua così, dopo " <> Past.theDay day <> " non si aspetta più: la decisione prende altro tempo, " <> wait <> ", e poi passa se basta chi resta."
+      , thenYours: \who -> "Se " <> who <> " non torna prima, la potrai approvare tu: il pulsante compare qui. Lasciala aperta."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
@@ -1009,6 +1012,7 @@ it =
       }
   , parts:
       { title: "Parti del gruppo"
+      , assistant: "Assistente"
       , purchases: "Acquisti"
       , producers: "Produttori"
       , money: "Soldi"
@@ -1110,6 +1114,7 @@ it =
       , lastAdmin: "Finché ha membri il gruppo vuole un responsabile. Prima nominane un altro."
       , noSuchProposal: "Questa proposta non è più aperta. Guarda com'è il gruppo adesso."
       , alreadyApproved: "L'hai già approvata. Si aspettano gli altri."
+      , notADraft: "Non si legge come una cosa da firmare. Chiedila di nuovo."
       , ownProposal: "Non puoi approvare una tua proposta finché possono farlo altri. Chiedilo a un altro."
       , notProposer: "Solo chi ha fatto questa proposta può ritirarla."
       , adminPresent: "C'è un responsabile attivo: se ne sceglie uno nuovo solo quando tacciono tutti. Chiedi a lui."

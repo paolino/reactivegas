@@ -1,7 +1,7 @@
--- | The five parts of a group's page, and the one thing opened in a part. A
+-- | The parts of a group's page, and the one thing opened in a part. A
 -- | part begins with the list of what is in it; opening a line of the list
 -- | shows that thing alone.
-module Reactivegas.Page.Part (Part(..), Thing, called, key, offerThing, outer, purchaseThing, screen, talkOver) where
+module Reactivegas.Page.Part (Part(..), Thing, called, key, offerThing, outer, parts, purchaseThing, screen, talkOver) where
 
 import Prelude
 
@@ -9,13 +9,18 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..))
 import Data.String as String
 
-data Part = Purchases | Producers | Money | Group | You
+data Part = Assistant | Purchases | Producers | Money | Group | You
 
 derive instance Eq Part
+
+-- | In the order they stand in.
+parts :: Array Part
+parts = [ Assistant, Purchases, Producers, Money, Group, You ]
 
 -- | The name of a part that is the same in every language.
 key :: Part -> String
 key = case _ of
+  Assistant -> "assistant"
   Purchases -> "purchases"
   Producers -> "producers"
   Money -> "money"
@@ -59,5 +64,5 @@ screen part thing = String.joinWith "\n" (Array.cons (key part) thing)
 -- | The screen with this name.
 called :: String -> Maybe { part :: Part, thing :: Thing }
 called name = case Array.uncons (String.split (String.Pattern "\n") name) of
-  Just { head, tail } -> { part: _, thing: tail } <$> Array.find (\p -> key p == head) [ Purchases, Producers, Money, Group, You ]
+  Just { head, tail } -> { part: _, thing: tail } <$> Array.find (\p -> key p == head) parts
   Nothing -> Nothing

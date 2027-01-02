@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.0.0-alpha.23](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.22...v2.0.0-alpha.23) (2027-01-02)
+
+
+### Features
+
+* rules say whose yes is missing, and a proposal says when newer rules include it ([8a6d889](https://github.com/paolino/reactivegas/commit/8a6d889102f3c0676abf3bc2d795a36b2464101d))
+
+
+### Bug Fixes
+
+* a yes is not taken back by an older answer, and what a tenth round of play found hard ([f656783](https://github.com/paolino/reactivegas/commit/f6567836da3f1338d2711e261de5210c32255f9f))
+* a yes is not taken back by an older answer, and what round ten found hard ([c28f384](https://github.com/paolino/reactivegas/commit/c28f3845f4572e470ac94715a905bb8095017283))
+
 ## [2.0.0-alpha.22](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.21...v2.0.0-alpha.22) (2027-01-02)
 
 

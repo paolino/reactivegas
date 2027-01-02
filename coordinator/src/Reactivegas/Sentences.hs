@@ -61,6 +61,7 @@ data Own
     | NoKeyYet
     | NoKeyFor
     | NotAnOffer
+    | NotADraft
     | OlderProgram
     | NoLink
     | NotALink
@@ -282,6 +283,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NoKeyYet -> "You are in the group, and the key you were given does not open what is written in it. You will read it when any other member has signed something."
         NoKeyFor -> "What the group writes cannot be locked for one of its members, so nothing was signed. Look at the group again, and tell the others."
         NotAnOffer -> "This is not an offer as this program reads it."
+        NotADraft -> "This is not a draft as this program reads it."
         OlderProgram -> "This program is older than the server. Get the one that goes with it, then do this again."
         NoLink -> "This link is too old, or a letter of it is missing. Ask for it again."
         NotALink -> "The server could not read what this link stands for. Check that your program is as new as the server."

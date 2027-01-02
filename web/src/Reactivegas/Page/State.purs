@@ -33,6 +33,8 @@ module Reactivegas.Page.State
   , inView
   , input
   , keep
+  , keepSteps
+  , ownKey
   , learnNames
   , noticeWords
   , keptAs
@@ -50,6 +52,7 @@ module Reactivegas.Page.State
   , readAgain
   , readForAi
   , refresh
+  , stillIn
   , reload
   , rename
   , renaming
@@ -110,6 +113,8 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.Subscription as HS
 import Reactivegas.Alerts as Alerts
+import Reactivegas.Assistant (Step, alike)
+import Reactivegas.Assistant.Asking as Asking
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
 import Reactivegas.Groups (Standing(..))
@@ -237,6 +242,17 @@ type State =
   , boxes :: Maybe String
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
+  -- | The same for an order
+  , assistantHow :: Maybe String
+  -- | What an assistant prepared for this person to sign in the group in view
+  , steps :: Array Step
+  -- | One of them is done with, and the next is to be shown
+  , onward :: Boolean
+  -- | The assistant this person brought with their key, the models of the one
+  -- | being brought, and the talk with it about the group in view
+  , own :: Maybe Asking.Own
+  , ownModels :: Array Asking.Model
+  , chat :: Array Asking.Line
   -- | How much of what was written about each purchase this browser has shown,
   -- | in which group; and of the one that is open, how much it had when it was
   -- | opened
@@ -405,6 +421,22 @@ data Action
   | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number, none :: Boolean }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
+  -- | Copy the group for an assistant, with the names of the members or not
+  | TellAssistant Boolean
+  -- | Read its pasted answer as things to sign: nothing is signed
+  | ReadAnswer
+  -- | Show where the first of them is done, with its form filled
+  | ShowStep
+  -- | Do without one, or without all of them
+  | LeaveStep Step
+  | LeaveSteps
+  -- | Bring one's own assistant: see what its key opens, then keep it here, to be
+  -- | told the names or not
+  | CheckOwn
+  | KeepOwn Boolean
+  | ForgetOwn
+  | AskOwn
+  | ForgetTalk
   | AddGood String
   | RemoveGood String String
   | NoDraft String
@@ -573,11 +605,17 @@ goTo part thing = do
   where
   opened = String.joinWith "/"
 
--- | What an AI is told to read offers with. Copying is allowed only straight
--- | from a press, so it is fetched as soon as the producers are in view.
+-- | What an AI is told to read offers with, or to prepare an order. Copying is
+-- | allowed only straight from a press, so it is fetched as soon as the producers,
+-- | or the purchases, are in view.
 readForAi :: forall o m. MonadAff m => Handler o m
-readForAi = H.get >>= \st -> when (st.part == Producers && isNothing st.forAi) $
-  liftAff (request (Browser.get "/offer-for-ai.txt")) >>= either (const (pure unit)) \text -> H.modify_ _ { forAi = Just text }
+readForAi = do
+  st <- H.get
+  when (st.part == Producers && isNothing st.forAi) $ fetched "/offer-for-ai.txt" \text -> _ { forAi = Just text }
+  when (st.part == Assistant && isNothing st.own) $ stored ownKey >>= \own -> H.modify_ _ { own = own }
+  when (st.part == Assistant && isNothing st.assistantHow) $ fetched "/assistant.txt" \text -> _ { assistantHow = Just text }
+  where
+  fetched file with = liftAff (request (Browser.get file)) >>= either (const (pure unit)) (H.modify_ <<< with)
 
 -- | Passwords do not stay in the page.
 clearPasswords :: forall o m. Handler o m
@@ -707,6 +745,27 @@ stored key = do
 
 keep :: forall o m. MonadAff m => String -> Json -> Handler o m
 keep key = liftEffect <<< Browser.save key <<< stringify
+
+-- | What an assistant prepared is kept on this device until it is signed or left
+-- | out: the page may be closed in between.
+keepSteps :: forall o m. MonadAff m => String -> Handler o m
+keepSteps group = H.gets _.steps >>= \steps ->
+  if Array.null steps then liftEffect (Browser.remove (stepsKey group)) else keep (stepsKey group) (encodeJson steps)
+
+-- | What was signed is prepared no more, whoever wrote it in the end.
+settledStep :: forall o m. MonadAff m => String -> Json -> Handler o m
+settledStep group payload = do
+  steps <- H.gets _.steps
+  for_ (Array.findIndex (\s -> alike s.payload payload) steps) \n -> do
+    H.modify_ _ { steps = fromMaybe steps (Array.deleteAt n steps), onward = true }
+    keepSteps group
+
+-- | Whose assistant this person brought, on this device alone.
+ownKey :: String
+ownKey = "own assistant"
+
+stepsKey :: String -> String
+stepsKey = ("to sign:" <> _)
 
 rename :: forall o m. MonadAff m => String -> String -> Handler o m
 rename i name = do
@@ -981,7 +1040,7 @@ chooseGroup id = do
   liftEffect (Browser.save "group" id)
   forgetPasswords
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, steps = [], chat = [], removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
   -- its address is that of the page from now, also if it is slow to come
   showing Browser.Onward
 
@@ -1003,8 +1062,9 @@ refreshFrom from = do
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
+  steps <- maybe (pure Nothing) (stored <<< stepsKey) group
   -- whoever went back meanwhile sees nothing of the group they left
-  here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
+  here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining, steps = fromMaybe [] steps }
   here group $ inView >>= case _ of
     Nothing -> arrived (toldOut from)
     -- it cannot be told whether one of them is a member: nothing is said of
@@ -1220,6 +1280,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
         when (isNothing there) (toldOut st *> H.modify_ \s -> s { standings = Object.insert entry.identity NotMember s.standings })
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
+        for_ there \_ -> settledStep entry.group payload
       say \w -> String.joinWith " " (Array.cons (done w) (foldMap (broughtAbout w st.names entry.identity st.loaded) there))
       for_ (Array.zip (Array.fromFoldable st.loaded) (Array.fromFoldable there)) \(Tuple before now) ->
         tellOthers entry (Alerts.newlyAwaited entry.identity before.view now.view)

@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -97,6 +98,7 @@ en =
   , past: Past.en
   , supply: Supply.en
   , days: Days.en
+  , assistant: Assistant.en
   , opinions: Opinions.en
   , amount: \n -> showAmount n <> "\x00a0€"
   , you: { them: "you", listed: "you" }
@@ -656,6 +658,7 @@ en =
       , oneMore: "With one admin more, the other open proposals may need one yes more, those about to take effect too."
       , waitsFor: \n names -> (if n == 1 then "Needs 1 more approval. It can come from: " else "Needs " <> show n <> " more approvals. They can come from: ") <> names <> "."
       , quiet: \who day wait -> who <> " has done nothing in the group for more than a day. If it goes on, after " <> day <> " they are waited for no more: the decision takes some time more, " <> wait <> ", and then passes if those who are left are enough."
+      , thenYours: \who -> "If " <> who <> " does not come back before then, you can approve it yourself: the button appears here. Leave it open."
       , remove: \name -> "Remove " <> name
       , grant: \name -> "Make " <> name <> " an admin"
       , revoke: \name -> "End the admin role of " <> name
@@ -1004,6 +1007,7 @@ en =
       }
   , parts:
       { title: "Parts of the group"
+      , assistant: "Assistant"
       , purchases: "Purchases"
       , producers: "Producers"
       , money: "Money"
@@ -1105,6 +1109,7 @@ en =
       , lastAdmin: "The group needs an admin while it has members. Make another member an admin first."
       , noSuchProposal: "This proposal is no longer open. Look at how the group is now."
       , alreadyApproved: "You have approved this already. It waits for the others."
+      , notADraft: "This cannot be read as something to sign. Ask for it again."
       , ownProposal: "You cannot approve your own proposal while others can. Ask another to approve it."
       , notProposer: "Only whoever made this proposal can withdraw it."
       , adminPresent: "An admin is active: a new one is chosen only when all are silent. Ask that admin."

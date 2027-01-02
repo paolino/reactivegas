@@ -9,8 +9,10 @@ module Reactivegas.Page.Opinions
   , recordCard
   , removeCard
   , stands
+  , textKey
   , thoughtOf
   , thoughts
+  , titleKey
   , writeCard
   ) where
 

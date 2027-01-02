@@ -85,9 +85,8 @@ epilogue :: [String] -> [String]
 epilogue path = case path of
     [] ->
         [ "Examples:"
-        , "  reactivegas serve --port 8080 --data group.db"
         , "  reactivegas join --server https://gas.example.org"
-        , "  reactivegas group list"
+        , "  reactivegas --draft purchase order flour farina=1.5kg"
         , "  reactivegas group --help"
         , ""
         , "Exit status:"

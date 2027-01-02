@@ -5,6 +5,7 @@ module Reactivegas.Browser
   , getAs
   , post
   , postAs
+  , showFilled
   , toTop
   , toSection
   , helpTarget
@@ -20,6 +21,7 @@ module Reactivegas.Browser
   , remove
   , now
   , chance
+  , addressDraft
   , addressGroup
   , addressMoved
   , addressView
@@ -105,6 +107,9 @@ foreign import addressMoved :: Effect Boolean
 
 -- | The name of the screen the address says, or nothing.
 foreign import addressView :: Effect String
+
+-- | The draft in the address, when a link brings one: nothing in it is signed.
+foreign import addressDraft :: Effect String
 
 -- | A screen of the page: of a group, which of its parts; of none, which
 -- | question about a new one, if any.
@@ -251,6 +256,10 @@ foreign import stays :: Effect Unit
 
 -- | Look now: another screen has just been opened.
 foreign import atOnce :: Effect Unit
+
+-- | Show the button that does what was prepared, or else the first of these
+-- | fields, opening what folds it away.
+foreign import showFilled :: Array String -> Effect Unit
 
 -- | Another screen is seen from its beginning, and who goes by keyboard or
 -- | listens goes on from its title; back in a list, from the line one had

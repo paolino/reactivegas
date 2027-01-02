@@ -44,6 +44,7 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCa
 import Reactivegas.Page.Joining (Opened, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
+import Reactivegas.Page.Assistant (askOwn, assistantCards, checkOwn, forgetOwn, forgetTalk, keepOwn, leaveStep, leaveSteps, readAnswer, showStep, stepCard, takeIn, tellAssistant)
 import Reactivegas.Page.Orders (keepBoxes, order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
@@ -65,9 +66,9 @@ import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
 import Reactivegas.Page.State (Action(..), Handler, State, atHome, renaming, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, signWrittenIf, speakAsChosen, start, stored, synced, told, working)
 
-import Reactivegas.Contacts (contactsOf, reachMe)
+import Reactivegas.Contacts (reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, invitedTo, isAdmin, membersChoose, namesakes, offName, overTime, producerCalled, saysCalled, seenBy, showOfficial, showsOfficial, talkKey, talkedOf, wishKey)
+import Reactivegas.Model (View, at, boughtTime, called, contactsOf, departure, groupCalled, groupKey, invitedTo, isAdmin, membersChoose, namesakes, offName, overTime, producerCalled, saysCalled, seenBy, showOfficial, showsOfficial, talkKey, talkedOf, wishKey)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -136,6 +137,12 @@ blank =
   , costs: Object.empty
   , boxes: Nothing
   , forAi: Nothing
+  , assistantHow: Nothing
+  , steps: []
+  , onward: false
+  , own: Nothing
+  , ownModels: []
+  , chat: []
   , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
   , manual: Object.empty
@@ -161,7 +168,7 @@ handleAction action = do
   -- the answer to the last button goes when the next one is pressed
   when (pressed action) $ H.modify_ \s -> s { trouble = Nothing, said = Nothing, noted = Nothing, shown = Nothing }
   before <- H.get
-  act action *> keepBoxes before *> matchCaption *> meetInviter *> Alerts.keepTelling
+  act action *> goOn *> keepBoxes before *> matchCaption *> meetInviter *> Alerts.keepTelling
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
   Settings.readRules
@@ -186,6 +193,14 @@ handleAction action = do
     Speak _ -> false
     Notice _ -> false
     _ -> true
+
+-- | One thing an assistant prepared is done with: on to the form of the next.
+goOn :: forall o m. MonadAff m => Handler o m
+goOn = do
+  st <- H.get
+  when st.onward do
+    H.modify_ _ { onward = false }
+    when (isNothing st.trouble && not (Array.null st.steps)) (working showStep)
 
 -- | News of what others did can close what was open, and what the page had
 -- | answered there is then of another time. And once the server is heard again
@@ -219,6 +234,7 @@ act = case _ of
     else do
       -- reading a link takes it out of the address
       asked <- liftEffect Browser.helpAsked
+      drafted <- liftEffect Browser.addressDraft
       H.modify_ _ { help = if asked == "" then Nothing else Just asked }
       speakAsChosen
       opened <- openLink
@@ -226,6 +242,7 @@ act = case _ of
       when opened.unheard (liftEffect Browser.stays)
       remember opened
       start
+      when (drafted /= "") (working (takeIn drafted))
       -- the answers for a new group may be from before the page was closed
       Settings.askElectionTime "start wait"
       arrive opened
@@ -240,6 +257,8 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+    -- what one key opens another may not
+    when (key == "own key") (H.modify_ _ { ownModels = [] })
     -- a purchase from a producer goes by their latest offer, unless another is
     -- chosen: without one everybody would work out an amount alone
     for_ (if key == "purchase-producer" then Just "purchase-offer" else if key == "request-producer" then Just "request-offer" else Nothing) \chosen -> H.modify_ \s -> s
@@ -432,6 +451,16 @@ act = case _ of
   Order purchase pledging -> order purchase pledging
   OrderPledging purchase shown -> orderShown purchase shown
   ReadOffer producer -> working (readOffer producer)
+  TellAssistant withNames -> tellAssistant withNames
+  ReadAnswer -> working readAnswer
+  ShowStep -> working showStep
+  LeaveStep step -> leaveStep step
+  LeaveSteps -> leaveSteps
+  CheckOwn -> onlyReading checkOwn
+  KeepOwn withNames -> onlyReading (keepOwn withNames)
+  ForgetOwn -> forgetOwn
+  AskOwn -> onlyReading askOwn
+  ForgetTalk -> forgetTalk
   AddGood producer -> addGood producer
   RemoveGood producer code -> removeGood producer code
   NoDraft producer -> noDraft producer
@@ -454,7 +483,7 @@ leaveGroup :: forall o m. MonadAff m => Handler o m
 leaveGroup = do
   liftEffect (Browser.save "group" "")
   forgetPasswords
-  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], steps = [], chat = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | To one's groups. What is being signed is for the group in view: that
 -- | finishes first, and how it went is said there.
@@ -496,6 +525,7 @@ linked = do
   else if link.here || isJust st.owner then liftEffect Browser.openAgain
   else do
     asked <- liftEffect Browser.helpAsked
+    drafted <- liftEffect Browser.addressDraft
     opened <- openLink
     -- only now: what was going on when the link was tapped may end while the
     -- server is asked, and would put its own address over the link
@@ -511,6 +541,7 @@ linked = do
           for_ opened.view \at -> goTo at.part at.thing
           refresh
           look
+          when (drafted /= "") (takeIn drafted)
         arrive opened
 
 -- | What a short link says is asked of the server: until it answers, the page
@@ -1471,6 +1502,7 @@ standing st = case st.loaded of
 -- | left open on an empty screen. An address can name anything.
 stands :: State -> Loaded -> Part.Thing -> Boolean
 stands st l thing = thing == [] || case st.part of
+  Assistant -> false
   Purchases -> case thing of
     [ "purchase", name ] -> isJust (purchase name)
     [ "purchase", name, which ] -> maybe false (\p -> hasScreen v me p which) (purchase name)
@@ -1533,7 +1565,7 @@ nameAsked st v me = Parts.waiting v st.talk.read me You > 0 && isJust (st.joinin
 -- | The parts of the group, with how much waits in each for who reads it.
 partsBar :: forall m. State -> String -> View -> Maybe Part -> Html m
 partsBar st me v here =
-  Parts.bar st.words here (\p -> Parts.waiting v st.talk.read me p + if p == Group && asked then 1 else 0) GoTo
+  Parts.bar st.words here (\p -> if p == Assistant then (if me == "" then 0 else Array.length st.steps) else Parts.waiting v st.talk.read me p + if p == Group && asked then 1 else 0) GoTo
   where
   asked = isAdmin v me && isJust st.asked && maybe false (\a -> not (Array.elem a.identity v.members)) st.adding
 
@@ -1563,14 +1595,17 @@ groupPage kept reader l =
         <> (if not admin && Array.elem me v.members && Array.elem adminHere (st.knownAdmin <> st.seenAdmin) then [ Tuple "noMoreAdmin" noMoreAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
-  , HK.div_ $ map (\p -> Tuple (Part.key p) (Frame.pane { key: Part.key p, shown: p == st.part, pick: if st.thing == [] then Just w.parts.pick else Nothing } (inPart p)))
-      [ Purchases, Producers, Money, Group, You ]
+  -- what an assistant prepared stands above whatever is open
+  , slot (if me == "" then [] else stepCard c)
+  , HK.div_ $ map (\p -> Tuple (Part.key p) (Frame.pane { key: Part.key p, shown: p == st.part, pick: if st.thing == [] && p /= Assistant then Just w.parts.pick else Nothing } (inPart p)))
+      Part.parts
   ]
   where
 
   -- A part begins with the list of what is in it: what waits for the reader
   -- first, and why. A line opens one thing, alone on the screen.
   inPart = case _ of
+    Assistant -> [ list "assistant" (if me == "" then [ note w.assistant.onlyMembers ] else assistantCards c) ]
     Purchases ->
       let
         shared = Array.partition (Parts.needsMe v st.talk.read me) v.money.purchases

@@ -136,6 +136,10 @@ export const addressView = () => {
   }
 };
 
+// What an assistant wrote for its person to sign, in the link it gave them. The
+// address the page writes does not keep it.
+export const addressDraft = () => new URLSearchParams(location.hash.slice(1)).get("draft") ?? "";
+
 // Each screen one goes to is an entry of the browser's history, so that its
 // back button, and the phone's, goes to the screen before. An entry says which
 // screen it is of, the one before it, and a number that grows along the history.
@@ -427,6 +431,18 @@ export const whileSeen = (look) => () => {
     back = true;
     due();
   });
+};
+
+export const showFilled = (keys) => () => {
+  // once the page is drawn, and has gone to the top of it
+  setTimeout(() => {
+    const shown = (all) => [...all].find((e) => e.closest("[hidden]") === null);
+    const field = keys.map((key) => shown(document.getElementsByName(key))).find((e) => e);
+    const button = shown(document.querySelectorAll("button.suggested"));
+    for (const at of [field, button])
+      for (let fold = at?.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+    (field ?? button)?.scrollIntoView({ block: "center" });
+  }, 50);
 };
 
 export const toTop = (was) => (is) => () => {

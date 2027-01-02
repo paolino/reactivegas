@@ -207,6 +207,44 @@ async (page, people, T, folder) => {
   await open(anna, "Mulino Nuovo");
   await shows(anna, "Mulino Nuovo", "Farina macinata a pietra");
 
+  // what an assistant prepares fills these forms too, each with its own button
+  // marked, and who may not do a thing is told so
+  const A = T.assistant, one = A.toSign(1);
+  const prepare = async (w, step) => {
+    await go(w, T.parts.assistant);
+    await type(w, "assistant answer", JSON.stringify({ steps: [step] }));
+    await press(w, A.title, A.read);
+  };
+  for (const [w, step, fields] of [
+    [carla, { t: "think", producer: "1", wouldBuy: true, why: "buona" }, { "think 1": "buona" }],
+    [carla, { t: "writeProducer", name: "Orto", about: "verdura", entries: [{ title: "Telefono", text: "055" }] }, { "producer-name": "Orto", "producer-title 0": "Telefono", "producer-text 0": "055" }],
+    [carla, { t: "changeProducer", producer: "1", name: "Mulino Vecchio", about: "farina", entries: [] }, { "record 1 name": "Mulino Vecchio", "record 1 text 0": "" }],
+  ]) {
+    await prepare(w, step);
+    await shows(w, one, A.filled);
+    await w.p.locator("button.suggested:visible").waitFor().catch(() => { throw new Error("no button does " + step.t); });
+    for (const [key, value] of Object.entries(fields)) {
+      const there = await w.p.locator(`[name=${JSON.stringify(key)}]:visible`).inputValue();
+      check(there === value, step.t + ": " + key + " is " + there);
+    }
+    await press(w, one, A.leaveOut);
+  }
+  for (const [w, why] of [[carla, A.onlyAdmins], [anna, O.inUse]]) {
+    await prepare(w, { t: "removeProducer", producer: "1" });
+    await shows(w, one, why);
+    await press(w, one, A.leaveOut);
+  }
+  // one is written down with the button marked, and an admin takes it off so
+  const marked = (w) => w.p.locator("button.suggested:visible").click();
+  await prepare(carla, { t: "writeProducer", name: "Orto", about: "verdura", entries: [] });
+  await marked(carla);
+  await said(carla, O.written);
+  await open(anna, "Orto");
+  await prepare(anna, { t: "removeProducer", producer: "3" });
+  await shows(anna, one, O.removeThink);
+  await marked(anna);
+  await said(anna, O.removed);
+
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
   return "members say what they think of a producer, the admins change what is written, and one takes a joke off";
