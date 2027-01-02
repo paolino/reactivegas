@@ -168,7 +168,7 @@ heldOf r holder all = Array.reverse all >>= \m ->
     "withdrawal" -> w.cashBackTo (whose m)
     "cashDonation" -> w.cashGiven
     "handed"
-      | amount > 0.0 -> w.cashFrom (r.them (fromMaybe "" m.who))
+      | amount > 0.0 -> w.cashHandedBy (r.them (fromMaybe "" m.who))
       | otherwise -> w.cashHandedTo (r.them (fromMaybe "" m.by))
     "restBack" -> w.cashPaid (fromMaybe "" m.purchase)
     _ -> w.cashOfNotAdminYou

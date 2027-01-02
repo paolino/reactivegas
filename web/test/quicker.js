@@ -287,6 +287,8 @@ async (page, past, people, T, E) => {
     shows(bruno, T.between.title, id(anna) + ": " + T.amount(5100)));
   await must("cash handed over does not reach the one who took it", () =>
     shows(bruno, T.between.title, T.account.youHold(T.amount(3000))));
+  await must("cash handed over reads as a member's deposit", () =>
+    shows(bruno, T.past.heldTitle, T.past.cashHandedBy(id(anna))));
 
   // and more than the admin holds is said, and asked again
   await read(bruno);

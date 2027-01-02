@@ -297,6 +297,7 @@ type Words =
   , groups ::
       { title :: String
       , nameForAll :: String
+      , whoNames :: String
       , nowCalled :: String -> String
       , sayName :: String
       , none :: String
@@ -506,6 +507,10 @@ type Words =
       , acceptedAgain :: String -> String
       -- closing: what each part came to
       , toClose :: String
+      -- a payment is for good: the prices can still be others than the offer's
+      , billInHand :: String
+      -- to another admin, who would look for the buttons
+      , onlyOpener :: String -> String
       -- what it is paid from, and what if it is not enough
       , fromYourCash :: String -> String
       , closeWhy :: String
@@ -745,6 +750,8 @@ type Words =
       , mootNotAdminYou :: String
       , mootAdmin :: String -> String
       , mootAdminYou :: String
+      , overtaken :: String
+      , overtakenYours :: String
       , stopped :: String -> String -> String -> String
       , nothingChanged :: String -> String -> String
       , notMember :: String -> String

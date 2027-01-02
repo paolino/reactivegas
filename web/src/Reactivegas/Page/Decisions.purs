@@ -45,6 +45,7 @@ decisionsCard c = card w.proposals.title $
               ]
                 <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
                 <> map (note <<< Tell.moot w st.names reader) (Array.fromFoldable p.moot)
+                <> (if overtaken p then [ note (if p.proposer == me then w.proposals.overtakenYours else w.proposals.overtaken) ] else [])
                 <> (if gone p then [] else consequences c p)
                 -- who approves these periods reads what whoever proposed them read
                 <> (if p.noElection then [ note w.settings.electionNever ] <> map (\r -> note (w.settings.bothPeriods (Tell.duration w r.silence) (Tell.duration w r.wait))) (Array.fromFoldable (p.change.mutation >>= _.config)) else [])
@@ -83,6 +84,11 @@ decisionsCard c = card w.proposals.title $
   where
   { st, me, name, reader } = c
   gone p = isJust p.moot
+  -- the same answers with newer rules, proposed beside these
+  overtaken p = not (gone p) && case p.change.mutation >>= _.config of
+    Nothing -> false
+    Just these -> Array.any (\q -> maybe false (newerThan these) (q.change.mutation >>= _.config)) v.proposals
+  newerThan these those = those.rules > these.rules && those { rules = these.rules } == these
   stuck p =
     if gone p || isJust p.due || p.needs > 0 then []
     else

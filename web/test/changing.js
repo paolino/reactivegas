@@ -158,6 +158,8 @@ async (page, past, cli, people, T) => {
   await press(anna, rules, T.rules.propose);
   await must("who proposed a change of the rules is warned of it as of somebody else's", () =>
     shows(anna, rules, T.rules.pendingYours));
+  await must("the rules do not say whose yes they wait for", () =>
+    shows(anna, rules, T.proposals.waitsFor(1)(T.you.them)));
   await approve(anna);
   await must("the change of the only admin is not in force", () =>
     shows(anna, rules, T.settings.silentWaits(T.day(7))));

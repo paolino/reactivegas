@@ -73,7 +73,7 @@ none, say it in **You**: under **What you are called**, write your name and pres
 Everybody in the group then sees you by it. Until you do, the others see the first letters of
 your identifier; the admin who added you from your link sees the name you asked
 with. You can change it when you like, in **You**. An admin says what the group is
-called in the same way, under **This group** in **Group**: in less than a minute the new name is
+called in the same way, under **This group** in **Group**, without a vote: in less than a minute the new name is
 at the top of everybody's page.
 
 Everybody writes their own name and nobody checks it, so a name proves nothing about
