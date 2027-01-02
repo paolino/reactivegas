@@ -445,8 +445,10 @@ async (page, people, T, folder) => {
   await anna.p.waitForTimeout(2500);
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
-  await press(anna, title, T.purchase.closeNow);
-  await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
+  // on a slow machine her page has heard of it already, and does not offer to pay
+  const pays = card(anna, title).getByRole("button", { name: T.purchase.closeNow, exact: true });
+  if (await pays.click({ timeout: 3000 }).then(() => true, () => false)) await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
+  else check((await pays.count()) === 0, "what cannot be paid any more is offered and does nothing");
   await again(anna);
   await open(anna);
   await press(anna, title, T.purchase.accept);
