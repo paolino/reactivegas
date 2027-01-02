@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.0.0-alpha.24](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.23...v2.0.0-alpha.24) (2027-01-02)
+
+
+### Features
+
+* let an assistant prepare what a member signs ([b02e5ea](https://github.com/paolino/reactivegas/commit/b02e5ea0e00e0994b7805512f6d6f7d439157efa))
+* **page:** an assistant in the menu, that fills the forms of the group ([435ffab](https://github.com/paolino/reactivegas/commit/435ffab5929453d17d668b558b9c420ad1b6f5a5))
+* **page:** open windows make room while an identity is closed with a lock ([d1216f2](https://github.com/paolino/reactivegas/commit/d1216f248d443fa4bcba408e1ffe11f036af2e1d))
+* **page:** open windows make room while an identity is closed with a lock ([f4ca0b1](https://github.com/paolino/reactivegas/commit/f4ca0b10af815fa8839a12f5a1871f6a309ab47a))
+* **page:** talk with an assistant of your own, with an OpenRouter key ([b4645c3](https://github.com/paolino/reactivegas/commit/b4645c349e741a9058cb7589100e7f7f176d3c1a))
+* **page:** what an assistant prepares fills the real form ([78f3814](https://github.com/paolino/reactivegas/commit/78f3814dd319fe736ab5d6ccfa4fdd0f8644bd24))
+
+
+### Bug Fixes
+
+* what stopped or misled people in the eleventh round of the game ([0577c09](https://github.com/paolino/reactivegas/commit/0577c091f226e544e9705a78f5cf95188526a008))
+* what stopped or misled people in the eleventh round of the game ([988abae](https://github.com/paolino/reactivegas/commit/988abae80c4b8128cc80b2f94d8daeea07ffadb7))
+
 ## [2.0.0-alpha.23](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.22...v2.0.0-alpha.23) (2027-01-02)
 
 
