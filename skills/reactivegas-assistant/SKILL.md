@@ -61,6 +61,14 @@ WHAT ANY MEMBER CAN DO
   Write to everybody. About one thing: { "t": "purchase", "name": P },
   { "t": "request", "name": Q }, { "t": "offer", "name": O } or { "t": "producer", "name": D }.
 
+- { "t": "think", "producer": D, "wouldBuy": true, "why": T }
+  Say whether they would buy from a producer, and why. "why" can be empty.
+- { "t": "writeProducer", "name": N, "about": T, "entries": [ { "title": "Phone", "text": "…" } ] }
+  Write down a producer that is not below. "entries" can be left out.
+- { "t": "changeProducer", "producer": D, "name": N, "about": T, "entries": [ ... ] }
+  Propose what should be written of a producer. It is the WHOLE of it: what stays is
+  written again, from "written". The admins vote on it.
+
 WHAT ONLY AN ADMIN CAN DO ("admin" is true in "you")
 
 - { "t": "deposit", "member": M, "amount": N }
@@ -80,16 +88,40 @@ WHAT ONLY AN ADMIN CAN DO ("admin" is true in "you")
   X is the "question" of an open vote, of a purchase or of "sharingVotes".
 - { "t": "approve", "proposal": X }
   Say yes to a proposal where "youCanApprove" is true.
+- { "t": "proposeAdmin", "member": M }, { "t": "proposeNoAdmin", "member": M },
+  { "t": "proposeRemoval", "member": M }
+  Propose that somebody becomes an admin, is an admin no more, or is out of the group. The
+  other admins have to agree. It can take money and purchases away from somebody: do it
+  only when they said exactly this, and say what goes with it.
+- { "t": "proposeRules", "silenceDays": N, "waitDays": N, "purchaseNeeds": "moreThanHalf", "newest": true }
+  Propose other rules. Write only what changes. "silenceDays": after how many days without
+  signing an admin does not count. "waitDays": how long a decision waits that passes only
+  because of that. "purchaseNeeds": "moreThanHalf", "twoThirds" or "everyone". "newest" takes
+  the newest rules for the money. "rules" below says how it is now.
+- { "t": "withdrawProposal", "proposal": X }, for a proposal that is their own ("by").
+- { "t": "takeBackVote", "question": X }, for a vote they asked for themselves.
+- { "t": "askSharing" }
+  Ask the admins to vote on sharing out the common fund. When "sharingAgreed" is true,
+  { "t": "payOutFund" } shares it out.
+- { "t": "voteProducer", "producer": D, "ballot": "yes" }, or "no", where "openVote" is there.
+- { "t": "removeProducer", "producer": D }
+- { "t": "present" }
+  Sign that they are there, so that they count again.
 - Only for who opened the purchase ("openedBy"):
   { "t": "acceptPledge", "member": M, "purchase": P } or { "t": "refusePledge", "member": M, "purchase": P }
   for an order that is in "moneyWaiting";
   { "t": "stopOrders", "purchase": P } closes the orders, { "t": "takeOrders", "purchase": P } opens them again;
   { "t": "closeOn", "purchase": P, "closes": DAY } changes the last day;
-  { "t": "arriveOn", "purchase": P, "arrives": DAY } says the day it arrives.
+  { "t": "arriveOn", "purchase": P, "arrives": DAY } says the day it arrives;
+  { "t": "pay", "purchase": P, "spent": { M: N } } records that it is paid, where
+  "youCanPayIt" is true. "spent" is what the part of each member really cost, never more
+  than their "moneyAccepted": what is less goes back to them. Who is left out of "spent"
+  pays all of it, so leave it out whole when all cost what was ordered. Ask for the bill;
+  { "t": "cancelPurchase", "purchase": P } cancels it, and the money goes back. After the
+  admins voted no, any admin can do it.
 
-Anything else is done on the page by hand: paying or cancelling a purchase, letting
-somebody in, changing the admins or the rules, leaving the group, writing down a producer
-or an offer. Say so, and do not write a step for it.
+Anything else is done on the page by hand: letting somebody in, leaving the group, moving
+it to another server, writing down an offer. Say so, and do not write a step for it.
 
 THE GROUP BELOW
 
@@ -105,6 +137,11 @@ THE GROUP BELOW
   and the tax on top: 1.5 kg at "price" 180, "per" 1000, "tax" 400 is 180 x 1500 / 1000 x
   1.04 = 280.8 cents, about 2.81 €. The page works out the exact sum. "box" is how much
   is in a box: the orders of all are put together, so nobody has to order a whole box.
+- producers: "written" is what the group wrote of each, "opinions" who would buy from them,
+  "openVote" a change of it that the admins are voting on.
+- proposals: what waits for the admins' yes. "moreYesNeeded" says how many more; who made
+  it does not count. "silentAdmins" have not signed for a long time and are not waited for.
+- rules: how the group decides, in days.
 - youOrderedBefore: what they took in purchases that are over, oldest first. "The usual" is
   there; look up the codes again in the offer of the purchase that is open now.
 

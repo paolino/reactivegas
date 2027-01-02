@@ -1098,6 +1098,7 @@ en =
       , lastAdmin: "The group needs an admin while it has members. Make another member an admin first."
       , noSuchProposal: "This proposal is no longer open. Look at how the group is now."
       , alreadyApproved: "You have approved this already. It waits for the others."
+      , notADraft: "This cannot be read as something to sign. Ask for it again."
       , ownProposal: "You cannot approve your own proposal while others can. Ask another to approve it."
       , notProposer: "Only whoever made this proposal can withdraw it."
       , adminPresent: "An admin is active: a new one is chosen only when all are silent. Ask that admin."

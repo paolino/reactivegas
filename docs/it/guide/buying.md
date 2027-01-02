@@ -37,31 +37,61 @@ compra con quei soldi lo decidete altrove.
 
 ### Fai preparare a un assistente {#assistant}
 
-Se usi una chat come ChatGPT, Claude o Gemini, può fare lei il lavoro: tu dici che cosa vuoi con
-parole tue, e poi firmi soltanto. Funziona con l'abbonamento che hai, anche gratuito, e non solo
-per un ordine: anche per una richiesta, un messaggio, e per un responsabile i contanti, un nuovo
-acquisto o un voto.
+Un assistente può fare il lavoro per te: gli dici cosa vuoi con parole tue, e tu firmi soltanto.
+Non serve solo per un ordine. Può preparare una richiesta o un messaggio e, per un responsabile, i
+contanti, un nuovo acquisto, il suo pagamento, un voto, un nuovo responsabile o altre regole.
 
-1. In **Acquisti** apri **Fai preparare a un assistente** e premi **Copia il gruppo per
-   l'assistente**.
-2. Incollalo nella tua chat e di' che cosa vuoi: "pasta per due settimane, sotto i 20 €, e tieni
-   la farina che avevo ordinato". Parlatene quanto vuoi.
-3. Copia la sua risposta, incollala nella pagina e premi **Mostrami cosa firmare**.
-4. Leggi ogni cosa in parole semplici, una alla volta. Premi **Firma** se è quello che vuoi,
-   oppure **Lascia perdere**. Un ordine può anche andare nelle caselle, con **Prima cambialo**.
+Nel gruppo non succede niente finché non firmi, e può preparare solo quello che potresti fare tu.
+Leggi ogni cosa in parole semplici, una alla volta. Premi **Firma** se è quello che vuoi, oppure
+**Lascia perdere**. Un ordine può anche finire nelle caselle, con **Prima cambialo**. Quello che non
+hai ancora firmato aspetta su questo dispositivo, in cima agli **Acquisti**.
 
-Nel gruppo non succede niente finché non firmi, e l'assistente può preparare solo quello che
-potresti fare tu. Quello che non hai ancora firmato aspetta su questo dispositivo, in cima ad
-**Acquisti**.
+Ci sono due modi, tutti e due in **Acquisti → Fai preparare a un assistente**.
 
-Quello che copi contiene gli acquisti, i prezzi, i conti e le richieste. I membri sono dei
-numeri; i messaggi e i contatti non ci sono. Chi gestisce la chat può leggerlo. Se vuoi che
-l'assistente sappia chi è chi, premi **Copialo anche con i nomi**. Puoi anche nominare qualcuno
-nella chat come lo chiami qui: la pagina lo trova.
+#### Con la chat che usi già {#assistant-copy}
+
+Va bene ChatGPT, Claude, Gemini o un'altra, anche con un abbonamento gratuito.
+
+1. Premi **Copia il gruppo per l'assistente**.
+2. Incollalo nella chat e di' cosa vuoi: "pasta per due settimane, sotto i 20 €, e tieni la farina
+   che ho ordinato". Parlane quanto vuoi.
+3. Copia la risposta, incollala nella pagina e premi **Mostrami cosa firmare**.
+
+Se il gruppo è molto lungo la pagina lo salva invece in un file: allegalo nella chat.
+
+#### Qui nella pagina, con una tua chiave {#assistant-key}
+
+Parli con l'assistente nella pagina e non copi niente. Serve una chiave di
+[OpenRouter](https://openrouter.ai), un servizio che ha i modelli di tutte le aziende. Paghi a
+OpenRouter quello che consumi, spesso meno di un centesimo a risposta.
+
+1. Apri **Parlaci qui, con una tua chiave**. Prendi una chiave da OpenRouter, e quando la crei
+   dalle un limite di spesa. Scrivila nella pagina e premi **Controlla la chiave**.
+2. Scegli un modello. La pagina mostra i dieci più usati adesso, ognuno di un'azienda diversa, e
+   più o meno quanto costa una risposta. Per un altro qualsiasi, copia il nome o l'indirizzo
+   dall'[elenco di OpenRouter](https://openrouter.ai/models) e incollalo lì sotto.
+3. Premi **Comincia** e di' che cosa vuoi.
+
+Puoi cambiare modello quando vuoi, anche a metà di una conversazione, con **Quale assistente è →
+Usa un altro modello**. La chiave resta su questo dispositivo e va solo a OpenRouter: il server del
+gruppo non vede né la chiave né quello che dici. **Togli la chiave da questo dispositivo** la
+cancella.
+
+#### Cosa legge l'assistente {#assistant-reads}
+
+Legge gli acquisti, i prezzi, i conti, le richieste, le proposte e quello che è scritto dei produttori.
+Per lui i membri sono dei numeri;
+i messaggi e i contatti non ci sono. Chi gestisce l'assistente può leggere tutto questo. Se vuoi che
+sappia chi è chi, scegli il pulsante **anche con i nomi**. Puoi anche nominare qualcuno come lo
+chiami qui: la pagina lo trova.
+
+#### Cosa fai ancora a mano {#assistant-not}
+
+Far entrare qualcuno, uscire dal gruppo, spostarlo su un altro server e scrivere un'offerta.
 
 Un assistente che gira sul tuo computer può usare invece la riga di comando: con
-`reactivegas --draft` prima di un'azione scrive che cosa si firmerebbe, e non firma niente. Per
-un ordine scrive anche un link, che apre questa pagina con l'ordine da firmare.
+`reactivegas --draft` davanti a un'azione stampa quello che si firmerebbe, e non firma niente. Per
+un ordine stampa anche un link, che apre questa pagina con l'ordine da firmare.
 
 ## Non si può più ordinare {#closed}
 

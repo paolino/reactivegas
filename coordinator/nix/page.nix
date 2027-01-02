@@ -48,6 +48,7 @@ let
         node ${web}/unit/silence.mjs output
         node ${web}/unit/alerts.mjs output
         node ${web}/unit/assistant.mjs output
+        node ${web}/unit/asking.mjs output
         node ${web}/unit/words.mjs output
         node ${web}/unit/contacts.mjs output
         node ${web}/unit/reads.mjs ${../program/Reactivegas/Reads.hs}

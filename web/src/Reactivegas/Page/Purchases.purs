@@ -36,7 +36,7 @@ import Reactivegas.May as May
 import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, isAdmin, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven, wishKey)
 import Reactivegas.Days (dayShort, lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
-import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, quiet, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, line, lines, listed, note, offered, only, pick, quiet, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, goneSaid, notReached, orders, takeOut, takenAway, takesNow, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -50,6 +50,7 @@ import Reactivegas.Server (Loaded)
 
 import Reactivegas.Still (Still)
 import Reactivegas.Still as Still
+import Reactivegas.Tell as Tell
 import Reactivegas.Supply (bare, netPrice, portion, price)
 import Reactivegas.Talk (decoded)
 import Reactivegas.Words (Words)
@@ -599,7 +600,7 @@ payable me p read told l =
         | settled l.view now /= read -> Just _.problem.ordersChanged
         | not (Array.null read.uneven) -> Just _.supply.settleFirst
         | otherwise -> Nothing
-      Lacking m -> Just \w -> lacking w m
+      Lacking m -> Just \w -> Tell.lacking w m
       NotYours -> Just _.problem.cannotPay
 
 targetJson :: Target -> Json

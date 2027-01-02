@@ -17,7 +17,6 @@ module Reactivegas.Page.Html
   , pressedBy
   , quiet
   , strongKeyed
-  , lacking
   , line
   , lines
   , listed
@@ -36,6 +35,7 @@ module Reactivegas.Page.Html
   , reading
   , rest
   , row
+  , secret
   , shownAmountButton
   , shownLink
   , slot
@@ -63,7 +63,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
-import Reactivegas.May (Missing(..), Offer(..))
+import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Good, Line, View, officialName, offerOf, producerCalled, saysCalled)
 import Reactivegas.Page.Part (Thing)
@@ -266,20 +266,7 @@ offered offer what = if offer == Offered then what else []
 
 -- | In the place of the buttons that are missing, what they wait for.
 instead :: forall m. Words -> Array Offer -> Array (Html m)
-instead w = map (note <<< lacking w) <<< May.missing
-
-lacking :: Words -> Missing -> String
-lacking w = case _ of
-  PledgesWaiting -> w.missing.pledgesWaiting
-  CancelWaiting -> w.missing.cancelWaiting
-  FundNegative -> w.missing.fundNegative
-  FundShort total -> w.missing.fundShort (w.amount total)
-  LastAdmin -> w.missing.lastAdmin
-  EmptyAccount -> w.missing.emptyAccount
-  EmptyAccountAdmin -> w.missing.emptyAccountAdmin
-  EmptyAccountOnlyAdmin -> w.missing.emptyAccountOnlyAdmin
-  NobodyElse -> w.missing.nobodyElse
-  NothingHeld -> w.missing.nothingHeld
+instead w = map (note <<< Tell.lacking w) <<< May.missing
 
 -- | One of these, with nothing chosen in advance: what comes first says so.
 pick :: forall m. State -> String -> String -> String -> Array { value :: String, label :: String } -> Html m

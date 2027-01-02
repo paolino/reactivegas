@@ -44,7 +44,7 @@ import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCa
 import Reactivegas.Page.Joining (Opened, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
-import Reactivegas.Page.Assistant (assistantCards, changeStep, leaveStep, leaveSteps, readAnswer, signStep, takeIn, tellAssistant)
+import Reactivegas.Page.Assistant (askOwn, assistantCards, changeStep, checkOwn, forgetOwn, forgetTalk, keepOwn, leaveStep, leaveSteps, readAnswer, signStep, takeIn, tellAssistant)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
@@ -138,6 +138,9 @@ blank =
   , forAi: Nothing
   , assistantHow: Nothing
   , steps: []
+  , own: Nothing
+  , ownModels: []
+  , chat: []
   , talk: { group: Nothing, read: Object.empty, opened: Nothing }
   , help: Nothing
   , manual: Object.empty
@@ -244,6 +247,8 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+    -- what one key opens another may not
+    when (key == "own key") (H.modify_ _ { ownModels = [] })
     -- a purchase from a producer goes by their latest offer, unless another is
     -- chosen: without one everybody would work out an amount alone
     for_ (if key == "purchase-producer" then Just "purchase-offer" else if key == "request-producer" then Just "request-offer" else Nothing) \chosen -> H.modify_ \s -> s
@@ -436,6 +441,11 @@ act = case _ of
   ChangeStep step -> working (changeStep step)
   LeaveStep step -> leaveStep step
   LeaveSteps -> leaveSteps
+  CheckOwn -> onlyReading checkOwn
+  KeepOwn withNames -> onlyReading (keepOwn withNames)
+  ForgetOwn -> forgetOwn
+  AskOwn -> onlyReading askOwn
+  ForgetTalk -> forgetTalk
   AddGood producer -> addGood producer
   RemoveGood producer code -> removeGood producer code
   NoDraft producer -> noDraft producer
@@ -458,7 +468,7 @@ leaveGroup :: forall o m. MonadAff m => Handler o m
 leaveGroup = do
   liftEffect (Browser.save "group" "")
   forgetPasswords
-  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], steps = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Nothing, part = Group, thing = [], steps = [], chat = [], help = Nothing, loaded = Nothing, held = Nothing, removingCopy = false, outside = false, untaken = Nothing, moving = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
 
 -- | To one's groups. What is being signed is for the group in view: that
 -- | finishes first, and how it went is said there.

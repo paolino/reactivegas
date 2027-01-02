@@ -1156,6 +1156,7 @@ type Refusals =
   , lastAdmin :: String
   , noSuchProposal :: String
   , alreadyApproved :: String
+  , notADraft :: String
   , ownProposal :: String
   , notProposer :: String
   , adminPresent :: String

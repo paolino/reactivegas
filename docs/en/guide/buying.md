@@ -39,26 +39,56 @@ with that money is agreed elsewhere.
 
 ### Let an assistant prepare it {#assistant}
 
-If you use a chat such as ChatGPT, Claude or Gemini, it can do the work for you: you say what
-you want in your own words, and you only sign. It works with the subscription you have, also a
-free one, and not only for an order: also a request, a message, and for an admin the cash, a new
-purchase or a vote.
+An assistant can do the work for you: you say what you want in your own words, and you only
+sign. It is not only for an order. It can prepare a request or a message, and for an admin the
+cash, a new purchase, its payment, a vote, a new admin or other rules.
 
-1. In **Purchases** open **Let an assistant prepare it** and press **Copy the group for the
-   assistant**.
+Nothing happens in the group until you sign, and it can prepare only what you could do yourself.
+You read each thing in plain words, one at a time. Press **Sign** if it is what you want, or
+**Leave it out**. An order can also go in the boxes, with **Change it first**. What you have not
+signed yet waits on this device, at the top of **Purchases**.
+
+There are two ways, both in **Purchases → Let an assistant prepare it**.
+
+#### With the chat you already use {#assistant-copy}
+
+It works with ChatGPT, Claude, Gemini or another, also with a free subscription.
+
+1. Press **Copy the group for the assistant**.
 2. Paste it in your chat and say what you want: "pasta for two weeks, under 20 €, and keep the
    flour I ordered". Talk about it as long as you like.
 3. Copy its answer, paste it in the page and press **Show me what to sign**.
-4. You read each thing in plain words, one at a time. Press **Sign** if it is what you want, or
-   **Leave it out**. An order can also go in the boxes, with **Change it first**.
 
-Nothing happens in the group until you sign, and the assistant can prepare only what you could
-do yourself. What you have not signed yet waits on this device, at the top of **Purchases**.
+If the group is very long the page saves it in a file instead: attach it in your chat.
 
-What you copy holds the purchases, the prices, the accounts and the requests. The members are
-numbers in it; messages and contacts are not in it. Whoever runs the chat can read it. If you
-want the assistant to know who is who, press **Copy it with the names too**. You can also just
-name somebody in the chat as you call them here: the page finds them.
+#### Here in the page, with your own key {#assistant-key}
+
+You talk with the assistant in the page and copy nothing. It takes a key of
+[OpenRouter](https://openrouter.ai), a service that has the models of all the companies. You pay
+OpenRouter for what you use, often less than a cent an answer.
+
+1. Open **Talk with it here, with your own key**. Get a key from OpenRouter, and give it a
+   spending limit when you make it. Write it in the page and press **Check the key**.
+2. Choose a model. The page shows the ten that people use most now, each from another company, and
+   more or less what an answer costs. For any other, copy its name or its address from
+   [the list of OpenRouter](https://openrouter.ai/models) and paste it below.
+3. Press **Begin** and say what you want.
+
+You can change the model whenever you like, also in the middle of a talk, with **Which assistant
+this is → Use another model**. The key stays on this device and goes only to OpenRouter: the
+group's server never sees it, nor what you say. **Take the key off this device** removes it.
+
+#### What the assistant reads {#assistant-reads}
+
+It reads the purchases, the prices, the accounts, the requests, the proposals and what is written of the
+producers. The members are
+numbers for it; messages and contacts are not there. Whoever runs the assistant can read all this.
+If you want it to know who is who, choose the button **with the names too**. You can also just name
+somebody as you call them here: the page finds them.
+
+#### What you still do by hand {#assistant-not}
+
+Letting somebody in, leaving the group, moving it to another server and writing down an offer.
 
 An assistant that runs on your computer can use the command line instead: with
 `reactivegas --draft` before an action it prints what would be signed, and signs nothing. For an

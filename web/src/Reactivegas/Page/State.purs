@@ -34,6 +34,7 @@ module Reactivegas.Page.State
   , input
   , keep
   , keepSteps
+  , ownKey
   , learnNames
   , noticeWords
   , keptAs
@@ -51,6 +52,7 @@ module Reactivegas.Page.State
   , readAgain
   , readForAi
   , refresh
+  , stillIn
   , reload
   , rename
   , renaming
@@ -112,6 +114,7 @@ import Halogen as H
 import Halogen.Subscription as HS
 import Reactivegas.Alerts as Alerts
 import Reactivegas.Assistant (Said, Step)
+import Reactivegas.Assistant.Asking as Asking
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
 import Reactivegas.Groups (Standing(..))
@@ -241,6 +244,11 @@ type State =
   , assistantHow :: Maybe String
   -- | What an assistant prepared for this person to sign in the group in view
   , steps :: Array Step
+  -- | The assistant this person brought with their key, the models of the one
+  -- | being brought, and the talk with it about the group in view
+  , own :: Maybe Asking.Own
+  , ownModels :: Array Asking.Model
+  , chat :: Array Asking.Line
   -- | How much of what was written about each purchase this browser has shown,
   -- | in which group; and of the one that is open, how much it had when it was
   -- | opened
@@ -418,6 +426,13 @@ data Action
   | ChangeStep Step
   | LeaveStep Step
   | LeaveSteps
+  -- | Bring one's own assistant: see what its key opens, then keep it here, to be
+  -- | told the names or not
+  | CheckOwn
+  | KeepOwn Boolean
+  | ForgetOwn
+  | AskOwn
+  | ForgetTalk
   | AddGood String
   | RemoveGood String String
   | NoDraft String
@@ -593,6 +608,7 @@ readForAi :: forall o m. MonadAff m => Handler o m
 readForAi = do
   st <- H.get
   when (st.part == Producers && isNothing st.forAi) $ fetched "/offer-for-ai.txt" \text -> _ { forAi = Just text }
+  when (st.part == Purchases && isNothing st.own) $ stored ownKey >>= \own -> H.modify_ _ { own = own }
   when (st.part == Purchases && isNothing st.assistantHow) $ fetched "/assistant.txt" \text -> _ { assistantHow = Just text }
   where
   fetched file with = liftAff (request (Browser.get file)) >>= either (const (pure unit)) (H.modify_ <<< with)
@@ -731,6 +747,10 @@ keep key = liftEffect <<< Browser.save key <<< stringify
 keepSteps :: forall o m. MonadAff m => String -> Handler o m
 keepSteps group = H.gets _.steps >>= \steps ->
   if Array.null steps then liftEffect (Browser.remove (stepsKey group)) else keep (stepsKey group) (encodeJson steps)
+
+-- | Whose assistant this person brought, on this device alone.
+ownKey :: String
+ownKey = "own assistant"
 
 stepsKey :: String -> String
 stepsKey = ("to sign:" <> _)
@@ -1008,7 +1028,7 @@ chooseGroup id = do
   liftEffect (Browser.save "group" id)
   forgetPasswords
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, steps = [], removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, steps = [], chat = [], removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
   -- its address is that of the page from now, also if it is slow to come
   showing Browser.Onward
 

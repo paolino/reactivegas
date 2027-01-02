@@ -294,13 +294,14 @@ async (page, people, T, folder) => {
     await line(w, name);
   };
   await assistant(bruno);
-  await bruno.p.evaluate(() => {
+  const holds = (w) => w.p.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => void (window.copied = text) }, configurable: true });
   });
-  const given = async (button) => {
-    await press(bruno, A.title, button);
-    await said(bruno, A.copied);
-    const text = await bruno.p.evaluate(() => window.copied);
+  await holds(bruno);
+  const given = async (button, w = bruno) => {
+    await press(w, A.title, button);
+    await said(w, A.copied);
+    const text = await w.p.evaluate(() => window.copied);
     return { text, group: JSON.parse(text.slice(text.lastIndexOf("\n{") + 1)) };
   };
   const plain = await given(A.copy);
@@ -313,9 +314,9 @@ async (page, people, T, folder) => {
   await seen(bruno, "the assistant");
   const named = await given(A.copyWithNames);
   check(Object.keys(named.group.names).length === named.group.members.length && !named.text.includes(anna.id), "the names are not there when he chose to give them");
-  const answers = async (text) => {
-    await type(bruno, "assistant answer", text);
-    await press(bruno, A.title, A.read);
+  const answers = async (text, w = bruno) => {
+    await type(w, "assistant answer", text);
+    await press(w, A.title, A.read);
   };
   const wants = (lines, purchase = title) => ({ t: "order", purchase, lines });
   const steps = (...some) => "Ecco cosa ho preparato.\n```json\n" + JSON.stringify({ steps: some }, null, 2) + "\n```";
@@ -328,7 +329,7 @@ async (page, people, T, folder) => {
   await answers(steps({ t: "order", purchase: title, lines: [{ code: "1204", quantity: 1, price: 0 }] }));
   await alert(bruno, A.unreadable);
   // what cannot be done says why, and has no button to sign it
-  for (const [step, why] of [[wants([{ code: "9999", quantity: 1 }]), S.unknownCodes("9999")], [wants([], "Flour"), A.notOpen("Flour")], [{ t: "failPurchase", purchase: title }, A.unsaid]]) {
+  for (const [step, why] of [[wants([{ code: "9999", quantity: 1 }]), S.unknownCodes("9999")], [wants([], "Flour"), A.notOpen("Flour")], [{ t: "cancelPurchase", purchase: title }, A.notForYou]]) {
     await answers(steps(step));
     await does(why);
     check((await card(bruno, one).getByRole("button", { name: A.sign, exact: true }).count()) === 0, "what cannot be said can be signed");
@@ -365,6 +366,99 @@ async (page, people, T, folder) => {
   check(!bruno.p.url().includes("draft="), "the draft stays in the address");
   await press(bruno, one, A.sign);
   await said(bruno, A.signedLast(A.order(title)(T.amount(1222))));
+
+  // for an admin it prepares also what only admins do: it is read and signed in
+  // the same way, and with no yes it changes nothing
+  await again(anna);
+  await assistant(anna);
+  await holds(anna);
+  await answers(steps({ t: "proposeAdmin", member: carla.id }, { t: "proposeRules", silenceDays: 11 }), anna);
+  await shows(anna, A.toSign(2), A.propose);
+  await shows(anna, A.toSign(2), T.proposals.grant(short(carla)));
+  await seen(anna, "what an admin signs");
+  await press(anna, A.toSign(2), A.sign);
+  await press(anna, one, A.leaveOut);
+  await said(anna, A.leftOut);
+  const open_ = (await given(A.copy, anna)).group.proposals;
+  check(open_.length === 1 && open_[0].by === (await given(A.copy, anna)).group.you.who, "the assistant is not told what is proposed: " + JSON.stringify(open_));
+  await answers(steps({ t: "withdrawProposal", proposal: open_[0].proposal }), anna);
+  await shows(anna, one, A.withdrawProposal);
+  await press(anna, one, A.sign);
+  check((await given(A.copy, anna)).group.proposals.length === 0, "what was withdrawn is still open");
+
+  // or he talks with one of his own in the page, with his key. Who answers for
+  // the maker here is this test: the key goes there and nowhere else
+  const O = A.own, asked = [];
+  let fails = { error: { message: "User not found.", code: 401 } };
+  await bruno.p.route("https://openrouter.ai/**", async (route) => {
+    const q = route.request();
+    asked.push({ url: q.url(), key: q.headers().authorization, body: q.postDataJSON() });
+    const open = { "access-control-allow-origin": "*" };
+    if (fails) return route.fulfill({ status: 401, headers: open, json: fails });
+    if (q.url().endsWith("/key")) return route.fulfill({ headers: open, json: { data: { label: "his" } } });
+    if (q.url().includes("/models?")) return route.fulfill({ headers: open, json: { data: [["one/a", "0.00002"], ["one/b", "0"], ["two/a:batch", "0"], ["two/a", "0"]].map(([id, price]) => ({ id, name: "Model " + id, pricing: { prompt: price, completion: "0" } })) } });
+    if (q.url().endsWith("/model/far/exotic")) return route.fulfill({ headers: open, json: { data: { id: "far/exotic", name: "Exotic", pricing: { prompt: "0", completion: "0" } } } });
+    if (q.url().includes("/model/")) return route.fulfill({ status: 404, headers: open, json: { error: { message: "Model not found", code: 404 } } });
+    const turns = q.postDataJSON().messages.slice(1);
+    const text = turns.length === 1 ? "Lo scrivo a tutto il gruppo, o solo a " + his + "?" : steps({ t: "say", about: { t: "group" }, text: "Porto io il furgone" });
+    return route.fulfill({ headers: open, json: { choices: [{ finish_reason: "stop", message: { content: text } }] } });
+  });
+  const here = bruno.p.locator("[data-thing=assistant]");
+  const tap = (name) => here.getByRole("button", { name, exact: true }).click();
+  await assistant(bruno);
+  await here.locator("summary", { hasText: O.title }).click();
+  await tap(O.check);
+  await alert(bruno, O.noKey);
+  await type(bruno, "own key", "his-key");
+  await seen(bruno, "one's own assistant");
+  await tap(O.check);
+  await alert(bruno, O.refused("key") + " " + O.itSaid("User not found."));
+  fails = null;
+  await tap(O.check);
+  // one from each maker, with what an answer costs
+  const models = bruno.p.locator("select[name='own model']");
+  await models.waitFor();
+  check((await models.locator("option").allInnerTexts()).slice(1).join() === "Model one/a: " + O.costs("12.0") + ",Model two/a: " + O.free, "the models are " + (await models.innerText()));
+  await seen(bruno, "the models to choose from");
+  await tap(O.begin);
+  await alert(bruno, O.noModel);
+  await type(bruno, "own other model", "far/nothing");
+  await tap(O.begin);
+  await alert(bruno, O.refused("model") + " " + O.itSaid("Model not found"));
+  await type(bruno, "own other model", "https://openrouter.ai/far/exotic?tab=apps");
+  await tap(O.begin);
+  await said(bruno, O.begun);
+  await type(bruno, "own line", "Scrivi che porto io il furgone");
+  await tap(O.send);
+  // the number it has for him is his name when he reads it
+  await here.getByText("Lo scrivo a tutto il gruppo, o solo a " + short(bruno) + "?", { exact: true }).waitFor();
+  await type(bruno, "own line", "A tutti");
+  await seen(bruno, "the talk with the assistant");
+  await tap(O.send);
+  await does(A.sayGroup);
+  await does("Porto io il furgone");
+  await here.getByText("Ecco cosa ho preparato.", { exact: true }).waitFor();
+  await seen(bruno, "what it prepared, and the talk");
+  await press(bruno, one, A.sign);
+  await said(bruno, A.signedLast(A.sayGroup));
+  const last = asked.at(-1);
+  check(last.key === "Bearer his-key" && last.body.model === "far/exotic" && last.body.messages.length === 4, "the assistant is not asked as he chose: " + JSON.stringify(last.body.messages));
+  check([anna, bruno, carla].every((w) => !last.body.messages[0].content.includes(w.id)), "the assistant is given who they are");
+  // another model goes on with the same talk
+  await here.locator("summary", { hasText: O.which }).click();
+  await tap(O.another);
+  await models.selectOption("two/a");
+  await tap(O.beginWithNames);
+  await said(bruno, O.begun);
+  await here.getByText("Ecco cosa ho preparato.", { exact: true }).waitFor();
+  // the key waits on the device, and goes when he says so
+  await again(bruno);
+  await assistant(bruno);
+  await here.locator("summary", { hasText: O.which }).click();
+  await tap(O.forget);
+  await said(bruno, O.forgotten);
+  check(!(await bruno.p.evaluate(() => JSON.stringify({ ...localStorage }).includes("his-key"))), "the key is still on the device");
+  await bruno.p.unroute("https://openrouter.ai/**");
 
   // Carla's account is empty: she cannot order, and is told why
   await again(carla);
