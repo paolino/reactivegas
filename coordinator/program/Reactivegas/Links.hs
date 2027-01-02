@@ -82,7 +82,7 @@ lasting :: Integer
 lasting = 90 * 86400000
 
 anHour, atMost :: Int
-anHour = 60
+anHour = 300
 atMost = 20000
 
 answer :: [Pair] -> Response

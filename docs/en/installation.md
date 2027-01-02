@@ -254,7 +254,7 @@ front must let that through, as
 at most. For people who never signed anything in a group the server keeps 1000 copies and 1000 lists of
 groups, and one identity starts at most 50 lists: none of these is ever deleted, since a copy may be
 somebody's only backup, so when the room is full a newcomer is told and can save to a file, and members
-are not touched. What a short link stands for is kept locked, at most 20000 of them, 60 in an
+are not touched. What a short link stands for is kept locked, at most 20000 of them, 300 in an
 hour from one address, each until 90 days after it was last opened.
 
 Of the identities that wait to be added the server keeps 200 for each group, and 2000 that name no
