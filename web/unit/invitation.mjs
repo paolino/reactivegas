@@ -132,10 +132,14 @@ check("a name is one short line of plain text", () => {
   assert.equal(by("Anna\n\tof the\r\nvalley"), "Anna of the valley");
   assert.equal(by("\u202Eanna\u0007\u2066"), "anna");
   assert.equal(by("   "), undefined);
-  assert.equal(by("x".repeat(100)), "x".repeat(40));
-  assert.equal(by("🍅".repeat(100)), "🍅".repeat(40));
-  assert.equal(by("x".repeat(39) + " yes"), "x".repeat(39));
-  assert.equal(read(fragment(invitation("x".repeat(100), "a\nb"))).name, "x".repeat(40));
+  assert.equal(by("x".repeat(40)), "x".repeat(40));
+  assert.equal(by("x".repeat(100)), "x".repeat(39) + "…");
+  assert.equal(by("🍅".repeat(100)), "🍅".repeat(39) + "…");
+  assert.equal(by("x".repeat(38) + " yes"), "x".repeat(38) + "…");
+  // a group has a longer name than a person
+  const group80 = "Gruppo d'acquisto solidale del quartiere San Giorgio";
+  assert.equal(read(fragment(invitation(group80, "Anna"))).name, group80);
+  assert.equal(read(fragment(invitation("x".repeat(100), "a\nb"))).name, "x".repeat(79) + "…");
 });
 
 // What a browser would offer, for the functions that ask it

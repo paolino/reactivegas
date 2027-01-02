@@ -164,6 +164,8 @@ purchaseCard c p =
               )
           ]
             <> (if isJust outcome && Array.null questions then maybe [] (ballots c) (Object.lookup p.purchase v.voted) else [])
+            -- an admin who was asked to vote looks for the buttons
+            <> (if isJust outcome && not over && Array.null questions && isAdmin v reader && maybe false (\x -> not (Array.elem reader (x.yes <> x.no))) (Object.lookup p.purchase v.voted) then [ note w.vote.decidedAlready ] else [])
             <> map (note <<< without)
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
             -- whoever was about to vote is told where the buttons went

@@ -1,16 +1,17 @@
 // A name in a link is shown to a person: one line, short, with nothing that
-// hides letters or turns them round.
-const longest = 40;
-const tidy = (name) =>
-  Array.from(
+// hides letters or turns them round. Groups have longer names than people, and
+// one that had to be cut says so.
+const longest = { person: 40, group: 80 };
+const tidy = (name, whose = "person") => {
+  const letters = Array.from(
     name
       .replace(/[\p{Cc}\p{Cs}\u061C\u200E\u200F\u2028-\u202E\u2066-\u2069]/gu, " ")
       .replace(/\s+/g, " ")
       .trim(),
-  )
-    .slice(0, longest)
-    .join("")
-    .trim();
+  );
+  const most = longest[whose];
+  return letters.length <= most ? letters.join("") : letters.slice(0, most - 1).join("").trim() + "…";
+};
 
 // What says more than the group closes with a mark: a link without it was cut
 const written = ([group, ...more]) => {
@@ -21,7 +22,7 @@ const written = ([group, ...more]) => {
 };
 
 export const invitationImpl = (page) => (group) => (name) => (by) => (from) =>
-  page + "#" + written([["group", group], ["name", tidy(name)], ["by", tidy(by)], ["from", from]]);
+  page + "#" + written([["group", group], ["name", tidy(name, "group")], ["by", tidy(by)], ["from", from]]);
 
 export const askingImpl = (page) => (group) => (request) => (who) =>
   page + "#" + written([["group", group], ["request", request], ["who", tidy(who)]]);
@@ -62,12 +63,12 @@ export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
   const others = [...parts.keys()].filter((key) => key !== "group" && !ofView(key) && !ofMove(key));
   if (!identifier.test(group) || others.some((key) => !known.includes(key))) return nothing;
   if (others.length > 0 && parts.get("end") !== "1") return nothing;
-  const name = (key) => {
+  const name = (key, whose) => {
     const value = parts.get(key) ?? "";
-    return value.includes("\uFFFD") ? "" : tidy(value);
+    return value.includes("\uFFFD") ? "" : tidy(value, whose);
   };
   const from = parts.get("from") ?? "";
-  if (!parts.has("request")) return invited(group)(name("name"))(name("by"))(identifier.test(from) ? from : "");
+  if (!parts.has("request")) return invited(group)(name("name", "group"))(name("by"))(identifier.test(from) ? from : "");
   const request = parts.get("request");
   return whole(request, group) ? asks(group)(request)(name("who")) : nothing;
 };

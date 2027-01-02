@@ -505,6 +505,7 @@ en =
   , vote:
       { tally: \yes no -> "Yes: " <> yes <> ". No: " <> no <> "."
       , noMoreAdmin: \names -> "These votes count though whoever gave them is no longer an admin: " <> names <> "."
+      , decidedAlready: "The vote is decided already: yours is not needed any more."
       , yes: "Vote yes"
       , no: "Vote no"
       , missing: \n -> if n == 1 then "1 more yes is needed." else show n <> " more yes votes are needed."

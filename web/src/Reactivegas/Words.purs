@@ -532,6 +532,8 @@ type Words =
   , vote ::
       { tally :: String -> String -> String
       , noMoreAdmin :: String -> String
+      -- to an admin who has not voted and finds no buttons any more
+      , decidedAlready :: String
       , yes :: String
       , no :: String
       , missing :: Int -> String

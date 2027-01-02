@@ -31,7 +31,7 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
-import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, seenBy, uneven, mostPaid)
+import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, closing, costOf, covered, decided, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, questionsOn, seenBy, uneven, mostPaid)
 import Reactivegas.Days (dayNamed, toCome)
 import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
 import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
@@ -152,6 +152,7 @@ orderPledging c p b offer =
   if me == "" then []
   else
     [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ]
+    , slot (if open && decided v (closing p.purchase) == Just "no" && not p.permitted && Array.null (questionsOn v (closing p.purchase)) then [ note w.supply.votedNo ] else [])
     -- before what was written in it, which would seem to stand
     , slot gone
     ]

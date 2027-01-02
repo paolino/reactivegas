@@ -53,7 +53,8 @@ also less than a box: the group fills them together.
 ### VAT
 
 Say of each price whether it has the VAT in it or is without. If it is in, whoever orders
-pays what you wrote, and you can leave the percentage empty.
+pays what you wrote, and you can leave the percentage empty. If the price list does not say,
+choose that it is in, because prices written for families have it, and ask the producer.
 
 ### Days, delivery and least order
 

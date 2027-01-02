@@ -510,6 +510,7 @@ it =
   , vote:
       { tally: \yes no -> "Sì: " <> yes <> ". No: " <> no <> "."
       , noMoreAdmin: \names -> "Contano anche se chi li ha dati non è più responsabile i voti di: " <> names <> "."
+      , decidedAlready: "Il voto è già deciso: il tuo non serve più."
       , yes: "Vota sì"
       , no: "Vota no"
       , missing: \n -> if n == 1 then "Manca ancora 1 sì." else "Mancano ancora " <> show n <> " sì."

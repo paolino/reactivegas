@@ -112,6 +112,7 @@ button:disabled { opacity: .5; cursor: default; }
 /* the title of a screen that was just opened */
 [tabindex="-1"]:focus { outline: none; }
 code { display: block; overflow-wrap: anywhere; background: var(--ground); border-radius: .5rem; padding: .5rem; font-size: .85rem; }
+code strong { margin-right: .35rem; font-size: 1rem; }
 details { border-top: 1px solid var(--line); padding: .5rem 0; }
 .row + details, div + details, .row + div > details { margin-top: .8rem; }
 h2 + details, section > details:first-child, h2 + div > details:first-child { border-top: 0; }
