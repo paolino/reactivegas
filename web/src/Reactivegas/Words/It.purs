@@ -630,7 +630,7 @@ it =
       , by: \name approvers -> "Proposta da " <> name <> ". Approvata da " <> approvers <> "."
       , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio torna."
       , approve: "Approva"
-      , yoursCounts: "Adesso non la vota nessun altro: basta il tuo sì, premi Approva."
+      , yoursCounts: "Adesso non la vota nessun altro: basta il tuo sì, premi Approva. Se prima arriva un altro responsabile, la approva lui."
       , yoursNotCounted: "L'hai proposta tu: il tuo sì conta solo finché non c'è un altro responsabile attivo, e adesso c'è."
       , proposerNotCounted: \name -> "L'ha proposta " <> name <> ": il suo sì conta solo finché non c'è un altro responsabile attivo, e adesso c'è."
       , proposerApart: "Chi l'ha proposta non conta fra chi approva."

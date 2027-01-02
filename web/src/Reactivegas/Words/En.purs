@@ -625,7 +625,7 @@ en =
       , by: \name approvers -> "Proposed by " <> name <> ". Approved by " <> approvers <> "."
       , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent comes back."
       , approve: "Approve"
-      , yoursCounts: "Nobody else votes on it now: yours is enough, press Approve."
+      , yoursCounts: "Nobody else votes on it now: yours is enough, press Approve. If another admin comes first, they approve it."
       , yoursNotCounted: "You proposed it: your yes counts only while no other admin is active, and now one is."
       , proposerNotCounted: \name -> name <> " proposed it: their yes counts only while no other admin is active, and now one is."
       , proposerApart: "Whoever proposed it does not count among those who approve."
