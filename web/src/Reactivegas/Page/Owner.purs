@@ -64,6 +64,7 @@ does = case _ of
     if pin == "" then complain _.owner.writePin
     else if one == "" then complain _.problem.writePassword
     -- one that was read while it was written is not asked for twice
+    else if not shown && two == "" then complain _.problem.repeatPassword
     else if not shown && one /= two then complain _.problem.differentPasswords
     else do
       home <- reload

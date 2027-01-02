@@ -444,6 +444,7 @@ type Words =
       , peopleNeed :: String
       , silentAfter :: String -> String
       , silentWaits :: String -> String
+      , silentStops :: String -> String
       , mostPaid :: String
       , bySpending :: String
       , notHere :: Int -> String
@@ -658,6 +659,7 @@ type Words =
       , proposerNotCounted :: String -> String
       , proposerApart :: String
       , sayingNo :: String
+      , oneMore :: String
       , waitsFor :: Int -> String -> String
       , quiet :: String -> String -> String -> String
       -- before the names of the parts where something else is voted on
@@ -1030,6 +1032,7 @@ type Words =
       , writeDays :: String
       , writePassword :: String
       , differentPasswords :: String
+      , repeatPassword :: String
       , openerOfCopy :: String
       , passwordOfFile :: String
       , groupNotYours :: String

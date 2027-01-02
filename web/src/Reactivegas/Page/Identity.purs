@@ -446,6 +446,7 @@ withPassword go = do
   two <- input "identity-again"
   read <- input "shown identity-password"
   if one == "" then complain _.problem.writePassword
+  else if read == "" && two == "" then complain _.problem.repeatPassword
   else if read == "" && one /= two then complain _.problem.differentPasswords
   else go one
 

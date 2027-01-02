@@ -536,6 +536,7 @@ tookIt c o =
   if isJust o.why then []
   else map note (arrival c.words arrives)
     <> if Array.null each then [] else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText c.words o.purchase arrives each)) c.words.supply.copyShares ], note c.words.supply.sharesAsOrdered ]
+      <> if o.buyer == c.me && isJust arrives then [ note c.words.supply.sayArrived ] else []
   where
   arrives = o.of >>= _.arrives
   each = Array.filter (not <<< Array.null <<< _.took) (map (\s -> { who: toOthers c s.member, took: tookIn (portion c.words) c o s.member }) o.shares)

@@ -94,12 +94,17 @@ first, in [Cash between admins](money.md#cash); what you put in yourself, the pa
 group owes you. A payment cannot be undone. In their history everybody reads
 what they pledged and what was spent.
 
+When the goods arrive, open the purchase in **Purchases that are over** and write in
+**Questions and answers** where and when to collect them: whoever ordered finds it among what
+is new.
+
 ## If something cost more {#cost-more}
 
 Nobody can pay, on the page, more than they pledged, and an order pledges the prices written
 in the offer. If the producer asks for more you can:
 
-- write the amount pledged, and have the difference by hand from whoever ordered. The page
+- write the real prices all the same: the page works out the parts, and says who is above their pledge and by how
+  much. Then write for them the amount pledged, and have the difference by hand from whoever ordered. The page
   keeps no trace of it;
 - cancel, add an offer with the new prices and open another purchase. It is worth it when the
   difference is large and you have not bought yet.

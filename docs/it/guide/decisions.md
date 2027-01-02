@@ -50,12 +50,14 @@ più, e ne serve uno degli altri.
 
 Quando i responsabili diventano di più, servono più approvazioni: una proposta aperta si
 giudica sui responsabili che il gruppo ha in quel momento. Se ne nomini due, la seconda
-proposta può aver bisogno del primo.
+proposta può aver bisogno del primo. Vale anche per una proposta che stava per avere effetto: se
+le manca un sì, smette di contare i giorni e lo aspetta.
 
 **Che cosa cambia se finisce il suo ruolo**, sotto il nome di un responsabile, lo dice prima.
 Prima di revocare un ruolo, fate pagare o annullare gli acquisti aperti, e poi passare i contanti a
 un altro responsabile: quando il ruolo finisce, quegli acquisti si annullano e i contanti che chi lo
-aveva tiene ancora restano a carico della [cassa comune](leaving.md).
+aveva tiene ancora li perde la [cassa comune](leaving.md). Se così va sotto zero, [nessuno può
+ordinare, pagare o riavere soldi](money.md) finché non torna sopra.
 
 Con tre o più responsabili, chi verrebbe tolto o revocato non decide su di sé: la pagina gli
 dice che decidono gli altri. Con due, l'altro deve essere d'accordo finché è attivo.

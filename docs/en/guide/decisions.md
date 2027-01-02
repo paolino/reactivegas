@@ -50,12 +50,14 @@ more, and one of the others is needed.
 
 As the admins become more, more approvals are needed: an open proposal is judged against the
 admins the group has at that moment. If you make two, the second proposal may need the first
-of them.
+of them. So may a proposal that was about to take effect: if it lacks a yes it stops counting the
+days, and waits for it.
 
 **What changes if their role ends**, under the name of an admin, says it beforehand. Before you
 end a role, have the open purchases paid or cancelled, and then the cash taken over by another
 admin: when the role ends those purchases are cancelled, and the cash that person still holds
-is borne by the [common fund](leaving.md).
+is lost to the [common fund](leaving.md). If that takes it below zero, [nobody can order, pay or
+have money back](money.md) until it is above again.
 
 With three or more admins, the one who would be removed or unmade has no say on it: the page
 tells them that the others decide. With two, the other one must agree while they are active.

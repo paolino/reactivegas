@@ -389,9 +389,10 @@ afterwards reader name g m = \case
     cashOf (ifYou, forThem) x =
         let cash = departingCash (going x)
             yours = x == reader
+            lost = ", the common fund loses it. If that takes the fund below zero, nobody can order, pay or have money back until it is above again."
          in [ if yours
-                then "You hold " <> money cash <> " of the group's cash: " <> ifYou <> ", it is taken out of the common fund."
-                else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
+                then "You hold " <> money cash <> " of the group's cash: " <> ifYou <> lost <> " Give it to another admin first."
+                else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> lost <> " Another admin should take it over first."
             | cash > 0
             ]
                 <> ["If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund." | cash > 0]

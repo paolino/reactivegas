@@ -419,6 +419,7 @@ en =
       , aPurchaseNeeds: \part -> "A purchase, or sharing out the common fund, needs " <> part <> " of the admins who are active or have already voted on it."
       , silentAfter: \time -> "After " <> time <> " without signing, an admin is no longer waited for. A vote they had already cast goes on counting."
       , silentWaits: \time -> "A decision on members, admins or rules that passes only because someone is silent waits " <> time <> ", so that they can come back and have their say. The vote on a purchase does not wait."
+      , silentStops: \time -> "A purchase needs all the admins: one who signs nothing holds every purchase up for " <> time <> "."
       , mostPaid: "A pledge is the most a member pays: when a purchase is closed, what was not spent goes back to them."
       , bySpending: "When the common fund is shared out, all of it goes to the members, to each in proportion to what they spent since the last time."
       , notHere: \v -> "The rules for the money, version " <> show v <> ", are not in this page, so it cannot say what they change. Reload the page before you decide."
@@ -549,8 +550,8 @@ en =
   , between:
       { title: "Cash between admins"
       , what: "The group's cash each admin holds. When one hands some to another, only these figures change: nobody's account does."
-      , from: "Who gave you cash"
-      , gave: "Did you give cash to another admin? They record it here, on their own page: whoever receives it records it."
+      , from: "You were given cash by"
+      , gave: "Whoever receives it records it, always. If it is you who gave it, write nothing here: the other admin records it, on their own page."
       , onlyYou: "You are the only admin: there is nobody to pass the group's cash to."
       , pocket: \amount -> "paid " <> amount <> " from their own pocket"
       }
@@ -614,6 +615,7 @@ en =
       , proposerNotCounted: \name -> name <> " proposed it: their yes counts only while no other admin is active, and now one is."
       , proposerApart: "Whoever proposed it does not count among those who approve."
       , sayingNo: "You do not agree? Do not approve, and tell the others: without enough approvals nothing changes."
+      , oneMore: "With one admin more, the other open proposals may need one yes more, those about to take effect too."
       , waitsFor: \n names -> (if n == 1 then "Needs 1 more approval. It can come from: " else "Needs " <> show n <> " more approvals. They can come from: ") <> names <> "."
       , quiet: \who day wait -> who <> " has signed nothing for more than a day. If it goes on, after " <> day <> " they are waited for no more: the decision takes some time more, " <> wait <> ", and then passes if those who are left are enough."
       , remove: \name -> "Remove " <> name
@@ -632,7 +634,7 @@ en =
       , removing:
           { account: \name amount -> "If " <> name <> " is removed, " <> amount <> " from their account go to the common fund."
           , nothing: \name -> "If " <> name <> " is removed, nothing goes to the common fund: the account is empty."
-          , cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: removed, it is taken out of the common fund. Another admin should take it over first."
+          , cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: removed, the common fund loses it. If that takes the fund below zero, nobody can order, pay or have money back until it is above again. Another admin should take it over first."
           , owed: \name owed -> name <> " paid " <> owed <> " from their own pocket for the group: removed, it stays in the common fund."
           , purchases: \name names -> "The purchases " <> name <> " opened are cancelled and their pledges returned: " <> names <> "."
           , pledged: \name list -> name <> " has pledges in others' purchases, which stay in them: " <> list <> ". If one comes back while " <> name <> " is not a member, it goes to the common fund."
@@ -640,7 +642,7 @@ en =
       , removingYou:
           { account: \amount -> "If you are removed, " <> amount <> " from your account go to the common fund."
           , nothing: "If you are removed, nothing goes to the common fund: your account is empty."
-          , cash: \cash -> "You hold " <> cash <> " of the group's cash: if you are removed, it is taken out of the common fund."
+          , cash: \cash -> "You hold " <> cash <> " of the group's cash: if you are removed, the common fund loses it. If that takes the fund below zero, nobody can order, pay or have money back until it is above again. Give it to another admin first."
           , owed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you are removed, it stays in the common fund."
           , purchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
           , pledged: \list -> "Your pledges in others' purchases stay in them: " <> list <> ". If one comes back while you are not a member, it goes to the common fund."
@@ -648,11 +650,11 @@ en =
       , nothingHeld: \name -> name <> " holds no cash of the group and has no purchase open: no money moves."
       , nothingHeldYou: "You hold no cash of the group and have no purchase open: no money moves."
       , revoking:
-          { cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: without the role, it is taken out of the common fund. Another admin should take it over first."
+          { cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: without the role, the common fund loses it. If that takes the fund below zero, nobody can order, pay or have money back until it is above again. Another admin should take it over first."
           , owed: \name owed -> name <> " paid " <> owed <> " from their own pocket for the group: without the role, it stays in the common fund."
           }
       , revokingYou:
-          { cash: \cash -> "You hold " <> cash <> " of the group's cash: if your admin role ends, it is taken out of the common fund."
+          { cash: \cash -> "You hold " <> cash <> " of the group's cash: if your admin role ends, the common fund loses it. If that takes the fund below zero, nobody can order, pay or have money back until it is above again. Give it to another admin first."
           , owed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if your admin role ends, it stays in the common fund."
           }
       , aboutYou: "This is about you: the others decide."
@@ -701,9 +703,9 @@ en =
       }
   , unproven:
       { confirmed: \n of_ -> case n of
-          0 -> "No admin has confirmed yet that you read the true accounts"
-          1 -> "1 of " <> show of_ <> " admins has confirmed that you read the true accounts"
-          _ -> show n <> " of " <> show of_ <> " admins have confirmed that you read the true accounts"
+          0 -> "Confirmation of the accounts you read: none of the admins yet. You can do everything meanwhile"
+          1 -> "Confirmation of the accounts you read: 1 of " <> show of_ <> " admins. You can do everything meanwhile"
+          _ -> "Confirmation of the accounts you read: " <> show n <> " of " <> show of_ <> " admins. You can do everything meanwhile"
       , confirming: \giver missing -> giver <> " let you in and gave you the key to read this group. The other admins confirm it with the next thing they sign, whatever it is. You can rely on it when more than half of the admins have. There is nothing for you to do."
           <> (if Array.null missing then "" else " Still missing: " <> String.joinWith ", " missing <> ".")
           <> " Nothing is held back meanwhile. If a figure looks wrong, ask another admin."
@@ -984,6 +986,7 @@ en =
       , writeDays: "Write how many days: a whole number, one or more."
       , writePassword: "Write a password, or let the page suggest one."
       , differentPasswords: "The two passwords are different."
+      , repeatPassword: "Write the password a second time, in the box below."
       , openerOfCopy: "Write the name of the copy and its password."
       , passwordOfFile: "The file is locked: write the password you chose when you saved it."
       , groupNotYours: "This group exists already and you are not a member of it. Press Create the group again to start another."

@@ -254,7 +254,7 @@ una copia chiusa. Per chi non ha mai firmato nulla in un gruppo il server tiene 
 di gruppi, e una stessa identità ne apre al massimo 50: nessuno di questi viene mai cancellato, perché una
 copia può essere l'unica di qualcuno, quindi quando il posto è pieno chi arriva viene avvisato e può
 salvare su un file, e i membri non ne sono toccati. Quello che dice un link corto sta chiuso sul server: 20000 al
-massimo, 60 all'ora da uno stesso indirizzo, ognuno fino a 90 giorni dopo l'ultima volta che è stato aperto.
+massimo, 300 all'ora da uno stesso indirizzo, ognuno fino a 90 giorni dopo l'ultima volta che è stato aperto.
 
 Delle identità che aspettano di essere aggiunte il server ne tiene 200 per ogni gruppo, e 2000 che non
 nominano un gruppo che ha. Quando il posto è pieno, quella che aspetta da più tempo lo lascia a chi

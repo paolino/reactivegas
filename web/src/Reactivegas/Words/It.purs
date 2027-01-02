@@ -424,6 +424,7 @@ it =
           ) <> " attivi o che hanno già votato."
       , silentAfter: \time -> "Dopo " <> time <> " senza firmare, un responsabile non viene più aspettato. Un voto già dato continua a contare."
       , silentWaits: \time -> "Una decisione su membri, responsabili o regole che passa solo perché qualcuno tace aspetta " <> time <> ", così chi tace può tornare a dire la sua. Il voto su un acquisto non aspetta."
+      , silentStops: \time -> "Per un acquisto servono tutti: un responsabile che non firma niente ferma ogni acquisto per " <> time <> "."
       , mostPaid: "L'impegno è il massimo che un membro paga: quando un acquisto si chiude, quello che non si è speso torna sul suo conto."
       , bySpending: "Quando la cassa comune si divide, va tutta ai membri, a ognuno in proporzione a quanto ha speso dall'ultima volta."
       , notHere: \v -> "Le regole dei soldi versione " <> show v <> " non sono in questa pagina, che quindi non può dire che cosa cambiano. Ricaricala prima di decidere."
@@ -554,8 +555,8 @@ it =
   , between:
       { title: "Contanti tra responsabili"
       , what: "I contanti del gruppo che tiene ogni responsabile. Quando uno ne dà a un altro cambiano solo queste cifre: il conto di nessuno cambia."
-      , from: "Chi ti ha dato i contanti"
-      , gave: "Hai dato tu contanti a un altro responsabile? Li registra chi li ha ricevuti, qui, dalla sua pagina: registra sempre chi riceve."
+      , from: "Hai ricevuto contanti da"
+      , gave: "Registra sempre chi riceve. Se i contanti li hai dati tu, non scrivere niente qui: li segna l'altro responsabile, dalla sua pagina."
       , onlyYou: "Sei l'unico responsabile: non c'è nessuno a cui passare i contanti del gruppo."
       , pocket: \amount -> "ha messo " <> amount <> " di tasca sua"
       }
@@ -619,6 +620,7 @@ it =
       , proposerNotCounted: \name -> "L'ha proposta " <> name <> ": il suo sì conta solo finché non c'è un altro responsabile attivo, e adesso c'è."
       , proposerApart: "Chi l'ha proposta non conta fra chi approva."
       , sayingNo: "Non sei d'accordo? Non approvare, e dillo agli altri: senza abbastanza approvazioni non cambia niente."
+      , oneMore: "Con un responsabile in più può servire un sì in più anche per le altre proposte aperte, comprese quelle che stanno per avere effetto."
       , waitsFor: \n names -> (if n == 1 then "Serve ancora 1 approvazione. Può venire da: " else "Servono ancora " <> show n <> " approvazioni. Possono venire da: ") <> names <> "."
       , quiet: \who day wait -> who <> " non firma niente da più di un giorno. Se continua così, dopo il " <> day <> " non si aspetta più: la decisione prende altro tempo, " <> wait <> ", e poi passa se basta chi resta."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
@@ -637,7 +639,7 @@ it =
       , removing:
           { account: \name amount -> "Togliendo " <> name <> " dal gruppo, " <> amount <> " sul suo conto passano alla cassa comune."
           , nothing: \name -> "Togliendo " <> name <> " dal gruppo, niente passa alla cassa comune: il suo conto è vuoto."
-          , cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la rimozione escono dalla cassa comune. Prima li prenda in consegna un altro responsabile."
+          , cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la rimozione li perde la cassa comune. Se così va sotto zero, nessuno può più ordinare, pagare o riavere soldi finché non ci torna sopra. Prima li prenda in consegna un altro responsabile."
           , owed: \name owed -> name <> " ha pagato " <> owed <> " di tasca propria per il gruppo: con la rimozione restano nella cassa comune."
           , purchases: \name names -> "Gli acquisti aperti da " <> name <> " vengono annullati e gli impegni restituiti: " <> names <> "."
           , pledged: \name list -> name <> " ha impegni in acquisti di altri, che vi restano: " <> list <> ". Se uno torna indietro quando " <> name <> " non è più tra i membri, va alla cassa comune."
@@ -645,7 +647,7 @@ it =
       , removingYou:
           { account: \amount -> "Se ti tolgono dal gruppo, " <> amount <> " sul tuo conto passano alla cassa comune."
           , nothing: "Se ti tolgono dal gruppo, niente passa alla cassa comune: il tuo conto è vuoto."
-          , cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti tolgono, escono dalla cassa comune."
+          , cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti tolgono, li perde la cassa comune. Se così va sotto zero, nessuno può più ordinare, pagare o riavere soldi finché non ci torna sopra. Prima dalli a un altro responsabile."
           , owed: \owed -> "Hai pagato " <> owed <> " di tasca tua per il gruppo: se ti tolgono, restano nella cassa comune."
           , purchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
           , pledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> ". Se uno torna indietro quando non sei più tra i membri, va alla cassa comune."
@@ -653,11 +655,11 @@ it =
       , nothingHeld: \name -> name <> " non ha contanti del gruppo né acquisti aperti: non si muovono soldi."
       , nothingHeldYou: "Non hai contanti del gruppo né acquisti aperti: non si muovono soldi."
       , revoking:
-          { cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la revoca escono dalla cassa comune. Prima li prenda in consegna un altro responsabile."
+          { cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la revoca li perde la cassa comune. Se così va sotto zero, nessuno può più ordinare, pagare o riavere soldi finché non ci torna sopra. Prima li prenda in consegna un altro responsabile."
           , owed: \name owed -> name <> " ha pagato " <> owed <> " di tasca propria per il gruppo: con la revoca restano nella cassa comune."
           }
       , revokingYou:
-          { cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti revocano il ruolo, escono dalla cassa comune."
+          { cash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se ti revocano il ruolo, li perde la cassa comune. Se così va sotto zero, nessuno può più ordinare, pagare o riavere soldi finché non ci torna sopra. Prima dalli a un altro responsabile."
           , owed: \owed -> "Hai pagato " <> owed <> " di tasca tua per il gruppo: se ti revocano il ruolo, restano nella cassa comune."
           }
       , aboutYou: "Riguarda te: decidono gli altri."
@@ -706,12 +708,12 @@ it =
       }
   , unproven:
       { confirmed: \n of_ -> case n of
-          0 -> "Nessun responsabile ha ancora confermato che leggi i conti veri"
-          1 -> "1 responsabile su " <> show of_ <> " ha confermato che leggi i conti veri"
-          _ -> show n <> " responsabili su " <> show of_ <> " hanno confermato che leggi i conti veri"
+          0 -> "Conferma dei conti che leggi: ancora nessuno dei responsabili. Intanto puoi fare tutto"
+          1 -> "Conferma dei conti che leggi: 1 responsabile su " <> show of_ <> ". Intanto puoi fare tutto"
+          _ -> "Conferma dei conti che leggi: " <> show n <> " responsabili su " <> show of_ <> ". Intanto puoi fare tutto"
       , confirming: \giver missing -> "Ti ha fatto entrare " <> giver <> ", che ti ha dato la chiave per leggere questo gruppo. Gli altri responsabili la confermano con la prossima cosa che firmano, qualunque sia. Puoi fidarti quando lo ha fatto più della metà dei responsabili. Tu non devi fare niente."
           <> (if Array.null missing then "" else " Mancano ancora: " <> String.joinWith ", " missing <> ".")
-          <> " Intanto puoi fare tutto. Se un conto non ti torna, chiedi a un altro responsabile."
+          <> " Se un conto non ti torna, chiedi a un altro responsabile."
       , title: "Registrato, ma non conta"
       , explain: "Sono state firmate, e non cambiano niente per nessuno. Chiedi a chi le ha firmate: il suo programma non è come dovrebbe."
       , signed: \name time why -> name <> ", " <> time <> " fa: " <> why
@@ -989,6 +991,7 @@ it =
       , writeDays: "Scrivi quanti giorni: un numero intero, da uno in su."
       , writePassword: "Scrivi una password, o fattene suggerire una dalla pagina."
       , differentPasswords: "Le due password sono diverse."
+      , repeatPassword: "Scrivi la password una seconda volta, nella casella sotto."
       , openerOfCopy: "Scrivi il nome della copia e la sua password."
       , passwordOfFile: "Il file è chiuso con una password: scrivi quella che hai scelto quando l'hai salvato."
       , groupNotYours: "Questo gruppo esiste già e non ne sei un membro. Premi di nuovo Crea il gruppo per avviarne un altro."

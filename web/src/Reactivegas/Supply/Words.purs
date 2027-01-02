@@ -242,6 +242,7 @@ type Words =
   , copyShares :: String
   , sharesCopied :: String
   , sharesAsOrdered :: String
+  , sayArrived :: String
   -- an accepted pledge that is not what the order comes to
   , orderGone :: String -> String -> String
   , orderGoneYours :: String -> String
@@ -450,7 +451,7 @@ en =
   , wantedHow: "This request has become this purchase. Asking was not ordering: if you want it too, write your order."
   , beingVoted: "being voted"
   , waitsVote: "The members are voting on the producer: a purchase can be opened once it is on the list."
-  , voteGone: "That vote is over: you signed nothing."
+  , voteGone: "That vote ended while you were reading it, by another yes or because the rules or the admins changed: you signed nothing."
   , ended:
       { listed: \p yes no -> p <> " is on the list. Yes: " <> yes <> ", no: " <> no <> "."
       , refused: \p yes no -> p <> " is not on the list: the group said no. Yes: " <> yes <> ", no: " <> no <> "."
@@ -508,6 +509,7 @@ en =
   , copyShares: "Copy who takes what"
   , sharesCopied: "You copied who takes what."
   , sharesAsOrdered: "It lists what was ordered, also what did not arrive: say in the questions of the purchase what is missing."
+  , sayArrived: "When the goods arrive, write in Questions and answers where and when to collect them: whoever ordered reads it."
   , orderGone: \name pledged -> name <> " orders nothing, and has " <> pledged <> " pledged."
   , orderGoneYours: \pledged -> "You order nothing, and have " <> pledged <> " pledged."
   , orderChanged: \name cost pledged -> name <> ": the order comes to " <> cost <> ", and " <> pledged <> " are pledged."
@@ -714,7 +716,7 @@ it =
   , wantedHow: "Questa richiesta è diventata questo acquisto. Chiedere non era ordinare: se lo vuoi anche tu, scrivi il tuo ordine."
   , beingVoted: "si sta votando"
   , waitsVote: "I membri stanno votando sul produttore: un acquisto si può aprire quando è nella lista."
-  , voteGone: "Quella votazione è finita: non hai firmato nulla."
+  , voteGone: "Quella votazione è finita mentre la leggevi, per un altro sì o perché sono cambiate le regole o i responsabili: non hai firmato nulla."
   , ended:
       { listed: \p yes no -> p <> " è nella lista. Sì: " <> yes <> ", no: " <> no <> "."
       , refused: \p yes no -> p <> " non è nella lista: il gruppo ha detto no. Sì: " <> yes <> ", no: " <> no <> "."
@@ -772,6 +774,7 @@ it =
   , copyShares: "Copia chi prende cosa"
   , sharesCopied: "Hai copiato chi prende cosa."
   , sharesAsOrdered: "Elenca quello che è stato ordinato, anche se non è arrivato: scrivi nelle domande dell'acquisto che cosa manca."
+  , sayArrived: "Quando la merce arriva, scrivi in Domande e risposte dove e quando ritirarla: lo legge chi ha ordinato."
   , orderGone: \name pledged -> name <> " non ordina niente, e ha " <> pledged <> " impegnati."
   , orderGoneYours: \pledged -> "Non ordini niente, e hai " <> pledged <> " impegnati."
   , orderChanged: \name cost pledged -> name <> ": l'ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."

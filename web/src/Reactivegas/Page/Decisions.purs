@@ -60,6 +60,8 @@ decisionsCard c = card w.proposals.title $
                       else []
                   , slot (if me == "" || isJust p.due then [] else map note (quiet c (\who day -> w.proposals.quiet who day (Tell.whole w v.rules.config.wait)) p.awaited))
                   , slot if may && p.proposer /= me then [ note w.proposals.sayingNo ] else []
+                  -- what was about to pass may need another yes again
+                  , slot if more p && Array.any (\x -> x.proposal /= p.proposal && isNothing x.moot) v.proposals then [ note w.proposals.oneMore ] else []
                   , if me == "" || not (may || p.proposer == me) then HH.text ""
                     else row
                       ( (if may then [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ] else [])
@@ -74,6 +76,7 @@ decisionsCard c = card w.proposals.title $
     <> map (\x -> note (if x == reader then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
   where
   { st, me, name, reader } = c
+  more p = maybe false (\m -> m.t == "grant" || m.t == "elect") p.change.mutation
   others = Array.filter (Parts.voting c.view) [ Purchases, Producers, Money ]
   v = c.view
   w = c.words
@@ -89,6 +92,9 @@ consequences c p = case p.change.mutation of
   Just { t: "revoke", member: Just x } | isAdmin v x ->
     ifRevoked c x
   Just { t: "move" } -> [ note w.proposals.compareKey ]
+  -- with both, one admin who says nothing holds every purchase up
+  Just { config: Just new } | new.threshold.t /= "moreThan", new.threshold.num == new.threshold.den, Array.length v.admins > 1 ->
+    [ note (w.settings.silentStops (Tell.whole w new.silence)) ]
   _ -> []
   where
   v = c.view

@@ -103,6 +103,9 @@ have seen the group, **Create the group** starts another.
 
 ## What you press
 
+Have you just become an admin? What you can do, and what the others count on you for, is in
+[Making or unmaking an admin](decisions.md#admins).
+
 A row marked *admins* has buttons that only admins see.
 
 | To | Part | Press |
@@ -205,9 +208,9 @@ protected in that way (see [who reads what](../design/program.md#who-reads-what)
 A new member reads first **You are in**: the group, and what to do next. They read
 everything from the start. The key to read it was handed to you by the one admin who let
 you in, and the other admins confirm it with the next thing they sign, whatever it is.
-Until more than half of the admins have, **Money** has, folded, **1 of 3 admins has
-confirmed that you read the true accounts**, with who is still missing.
-Nothing is held back meanwhile. In a group with one admin nothing is said: that
+Until more than half of the admins have, **Money** has, folded, **Confirmation of the
+accounts you read: 1 of 3 admins**, with who is still missing.
+You can do everything meanwhile. In a group with one admin nothing is said: that
 admin is the majority.
 
 Who becomes an admin is told on top of the page what they can do now: **You are an

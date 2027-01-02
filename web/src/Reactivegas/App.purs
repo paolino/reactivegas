@@ -73,6 +73,7 @@ import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
 import Reactivegas.Server as Server
 import Reactivegas.Talk (decoded, (>>>=))
+import Reactivegas.Tell (duration)
 import Reactivegas.Words (refused)
 
 -- | The page before it has read anything.
@@ -1819,6 +1820,7 @@ groupPage kept reader l =
   adminHere = l.group <> " " <> me
   newAdminCard = card w.newAdmin.became
     [ HH.p_ [ HH.text w.newAdmin.can ]
+    , note (w.settings.silentAfter (duration w v.rules.config.silence))
     , row [ button st (KnowAdmin adminHere) w.newAdmin.understood ]
     ]
   noMoreAdminCard = card w.newAdmin.ended

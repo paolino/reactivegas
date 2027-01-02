@@ -94,12 +94,16 @@ altro responsabile, in [Contanti tra responsabili](money.md#cash); se li anticip
 che il gruppo te li deve. Un pagamento non si può disfare. Nella propria storia
 ognuno legge quanto aveva impegnato e quanto si è speso.
 
+Quando arriva la merce, apri l'acquisto in **Acquisti conclusi** e scrivi in **Domande e
+risposte** dove e quando ritirarla: chi ha ordinato lo trova fra le cose nuove.
+
 ## Se qualcosa è costato di più {#cost-more}
 
 Nessuno può pagare, sulla pagina, più di quanto ha impegnato, e un ordine impegna i prezzi
 scritti nell'offerta. Se il produttore chiede di più puoi:
 
-- scrivere la cifra impegnata, e farti dare a mano la differenza da chi ha ordinato. La
+- scrivere comunque i prezzi veri: la pagina calcola le parti e dice chi supera il suo impegno, e di quanto; poi
+  scrivere per loro la cifra impegnata, e farti dare a mano la differenza da chi ha ordinato. La
   pagina non ne tiene traccia;
 - annullare, aggiungere un'offerta con i prezzi nuovi e aprire un altro acquisto. Conviene
   quando la differenza è grande e non hai ancora comprato.

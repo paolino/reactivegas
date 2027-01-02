@@ -1732,8 +1732,8 @@ main = hspec $ do
             for_ [(T.take 63 at, locked), (T.toUpper at, locked), (at, ""), (at, "not locked!"), (at, T.replicate 8001 "a")] $ \(place, content) ->
                 fst <$> leave place content "203.0.113.4" `shouldReturn` 400
             -- one address leaves so many in an hour, and another goes on
-            many <- for [1 .. 62 :: Int] $ \n -> fst <$> leave (T.justifyRight 64 '0' (T.pack (show n))) locked "203.0.113.5"
-            many `shouldBe` replicate 60 200 <> replicate 2 429
+            many <- for [1 .. 302 :: Int] $ \n -> fst <$> leave (T.justifyRight 64 '0' (T.pack (show n))) locked "203.0.113.5"
+            many `shouldBe` replicate 300 200 <> replicate 2 429
             fst <$> leave (T.replicate 64 "b") locked "203.0.113.6" `shouldReturn` 200
             -- the link as it was sent, and a long one
             refuses w "anna" ["group", "add", "https://gas.example.org/#Gas7kPq2mWxZ4hTm", "--yes"] "too old"

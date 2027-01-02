@@ -308,9 +308,11 @@ async (page, flood, people, T) => {
     check((await erin.p.getByText(said).count()) === 0, "erin is told of keys replaced elsewhere");
 
   // added from the request, which holds the first key: the new one follows
+  // the page looks by itself too, and may say it before the button is pressed
+  const sent = said(carla, T.done.olderSent);
   await add(anna, carlas, T.adding.noIntroduction);
-  await press(carla, T.invite.waiting, T.group.readAgain);
-  await said(carla, T.done.olderSent);
+  await card(carla, T.invite.waiting).getByRole("button", { name: T.group.readAgain, exact: true }).click({ timeout: 3000 }).catch(() => {});
+  await sent;
   await card(carla, T.members.title).waitFor();
   await add(anna, erins, T.adding.noIntroduction);
   await admitted(erin);
