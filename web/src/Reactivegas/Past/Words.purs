@@ -72,6 +72,8 @@ type Words =
   , whenLeft :: String -> String
   , whenNotAdmin :: String -> String
   , returned :: String -> String -> String
+  -- what the reader had ordered in a purchase that was cancelled
+  , hadOrdered :: String -> String
   -- of a pledge, what came back
   , rest :: String -> String -> String
   , restToFund :: String -> String -> String
@@ -135,6 +137,7 @@ en =
   , whenLeft: \buyer -> "cancelled when " <> buyer <> " left the group"
   , whenNotAdmin: \buyer -> "cancelled when " <> buyer <> " stopped being an admin"
   , returned: \name amount -> name <> ": " <> amount <> " returned"
+  , hadOrdered: \what -> "You had ordered: " <> what <> "."
   , rest: \pledged back -> " of " <> pledged <> " pledged, " <> back <> " back"
   , restToFund: \pledged back -> " of " <> pledged <> " pledged, " <> back <> " to the common fund"
   , toFund: \name amount -> name <> ": " <> amount <> " to the common fund"
@@ -197,6 +200,7 @@ it =
   , whenLeft: \buyer -> "annullato quando " <> buyer <> " ha lasciato il gruppo"
   , whenNotAdmin: \buyer -> "annullato quando " <> buyer <> " ha smesso di essere responsabile"
   , returned: \name amount -> name <> ": " <> amount <> " restituiti"
+  , hadOrdered: \what -> "Avevi ordinato: " <> what <> "."
   , rest: \pledged back -> " su " <> pledged <> " impegnati, " <> back <> " restituiti"
   , restToFund: \pledged back -> " su " <> pledged <> " impegnati, " <> back <> " alla cassa comune"
   , toFund: \name amount -> name <> ": " <> amount <> " alla cassa comune"

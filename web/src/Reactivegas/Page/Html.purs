@@ -344,8 +344,12 @@ toOthers c who
 
 -- | What somebody took in a purchase that is over, one line for each thing.
 tookIn :: (Array Good -> Line -> String) -> Card -> Past.Over -> String -> Array String
-tookIn said c o who = fromMaybe [] do
-  b <- if Array.elem who o.covered then o.of else Nothing
+tookIn said c o who = if Array.elem who o.covered then orderedIn said c o who else []
+
+-- | What somebody had in their order there, paid or not.
+orderedIn :: (Array Good -> Line -> String) -> Card -> Past.Over -> String -> Array String
+orderedIn said c o who = fromMaybe [] do
+  b <- o.of
   offer <- b.offer >>= offerOf c.view
   theirs <- Array.find (\x -> x.member == who) b.orders
   pure (map (said offer.goods) theirs.lines)
@@ -353,8 +357,9 @@ tookIn said c o who = fromMaybe [] do
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
 reading c@{ words: w, name, reader } =
-  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from <<< producerCalled c.view, took: tookIn priced c, paid }
+  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from <<< producerCalled c.view, took: tookIn priced c, had, paid }
   where
+  had o = orderedIn (portion w) c o reader
   -- one of the same name may be open again
   paid p = not (Array.any (\x -> x.purchase == p) c.view.money.purchases) && Array.any (\x -> x.purchase == p && isNothing x.why && Array.any (\s -> s.member == reader) x.shares) c.view.over
   -- with the price the offer gave for it

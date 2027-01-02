@@ -558,7 +558,7 @@ en =
       }
   , between:
       { title: "Cash between admins"
-      , what: "The group's cash each admin holds. When one hands some to another, only these figures change: nobody's account does."
+      , what: "The group's cash each admin holds. When one hands some to another, only these figures change: nobody's account does. Who is not an admin cannot hold any."
       , from: "You were given cash by"
       , gave: "Whoever receives it records it, always. If it is you who gave it, write nothing here: the other admin records it, on their own page."
       , onlyYou: "You are the only admin: there is nobody to pass the group's cash to."
@@ -790,7 +790,7 @@ en =
       , called: "Everybody in the group now sees this name."
       , groupNamed: "Everybody in the group now sees this name for it."
       , groupStarted: "You created the group. Now invite the others."
-      , savedToFile: "You saved your identity to a file. Open it in another browser with the password. The password is not kept here: to press Leave a copy on the server too, write it again."
+      , savedToFile: "You saved your identity to a file. Open it in another browser with the password. The password is not kept here: for a copy on the server too, open With a name and a password, write it again and press Leave a copy on the server."
       , copyLeft: "You left a locked copy on the server. Open it in another browser with that name and password."
       , copyUpdated: "You updated the copy on the server. If you changed the password, the one before opens it no more."
       , copyDeleted: "You deleted the copy on the server. Your identity is still in this browser."

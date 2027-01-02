@@ -563,7 +563,7 @@ it =
       }
   , between:
       { title: "Contanti tra responsabili"
-      , what: "I contanti del gruppo che tiene ogni responsabile. Quando uno ne dà a un altro cambiano solo queste cifre: il conto di nessuno cambia."
+      , what: "I contanti del gruppo che tiene ogni responsabile. Quando uno ne dà a un altro cambiano solo queste cifre: il conto di nessuno cambia. Chi non è responsabile non può tenerne."
       , from: "Hai ricevuto contanti da"
       , gave: "Registra sempre chi riceve. Se i contanti li hai dati tu, non scrivere niente qui: li segna l'altro responsabile, dalla sua pagina."
       , onlyYou: "Sei l'unico responsabile: non c'è nessuno a cui passare i contanti del gruppo."
@@ -795,7 +795,7 @@ it =
       , called: "Ora tutti nel gruppo vedono questo nome."
       , groupNamed: "Ora tutti nel gruppo lo vedono con questo nome."
       , groupStarted: "Hai creato il gruppo. Ora invita gli altri."
-      , savedToFile: "Hai salvato la tua identità in un file. Aprilo in un altro browser con la password. La password non resta qui: per premere anche Lascia una copia sul server, scrivila di nuovo."
+      , savedToFile: "Hai salvato la tua identità in un file. Aprilo in un altro browser con la password. La password non resta qui: per avere anche una copia sul server apri Con un nome e una password, scrivila di nuovo e premi Lascia una copia sul server."
       , copyLeft: "Hai lasciato sul server una copia chiusa. Aprila in un altro browser con quel nome e quella password."
       , copyUpdated: "Hai aggiornato la copia sul server. Se hai cambiato la password, quella di prima non la apre più."
       , copyDeleted: "Hai cancellato la copia sul server. La tua identità è ancora in questo browser."
