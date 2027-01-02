@@ -325,6 +325,7 @@ type Words =
       , noMore :: String
       , notRemoved :: String
       , askAgain :: String
+      , preparing :: String
       , notSentTitle :: String
       , notSent :: String
       , sendAgain :: String
@@ -603,6 +604,7 @@ type Words =
       { title :: String
       , what :: String
       , from :: String
+      , byReceiver :: String
       , gave :: String
       , onlyYou :: String
       , pocket :: String -> String
@@ -621,6 +623,7 @@ type Words =
       -- where it goes back whole, by what each member spent
       , bySpending :: String
       , sharedNow :: String
+      , youNotIn :: String
       , stays :: String -> String
       -- who, what they get, and what they spent
       , partOf :: String -> String -> String -> String
@@ -848,6 +851,7 @@ type Words =
       , groupNamed :: String
       , groupStarted :: String
       , savedToFile :: String
+      , savedToFileToo :: String
       , copyLeft :: String
       , copyUpdated :: String
       , copyDeleted :: String

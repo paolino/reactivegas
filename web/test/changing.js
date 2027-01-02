@@ -167,6 +167,18 @@ async (page, past, cli, people, T) => {
   });
   await second.p.close();
 
+  // periods in force that leave no time for an election are told to whoever
+  // changes another rule and leaves them
+  await choose(await form(anna), T.settings.silence, T.day(7));
+  await press(anna, rules, T.rules.propose);
+  await approve(anna);
+  await must("the rules in force leave no election, and who changes another is not told", async () => {
+    await shows(anna, rules, T.settings.silentAfter(T.day(7)));
+    await shows(anna, rules, T.settings.electionNever);
+    await choose(await form(anna), T.settings.needs, T.settings.twoThirds);
+    await over(anna, rules, T.settings.electionNever, T.rules.propose);
+  });
+
   // -- Two admins change a rule ----------------------------------------------
   await follow(anna, link);
   const bruno = await person("bruno");

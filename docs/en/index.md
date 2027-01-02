@@ -50,6 +50,7 @@ every moment who holds how much, and for whom.
 - **Somebody sent you a link:** [your first purchase](guide/first-purchase.md), in
   seven steps.
 - **You want a group of your own:** [start a group](guide/start-a-group.md).
+- **You know the page already:** [what is new](guide/news.md).
 - **You are in a group already:** [the page, screen by screen](guide/the-page.md),
   [buying together](guide/buying.md), [money](guide/money.md),
   [how the group decides](guide/decisions.md), [leaving](guide/leaving.md).

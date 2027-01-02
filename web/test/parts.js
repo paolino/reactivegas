@@ -51,8 +51,6 @@ async (page, people, T) => {
   await line(anna, T.supply.askFor);
   await cards(anna, T.supply.askFor);
   await press(anna, T.supply.askFor, T.opinions.goWrite);
-  await cards(anna, T.supply.producers);
-  await line(anna, T.opinions.write);
   await cards(anna, T.opinions.write);
   await propose(anna, "Cascina");
   // done, it is there alone, to say what one thinks; a line of the list opens it

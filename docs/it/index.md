@@ -48,6 +48,7 @@ ogni momento chi ne ha quanti, e per chi.
 - **Ti hanno mandato un link:** [il tuo primo acquisto](guide/first-purchase.md), in
   sette passi.
 - **Vuoi un gruppo tuo:** [creare un gruppo](guide/start-a-group.md).
+- **Conosci già la pagina:** [le novità](guide/news.md).
 - **Sei già in un gruppo:** [la pagina, una schermata alla volta](guide/the-page.md),
   [comprare insieme](guide/buying.md), [i soldi](guide/money.md),
   [come decide il gruppo](guide/decisions.md), [andarsene](guide/leaving.md).

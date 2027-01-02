@@ -13,6 +13,7 @@ module Reactivegas.Page.Orders
   , orders
   , takeOut
   , takenAway
+  , takesNow
   , tookIt
   , yourOrder
   ) where
@@ -94,15 +95,15 @@ against c p b offer =
   said = vatSaid w offer.goods $ asks w w.amount offer.terms
     (if Array.null going then Nothing else Just { net: netOf offer going, full: fullBoxes offer going })
 
--- | The same in short, where a purchase is seen and voted on: what is missing for
--- | the producer to take the order at all.
+-- | The same in short, where a purchase is seen, voted on and ordered from: what
+-- | is missing for the producer to take the order at all. It is known from the
+-- | first moment, so it is said before anybody has ordered.
 notReached :: forall m. Card -> Buy -> Offering -> Array (Html m)
 notReached c b offer = map note $ Array.take asked $ vatSaid w offer.goods $ asks w w.amount offer.terms
   (Just { net: netOf offer b.orders, full: fullBoxes offer b.orders })
   where
   w = c.words
-  terms = Array.length (Array.catMaybes [ offer.terms.minAmount, offer.terms.minBoxes ])
-  asked = if Array.null b.orders then 0 else terms
+  asked = Array.length (Array.catMaybes [ offer.terms.minAmount, offer.terms.minBoxes ])
 
 -- | The full boxes these orders make.
 fullBoxes :: Offering -> Array { member :: String, lines :: Array Line } -> Number

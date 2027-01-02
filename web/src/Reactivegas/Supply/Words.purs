@@ -336,7 +336,7 @@ en =
   , goods: \n -> if n == 1 then "One thing to buy" else show n <> " things to buy"
   , at: \price -> ", at " <> price
   , offeredAt: \price -> " (" <> price <> " in the offer)"
-  , notWritten: "What to ask for is from a producer written down already. If yours is not in the list, write it down first."
+  , notWritten: "What to ask for is from a producer written down already, even with no offer yet. If yours is not there, write it down first."
   , boxOf: \n -> "a box holds " <> n
   , terms:
       { minBoxes: \n -> if n == "1" then "At least 1 box." else "At least " <> n <> " boxes."
@@ -610,7 +610,7 @@ it =
   , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
   , at: \price -> ", a " <> price
   , offeredAt: \price -> " (nell'offerta " <> price <> ")"
-  , notWritten: "Si chiede qualcosa di un produttore già scritto. Se il tuo non è nell'elenco, scrivilo prima."
+  , notWritten: "Si chiede qualcosa di un produttore già scritto, anche se non ha ancora un'offerta. Se il tuo non c'è, scrivilo prima."
   , boxOf: \n -> "un cartone è da " <> n
   , terms:
       { minBoxes: \n -> if n == "1" then "Almeno 1 cartone." else "Almeno " <> n <> " cartoni."

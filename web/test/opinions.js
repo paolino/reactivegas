@@ -44,7 +44,8 @@ async (page, people, T, folder) => {
   await line(anna, T.purchase.openTitle);
   await shows(anna, T.purchase.openTitle, O.needed);
   await press(anna, T.purchase.openTitle, O.goWrite);
-  await shows(anna, S.producers, O.none);
+  // the form itself, with nothing to press again
+  await shows(anna, O.write, O.writeIt);
   await go(anna, T.parts.group);
   await line(anna, T.members.title);
   for (const w of [bruno, carla]) {

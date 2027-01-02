@@ -7,7 +7,7 @@ Ti basta il browser del telefono.
    tuo browser.
 2. Scrivi **Il tuo nome** e premi il pulsante sotto: **Prepara la richiesta per Anna**, con il
    nome di chi ti ha invitato, oppure **Prepara la richiesta**.
-3. Ora la richiesta va mandata, tu. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
+3. Prepararla non la manda: ora la richiesta va mandata, e la mandi tu. Il telefono propone i suoi modi di mandare qualcosa: mandalo a chi ti ha
    invitato. È la tua richiesta di essere aggiunto. Dove il telefono non propone
    nulla, il link viene copiato, oppure mostrato perché tu lo copi: incollalo in un
    messaggio e mandalo.

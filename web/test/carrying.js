@@ -334,8 +334,17 @@ async (page, T) => {
   check((await warned(solo.p).count()) === 0, "the saved file is forgotten when the page is opened again");
   await unfold(solo.p);
   await door(solo.p, T.identity.replace);
-  await press(solo.p, mine, T.identity.replaceNow);
+  // what is read after the key was announced does not come for now
+  let announced = false;
+  const held = [];
+  solo.p.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/kel")) announced = true; });
+  await solo.p.route("**/copies/of/*", (route) => (announced ? held.push(() => route.continue()) : route.continue()));
+  await card(solo.p, mine).getByRole("button", { name: T.identity.replaceNow, exact: true }).click();
+  // it is said as soon as it is so, whatever is still being read
   await said(solo.p, T.done.keyReplaced);
+  check(held.length > 0, "nothing was being read any more");
+  await solo.p.unroute("**/copies/of/*");
+  for (const go of held) await go();
   await warns(solo.p, "the key replaced after the file");
   await saving();
   await quiet(solo.p, "the new key saved to a file");

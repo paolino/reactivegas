@@ -80,7 +80,9 @@ prices written in the offer, so you cannot raise it. There are two ways:
 ## Least order, boxes and delivery {#least-order}
 
 If the producer asks for a least order, the purchase says how much is missing. The vote of
-the admins does not depend on it: they can say yes also while the least is not there yet.
+the admins does not depend on it: they can say yes also while the least is not there yet. If it is
+never reached, whoever opened the purchase can wait longer or cancel it: cancelled, all the pledged
+money goes back to the accounts by itself.
 
 **All the orders** says the rest: how many boxes it makes and which are not full, and how
 much is missing to free delivery. Anybody can open it.
@@ -101,8 +103,10 @@ who opened the purchase, if they wrote it.
 
 ## Asking to buy something {#asking}
 
-Do you need something nobody is buying? In **Purchases**, under **Ask for something**, write
-what, and if you like **By which offer** and how much. The others press **Ask for it too**.
+Do you need something nobody is buying? The producer has to be there first: if yours is not in
+the list, you write it down, even with no offer. Then in **Purchases**, under **Ask for something**,
+write what and choose the producer. If it has an offer, choose **By which offer** too and write
+how much of each thing. The others press **Ask for it too**.
 Asking takes nothing from your account: money is pledged only when you order.
 If you change your mind, open the request and press **Take the request back**, or **Leave the request** if somebody else asked first.
 An admin can open the purchase from there: if you had said how much, you find it under

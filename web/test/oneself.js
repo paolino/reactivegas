@@ -92,7 +92,9 @@ async (first, allow, disallow, T, own) => {
     const there = () => told.waitFor({ timeout: 1500 }).then(() => true, () => false);
     for (let i = 0; i < 20 && !(await there()); i++)
       for (const one of [button(p, T.letter.lookAgain), line]) await one.click({ timeout: 400 }).catch(() => {});
-    await told.waitFor();
+    await told.waitFor().catch(async (why) => {
+      throw new Error(why.message + "\nthe page: " + p.url() + "\n" + (await p.locator("body").innerText()));
+    });
   };
   const yes = async (p, who) => {
     await allow(who);
@@ -137,9 +139,23 @@ async (first, allow, disallow, T, own) => {
   check(await tab.evaluate(() => window.kept === localStorage.getItem("letter") && window.kept.includes("GAS Porto")),
     "typing elsewhere changed the request kept");
   await tab.close();
+  // the page looks when it opens, and is answered no before the yes is given:
+  // that answer comes late, after the one that says yes, and takes nothing back
+  let asked = 0, late;
+  const held = new Promise((done) => (late = done));
+  await phone.route("**/new-groups/*", async (route) => {
+    if (++asked !== 2) return route.continue();
+    const answer = await route.fetch();
+    late(() => route.fulfill({ response: answer }));
+  });
   await phone.reload();
   await phone.locator(".needs, main section").first().waitFor();
+  const answerLate = await held;
   await yes(phone, mine);
+  await answerLate();
+  await phone.waitForTimeout(1000);
+  check(await phone.getByText(T.start.yes).locator("visible=true").first().isVisible(), "an older answer took the yes back");
+  await phone.unroute("**/new-groups/*");
 
   // What was answered is there after the page was closed, and Back works
   await press(phone, T.start.begin);
