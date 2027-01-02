@@ -26,7 +26,7 @@ import Data.Either (Either(..), either, hush, isRight)
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
-import Reactivegas.Days (dayAfter)
+import Reactivegas.Days (stamp)
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..), fst, snd)
 import Data.Argonaut.Core (jsonEmptyObject)
@@ -87,7 +87,7 @@ saveFile :: forall o m. MonadAff m => Handler o m
 saveFile = working $ withPassword \secret -> do
   synced
   home <- reload
-  names <- H.gets _.names
+  { names, words } <- H.get
   -- who is in no group is asked for one as an identity the file has to carry
   none <- Array.null <$> signers
   made <- if none then map (const unit) <$> founder else pure (Right unit)
@@ -99,8 +99,10 @@ saveFile = working $ withPassword \secret -> do
         Left t -> failed t
         Right text -> do
           liftEffect do
-            -- with the day: one saved before the key was replaced opens nothing
-            Browser.saveFile (fromMaybe (fileName home) (String.stripSuffix (String.Pattern ".json") (fileName home) <#> \n -> n <> "-" <> dayAfter 0 <> ".json")) text
+            -- what it is, and since when: one saved before the key was replaced
+            -- opens nothing, and a copy of the group is a file too
+            now <- stamp
+            Browser.saveFile ("reactivegas-" <> words.identity.fileWord <> "-" <> now <> ".json") text
             Home.addFiled home.secrets
           void reload
           clearPasswords
@@ -133,9 +135,10 @@ leaveCopy = working $ withPassword \secret -> do
             Left t -> failed t
             Right what -> do
               keepHere Home.addCopied what
+              before <- H.gets _.copied
               H.modify_ _ { copied = Just true }
               clearPasswords
-              say _.done.copyLeft
+              say if before == Just true then _.done.copyUpdated else _.done.copyLeft
               settled
 
 deleteCopy :: forall o m. MonadAff m => Handler o m

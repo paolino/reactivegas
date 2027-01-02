@@ -243,7 +243,7 @@ async (page, T) => {
     if (!beaten) {
       beaten = true;
       await leave(phone);
-      await said(phone, T.done.copyLeft);
+      await said(phone, T.done.copyUpdated);
     }
     await r.continue();
   });
@@ -292,7 +292,7 @@ async (page, T) => {
   await refused(computer, T.problem.copyWithoutKey);
   await warns(computer, "the new key in no copy");
   await leave(computer);
-  await said(computer, T.done.copyLeft);
+  await said(computer, T.done.copyUpdated);
   await quiet(computer, "the new key in the copy");
   await open(last, first, "Anna", words);
   await said(last, T.done.identityHere);

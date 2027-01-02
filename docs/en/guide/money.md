@@ -90,7 +90,9 @@ each in proportion to what they spent on purchases since it was last shared out:
 Anna spent 300 €, Bruno 200 € and Carla 100 €, and the fund holds 60 €, they get 30 €,
 20 € and 10 €. Who has bought nothing gets nothing. Everybody sees under **If it were
 shared out now** what each would get. The amounts are fixed when the admins are asked,
-and what comes into the fund after that stays in it. So do the cents that do not divide.
+and what comes into the fund after that stays in it. So do the cents that do not
+divide: each part is rounded down. A purchase paid after the admins are asked counts for the next
+time.
 
 Who leaves the group has no part any more, and if they come back the count starts again from
 nothing: what they spent before leaving counts no more.

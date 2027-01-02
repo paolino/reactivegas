@@ -267,6 +267,7 @@ type Words =
       , openCopy :: String
       , file :: String
       , chooseFile :: String
+      , fileWord :: String
       , noFile :: String
       , openFile :: String
       , passwordOfFile :: String
@@ -820,6 +821,7 @@ type Words =
       , groupStarted :: String
       , savedToFile :: String
       , copyLeft :: String
+      , copyUpdated :: String
       , copyDeleted :: String
       , keyReplaced :: String
       , identityHere :: String

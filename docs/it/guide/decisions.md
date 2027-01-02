@@ -27,6 +27,9 @@ Il voto si chiude appena i sì bastano, anche se non hanno votato tutti: se non 
 più i pulsanti, l'acquisto dice che cosa ha deciso il voto. Finché è aperto dice quanti sì
 mancano, e chi può ancora votare.
 
+Se il voto viene chiesto un'altra volta, si riparte da zero: un sì o un no dato prima non conta più,
+e ognuno vota di nuovo. Succede quando chi lo aveva chiesto lo ritira o lascia il gruppo.
+
 Se non può più passare senza che un no cambi, lo dice: chi ha votato no può cambiare idea, e
 chi ha aperto l'acquisto può annullarlo.
 
