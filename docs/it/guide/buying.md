@@ -35,23 +35,33 @@ Non devi fare altro. Se lo rifiuta i soldi tornano sul tuo conto, e puoi ordinar
 Se un acquisto non ha un elenco di cose, scrivi una cifra e premi **Impegna**: che cosa si
 compra con quei soldi lo decidete altrove.
 
-### Con un assistente AI {#assistant}
+### Fai preparare a un assistente {#assistant}
 
-Se usi un assistente come ChatGPT o Claude, può prepararti l'ordine da quello che gli dici a
-parole tue. Non può ordinare: quello lo fai sempre tu, premendo il pulsante.
+Se usi una chat come ChatGPT, Claude o Gemini, può fare lei il lavoro: tu dici che cosa vuoi con
+parole tue, e poi firmi soltanto. Funziona con l'abbonamento che hai, anche gratuito, e non solo
+per un ordine: anche per una richiesta, un messaggio, e per un responsabile i contanti, un nuovo
+acquisto o un voto.
 
-1. In **Il tuo ordine** apri **Ordina con un assistente AI** e premi **Copia l'acquisto**.
-2. Incollalo all'assistente e digli che cosa vuoi: "pasta per due settimane, sotto i 20 €, e
-   tieni la farina che avevo ordinato".
-3. Copia la sua risposta, incollala lì e premi **Mettila nell'ordine**. Le caselle
-   si riempiono: guardale, poi premi il pulsante che ordina, come sempre.
+1. In **Acquisti** apri **Fai preparare a un assistente** e premi **Copia il gruppo per
+   l'assistente**.
+2. Incollalo nella tua chat e di' che cosa vuoi: "pasta per due settimane, sotto i 20 €, e tieni
+   la farina che avevo ordinato". Parlatene quanto vuoi.
+3. Copia la sua risposta, incollala nella pagina e premi **Mostrami cosa firmare**.
+4. Leggi ogni cosa in parole semplici, una alla volta. Premi **Firma** se è quello che vuoi,
+   oppure **Lascia perdere**. Un ordine può anche andare nelle caselle, con **Prima cambialo**.
 
-Quello che copi contiene le cose in vendita, i prezzi, quello che hai ordinato qui e quanto puoi
-spendere. Non contiene il nome di nessuno. Chi gestisce l'assistente può leggerlo.
+Nel gruppo non succede niente finché non firmi, e l'assistente può preparare solo quello che
+potresti fare tu. Quello che non hai ancora firmato aspetta su questo dispositivo, in cima ad
+**Acquisti**.
+
+Quello che copi contiene gli acquisti, i prezzi, i conti e le richieste. I membri sono dei
+numeri; i messaggi e i contatti non ci sono. Chi gestisce la chat può leggerlo. Se vuoi che
+l'assistente sappia chi è chi, premi **Copialo anche con i nomi**. Puoi anche nominare qualcuno
+nella chat come lo chiami qui: la pagina lo trova.
 
 Un assistente che gira sul tuo computer può usare invece la riga di comando: con
 `reactivegas --draft` prima di un'azione scrive che cosa si firmerebbe, e non firma niente. Per
-un ordine scrive anche un link, che apre questa pagina con le caselle già piene.
+un ordine scrive anche un link, che apre questa pagina con l'ordine da firmare.
 
 ## Non si può più ordinare {#closed}
 

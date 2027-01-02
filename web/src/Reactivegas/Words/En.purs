@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -97,6 +98,7 @@ en =
   , past: Past.en
   , supply: Supply.en
   , days: Days.en
+  , assistant: Assistant.en
   , opinions: Opinions.en
   , amount: \n -> showAmount n <> "\x00a0€"
   , you: { them: "you", listed: "you" }

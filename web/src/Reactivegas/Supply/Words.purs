@@ -176,18 +176,8 @@ type Words =
   , lastTime :: String -> String -> String
   , sameAgain :: String
   , replaces :: String -> String
-  , withAssistant :: String
-  , assistantDoes :: String
-  , assistantSees :: String
-  , copyForAssistant :: String
-  , copiedForAssistant :: String
-  , assistantAnswer :: String
-  , fillOrder :: String
   , filled :: String
   , emptied :: String
-  , notADraft :: String
-  , noOrderThere :: String
-  , otherPurchase :: String -> String
   , unknownCodes :: String -> String
   , notOffered :: String -> String
   , waitsFor :: String -> String
@@ -467,18 +457,8 @@ en =
   , lastTime: \purchase took -> "Last time, in “" <> purchase <> "”, you ordered: " <> took <> "."
   , sameAgain: "Write the same again"
   , replaces: \what -> "It takes the place of what you have now: " <> what <> "."
-  , withAssistant: "Order with an AI assistant"
-  , assistantDoes: "Copy this purchase, paste it to your assistant and say what you want. Then paste its answer here: it fills the order above, and you check it and press."
-  , assistantSees: "What you copy has the goods, the prices, your order and how much you can spend. The names of the members are not in it."
-  , copyForAssistant: "Copy the purchase"
-  , copiedForAssistant: "You copied it. Paste it to your assistant, tell it what you want, and bring its answer back here."
-  , assistantAnswer: "The answer of the assistant"
-  , fillOrder: "Put it in the order"
   , filled: "The order is filled in. Nothing is ordered yet: check it and press the button."
   , emptied: "The assistant proposes to take your whole order away. Nothing has changed yet: press the button if you want that."
-  , notADraft: "There is no order in this that can be read. Ask the assistant to answer again as the instructions say, and paste its new answer."
-  , noOrderThere: "There is no order for a purchase in this answer. Ask the assistant for one."
-  , otherPurchase: \name -> "This order is for “" <> name <> "”, not for this purchase. Copy this purchase to the assistant and ask again."
   , unknownCodes: \what -> "This purchase does not have: " <> what <> ". Ask the assistant to answer again with what is in the list."
   , notOffered: \what -> "Not in this offer: " <> what <> "."
   , waitsFor: \buyer -> "Your order waits for " <> buyer <> " to accept it."
@@ -755,18 +735,8 @@ it =
   , lastTime: \purchase took -> "L'ultima volta, in «" <> purchase <> "», avevi ordinato: " <> took <> "."
   , sameAgain: "Riscrivi lo stesso"
   , replaces: \what -> "Prende il posto di quello che hai adesso: " <> what <> "."
-  , withAssistant: "Ordina con un assistente AI"
-  , assistantDoes: "Copia questo acquisto, incollalo al tuo assistente e digli cosa vuoi. Poi incolla qui la sua risposta: riempie l'ordine qui sopra, e tu controlli e premi."
-  , assistantSees: "In quello che copi ci sono le merci, i prezzi, il tuo ordine e quanto puoi spendere. I nomi dei membri non ci sono."
-  , copyForAssistant: "Copia l'acquisto"
-  , copiedForAssistant: "L'hai copiato. Incollalo al tuo assistente, digli cosa vuoi e riporta qui la sua risposta."
-  , assistantAnswer: "La risposta dell'assistente"
-  , fillOrder: "Mettila nell'ordine"
   , filled: "L'ordine è riempito. Non hai ancora ordinato niente: controlla e premi il bottone."
   , emptied: "L'assistente propone di togliere tutto il tuo ordine. Non è ancora cambiato niente: premi il bottone se vuoi questo."
-  , notADraft: "Qui non c'è un ordine che si possa leggere. Chiedi all'assistente di rispondere di nuovo come dicono le istruzioni, e incolla la nuova risposta."
-  , noOrderThere: "In questa risposta non c'è un ordine per un acquisto. Chiedilo all'assistente."
-  , otherPurchase: \name -> "Questo ordine è per «" <> name <> "», non per questo acquisto. Copia questo acquisto all'assistente e chiedi di nuovo."
   , unknownCodes: \what -> "In questo acquisto non c'è: " <> what <> ". Chiedi all'assistente di rispondere di nuovo con quello che c'è nella lista."
   , notOffered: \what -> "In questa offerta non c'è: " <> what <> "."
   , waitsFor: \buyer -> "Il tuo ordine aspetta che " <> buyer <> " lo accetti."

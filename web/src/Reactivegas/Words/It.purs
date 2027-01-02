@@ -7,6 +7,7 @@ import Data.Array as Array
 import Data.String as String
 import Reactivegas.Model (showAmount)
 import Reactivegas.Past.Words as Past
+import Reactivegas.Assistant.Words as Assistant
 import Reactivegas.Days.Words as Days
 import Reactivegas.Opinions.Words as Opinions
 import Reactivegas.Supply.Words as Supply
@@ -97,6 +98,7 @@ it =
   , past: Past.it
   , supply: Supply.it
   , days: Days.it
+  , assistant: Assistant.it
   , opinions: Opinions.it
   , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> "\x00a0€"
   , nobody: "nessuno"

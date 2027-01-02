@@ -286,56 +286,85 @@ async (page, people, T, folder) => {
   await seen(bruno, "more than he has");
   await type(bruno, of(`take ${title}`, "1204"), "8");
 
-  // Bruno asks an assistant: it is given the purchase and his part of it, and
-  // nobody's name. Its answer fills the order, and only his press signs it
-  await unfold(bruno, title, S.withAssistant);
+  // Bruno asks an assistant: it is given the group and his part of it, and
+  // nobody's name. What it answers waits to be signed, each thing by itself
+  const A = T.assistant;
+  const assistant = async (w, name = A.title) => {
+    await go(w, T.parts.purchases);
+    await line(w, name);
+  };
+  await assistant(bruno);
   await bruno.p.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => void (window.copied = text) }, configurable: true });
   });
-  await press(bruno, title, S.copyForAssistant);
-  await said(bruno, S.copiedForAssistant);
-  const given = await bruno.p.evaluate(() => window.copied);
-  const purchase = JSON.parse(given.slice(given.lastIndexOf("\n{") + 1));
-  check(purchase.purchase === title && purchase.goods.length === 3 && purchase.canSpend === 5000, "the assistant is not given the purchase: " + JSON.stringify(purchase));
-  check(purchase.ordered.map((l) => l.code + "=" + l.quantity).join() === "1204=8,2001=2500", "the assistant is not given the order there is: " + JSON.stringify(purchase.ordered));
-  check([anna, bruno, carla].every((w) => !given.includes(w.id) && !given.toLowerCase().includes(w.name)), "the assistant is given the members' names");
-  // the example in the instructions is a draft the page reads, for another purchase
-  const answers = async (text) => {
-    await unfold(bruno, title, S.withAssistant);
-    await type(bruno, `assistant take ${title}`, text);
-    await press(bruno, title, S.fillOrder);
+  const given = async (button) => {
+    await press(bruno, A.title, button);
+    await said(bruno, A.copied);
+    const text = await bruno.p.evaluate(() => window.copied);
+    return { text, group: JSON.parse(text.slice(text.lastIndexOf("\n{") + 1)) };
   };
-  const drafted = (lines, name = title) => "Ecco il tuo ordine.\n```json\n" + JSON.stringify({ t: "order", purchase: name, lines }, null, 2) + "\n```";
-  const box = (code) => bruno.p.locator(`[name=${JSON.stringify(of(`take ${title}`, code))}]`);
-  await answers(given.slice(given.indexOf("\n{") + 1, given.indexOf("\n}\n") + 2));
-  await alert(bruno, S.otherPurchase("Flour"));
+  const plain = await given(A.copy);
+  const buying = plain.group.purchases.find((p) => p.purchase === title);
+  const his = plain.group.you.who;
+  check(/^member-\d$/.test(his) && plain.group.you.account + plain.group.you.inPurchases === 5000, "the assistant is not told what he has: " + JSON.stringify(plain.group.you));
+  check(buying.orders.find((o) => o.member === his).lines.map((l) => l.code + "=" + l.quantity).join() === "1204=8,2001=2500", "the assistant is not given the order there is: " + JSON.stringify(buying));
+  check(plain.group.offers.some((o) => o.offer === buying.offer && o.goods.length === 3), "the assistant is not given what can be bought");
+  check([anna, bruno, carla].every((w) => !plain.text.includes(w.id) && !JSON.stringify(plain.group).toLowerCase().includes(w.name)), "the assistant is given the members' names");
+  await seen(bruno, "the assistant");
+  const named = await given(A.copyWithNames);
+  check(Object.keys(named.group.names).length === named.group.members.length && !named.text.includes(anna.id), "the names are not there when he chose to give them");
+  const answers = async (text) => {
+    await type(bruno, "assistant answer", text);
+    await press(bruno, A.title, A.read);
+  };
+  const wants = (lines, purchase = title) => ({ t: "order", purchase, lines });
+  const steps = (...some) => "Ecco cosa ho preparato.\n```json\n" + JSON.stringify({ steps: some }, null, 2) + "\n```";
+  const one = A.toSign(1);
+  const does = (text) => shows(bruno, one, text);
   await answers("Two packs of spaghetti, then.");
-  await alert(bruno, S.notADraft);
-  await answers(JSON.stringify({ t: "deposit", member: bruno.id, amount: 1000 }));
-  await alert(bruno, S.noOrderThere);
-  await answers(drafted([{ code: "9999", quantity: 1 }]));
-  await alert(bruno, S.unknownCodes("9999"));
-  check((await box("1204").inputValue()) === "8", "an answer that cannot be used changed the order");
-  // the whole order: what it does not name is not kept
-  await answers(drafted([{ code: "2001", quantity: 1500 }]));
+  await alert(bruno, A.unreadable);
+  await answers(steps({ t: "deposit", member: "Nobody Atall", amount: 1000 }));
+  await alert(bruno, A.noMember("Nobody Atall"));
+  await answers(steps({ t: "order", purchase: title, lines: [{ code: "1204", quantity: 1, price: 0 }] }));
+  await alert(bruno, A.unreadable);
+  // what cannot be done says why, and has no button to sign it
+  for (const [step, why] of [[wants([{ code: "9999", quantity: 1 }]), S.unknownCodes("9999")], [wants([], "Flour"), A.notOpen("Flour")], [{ t: "failPurchase", purchase: title }, A.unsaid]]) {
+    await answers(steps(step));
+    await does(why);
+    check((await card(bruno, one).getByRole("button", { name: A.sign, exact: true }).count()) === 0, "what cannot be said can be signed");
+    await press(bruno, one, A.leaveOut);
+    await said(bruno, A.leftOut);
+  }
+  // two things: each is read and signed by itself, and they wait for him also
+  // after the page was closed
+  await answers(steps(wants([{ code: "2001", quantity: 1500 }]), { t: "say", about: { t: "purchase", name: title }, text: "Meno spaghetti" }));
+  await said(bruno, A.ready(2));
+  await again(bruno);
+  await assistant(bruno, A.toSign(2));
+  await shows(bruno, A.toSign(2), A.order(title)(T.amount(234)));
+  await shows(bruno, A.toSign(2), S.replaces("|").split("|")[0]);
+  await seen(bruno, "the first of two things to sign");
+  await press(bruno, A.toSign(2), A.sign);
+  await said(bruno, A.signed(A.order(title)(T.amount(234))));
+  await does(A.say(title));
+  await does("Meno spaghetti");
+  await press(bruno, one, A.sign);
+  await said(bruno, A.signedLast(A.say(title)));
+  // an order can go in the boxes, to be changed by hand
+  const box = (code) => bruno.p.locator(`[name=${JSON.stringify(of(`take ${title}`, code))}]`);
+  await answers(steps(wants([{ code: "1204", quantity: 3 }])));
+  await press(bruno, one, A.change);
   await said(bruno, S.filled);
-  check((await box("1204").inputValue()) === "" && /^1[.,]5$/.test(await box("2001").inputValue()), "the draft is not in the boxes");
-  await shows(bruno, title, S.replaces("|").split("|")[0]);
-  await seen(bruno, "an order from an assistant");
-  await press(bruno, title, S.orderAndChange(T.amount(234)));
-  await said(bruno, S.orderedPledged(T.amount(234)));
-  await answers(drafted([]));
-  await said(bruno, S.emptied);
-  await card(bruno, title).getByRole("button", { name: S.removeOrder, exact: true }).waitFor();
-  // or the assistant gives him a link, which opens the order as it is drafted
-  const byLink = { steps: [{ t: "app", data: { t: "order", purchase: title, lines: [{ code: "1204", quantity: 8 }, { code: "2001", quantity: 2500 }] } }] };
+  check((await box("1204").inputValue()) === "3" && (await box("2001").inputValue()) === "", "the order is not in the boxes");
+  // or the assistant gives him a link, which opens what it prepared
+  const byLink = { steps: [{ t: "app", data: wants([{ code: "1204", quantity: 8 }, { code: "2001", quantity: 2500 }]) }] };
   const group = new URLSearchParams(new URL(bruno.p.url()).hash.slice(1)).get("group");
   await bruno.p.goto("about:blank");
   await bruno.p.goto(new URL(page.url()).origin + "/#group=" + group + "&draft=" + encodeURIComponent(JSON.stringify(byLink)));
-  await said(bruno, S.filled);
+  await said(bruno, A.ready(1));
   check(!bruno.p.url().includes("draft="), "the draft stays in the address");
-  await press(bruno, title, S.orderAndChange(T.amount(1222)));
-  await said(bruno, S.orderedPledged(T.amount(1222)));
+  await press(bruno, one, A.sign);
+  await said(bruno, A.signedLast(A.order(title)(T.amount(1222))));
 
   // Carla's account is empty: she cannot order, and is told why
   await again(carla);

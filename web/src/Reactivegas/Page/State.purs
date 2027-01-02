@@ -33,6 +33,7 @@ module Reactivegas.Page.State
   , inView
   , input
   , keep
+  , keepSteps
   , learnNames
   , noticeWords
   , keptAs
@@ -110,6 +111,7 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.Subscription as HS
 import Reactivegas.Alerts as Alerts
+import Reactivegas.Assistant (Said, Step)
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
 import Reactivegas.Groups (Standing(..))
@@ -236,7 +238,9 @@ type State =
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
   -- | The same for an order
-  , orderForAi :: Maybe String
+  , assistantHow :: Maybe String
+  -- | What an assistant prepared for this person to sign in the group in view
+  , steps :: Array Step
   -- | How much of what was written about each purchase this browser has shown,
   -- | in which group; and of the one that is open, how much it had when it was
   -- | opened
@@ -405,8 +409,15 @@ data Action
   | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number, none :: Boolean }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
-  -- | Put an order that somebody else wrote in the boxes: nothing is signed
-  | ReadDraft Purchase
+  -- | Copy the group for an assistant, with the names of the members or not
+  | TellAssistant Boolean
+  -- | Read its pasted answer as things to sign: nothing is signed
+  | ReadAnswer
+  -- | Sign one of them, that says this
+  | SignStep Step Said
+  | ChangeStep Step
+  | LeaveStep Step
+  | LeaveSteps
   | AddGood String
   | RemoveGood String String
   | NoDraft String
@@ -582,7 +593,7 @@ readForAi :: forall o m. MonadAff m => Handler o m
 readForAi = do
   st <- H.get
   when (st.part == Producers && isNothing st.forAi) $ fetched "/offer-for-ai.txt" \text -> _ { forAi = Just text }
-  when (st.part == Purchases && isNothing st.orderForAi) $ fetched "/order-for-ai.txt" \text -> _ { orderForAi = Just text }
+  when (st.part == Purchases && isNothing st.assistantHow) $ fetched "/assistant.txt" \text -> _ { assistantHow = Just text }
   where
   fetched file with = liftAff (request (Browser.get file)) >>= either (const (pure unit)) (H.modify_ <<< with)
 
@@ -714,6 +725,15 @@ stored key = do
 
 keep :: forall o m. MonadAff m => String -> Json -> Handler o m
 keep key = liftEffect <<< Browser.save key <<< stringify
+
+-- | What an assistant prepared is kept on this device until it is signed or left
+-- | out: the page may be closed in between.
+keepSteps :: forall o m. MonadAff m => String -> Handler o m
+keepSteps group = H.gets _.steps >>= \steps ->
+  if Array.null steps then liftEffect (Browser.remove (stepsKey group)) else keep (stepsKey group) (encodeJson steps)
+
+stepsKey :: String -> String
+stepsKey = ("to sign:" <> _)
 
 rename :: forall o m. MonadAff m => String -> String -> Handler o m
 rename i name = do
@@ -988,7 +1008,7 @@ chooseGroup id = do
   liftEffect (Browser.save "group" id)
   forgetPasswords
   -- whom to be recognised by was chosen for the group left
-  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
+  H.modify_ \s -> s { group = Just id, loaded = Nothing, held = Nothing, steps = [], removingCopy = false, part = Purchases, thing = [], outside = false, untaken = Nothing, moving = Nothing, permission = Nothing, drafts = Object.empty, costs = Object.empty, adding = Nothing, joining = Nothing, asked = Nothing, shown = Nothing, overdrawn = Nothing, leaving = Nothing, inputs = Object.delete "introduce" s.inputs }
   -- its address is that of the page from now, also if it is slow to come
   showing Browser.Onward
 
@@ -1010,8 +1030,9 @@ refreshFrom from = do
   untold <- maybe (pure Nothing) settle group
   before <- maybe (pure []) (liftEffect <<< Memory.remembered) group
   joining <- maybe (pure Nothing) (stored <<< ("joining:" <> _)) group
+  steps <- maybe (pure Nothing) (stored <<< stepsKey) group
   -- whoever went back meanwhile sees nothing of the group they left
-  here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining }
+  here group $ H.modify_ _ { untaken = Nothing, readBefore = maximum (map snd before), joining = joining, steps = fromMaybe [] steps }
   here group $ inView >>= case _ of
     Nothing -> arrived (toldOut from)
     -- it cannot be told whether one of them is a member: nothing is said of
