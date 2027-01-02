@@ -82,7 +82,7 @@ about part thing = case part, thing of
   Group, [ "rules" ] -> "guide/decisions#rules"
   Group, _ -> "guide/decisions"
   You, [ "leave" ] -> "guide/leaving"
-  You, [] -> "guide/the-page"
+  You, [] -> "guide/identity"
   You, [ "called" ] -> "guide/the-page#names"
   You, [ "reach" ] -> "guide/the-page#reach"
   You, [ "alerts" ] -> "guide/the-page#alerts"

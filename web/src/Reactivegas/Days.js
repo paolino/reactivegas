@@ -4,6 +4,12 @@ const two = (n) => String(n).padStart(2, "0");
 const written = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 
 // The day this many days from today.
+// This moment as a part of a file's name: the day, the hour and the minute
+export const stamp = () => {
+  const now = new Date();
+  return written(now) + "-" + two(now.getHours()) + two(now.getMinutes());
+};
+
 export const dayAfter = (n) => {
   const now = new Date();
   return written(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12));

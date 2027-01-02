@@ -27,6 +27,9 @@ The vote ends as soon as there are enough yeses, even if not everybody has voted
 buttons are gone, the purchase says what the vote decided. While it is open it says how many
 yeses are missing, and who can still vote.
 
+If the vote is asked another time it starts from nothing: a yes or a no given before counts no more,
+and everybody votes again. It happens when whoever asked for it takes it back or leaves the group.
+
 If it can no longer pass unless a no changes, it says so: whoever voted no can change their
 mind, and whoever opened the purchase can cancel it.
 

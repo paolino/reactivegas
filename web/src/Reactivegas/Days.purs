@@ -1,6 +1,7 @@
 -- | The days of a purchase, as this browser's calendar and clock have them.
 module Reactivegas.Days
   ( dayAfter
+  , stamp
   , dayNamed
   , dayShort
   , lastDay
@@ -11,9 +12,13 @@ module Reactivegas.Days
   ) where
 
 import Data.Maybe (Maybe(..))
+import Effect (Effect)
 
 -- | The day this many days from today, written 2027-01-31.
 foreign import dayAfter :: Int -> String
+
+-- | This moment, as a part of a file's name.
+foreign import stamp :: Effect String
 
 foreign import overAtImpl :: (forall a. Maybe a) -> (forall a. a -> Maybe a) -> String -> Maybe Number
 

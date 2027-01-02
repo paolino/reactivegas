@@ -36,6 +36,9 @@ si rompe, si perde anche il file che sta solo lì.
 Sei lo stesso membro, in tutti i tuoi gruppi, con i nomi che hai dato agli altri. Puoi usare i
 due telefoni insieme.
 
+**Il telefono vecchio è perso?** Firma ancora come te. Sul nuovo, in quest'ordine: apri l'identità,
+[sostituisci la chiave](#lost), e solo allora salva un file, perché quelli di prima non valgono più.
+
 Non creare un'identità nuova: saresti un altro membro, senza i tuoi soldi. Se l'hai già fatto, un
 responsabile può [spostare i soldi e toglierne una](#two-members).
 

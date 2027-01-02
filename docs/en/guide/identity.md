@@ -37,6 +37,9 @@ breaks, a file that is only there is lost with it.
 You are the same member, in all your groups, with the names you gave to the others. You can use the
 two phones together.
 
+**Is the old phone lost?** It still signs as you. On the new one, in this order: open the identity,
+[replace the key](#lost), and only then save a file, because those of before are worth nothing now.
+
 Do not make a new identity: you would be another member, without your money. If you have done so
 already, an admin can [move the money and take one out](#two-members).
 
