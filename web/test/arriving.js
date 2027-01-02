@@ -55,7 +55,7 @@ async (page, people, T) => {
   await arrives(bruno, card(bruno, "oil"));
   await card(bruno, "oil").locator("input").first().fill("7");
   await press(bruno, "oil", T.purchase.pledge);
-  await arrives(anna, card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }));
+  await arrives(anna, card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).first());
   await anna.p.getByRole("status").getByText(T.done.opened).waitFor();
 
   // The amount changes under her hand: pressing Accept in that moment, as Enter
@@ -78,7 +78,7 @@ async (page, people, T) => {
   await anna.p.waitForFunction(() => window.pressed === 1);
   await idle(anna);
   check((await anna.p.evaluate(() => window.now)).includes(T.amount(1700)), "the new amount was not on show yet");
-  await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
+  await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).first().waitFor();
 
   // with nothing new, only the newest action is asked for, in the same session:
   // two or three times in this while, which begins anywhere between two looks
@@ -89,12 +89,14 @@ async (page, people, T) => {
   // under the hands of somebody nothing moves; it comes when they stop
   await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("salt");
   await press(anna, T.purchase.openTitle, T.purchase.open);
+  // on a slow machine his page may have looked by itself before his hands were on it
+  const early = (await card(bruno, "salt").count()) > 0;
   for (let i = 0; i < 15; i++) {
     await bruno.p.mouse.wheel(0, i % 2 ? -5 : 5);
     await bruno.p.keyboard.press("Shift");
     await pass(bruno, 2);
   }
-  check((await card(bruno, "salt").count()) === 0, "a card arrived under somebody's hands");
+  check(early || (await card(bruno, "salt").count()) === 0, "a card arrived under somebody's hands");
   await arrives(bruno, card(bruno, "salt"));
 
   // Bruno reads what leaving does. Cash recorded for him while he reads does

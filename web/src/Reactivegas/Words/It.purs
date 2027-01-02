@@ -58,6 +58,7 @@ it =
       , open: "Aiuto su questa pagina"
       , close: "Chiudi l'aiuto"
       , pages: "Tutte le pagine"
+      , servers: "Per chi tiene il server o scrive comandi"
       , next: "Avanti"
       , reading: "L'aiuto sta arrivando…"
       , unread: "Non si riesce a leggere l'aiuto. Chiudilo e riprova."
@@ -206,7 +207,7 @@ it =
       , stays: "Sei sempre un membro: il tuo conto è in Soldi, e i tuoi ordini in Acquisti. Di contanti e acquisti si occupano i responsabili."
       , became: "Ora sei responsabile"
       , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri. I contanti che dai tu li registra un altro responsabile."
-      , understood: "Vai avanti"
+      , understood: "Ho capito"
       }
   , identity:
       { title: "La tua identità"
@@ -410,7 +411,7 @@ it =
       , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Si contano i responsabili attivi e quelli che hanno già votato, anche se da allora tacciono. Quando se ne contano tre, più della metà sono due, due terzi sono due, tutti sono tre. Quando se ne contano cinque: tre, quattro, cinque."
       , electionTime: \time -> "Se tutti i responsabili sono in silenzio, i membri hanno " <> time <> " per sceglierne uno nuovo."
       , bothPeriods: \silence wait -> "I due tempi sarebbero: silenzio " <> silence <> ", attesa " <> wait <> "."
-      , electionNever: "Con questi tempi, se un giorno tutti i responsabili tacciono, i membri non riescono a sceglierne uno nuovo: la persona proposta smette di contare prima che l'attesa finisca. Puoi andare avanti lo stesso, ma è meglio dare al silenzio almeno il doppio dei giorni dell'attesa."
+      , electionNever: "Con questi tempi, se un giorno tutti i responsabili tacciono, i membri non riescono a sceglierne uno nuovo: la persona proposta smette di contare prima che l'attesa finisca. Puoi andare avanti lo stesso, ma è meglio dare al silenzio almeno il doppio dei giorni dell'attesa: allunga il silenzio, o accorcia l'attesa."
       , silenceHelp: "Con 14, un responsabile che non fa nulla nel gruppo per due settimane non viene più aspettato, finché non fa di nuovo qualcosa. Guardare non basta. Un voto già dato continua a contare. Se tacciono tutti, i membri ne scelgono un altro."
       , waitHelp: "Per membri, responsabili e regole: un cambiamento che passa solo perché qualcuno tace aspetta questi giorni, così chi tace può tornare ed essere contato. Con 3, tre giorni. L'attesa comincia con la prima firma dopo il silenzio: finché nessuno firma, nessuna attesa comincia. I voti sugli acquisti non aspettano."
       -- the words of the question, where a part is one of those it offers
@@ -585,11 +586,12 @@ it =
       , partOf: \name amount spent -> name <> ": " <> amount <> " (spesi " <> spent <> ")"
       , partFor: \name amount -> name <> ": " <> amount
       , tooLittle: \amount -> amount <> " non bastano per darne a tutti: restano nella cassa comune. Quello che avete speso conta per la prossima volta."
+      , nothingBought: \amount -> "Nella cassa ci sono " <> amount <> ", e si dividono secondo quanto ha speso ognuno. Dall'ultima volta nessun acquisto è stato pagato: per ora non c'è nulla da dividere."
       , nothingToShare: "Ora non c'è nulla da dividere: la cassa è vuota, o nessuno ha comprato nulla dall'ultima volta."
       , adminsAsk: "Un responsabile può chiedere ai responsabili di votarlo."
       , askSharing: "Chiedi ai responsabili di dividerla"
       , voteSharing: "Voto: dividere la cassa comune, con questi importi. Quello che entra intanto nella cassa ci resta, e gli acquisti pagati dopo questa richiesta contano per la prossima volta."
-      , saidYesSharing: "Il voto ha detto sì a dividere la cassa comune:"
+      , saidYesSharing: "Il voto ha detto sì a dividere la cassa comune. I soldi si muovono quando un responsabile preme il pulsante, e fino ad allora restano in cassa:"
       , shareOut: "Dividila ora"
       }
   , changed:
@@ -628,7 +630,9 @@ it =
       , none: "Nessuna proposta aperta. Quello che è stato deciso si vede in Membri e in Regole."
       , elsewhere: "Qui si decide sui responsabili, sui membri e sulle regole. Altre votazioni sono aperte in:"
       , by: \name approvers -> "Proposta da " <> name <> ". Approvata da " <> approvers <> "."
-      , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio torna."
+      , takesEffect: \time -> "Ha effetto " <> time <> " se nessuno di quelli in silenzio torna."
+      , waitToStart: \wait -> "Ha le approvazioni che bastano senza chi è in silenzio. Aspetta ancora " <> wait <> ", perché possano tornare, e l'attesa comincia con la prossima cosa che qualcuno firma nel gruppo."
+      , startWait: "Fai partire l'attesa"
       , approve: "Approva"
       , yoursCounts: "Adesso non la vota nessun altro: basta il tuo sì, premi Approva. Se prima arriva un altro responsabile, la approva lui."
       , yoursNotCounted: "L'hai proposta tu: il tuo sì conta solo finché non c'è un altro responsabile attivo, e adesso c'è."
@@ -832,6 +836,7 @@ it =
       , collected: \a who -> "Hai registrato " <> a <> " del gruppo, ricevuti da " <> who <> "."
       , donated: \a -> "Hai dato " <> a <> " alla cassa comune, dal tuo conto."
       , shared: "Hai diviso la cassa comune fra i membri."
+      , waitStarted: "L'attesa è partita: il giorno in cui finisce è scritto accanto alla proposta."
       , returned: "Hai restituito la quota a ogni membro."
       , approved: "Hai approvato la proposta."
       , present: "Conti di nuovo."
@@ -994,7 +999,8 @@ it =
       , pick: "Scegli qualcosa dall'elenco per vederla qui."
       }
   , why:
-      { vote: "I responsabili stanno votando e tu non hai ancora votato."
+      { shareOut: "I responsabili hanno detto sì a dividerla: ora uno di voi la divide."
+      , vote: "I responsabili stanno votando e tu non hai ancora votato."
       , orders: \n -> if n == 1 then "Un ordine aspetta la tua risposta." else show n <> " ordini aspettano la tua risposta."
       , pledges: \n -> if n == 1 then "Un impegno aspetta la tua risposta." else show n <> " impegni aspettano la tua risposta."
       , uneven: "Un ordine non è più quanto era stato impegnato."

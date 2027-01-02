@@ -416,8 +416,9 @@ orders c p b offer = HH.div_ $
     [ HH.ul [ cls "past" ] $ sums <#> \(Tuple g n) ->
         HH.li_
           [ HH.span [ cls "what" ] [ HH.text g.title ]
-          , HH.span [ cls "note" ] [ HH.text (fromMaybe "" (boxesOf w g n)) ]
-          , HH.span [ cls "amount" ] [ HH.text (quantity w g.measure n) ]
+          -- how much first: what it makes of a box is read after
+          , HH.span [ cls "note" ] [ HH.text (quantity w g.measure n) ]
+          , HH.span [ cls "note boxes" ] [ HH.text (fromMaybe "" (boxesOf w g n)) ]
           ]
     ]
       <> (if Array.null left then [] else [ note (w.supply.leftOut (listed c (map _.member left))) ])

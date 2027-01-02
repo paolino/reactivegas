@@ -1632,7 +1632,7 @@ groupPage kept reader l =
       let
         fund why = line [ "fund" ] w.fund.title why (w.amount v.money.commonFund)
       in
-        [ list "waits" (needing (if waits Money then [ fund w.why.vote ] else []))
+        [ list "waits" (needing (if waits Money then [ fund (if Parts.toShareOut v me then w.why.shareOut else w.why.vote) ] else []))
         , Tuple "me" (only st [] [ myAccount c ])
         , list "more"
             [ lines st

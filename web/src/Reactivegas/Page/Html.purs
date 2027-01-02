@@ -322,11 +322,12 @@ people { words: w } called = case _ of
   [] -> w.nobody
   some -> String.joinWith ", " (map called some)
 
--- | Those a decision waits for who have signed nothing for a day, each with the
+-- | Those a decision waits for who have signed nothing for a day, and for half of
+-- | the time they have: nobody is blamed for a night's sleep. Each with the
 -- | day from which they are waited for no more.
 quiet :: Card -> (String -> String -> String) -> Array String -> Array String
 quiet c say = Array.mapMaybe \who -> case Object.lookup who v.countsUntil of
-  Just until | who /= c.reader && v.time - (until - v.rules.config.silence) > 86400.0 -> Just (say (c.name who) (Past.onDay c.words.code until))
+  Just until | who /= c.reader && v.time - (until - v.rules.config.silence) > max 86400.0 (v.rules.config.silence / 2.0) -> Just (say (c.name who) (Past.onDay c.words.code until))
   _ -> Nothing
   where
   v = c.view

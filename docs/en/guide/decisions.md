@@ -54,7 +54,9 @@ more, and one of the others is needed.
 If somebody who stops being an admin, or leaves, has already voted on a purchase still being voted on,
 that vote stays, while the votes needed are counted on the admins who are left: the vote can end at that
 moment, also with a result that was not there before. Before approving, it is better to end the votes
-that are open. A silent admin's vote goes with them instead.
+that are open. If whoever leaves or stops was silent
+already, their vote goes with them instead. An admin who is silent and stays one keeps the vote they
+cast.
 
 As the admins become more, more approvals are needed: an open proposal is judged against the
 admins the group has at that moment. If you make two, the second proposal may need the first
@@ -128,7 +130,8 @@ anything in the group, or press **Be counted again**.
   takes the no away.
 - **A decision about members, admins or rules** that passes only because they are silent waits
   for the days chosen for that, so that they can come back and have their say. The page says
-  until when. The wait starts with the first thing somebody signs in the group after the silence.
+  until when. The wait starts with the first thing somebody signs in the group after the silence:
+  if there is nothing else to do, **Proposals** has **Start the wait now**.
 
 **If every admin is silent**, the members choose a new one, and the page tells each of them so
 in **Group** and in **Money**. In **Group**, under **Members**, a member opens the name of whoever they propose,

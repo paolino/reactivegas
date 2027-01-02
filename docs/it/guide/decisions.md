@@ -54,7 +54,9 @@ più, e ne serve uno degli altri.
 Se chi smette di essere responsabile, o esce, ha già votato su un acquisto ancora in votazione, quel
 voto resta, mentre i voti che servono si contano sui responsabili che rimangono: la votazione può
 finire in quel momento, anche con un risultato che prima non c'era. Prima di approvare conviene
-chiudere le votazioni aperte. Un responsabile in silenzio invece si porta via anche il suo voto.
+chiudere le votazioni aperte. Se chi esce o smette era già in
+silenzio, invece, il suo voto se ne va con lui. Chi è in silenzio e resta responsabile non perde il
+voto che ha dato.
 
 Quando i responsabili diventano di più, servono più approvazioni: una proposta aperta si
 giudica sui responsabili che il gruppo ha in quel momento. Se ne nomini due, la seconda
@@ -131,7 +133,7 @@ qualcosa nel gruppo, o preme **Torna a contare**.
 - **Una decisione su membri, responsabili o regole** che passa solo perché lui tace aspetta
   ancora i giorni scelti per questo, così può tornare e dire la sua. La pagina dice fino a
   quando. L'attesa comincia con la prima cosa che qualcuno firma nel gruppo dopo il
-  silenzio.
+  silenzio: se non c'è altro da fare, in **Proposte** c'è **Fai partire l'attesa**.
 
 **Se tacciono tutti i responsabili**, i membri ne scelgono uno nuovo, e la pagina lo dice a
 ognuno in **Gruppo** e in **Soldi**. In **Gruppo**, sotto **Membri**, un membro apre il nome di chi propone,

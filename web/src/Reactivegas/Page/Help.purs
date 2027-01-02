@@ -4,6 +4,7 @@ module Reactivegas.Page.Help (explained, helpPage) where
 
 import Prelude
 
+import Data.Array as Array
 import Data.Maybe (Maybe(..), maybe)
 import Foreign.Object as Object
 import Halogen.HTML as HH
@@ -26,13 +27,17 @@ helpPage st at = HH.div [ cls "manual" ]
   where
   w = st.words.help
   shown pages this =
+    -- the guide, and then what only who runs a server or types commands needs
+    let parted = Array.span (\p -> p.name /= "guide/server") pages in
     [ Frame.front true
         [ HH.article [ HE.onClick (FollowHelp <<< Browser.helpTarget), HP.prop (HH.PropName "innerHTML") this.html ] []
         , maybe (HH.text "") (\p -> HH.button [ cls "next", HE.onClick (const (OpenHelp p.name)) ] [ HH.small_ [ HH.text w.next ], HH.text p.title ]) (Manual.next this pages)
         ]
     , Frame.list { shown: true, onPhone: true }
         [ HH.h2 [ cls "part" ] [ HH.text w.pages ]
-        , HH.div [ cls "lines" ] (map (one this) pages)
+        , HH.div [ cls "lines" ] (map (one this) parted.init)
+        , HH.h2 [ cls "part" ] [ HH.text w.servers ]
+        , HH.div [ cls "lines" ] (map (one this) parted.rest)
         , explained st
         ]
     ]

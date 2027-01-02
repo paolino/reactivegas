@@ -63,6 +63,7 @@ type Words =
       , open :: String
       , close :: String
       , pages :: String
+      , servers :: String
       , next :: String
       , reading :: String
       , unread :: String
@@ -616,6 +617,7 @@ type Words =
       -- who, what they get, and what they spent
       , partOf :: String -> String -> String -> String
       , partFor :: String -> String -> String
+      , nothingBought :: String -> String
       , nothingToShare :: String
       , tooLittle :: String -> String
       , adminsAsk :: String
@@ -670,6 +672,9 @@ type Words =
       , none :: String
       , by :: String -> String -> String
       , takesEffect :: String -> String
+      -- the wait of a decision that has not begun, and the button that begins it
+      , waitToStart :: String -> String
+      , startWait :: String
       , approve :: String
       , yoursCounts :: String
       , yoursNotCounted :: String
@@ -872,6 +877,7 @@ type Words =
       , collected :: String -> String -> String
       , donated :: String -> String
       , shared :: String
+      , waitStarted :: String
       , returned :: String
       , approved :: String
       , present :: String
@@ -1038,6 +1044,7 @@ type Words =
   -- why something is in a list, or how it stands
   , why ::
       { vote :: String
+      , shareOut :: String
       , orders :: Int -> String
       , pledges :: Int -> String
       , uneven :: String
