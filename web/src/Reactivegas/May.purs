@@ -116,10 +116,13 @@ cancel v me p
   | not (Object.isEmpty p.pending) = Lacking CancelWaiting
   | otherwise = Offered
 
--- | After a no, any admin returns every pledge, the waiting ones too.
+-- | After a no, any admin returns every pledge, the waiting ones too: not while
+-- | the admins are voting on it again. Until then who opened it can cancel it.
 close :: View -> String -> Purchase -> Offer
 close v me p =
-  if isAdmin v me && decided v (closing p.purchase) == Just "no" then Offered else NotYours
+  if isAdmin v me && decided v target == Just "no" && Array.null (questionsOn v target) then Offered else NotYours
+  where
+  target = closing p.purchase
 
 -- | One question at a time on a purchase, and none once it may be paid.
 askVote :: View -> String -> Purchase -> Offer

@@ -238,6 +238,8 @@ type State =
   -- | What each order being written costs, by its fields, with the lines it is
   -- | the cost of: of other lines it says nothing
   , costs :: Object { lines :: Array Line, cost :: Number }
+  -- | The group whose quantities are among the fields
+  , boxes :: Maybe String
   -- | What to tell an AI that reads a price list, once the server gave it
   , forAi :: Maybe String
   -- | The same for an order

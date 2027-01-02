@@ -577,7 +577,7 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o -> t
   w = r.words
   name i = Tell.them w (called r.names) r.me i
   open p = Array.any (\x -> x.purchase == p) v.money.purchases
-  seen = { view: v, words: w, reader: r.me, name: called r.names }
+  seen = { view: v, words: w, reader: r.me, name: called r.names, names: r.names }
   -- what goes with who is removed, or with an admin's role
   goes kind who = case kind, who of
     "remove", Just i | Array.elem i v.members -> Gone.withRemoval seen i

@@ -519,6 +519,10 @@ async (page, people, T, folder) => {
   await open(carla, S.yourOrder);
   await type(carla, of(`take ${title}`, "1204"), "9");
   await shows(carla, title, S.cannotOrder(T.amount(0))(T.amount(936)));
+  // what she wrote is there also when the page is read again, with what it comes to
+  await carla.p.reload();
+  await shows(carla, title, S.cannotOrder(T.amount(0))(T.amount(936)));
+  check((await carla.p.locator(`[name=${JSON.stringify(of(`take ${title}`, "1204"))}]`).inputValue()) === "9", "what she wrote is gone");
   await absent(carla, S.orderAndPledge(T.amount(936)), "who has no money can order");
   await absent(carla, S.order, "who has no money can order");
   await seen(carla, "no money for an order");

@@ -54,6 +54,10 @@ export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (
 
 export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
 
+// What only this tab keeps, until it is closed.
+export const tabLoadImpl = (key) => () => sessionStorage.getItem(key) ?? "";
+export const tabSave = (key) => (value) => () => sessionStorage.setItem(key, value);
+
 export const save = (key) => (value) => () => localStorage.setItem(key, value);
 export const remove = (name) => () => localStorage.removeItem(name);
 

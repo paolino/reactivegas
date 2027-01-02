@@ -139,6 +139,8 @@ type Proposal =
   , moot :: Maybe Reason
   -- | It is of rules that leave no time to approve an election
   , noElection :: Boolean
+  -- | The seconds they leave, when they leave some and change them
+  , electionTime :: Maybe Number
   }
 
 type Reason = { why :: String, who :: Maybe String }

@@ -117,6 +117,7 @@ betweenCard :: forall m. Card -> Html m
 betweenCard c = card w.between.title $
   [ explain w.between.what
   , HH.ul_ (map holding v.admins)
+  , note (w.between.madeOf { all: w.amount (accounts + pledged + v.money.commonFund), accounts: w.amount accounts, aside: w.amount pledged, fund: w.amount v.money.commonFund })
   , slot (if Array.null others then [] else [ note w.between.gave ])
   ]
     <>
@@ -150,6 +151,9 @@ betweenCard c = card w.between.title $
   { st, me, name, reader } = c
   v = c.view
   w = c.words
+  total = Array.foldl (+) 0.0
+  accounts = total (Object.values v.money.accounts)
+  pledged = total (v.money.purchases >>= \p -> Object.values p.pending <> Object.values p.accepted)
   others = Array.filter (_ /= me) v.admins
   -- who was chosen may be no admin any more
   from = if Array.elem (typed st "between-from") others then typed st "between-from" else ""
@@ -248,6 +252,7 @@ fundCard c = card w.fund.title $
   now s
     | Array.null s.parts && v.money.commonFund > 0.0 && Array.any (\r -> r.amount > 0.0) s.spent = [ note (w.fund.tooLittle (w.amount v.money.commonFund)) ]
     | Array.null s.parts && v.money.commonFund > 0.0 = [ note (w.fund.nothingBought (w.amount v.money.commonFund)) ]
+    | v.money.commonFund < 0.0 = [ note w.fund.belowZero ]
     | Array.null s.parts = [ note w.fund.nothingToShare ]
     | otherwise =
         [ HH.p_ [ HH.text w.fund.sharedNow ]

@@ -20,12 +20,13 @@ module Reactivegas.Report (
     aboutMember,
     noElection,
     notOpen,
+    proposedBy,
     vouched,
 ) where
 
 import Data.List (genericLength)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, isNothing)
 import Data.Text (Text)
 import Data.Text qualified as T
 import KelGroups.Address (addressText)
@@ -54,7 +55,7 @@ import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Supply (Buy (buyArrives))
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), approvalsMissing, electionsStall, lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), approvalsMissing, electionTime, electionsStall, lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
@@ -91,7 +92,7 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
             | by == reader, why == Reading.SawOther = "you saw other accounts"
             | otherwise = reason why
     negative
-        | stalled m = "  (negative: no money goes out until a donation)"
+        | stalled m = "  (below zero: until it is above again nobody can order, pay or have money back)"
         | otherwise = ""
     member x =
         T.unwords . filter (not . T.null) $
@@ -229,7 +230,13 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
             <> fst (afterwards reader name g m mutation)
             -- who approves these periods reads what whoever proposed them read
             <> [noElection | Configure c <- [mutation], electionsStall c]
+            <> [ "If every admin goes silent, members have " <> ago (timeOf c) <> " to choose a new one."
+               | Configure c <- [mutation]
+               , not (electionsStall c)
+               , timeOf c /= timeOf (config g)
+               ]
             <> waitsFor p
+    timeOf c = electionTime (silence c) (wait c)
     -- whose approval it can still get, as the rules say; what takes effect
     -- with time waits for nobody's
     waitsFor p@Proposal{due}
@@ -255,8 +262,8 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
         ProposerGone x -> halted (notHere x)
         ProposerNotAdmin x -> halted (notAdmin x)
         AdminCounts x
-            | x == reader -> halted "You, an admin, count again"
-            | otherwise -> halted (name x <> ", an admin, counts again")
+            | x == reader -> halted "You are an admin and are not silent: the admins decide again"
+            | otherwise -> halted (name x <> " is an admin and is not silent: the admins decide again")
         WithdrawnBy x
             | x == reader -> halted "You withdrew it"
             | otherwise -> halted (name x <> " withdrew it")
@@ -389,10 +396,11 @@ afterwards reader name g m = \case
             <> purchasesOf x
             <> pledgesOf x
             <> votesOf x
+            <> proposalsOf x
     -- with the role go the cash and the purchases: the account and the
     -- pledges stay theirs
     revocation x =
-        cashOf ("if your admin role ends", "without the role") x <> purchasesOf x <> votesOf x
+        cashOf ("if your admin role ends", "without the role") x <> purchasesOf x <> votesOf x <> proposalsOf x
     going x = departure (viewOf g) x m
     accountOf x =
         let account = departingAccount (going x)
@@ -440,6 +448,14 @@ afterwards reader name g m = \case
                 ]
         , not (null about)
         ]
+    -- what they have proposed ends with them
+    proposalsOf x =
+        [ (if x == reader then "What you have proposed ends without effect: " else "What " <> name x <> " has proposed ends without effect: ")
+            <> T.intercalate "; " some
+            <> ". Another can propose it again."
+        | let some = proposedBy reader name g x
+        , not (null some)
+        ]
     pledgesOf x =
         let pledges = departingPledges (going x)
          in [ (if x == reader then "Your pledges in others' purchases stay in them: " else name x <> " has pledges in others' purchases, which stay in them: ")
@@ -449,6 +465,18 @@ afterwards reader name g m = \case
                 <> " not a member, it goes to the common fund."
             | not (null pledges)
             ]
+
+{- | What somebody has proposed and ends with them, as phrases to the reader:
+not what is about themselves, which is what makes them go.
+-}
+proposedBy :: Text -> (Text -> Text) -> Group -> Text -> [Text]
+proposedBy reader name g x =
+    [ describe reader name mutation
+    | Proposal{proposer, mutation} <- proposals g
+    , proposer == x
+    , mutation `notElem` [Remove x, Revoke x]
+    , isNothing (moot g mutation)
+    ]
 
 -- | Said of periods that leave no time to approve an election.
 noElection :: Text

@@ -125,6 +125,7 @@ en =
   , invite:
       { somebody: "Invite somebody"
       , forAll: "One link is enough for everybody. Whoever opens it gets a link of their own to send back: an admin opens that one here, and adds them."
+      , whoAdds: \names -> "Who can add somebody now, also who was here before: " <> names <> "."
       , invited: "You are invited to a group"
       , invitedTo: \group -> "You are invited to " <> group
       , invitedBy: \by -> by <> " invites you."
@@ -451,7 +452,7 @@ en =
       }
   , account:
       { title: "Your account"
-      , stalled: "The common fund is negative: no money goes out until a donation."
+      , stalled: \missing -> "The common fund is " <> missing <> " short. Until it is above zero again nobody can order, pay or have money back. If somebody holds cash of the group, an admin records it on a member's account, and that member gives it to the common fund."
       , outside: "You are not a member of this group"
       , setAside: \money -> "Pledged to purchases not paid yet, and no longer on this account: " <> money <> "."
       , youHold: \cash -> "You hold " <> cash <> " of the group's cash: money in your hands for the others."
@@ -461,7 +462,7 @@ en =
       , recordedBy: \names -> "Who can record it now: " <> names <> "."
       , anotherRecords: "Your own cash is recorded by another admin: nobody records their own."
       , secondAdmin: "You are the only admin. To have a second one, in Group open a member's line under Members, press Propose as admin, then Approve under Proposals."
-      , silent: "You have been silent: votes do not wait for you until you sign something: an order, a vote, or just Be counted again. What you had already voted still counts."
+      , silent: "You have been silent: votes do not wait for you until you sign something: an order, a vote, or just Be counted again. Reading the page or writing in the chat is not signing. What you had already voted still counts."
       , present: "Be counted again"
       , presentTitle: "You are silent"
       , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line under Members, in Group, and propose them."
@@ -569,7 +570,7 @@ en =
       , collect: "Record the group's cash they gave you"
       , over: \admin held amount -> admin <> " holds " <> held <> " of the group's cash, and you are recording " <> amount <> ". Nothing is recorded until you confirm."
       , anyway: "Record it anyway"
-      , theirOwn: \admin where_ -> admin <> " is an admin. This is " <> admin <> "'s own money, for their account. For the group's cash, open " <> where_ <> "."
+      , theirOwn: \admin where_ -> admin <> "Here you record " <> admin <> "'s own money, on their account. Only if it is the group's cash, which " <> admin <> " holds as an admin, use " <> where_ <> " instead."
       }
   , between:
       { title: "Cash between admins"
@@ -579,6 +580,7 @@ en =
       , gave: "Whoever receives it records it, always. If it is you who gave it, write nothing here: the other admin records it, on their own page."
       , onlyYou: "You are the only admin: there is nobody to pass the group's cash to."
       , pocket: \amount -> "paid " <> amount <> " from their own pocket"
+      , madeOf: \m -> "In all " <> m.all <> ". It is the members' accounts, " <> m.accounts <> ", what is set aside in purchases, " <> m.aside <> ", and the common fund, " <> m.fund <> "."
       }
   , fund:
       { title: "Common fund"
@@ -598,6 +600,7 @@ en =
       , partFor: \name amount -> name <> ": " <> amount
       , tooLittle: \amount -> amount <> " is too little to go round: it stays in the common fund. What you all spent counts for the next time."
       , nothingBought: \amount -> "The fund holds " <> amount <> ", and it is shared out by what each has spent. No purchase has been paid since the last time, so there is nothing to share out yet."
+      , belowZero: "There is nothing to share out while the common fund is below zero."
       , nothingToShare: "There is nothing to share out now: the fund is empty, or nobody has bought anything since it was last shared out."
       , adminsAsk: "An admin can ask the admins to vote on it."
       , askSharing: "Ask the admins to share it out"
@@ -650,6 +653,8 @@ en =
       , proposerNotCounted: \name -> name <> " proposed it: their yes counts only while no other admin is active, and now one is."
       , proposerApart: "Whoever proposed it does not count among those who approve."
       , sayingNo: "You do not agree? Do not approve, and tell the others: without enough approvals nothing changes."
+      , endWith: \name list -> "What " <> name <> " has proposed ends without effect: " <> list <> ". Another can propose it again."
+      , endWithYou: \list -> "What you have proposed ends without effect: " <> list <> ". Another can propose it again."
       , oneMore: "With one admin more, the other open proposals may need one yes more, those about to take effect too."
       , waitsFor: \n names -> (if n == 1 then "Needs 1 more approval. It can come from: " else "Needs " <> show n <> " more approvals. They can come from: ") <> names <> "."
       , quiet: \who day wait -> who <> " has done nothing in the group for more than a day. If it goes on, after " <> day <> " they are waited for no more: the decision takes some time more, " <> wait <> ", and then passes if those who are left are enough."
@@ -712,8 +717,8 @@ en =
       , notMemberYou: "You are not in the group any more."
       , notAdmin: \name -> name <> " is no admin any more."
       , notAdminYou: "You are no admin any more."
-      , adminCounts: \name -> name <> ", an admin, counts again."
-      , adminCountsYou: "You, an admin, count again."
+      , adminCounts: \name -> name <> " is an admin and is not silent: the admins decide again."
+      , adminCountsYou: "You are an admin and are not silent: the admins decide again."
       , alreadyAdmin: \name -> name <> " is an admin already."
       , alreadyAdminYou: "You are an admin already."
       , withdrawn: \name -> name <> " withdrew it."
@@ -781,7 +786,7 @@ en =
       , leaving: \amount -> "If you leave, the " <> amount <> " on your account go to the common fund. To have them back, ask an admin before you leave."
       , leavingCash: \cash -> "You hold " <> cash <> " of the group's cash: if you leave, it is taken out of the common fund. Hand it to another admin first, and wait until they record it."
       , leavingOwed: \owed -> "You paid " <> owed <> " from your own pocket for the group: if you leave, it stays in the common fund. Have another admin hand you the cash first."
-      , leavingPurchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
+      , leavingPurchases: \names -> "If you leave, the purchases you opened are cancelled and their pledges returned: " <> names <> ". If they are to go on, pay them first."
       , leavingPledged: \list -> "Your pledges in others' purchases stay in them: " <> list <> ". If one comes back while you are not a member, it goes to the common fund."
       , leavingPledgedHow: \who -> "To take an order out first, go to Purchases. If its orders are closed they can be reopened by " <> who <> "; if the goods are bought by the whole box, talk first."
       , leaveChanged: "What leaving does has changed since you read it. Read the new figures and confirm again."
@@ -789,6 +794,7 @@ en =
       , stay: "Stay"
       , leavingStale: "Since you opened this question, what leaving does has changed."
       , leavingReread: "Show it as it is now"
+      , leavingOpinions: \producers -> "What you said of the producers goes with you: " <> producers <> "."
       , leavingAfter: "From outside you see the group no more, nor what moved your account. If you come back later, what you have spent until now does not count when the common fund is shared out."
       , leavingNothing: "Your account is empty: nothing goes to the common fund."
       , leavingBack: \amount -> "Of that, " <> amount <> " is pledged now, and comes back to the account because that order or purchase ends with you."
@@ -857,6 +863,8 @@ en =
       , present: "You are counted again."
       , left: "You left the group."
       , leftFund: \amount -> amount <> " of your account went to the common fund."
+      , leftCash: \cash -> "You still have " <> cash <> " of the group's cash in hand, and the common fund is short of it: give it to an admin."
+      , leftPurchases: \names -> "Cancelled, and the pledges returned: " <> names <> "."
       , putAway: "You took the group off your list. If you come back to it, it returns by itself."
       , requestReady: "Send your request to an admin of the group, who can add you with it."
       , olderRequest: "The identity kept here for this group was made by an older version, so a new one was made: your identifier has changed. Send an admin the new request, not one from before."
@@ -1009,6 +1017,7 @@ en =
       , needsYou: "Waiting for you"
       , yourMoney: "your money"
       , nothingOpen: "No purchase is open."
+      , whoOpens: \names -> "An admin opens a purchase. Ask one of them: " <> names <> "."
       , openNow: "Open now"
       , more: "More"
       , close: "Close"

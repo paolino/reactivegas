@@ -6,6 +6,7 @@ module Reactivegas.Page.Decisions
   , ifRemoved
   , ifRevoked
   , notCountedCard
+  , proposalsOf
   ) where
 
 import Prelude
@@ -13,6 +14,7 @@ import Prelude
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Days (instant)
 import Reactivegas.Gone as Gone
@@ -26,8 +28,9 @@ import Reactivegas.Tell as Tell
 -- | What waits for the admins' approval, and what became of what did.
 decisionsCard :: forall m. Card -> Html m
 decisionsCard c = card w.proposals.title $
-  -- who finds nothing to press here is told why
-  ( if me == "" || isAdmin v me || Array.null v.proposals || Array.any _.mayApprove v.proposals then [] else [ note w.proposals.adminsDecide ] ) <>
+  -- who finds nothing to press here is told why: not who has just approved, nor
+  -- while every admin is silent and the members choose
+  ( if me == "" || isAdmin v me || Array.null v.proposals || Array.null v.presentAdmins || Array.any (\p -> p.mayApprove || Array.elem me p.approvals) v.proposals then [] else [ note w.proposals.adminsDecide ] ) <>
   ( if Array.null v.proposals then [ note w.proposals.none ]
     else map
       ( \p ->
@@ -49,6 +52,7 @@ decisionsCard c = card w.proposals.title $
                 <> (if gone p then [] else consequences c p)
                 -- who approves these periods reads what whoever proposed them read
                 <> (if p.noElection then [ note w.settings.electionNever ] <> map (\r -> note (w.settings.bothPeriods (Tell.duration w r.silence) (Tell.duration w r.wait))) (Array.fromFoldable (p.change.mutation >>= _.config)) else [])
+                <> (if gone p then [] else map (\time -> note (w.settings.electionTime (String.joinWith w.and (Tell.spans w time)))) (Array.fromFoldable p.electionTime))
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                   -- a wait that stands still until somebody signs is moved by a press
@@ -125,11 +129,18 @@ consequences c p = case p.change.mutation of
 
 -- | What becomes of somebody's money, cash and purchases once they are removed.
 ifRemoved :: forall m. Card -> String -> Array (Html m)
-ifRemoved c = map note <<< Gone.withRemoval c
+ifRemoved c = map note <<< Gone.withRemoval (seen c)
 
 -- | What ending their role does: the account and the pledges stay theirs.
 ifRevoked :: forall m. Card -> String -> Array (Html m)
-ifRevoked c = map note <<< Gone.withRole c
+ifRevoked c = map note <<< Gone.withRole (seen c)
+
+-- | What they have proposed, which ends with them.
+proposalsOf :: Card -> String -> Array String
+proposalsOf = Gone.proposalsOf <<< seen
+
+seen :: Card -> Gone.Seen
+seen c = { view: c.view, words: c.words, reader: c.reader, name: c.name, names: c.st.names }
 
 -- | The actions the group's rules did not count, with who signed them and why.
 notCountedCard :: forall m. Card -> Int -> Html m

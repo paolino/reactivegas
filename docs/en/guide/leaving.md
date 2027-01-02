@@ -38,6 +38,9 @@ list**. If you come back to it some day, it returns by itself.
   it over before that, in **Cash between admins**.
 - Whoever paid for the group from their own pocket should first take cash from another admin:
   otherwise what the group owes them stays in the common fund.
+- What they proposed and is still open closes with them: another can propose it again. The page
+  lists it before they leave, and before the admins remove them.
+- What they said of the producers goes too: if they come back, they can say it again.
 - When a former admin hands the cash back later, the admin who receives it records it on a
   member's account, and that member presses **Give to the common fund**.
 

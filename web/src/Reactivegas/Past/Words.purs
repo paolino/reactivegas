@@ -29,6 +29,7 @@ type Words =
   , cashHandedTo :: String -> String
   , cashHandedBy :: String -> String
   , cashPaid :: String -> String
+  , latestOf :: Int -> Int -> String
   , earlier :: Int -> String
   , evenEarlier :: Int -> String
   , after :: String -> String
@@ -97,6 +98,7 @@ en =
   , cashHandedTo: \who -> "Cash handed to " <> who
   , cashHandedBy: \who -> "Cash handed over by " <> who
   , cashPaid: \purchase -> "Paid for " <> purchase
+  , latestOf: \n all -> "The latest " <> show n <> " of " <> show all <> ":"
   , earlier: \n -> "Earlier (" <> show n <> ")"
   , evenEarlier: \n -> "Show earlier ones (" <> show n <> " left)"
   , after: \amount -> "then " <> amount
@@ -106,7 +108,7 @@ en =
   , cashDonation: \by -> "Donation, recorded by " <> by
   , shared: \by -> "The common fund shared out by " <> by <> " after the admins' vote"
   , pledge: \purchase -> "Pledge to " <> purchase
-  , pledgePaid: \purchase -> "Pledge to " <> purchase <> ", now paid"
+  , pledgePaid: \purchase -> "Pledge to " <> purchase <> ", paid later"
   , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
   , changedLess: \purchase by -> "Back from " <> purchase <> ": order made smaller or taken away by " <> by
   , refused: \purchase by -> "Pledge to " <> purchase <> " refused by " <> by
@@ -161,6 +163,7 @@ it =
   , cashHandedTo: \who -> "Contanti passati a " <> who
   , cashHandedBy: \who -> "Contanti passati da " <> who
   , cashPaid: \purchase -> "Pagato " <> purchase
+  , latestOf: \n all -> "Gli ultimi " <> show n <> " di " <> show all <> ":"
   , earlier: \n -> "Precedenti (" <> show n <> ")"
   , evenEarlier: \n -> "Mostra i precedenti (altri " <> show n <> ")"
   , after: \amount -> "poi " <> amount
@@ -170,7 +173,7 @@ it =
   , cashDonation: \by -> "Donazione, registrata da " <> by
   , shared: \by -> "Cassa comune divisa da " <> by <> ", dopo il voto dei responsabili"
   , pledge: \purchase -> "Impegno per " <> purchase
-  , pledgePaid: \purchase -> "Impegno per " <> purchase <> ", ora pagato"
+  , pledgePaid: \purchase -> "Impegno per " <> purchase <> ", pagato in seguito"
   , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by
   , changedLess: \purchase by -> "Tornati da " <> purchase <> ": ordine ridotto o tolto da " <> by
   , refused: \purchase by -> "Impegno per " <> purchase <> " rifiutato da " <> by

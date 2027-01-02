@@ -260,6 +260,10 @@ async (page, past, people, T, E) => {
   };
   await read(bruno);
   await must("what each admin holds is not said", () => shows(bruno, T.between.title, id(anna) + ": " + T.amount(6000)));
+  await must("what the group's cash is made of is not said", async () => {
+    const figures = (await card(bruno, T.between.title).getByText(T.between.madeOf({ all: "§", accounts: "", aside: "", fund: "" }).split("§")[0]).innerText()).match(/-?[\d.,]+(?=\s€)/g).map((x) => Number(x.replace(/[.,]/g, "")));
+    check(figures.length === 4 && figures[0] === figures[1] + figures[2] + figures[3] && figures[0] >= 6000, "the figures do not add up: " + figures);
+  });
   await must("who records cash given is not said", () => shows(bruno, T.between.title, T.between.gave));
   await must("the group's cash is taken where members' own is recorded", async () => {
     await choose(bruno, anna, "10");

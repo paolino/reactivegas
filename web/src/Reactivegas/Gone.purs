@@ -2,6 +2,7 @@
 -- | account, the cash, the purchases, the votes and what they have pledged.
 module Reactivegas.Gone
   ( Seen
+  , proposalsOf
   , withRemoval
   , withRole
   ) where
@@ -9,30 +10,31 @@ module Reactivegas.Gone
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (fromMaybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing)
 import Data.String as String
-import Reactivegas.Model (View, departure)
+import Reactivegas.Model (Names, View, departure)
+import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words)
 
 -- | The group, who reads, and what they call the others.
-type Seen r = { view :: View, words :: Words, reader :: String, name :: String -> String | r }
+type Seen = { view :: View, words :: Words, reader :: String, name :: String -> String, names :: Names }
 
 -- | What a removal does to what they have.
-withRemoval :: forall r. Seen r -> String -> Array String
-withRemoval c x = accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x <> votesOf c x
+withRemoval :: Seen -> String -> Array String
+withRemoval c x = accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x <> votesOf c x <> proposalsOf c x
   where
   w = c.words
 
 -- | What ending their role does: the account and the pledges stay theirs.
-withRole :: forall r. Seen r -> String -> Array String
-withRole c x = (_ <> votesOf c x) case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
+withRole :: Seen -> String -> Array String
+withRole c x = (_ <> votesOf c x <> proposalsOf c x) case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
   [] -> [ if x == c.reader then w.proposals.nothingHeldYou else w.proposals.nothingHeld (c.name x) ]
   some -> some
   where
   w = c.words
 
 -- | What happens to their account.
-accountOf :: forall r. Seen r -> String -> Array String
+accountOf :: Seen -> String -> Array String
 accountOf c x =
   let
     gone = departure v x
@@ -50,8 +52,8 @@ accountOf c x =
 
 -- | What happens to the cash they hold.
 cashOf
-  :: forall q r s
-   . Seen q
+  :: forall r s
+   . Seen
   -> String
   -> { cash :: String -> String -> String, owed :: String -> String -> String | r }
   -> { cash :: String -> String, owed :: String -> String | s }
@@ -68,14 +70,14 @@ cashOf c x they you =
   w = c.words
 
 -- | How their cash is made up for, when they hold some.
-notesOf :: forall r. Seen r -> String -> Array String
+notesOf :: Seen -> String -> Array String
 notesOf c x = if (departure v x).cash > 0.0 then [ w.proposals.byDonation ] else []
   where
   v = c.view
   w = c.words
 
 -- | The purchases they are the buyer of.
-purchasesOf :: forall r. Seen r -> String -> Array String
+purchasesOf :: Seen -> String -> Array String
 purchasesOf c x =
   let
     gone = departure v x
@@ -90,7 +92,7 @@ purchasesOf c x =
 
 -- | The votes still open they have answered: a silent admin's answer goes with
 -- | them, any other stays, and the vote can end there and then.
-votesOf :: forall r. Seen r -> String -> Array String
+votesOf :: Seen -> String -> Array String
 votesOf c x =
   if Array.null about || not (Array.elem x v.presentAdmins) then []
   else [ if x == c.reader then w.proposals.ballotsStayYou (String.joinWith ", " about) else w.proposals.ballotsStay (c.name x) (String.joinWith ", " about) ]
@@ -100,8 +102,21 @@ votesOf c x =
   about = map (\q -> fromMaybe w.fund.title (q.target >>= _.purchase))
     (Array.filter (\q -> Array.elem x (q.yes <> q.no)) v.money.questions)
 
+-- | What they have proposed and is still open: it ends with them. Not what is
+-- | about themselves, which is what makes them go.
+proposalsOf :: Seen -> String -> Array String
+proposalsOf c x = if Array.null theirs then [] else [ (if x == c.reader then w.proposals.endWithYou else w.proposals.endWith (c.name x)) (String.joinWith "; " theirs) ]
+  where
+  v = c.view
+  w = c.words
+  theirs = Array.filter (\p -> p.proposer == x && isNothing p.moot && not (aboutThem p.change.mutation)) v.proposals <#> \p ->
+    Tell.changeFrom (Tell.changesText w v.rules.config) w c.names c.reader p.change
+  aboutThem = case _ of
+    Just { t, member: Just who } -> who == x && (t == "remove" || t == "revoke")
+    _ -> false
+
 -- | What they have pledged.
-pledgesOf :: forall r. Seen r -> String -> Array String
+pledgesOf :: Seen -> String -> Array String
 pledgesOf c x =
   let
     gone = departure v x

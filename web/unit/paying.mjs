@@ -9,8 +9,9 @@ globalThis.addEventListener ??= () => {};
 const output = path.resolve(process.argv[2]);
 const load = (module) => import(pathToFileURL(path.join(output, module, "index.js")));
 const { payable } = await load("Reactivegas.Page.Purchases");
-const { settled } = await load("Reactivegas.Model");
-const { Nothing } = await load("Data.Maybe");
+const { settled, closing } = await load("Reactivegas.Model");
+const { close, Offered } = await load("Reactivegas.May");
+const { Nothing, Just } = await load("Data.Maybe");
 
 const group = ({ pledged = 200, quantity = 2, uneven = [], covered = ["bruno"], permitted = true, open = true, pending = {} } = {}) => ({
   admins: ["anna"],
@@ -35,4 +36,10 @@ assert.ok(!pays(group({ open: false })), "a purchase that is closed is paid");
 const uneven = group({ uneven: [{ purchase: "bread", member: "bruno", cost: 300, pledged: 200 }] });
 assert.ok(!pays(uneven), "a pledge that is not the order is paid");
 assert.ok(!pays(uneven, uneven), "a pledge nobody settled is paid, being read before");
+
+// after a no any admin gives every pledge back, but not while it is voted on again
+const target = closing("bread");
+const refused = (again) => ({ ...read, admins: ["anna", "dora"], money: { ...read.money, authorizations: [{ question: "q", target, result: "no" }], questions: again ? [{ question: "r", target: Just.create(target), proposer: "anna", yes: [], no: [] }] : [] } });
+assert.ok(close(refused(false))("dora")(purchase) instanceof Offered, "a refused purchase cannot be given back by another admin");
+assert.ok(!(close(refused(true))("dora")(purchase) instanceof Offered), "a purchase voted on again can be given back by any admin");
 console.log("paid is only what was read");

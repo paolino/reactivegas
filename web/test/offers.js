@@ -319,6 +319,12 @@ async (page, loader, sweeping, people, T) => {
     await gus.p.reload();
     await idle(gus);
     same(await sweep(gus, "a former member with a pledge waiting", faysStranger), 0, "buttons for a former member");
+    // who leaves with the group's cash and an open purchase reads it before, and after
+    await again(fay);
+    await says(fay, T.group.leaveTitle, T.group.leavingPurchases("rice"), "the purchases that end with her, before asking to leave");
+    await press(fay, T.group.leaveTitle, T.group.leave);
+    await press(fay, T.group.leaveTitle, T.group.leaveNow);
+    await said(fay, T.done.leftCash(T.amount(2000)) + " " + T.done.leftPurchases("rice"));
   };
 
   // the only member has nobody to take cash from or give it to

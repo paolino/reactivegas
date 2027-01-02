@@ -39,7 +39,8 @@ async (page, past, cli, people, T, E) => {
     await (await row(admin, who)).getByRole("button", { name: what, exact: true }).click();
     await idle(admin);
   };
-  const proposal = (w, what) => card(w, T.proposals.title).locator(".proposal").filter({ hasText: what });
+  // another can name it, as something that ends with whoever proposed it
+  const proposal = (w, what) => card(w, T.proposals.title).locator(".proposal").filter({ has: w.p.locator("p, strong, h3").filter({ hasText: what }).filter({ hasNotText: T.proposals.endWith("§")("§").split("§")[1] }) });
   const approve = async (w, what) => {
     await proposal(w, what).getByRole("button", { name: T.proposals.approve, exact: true }).click();
     await idle(w);
@@ -296,6 +297,9 @@ async (page, past, cli, people, T, E) => {
 
   // a proposal whose proposer leaves stops
   await cli(hugo.home, "group", "make-admin", carla.id);
+  await follow(anna, oil);
+  await must("what ends with somebody who is removed is not said", async () =>
+    has(await (await row(anna, hugo)).textContent(), T.proposals.endWith(id(hugo))(T.proposals.grant(id(carla)))));
   const goodbye = await cli(hugo.home, "group", "leave", "--yes");
   await must("leaving on the command line does not say that pledges stay", async () =>
     has(goodbye, E.group.leavingPledged("beans " + E.amount(100))));

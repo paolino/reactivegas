@@ -84,11 +84,12 @@ membersCard c = card w.members.title
 -- | The button that invites, with the name it goes out under: an invitation
 -- | says who sends it, and the name is asked until there is one
 inviting :: forall m. Card -> Array (Html m)
-inviting { st, view: v, me, name, words: w } =
+inviting c@{ st, view: v, me, name, words: w } =
   [ slot if isNothing (saysCalled v me) && (name me == w.members.you || name me == String.take 10 me) then [ field st "inviter-name" w.invite.yourName ] else []
   , row [ strongKeyed [ "inviter-name" ] st Invite w.invite.somebody ]
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
   , note w.invite.forAll
+  , slot if c.admin || Array.null v.presentAdmins then [] else [ note (w.invite.whoAdds (listed c v.presentAdmins)) ]
   ]
 
 -- | Send an invitation: it says the group's name and who invites, as they are

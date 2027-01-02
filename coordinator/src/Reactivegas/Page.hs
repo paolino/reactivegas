@@ -1036,6 +1036,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             , "covered" .= received supply o
             , "nth" .= overNth
             ]
+    timeOf c = electionTime (Group.silence c) (Group.wait c)
     proposal p@Proposal{proposalId, proposer, mutation, approvals, due} =
         object
             [ "proposal" .= proposalId
@@ -1046,6 +1047,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             , "moot" .= fmap (object . pointless) (moot g mutation)
             , -- rules whose periods leave no time to approve an election
               "noElection" .= or [electionsStall c | Group.Configure c <- [mutation]]
+            , "electionTime" .= listToMaybe [timeOf c | Group.Configure c <- [mutation], not (electionsStall c), timeOf c /= timeOf (config g)]
             , "proposer" .= proposer
             , "change" .= encodePayload (Propose mutation)
             , "approvals" .= approvals

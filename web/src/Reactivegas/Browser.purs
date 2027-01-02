@@ -16,6 +16,8 @@ module Reactivegas.Browser
   , host
   , load
   , save
+  , tabLoad
+  , tabSave
   , remove
   , now
   , chance
@@ -74,6 +76,13 @@ foreign import fetchImpl
   :: String -> String -> String -> String -> (Error -> Effect Unit) -> (Answer -> Effect Unit) -> Effect Unit
 
 foreign import loadImpl :: String -> Effect String
+foreign import tabSave :: String -> String -> Effect Unit
+
+foreign import tabLoadImpl :: String -> Effect String
+
+tabLoad :: String -> Effect (Maybe String)
+tabLoad key = tabLoadImpl key <#> \s -> if s == "" then Nothing else Just s
+
 foreign import save :: String -> String -> Effect Unit
 foreign import remove :: String -> Effect Unit
 
