@@ -8,6 +8,7 @@ module Reactivegas.Days
   , lastDayShort
   , wholeDay
   , overAt
+  , instant
   , toCome
   ) where
 
@@ -36,6 +37,9 @@ foreign import dayShort :: String -> String -> String
 
 -- | The last day before an instant, in this language.
 foreign import lastDay :: String -> Number -> String
+
+-- | An instant, by its day and its hour where the reader is.
+foreign import instant :: String -> Number -> String
 
 -- | Whether an instant ends a day, where the reader is.
 foreign import wholeDay :: Number -> Boolean

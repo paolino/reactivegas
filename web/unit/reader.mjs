@@ -41,7 +41,7 @@ const change = (t, member) => ({ t: "group", mutation: just({ t, member: member 
 const because = (why, who) => ({ why, who: just(who) });
 // each said of the reader, and of somebody else
 const either = [reader, bruno];
-const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], needs: 1 + n % 2, othersDecide: n === 0, moot, noElection: n === 8 });
+const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: n === 2 ? [] : [reader, bruno], needs: n === 2 ? 0 : 1 + n % 2, othersDecide: n === 0, moot, noElection: n === 8 });
 const proposals = [
   change("remove", reader), change("remove", bruno), change("revoke", reader), change("revoke", bruno),
   change("grant", reader), change("grant", carla), change("elect", reader), change("elect", carla),
@@ -267,6 +267,8 @@ const sharingAsked = {
     authorizations: [{ question: "share-2", target: { t: "sharing", purchase: nothing, amount: nothing }, result: "yes" }],
   },
 };
+// money in it, and no purchase paid since the last time
+const unspent = { ...sharing, sharing: just({ spent: [], parts: [], asked: {}, taken: [] }) };
 const owing = { ...view, money: { ...view.money, commonFund: -100000, stalled: true } };
 
 // The reader's other identity is in every place the reader was: the one in use
@@ -290,6 +292,7 @@ const worlds = [
   { name: "ordering pledges", view: pledging, departures, names },
   { name: "the rules by which a pledge is the most", view: closingBy, departures, names },
   { name: "the common fund by what each spent", view: sharing, departures, names },
+  { name: "the common fund, with nothing bought", view: unspent, departures, names },
   { name: "the common fund, voted on", view: sharingAsked, departures, names },
   { name: "a common fund below zero", view: owing, departures, names },
   { name: "two identities", view: twice, departures: moved2(departures), names: { ...names, [reader]: "me", [other]: "me" },

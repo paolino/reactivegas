@@ -133,16 +133,16 @@ memberRow c i = HH.details_
   , HH.code_ [ HH.text i ]
   , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
-      [ row
+      -- what it does is read before it is proposed, not only by who approves it
+      [ if proposed "remove" then HH.text "" else folded w.members.removing (ifRemoved c i)
+      , if isAdmin v i && not (proposed role) then folded w.members.revoking (ifRevoked c i) else HH.text ""
+      , row
           [ if proposed "remove" then HH.text "" else danger st (propose "remove" i (w.proposals.remove (name i))) w.members.remove
           , if proposed role then HH.text ""
             else if isAdmin v i then danger st (propose role i (w.proposals.revoke (name i))) w.members.revoke
             else button st (propose role i (w.proposals.grant (name i))) w.members.grant
           ]
       , slot (if proposed "remove" || proposed role then [ note w.members.already, row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [])
-      -- what it does is read before it is proposed, not only by who approves it
-      , if proposed "remove" then HH.text "" else folded w.members.removing (ifRemoved c i)
-      , if isAdmin v i && not (proposed role) then folded w.members.revoking (ifRevoked c i) else HH.text ""
       ]
     -- a member who looks for that button is told whose it is
     else if i /= me && me /= "" && not (Array.null v.presentAdmins) then note (w.members.adminsPropose (listed c v.presentAdmins))

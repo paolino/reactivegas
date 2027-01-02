@@ -92,7 +92,7 @@ async (page, past, loader, sweeping, people, T) => {
     await again(dina);
   };
   await gives("6");
-  await commonFund(dina).getByText(T.fund.nothingToShare, { exact: true }).waitFor();
+  await commonFund(dina).getByText(T.fund.nothingBought(T.amount(600)), { exact: true }).waitFor();
   await buys("oats", [[elio, "10"]]);
   await paid("oats");
   await again(dina);

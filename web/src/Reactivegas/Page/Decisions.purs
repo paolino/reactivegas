@@ -15,6 +15,7 @@ import Data.Array as Array
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Halogen.HTML as HH
+import Reactivegas.Days (instant)
 import Reactivegas.Model (Change, departure, isAdmin)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, note, quiet, rest, row, slot, strong, them, voters)
 import Reactivegas.Page.Part (Part(..))
@@ -32,38 +33,41 @@ decisionsCard c = card w.proposals.title $
       ( \p ->
           let
             -- nobody signs any more in a group that has moved
+            -- one that would change nothing is approved too: it is how the others take it away
             may = p.mayApprove && me /= ""
           in
             HH.div [ cls "proposal" ] $
               [ HH.p_ [ HH.text (Tell.changeFrom (Tell.changesText w v.rules.config) w st.names reader p.change) ]
               , note
                   ( w.proposals.by (them c p.proposer) (voters c p.approvals)
-                      <> maybe "" (\d -> " " <> w.proposals.takesEffect (Tell.duration w (max 0.0 (d - v.time)))) p.due
+                      <> maybe "" (\d -> if gone p then "" else " " <> w.proposals.takesEffect (instant w.code d)) p.due
                   )
               ]
                 <> (if p.othersDecide then [ note w.proposals.aboutYou ] else [])
                 <> map (note <<< Tell.moot w st.names reader) (Array.fromFoldable p.moot)
-                <> consequences c p
+                <> (if gone p then [] else consequences c p)
                 -- who approves these periods reads what whoever proposed them read
                 <> (if p.noElection then [ note w.settings.electionNever ] <> map (\r -> note (w.settings.bothPeriods (Tell.duration w r.silence) (Tell.duration w r.wait))) (Array.fromFoldable (p.change.mutation >>= _.config)) else [])
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
+                  -- a wait that stands still until somebody signs is moved by a press
+                  , slot (if me == "" || Array.elem me v.silent then [] else stuck p)
                   -- theirs counts only while no other admin is there: one who came
                   -- back can undo it
                   , slot
-                      if p.needs > 0 && Array.elem p.proposer p.approvals && Array.any (_ /= p.proposer) v.presentAdmins then
+                      if not (gone p) && p.needs > 0 && Array.elem p.proposer p.approvals && Array.any (_ /= p.proposer) v.presentAdmins then
                         [ note (if p.proposer == reader then w.proposals.yoursNotCounted else w.proposals.proposerNotCounted (name p.proposer)) ]
                       else []
                   -- what takes effect with time waits for nobody
-                  , if me == "" || isJust p.due || Array.null p.awaited then HH.text "" else note (w.proposals.waitsFor p.needs (voters c p.awaited))
+                  , if me == "" || gone p || isJust p.due || Array.null p.awaited then HH.text "" else note (w.proposals.waitsFor p.needs (voters c p.awaited))
                   -- why the yes of who proposed it is not among those still to come
                   , slot
-                      if me /= "" && isNothing p.due && p.needs > 0 && Array.elem p.proposer v.admins && not (Array.elem p.proposer p.awaited) && not (Array.elem p.proposer p.approvals) then [ note w.proposals.proposerApart ]
+                      if me /= "" && not (gone p) && isNothing p.due && p.needs > 0 && Array.elem p.proposer v.admins && not (Array.elem p.proposer p.awaited) && not (Array.elem p.proposer p.approvals) then [ note w.proposals.proposerApart ]
                       else []
-                  , slot (if me == "" || isJust p.due then [] else map note (quiet c (\who day -> w.proposals.quiet who day (Tell.whole w v.rules.config.wait)) p.awaited))
+                  , slot (if me == "" || gone p || isJust p.due then [] else map note (quiet c (\who day -> w.proposals.quiet who day (Tell.whole w v.rules.config.wait)) p.awaited))
                   , slot if may && p.proposer /= me then [ note w.proposals.sayingNo ] else []
                   -- what was about to pass may need another yes again
-                  , slot if more p && Array.any (\x -> x.proposal /= p.proposal && isNothing x.moot) v.proposals then [ note w.proposals.oneMore ] else []
+                  , slot if not (gone p) && more p && Array.any (\x -> x.proposal /= p.proposal && isNothing x.moot) v.proposals then [ note w.proposals.oneMore ] else []
                   , if me == "" || not (may || p.proposer == me) then HH.text ""
                     else row
                       ( (if may then [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ] else [])
@@ -78,6 +82,13 @@ decisionsCard c = card w.proposals.title $
     <> map (\x -> note (if x == reader then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
   where
   { st, me, name, reader } = c
+  gone p = isJust p.moot
+  stuck p =
+    if gone p || isJust p.due || p.needs > 0 then []
+    else
+      [ note (w.proposals.waitToStart (Tell.whole w v.rules.config.wait))
+      , row [ button st (Sign _.done.waitStarted (encodeJson { t: "present" })) w.proposals.startWait ]
+      ]
   more p = maybe false (\m -> m.t == "grant" || m.t == "elect") p.change.mutation
   others = Array.filter (Parts.voting c.view) [ Purchases, Producers, Money ]
   v = c.view

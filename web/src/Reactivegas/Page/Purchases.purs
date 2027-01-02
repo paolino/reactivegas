@@ -63,7 +63,7 @@ purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> refuse
   { me, words: w, view: v } = c
   till
     | maybe false (\b -> not b.taking && isJust b.offer) buy = w.days.closed
-    | otherwise = maybe "" (\t -> if toCome t then w.days.untilShort (lastDayShort w.code t) else w.days.closed) (buy >>= _.closes)
+    | otherwise = maybe "" (\t -> if toCome t then w.days.untilShort (lastDayShort w.code t) else w.days.dayOver) (buy >>= _.closes)
   mine = has me p
   buy = buyOf v p.purchase
   target = closing p.purchase
@@ -144,6 +144,17 @@ purchaseCard c p =
     mine = has me p
     over = isJust (buy >>= closedWhy c)
     refusedHere = outcome == Just "no" && not p.permitted && Array.null questions && hasScreen v me p "stop"
+    -- each order or pledge its owner has not answered, with the buttons
+    unanswered = map
+        ( \(Tuple u a) -> row $
+            [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
+              <> beforeAccepting c p u a
+              <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
+              <>
+                if isOwner && not (u == me && pledgesOver v p) then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
+                else []
+        )
+        (pairs p.pending)
     everybody = Array.length (Array.nub (map _.member (maybe [] _.orders buy) <> Object.keys p.pending <> Object.keys (Object.filter (_ /= 0.0) p.accepted)))
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
   in
@@ -179,16 +190,7 @@ purchaseCard c p =
               )
               -- an order refused or taken out is said beside where one orders again
               (Array.filter (\x -> x.purchase == p.purchase && not (together && x.to == 0.0)) v.pledgesChanged)
-      , slot $ map
-          ( \(Tuple u a) -> row $
-              [ HH.span_ [ HH.text (w.purchase.waiting (name u) (w.amount a)) ] ]
-                <> beforeAccepting c p u a
-                <> offered accepting [ strong st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursAccepted w'.done.pledgeAccepted u a w') (regarding "acceptPledge" u)) w.purchase.accept ]
-                <>
-                  if isOwner && not (u == me && pledgesOver v p) then [ button st (SignShown (Still.waiting who p.purchase u a (maybe [] (\b -> ordered b u) buy)) (\w' -> theirs w'.done.yoursRefused w'.done.pledgeRefused u a w') (regarding "refusePledge" u)) w.purchase.refuse ]
-                  else []
-          )
-          (pairs p.pending)
+      , slot unanswered
       , slot (changedSince c p)
       , slot (fromMaybe [] (notReached c <$> buy <*> offer))
       , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p || over || outcome == Just "no" && Array.null questions then "" else " " <> w.purchase.meanwhile)) ] else [])
@@ -224,6 +226,8 @@ purchaseCard c p =
       , part "all" $
       [ HH.p_ [ HH.strong_ [ HH.text (if isJust offer then w.supply.overview else w.why.pledgesTitle) ] ]
       , slot (fromMaybe [] (against c p <$> buy <*> offer))
+      -- answered here too, before the orders are closed and sent
+      , slot (if isOwner then unanswered else [])
       , slot (Array.fromFoldable (orders c p <$> buy <*> offer))
       , HK.div_ $ map
           ( \(Tuple u a) -> Tuple u

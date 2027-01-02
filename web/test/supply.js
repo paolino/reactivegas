@@ -315,7 +315,7 @@ async (page, people, T, folder) => {
   await go(anna, purchases);
   await open(anna);
   await absent(anna, S.copyList, "orders nobody has accepted can be copied for the producer");
-  const order = (w) => card(anna, title).locator(".row", { hasText: T.purchase.waiting(short(w))("|").split("|")[0] });
+  const order = (w) => card(anna, title).locator(".row", { hasText: T.purchase.waiting(short(w))("|").split("|")[0] }).first();
   const theirs = (w, name) => order(w).getByRole("button", { name, exact: true });
   await order(bruno).getByText("8 × Spaghetti 500 g", { exact: true }).waitFor();
   await seen(anna, "orders to accept");
@@ -404,9 +404,11 @@ async (page, people, T, folder) => {
   await open(anna);
   await theirs(bruno, T.purchase.refuse).click();
   await said(anna, T.done.pledgeRefused(T.amount(1326))(short(bruno)));
-  // what the button said was over an order that is not there: nothing is signed
-  await press(bruno, title, S.orderAndChange(T.amount(1430)));
-  await alert(bruno, T.changed.yourOrderNow);
+  // what the button said was over an order that is not there: nothing is signed.
+  // The page looks for news by itself, and may have put the button right already
+  const stale = card(bruno, title).getByRole("button", { name: S.orderAndChange(T.amount(1430)), exact: true });
+  if (await stale.click({ timeout: 2000 }).then(() => true, () => false)) await alert(bruno, T.changed.yourOrderNow);
+  else check((await stale.count()) === 0, "the button over an order that is gone is there and takes no press");
   await shows(bruno, title, S.refusedBy(short(anna)));
   await type(bruno, of(`take ${title}`, "1204"), "9");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));

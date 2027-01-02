@@ -36,6 +36,12 @@ export const dayNamed = (code) => (day) => {
   return Number.isNaN(date.getTime()) ? day : named(code, date, { weekday: "long" });
 };
 
+// An instant still to come: the day, and the hour it has where the reader is.
+export const instant = (code) => (seconds) => {
+  const at = new Date(seconds * 1000);
+  return named(code, at, { weekday: "long" }) + ", " + at.toLocaleTimeString(code, { hour: "2-digit", minute: "2-digit" });
+};
+
 // Whether a day is over at this instant, here. Where the clocks change at
 // midnight a day can start at one.
 export const wholeDay = (seconds) => {

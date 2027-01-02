@@ -58,6 +58,7 @@ en =
       , open: "Help about this page"
       , close: "Close the help"
       , pages: "All the pages"
+      , servers: "For who runs the server or types commands"
       , next: "Next"
       , reading: "The help is being read…"
       , unread: "The help could not be read. Close it and try again."
@@ -206,7 +207,7 @@ en =
       , stays: "You are still a member: your account is under Money, and your orders under Purchases. Cash and purchases are looked after by the admins."
       , became: "You are an admin now"
       , can: "You can record the cash members give you, open purchases, vote on them, and add members. The cash you give is recorded by another admin."
-      , understood: "Go on"
+      , understood: "Got it"
       }
   , identity:
       { title: "Your identity"
@@ -410,7 +411,7 @@ en =
       , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. The admins counted are those who are active and those who have already voted on it, even if they have gone quiet since. When three are counted, more than half is two, two thirds are two, everyone is three. When five are counted: three, four, five."
       , electionTime: \time -> "If every admin goes silent, members have " <> time <> " to choose a new one."
       , bothPeriods: \silence wait -> "The two periods would be: silence " <> silence <> ", waiting " <> wait <> "."
-      , electionNever: "With these periods, if one day every admin is silent, the members cannot choose a new one: whoever is proposed stops counting before the wait ends. You can go on all the same, but it is better to give silence at least twice the days of waiting."
+      , electionNever: "With these periods, if one day every admin is silent, the members cannot choose a new one: whoever is proposed stops counting before the wait ends. You can go on all the same, but it is better to give silence at least twice the days of waiting: make the silence longer, or the waiting shorter."
       , silenceHelp: "With 14, an admin who does nothing in the group for two weeks is no longer waited for, until they do something again. Looking is not enough. A vote they had already cast goes on counting. If every admin is silent, the members choose another."
       , waitHelp: "For members, admins and rules: a change that passes only because someone is silent waits this long, so that they can come back and be counted. With 3, three days. The wait starts with the first signature after the silence: while nobody signs, no wait starts. Votes on purchases do not wait."
       -- the words of the question, where a part is one of those it offers
@@ -580,11 +581,12 @@ en =
       , partOf: \name amount spent -> name <> ": " <> amount <> " (spent " <> spent <> ")"
       , partFor: \name amount -> name <> ": " <> amount
       , tooLittle: \amount -> amount <> " is too little to go round: it stays in the common fund. What you all spent counts for the next time."
+      , nothingBought: \amount -> "The fund holds " <> amount <> ", and it is shared out by what each has spent. No purchase has been paid since the last time, so there is nothing to share out yet."
       , nothingToShare: "There is nothing to share out now: the fund is empty, or nobody has bought anything since it was last shared out."
       , adminsAsk: "An admin can ask the admins to vote on it."
       , askSharing: "Ask the admins to share it out"
       , voteSharing: "Vote: share out the common fund, with these amounts. What comes into the fund meanwhile stays in it, and purchases paid after this was asked count for the next time."
-      , saidYesSharing: "The vote said yes to sharing out the common fund:"
+      , saidYesSharing: "The vote said yes to sharing out the common fund. The money moves when an admin presses the button, and until then it stays in the fund:"
       , shareOut: "Share it out now"
       }
   , changed:
@@ -623,7 +625,9 @@ en =
       , none: "None open. What was decided shows in Members and in Rules."
       , elsewhere: "Admins, members and rules are decided here. Other votes are open in:"
       , by: \name approvers -> "Proposed by " <> name <> ". Approved by " <> approvers <> "."
-      , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent comes back."
+      , takesEffect: \time -> "Takes effect on " <> time <> " unless someone silent comes back."
+      , waitToStart: \wait -> "It has the approvals it needs without those who are silent. It waits " <> wait <> " more, so that they can come back, and the wait starts with the next thing anyone signs in the group."
+      , startWait: "Start the wait now"
       , approve: "Approve"
       , yoursCounts: "Nobody else votes on it now: yours is enough, press Approve. If another admin comes first, they approve it."
       , yoursNotCounted: "You proposed it: your yes counts only while no other admin is active, and now one is."
@@ -827,6 +831,7 @@ en =
       , collected: \a who -> "You recorded " <> a <> " of the group's cash, from " <> who <> "."
       , donated: \a -> "You gave " <> a <> " to the common fund, from your account."
       , shared: "You shared the common fund out among the members."
+      , waitStarted: "The wait has started: the day it ends is written beside the proposal."
       , returned: "You returned the amount to every member."
       , approved: "You approved the proposal."
       , present: "You are counted again."
@@ -989,7 +994,8 @@ en =
       , pick: "Choose something from the list to see it here."
       }
   , why:
-      { vote: "The admins are voting, and you have not voted yet."
+      { shareOut: "The admins said yes to sharing it out: now one of you does it."
+      , vote: "The admins are voting, and you have not voted yet."
       , orders: \n -> if n == 1 then "One order waits for your answer." else show n <> " orders wait for your answer."
       , pledges: \n -> if n == 1 then "One pledge waits for your answer." else show n <> " pledges wait for your answer."
       , uneven: "An order is no longer what was pledged for it."

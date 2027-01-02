@@ -9,6 +9,7 @@ module Reactivegas.Page.Parts
   , needsMe
   , overTalked
   , reasons
+  , toShareOut
   , undecided
   , voting
   , waiting
@@ -17,6 +18,7 @@ module Reactivegas.Page.Parts
 import Prelude
 
 import Data.Array as Array
+import Data.Foldable (sum)
 import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
@@ -89,12 +91,20 @@ undecided me p = me /= "" && maybe false (\q -> not (Array.elem me (q.yes <> q.n
 unvoted :: View -> String -> Question -> Boolean
 unvoted v me q = isAdmin v me && not (Array.elem me q.yes) && not (Array.elem me q.no)
 
+-- | The admins said yes to sharing out the common fund, and no one has done it.
+toShareOut :: View -> String -> Boolean
+toShareOut v me = Array.any (\a -> a.target.t == "sharing" && a.result == "yes" && fits (total a.question)) v.money.authorizations
+  where
+  total q = maybe 0.0 (sum <<< map _.amount) (v.sharing >>= Object.lookup q <<< _.asked)
+  fits all = all > 0.0 && May.fromFund v me all == Offered
+
 -- | How many things in a part wait for the reader; nobody is named by "".
 waiting :: View -> Object Int -> String -> Part -> Int
 waiting v seen me = case _ of
   Purchases -> count (needsMe v seen me) v.money.purchases + min 1 (Array.length (overTalked v seen me))
   Producers -> count (undecided me) v.supply.producers + count (Array.elem me <<< _.toVote) (Object.values v.recordVotes)
   Money -> count (\q -> (map _.t q.target == pure "share" || map _.t q.target == pure "sharing") && unvoted v me q) v.money.questions
+    + (if toShareOut v me then 1 else 0)
   Group -> deciding v me + if absent v me then 1 else 0
   You -> if me == "" || isJust (saysCalled v me) then 0 else 1
 
