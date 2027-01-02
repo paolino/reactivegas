@@ -26,7 +26,7 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (aside, at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
+import Reactivegas.Model (aside, at, called, commonFund, isAdmin, membersChoose, readAmount, share, sharingOut, showAmount, seenBy)
 import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, listed, movedRows, note, offered, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
@@ -40,7 +40,7 @@ myAccount c = card w.account.title $
   [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
   , if aside v reader > 0.0 then note (w.account.setAside (w.amount (aside v reader))) else HH.text ""
   , if isAdmin v reader then note (inHand w (at reader v.money.cashBoxes)) else HH.text ""
-  , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
+  , if membersChoose v me then note w.account.chooseAdmin
     else HH.text ""
   ] <> howMoneyGetsThere c
     -- one admin let them in, and too few have confirmed what they see

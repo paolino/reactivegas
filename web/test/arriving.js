@@ -116,6 +116,9 @@ async (page, people, T) => {
   await arrives(bruno, card(bruno, T.account.title).getByText(T.amount(7000)).first());
   await bruno.p.waitForFunction(() => window.held.join() === "none,");
   check((await leaving.getByText(T.group.leaving(T.amount(3300))).count()) === 1, "what he was reading changed under his eyes");
+  // but it does not pass for what is so now
+  await leaving.getByText(T.group.leavingStale).waitFor();
+  check((await leaving.getByText(T.group.leavingBack("|").split("|")[1]).count()) === 0, "money that came in is said to be pledged");
   await press(bruno, T.group.leaveTitle, T.group.leaveNow);
   await bruno.p.getByRole("alert").getByText(T.group.leaveChanged).waitFor();
   await leaving.getByText(T.group.leaving(T.amount(7000))).waitFor();

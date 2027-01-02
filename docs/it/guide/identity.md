@@ -24,6 +24,9 @@ non può aprire la copia. Chi ha il file, o gestisce il server, può provare pas
 vuole: una corta si trova, più parole a caso no. La pagina può proporne sei. Nessuno può
 recuperare una password che dimentichi.
 
+Tieni il file anche fuori dal telefono, per esempio sul computer o nella posta: se il telefono
+si rompe, si perde anche il file che sta solo lì.
+
 ## Su un telefono nuovo {#new-phone}
 
 1. Sul telefono vecchio, salvala in un file o lasciane una copia sul server, come qui sopra.

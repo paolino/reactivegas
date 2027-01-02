@@ -24,6 +24,9 @@ cannot open the copy. Whoever has the file, or runs the server, can try password
 they like: a short one is found, several random words are not. The page can suggest six. Nobody
 can recover a password you forget.
 
+Keep the file outside the phone too, for example on a computer or in your mail: if the phone
+breaks, a file that is only there is lost with it.
+
 ## On a new phone {#new-phone}
 
 1. On the old phone, save it to a file or leave a copy on the server, as above.

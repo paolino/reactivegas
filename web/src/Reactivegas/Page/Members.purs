@@ -31,7 +31,7 @@ import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Contacts (contactsOf, reached)
 import Reactivegas.May as May
-import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
+import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, membersChoose, saysCalled, seenBy)
 import Reactivegas.Page.Decisions (ifRemoved, ifRevoked)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, listed, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign, tellName)
@@ -45,7 +45,8 @@ import Reactivegas.Words (Words, refused)
 membersCard :: forall m. Card -> Html m
 membersCard c = card w.members.title
   -- before the list, which can be many screens long
-  [ slot if me == "" then [] else inviting c
+  [ slot if membersChoose v me then [ note w.account.chooseAdmin ] else []
+  , slot if me == "" then [] else inviting c
   , slot if admin then [ byHand ] else []
   , slot if many then [ field st "find-member" w.members.find ] else []
   , HK.div_ (map (\i -> Tuple i (memberRow c i)) found)
@@ -146,7 +147,7 @@ memberRow c i = HH.details_
     -- a member who looks for that button is told whose it is
     else if i /= me && me /= "" && not (Array.null v.presentAdmins) then note (w.members.adminsPropose (listed c v.presentAdmins))
     else HH.text ""
-  , if proposed "elect" then note w.members.already
+  , if proposed "elect" then note w.members.alreadyChosen
     else if May.elect v me i then
       row [ button st (propose "elect" i (w.proposals.elect (name i))) w.members.elect ]
     else HH.text ""

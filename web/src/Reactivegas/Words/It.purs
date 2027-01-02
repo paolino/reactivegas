@@ -182,7 +182,7 @@ it =
       , copy: "Con un nome e una password"
       , here: "Pensaci dopo"
       , locked: "Conserva bene la password: nessuno può ridartela. Una corta si può indovinare."
-      , fileWhat: "Ottieni un file, chiuso con una password che scegli tu. Ti serviranno tutti e due."
+      , fileWhat: "Ottieni un file, chiuso con una password che scegli tu. Ti serviranno tutti e due. Tienilo anche fuori da questo dispositivo: se si rompe, si perde anche il file."
       , copyWhat: "Il server tiene una copia chiusa. Il nome e la password la aprono da qualunque dispositivo."
       , risk: "Fino ad allora è solo in questo browser. Se il browser la dimentica, nessuno può ridartela, e ricominci con una nuova. La trovi in La tua identità."
       , goOn: "Avanti"
@@ -509,7 +509,7 @@ it =
       , no: "Vota no"
       , missing: \n -> if n == 1 then "Manca ancora 1 sì." else "Mancano ancora " <> show n <> " sì."
       , stillToVote: \names -> "Possono ancora votare: " <> names <> "."
-      , quiet: \who day -> who <> " non firma niente da più di un giorno. Se continua così, dopo il " <> day <> " il suo voto non si aspetta più."
+      , quiet: \who day -> who <> " non firma niente da più di un giorno. Se continua così, dopo " <> Past.theDay day <> " il suo voto non si aspetta più."
       , notCounted: \names -> "In silenzio, non contati: " <> names <> "."
       , countedSilent: \names -> "In silenzio, contati perché hanno votato: " <> names <> "."
       , removeSilent: \names -> "Un responsabile in silenzio si può togliere, e il suo no se ne va con lui: " <> names <> "."
@@ -541,6 +541,7 @@ it =
       , grant: "Proponi come responsabile"
       , elect: "Proponi come nuovo responsabile"
       , already: "È già proposto: ha effetto quando lo approvano abbastanza responsabili, in Proposte."
+      , alreadyChosen: "È già proposto: ha effetto quando lo approvano abbastanza membri, in Proposte."
       }
   , cash:
       { title: "Registra contanti"
@@ -625,7 +626,7 @@ it =
       , sayingNo: "Non sei d'accordo? Non approvare, e dillo agli altri: senza abbastanza approvazioni non cambia niente."
       , oneMore: "Con un responsabile in più può servire un sì in più anche per le altre proposte aperte, comprese quelle che stanno per avere effetto."
       , waitsFor: \n names -> (if n == 1 then "Serve ancora 1 approvazione. Può venire da: " else "Servono ancora " <> show n <> " approvazioni. Possono venire da: ") <> names <> "."
-      , quiet: \who day wait -> who <> " non firma niente da più di un giorno. Se continua così, dopo il " <> day <> " non si aspetta più: la decisione prende altro tempo, " <> wait <> ", e poi passa se basta chi resta."
+      , quiet: \who day wait -> who <> " non firma niente da più di un giorno. Se continua così, dopo " <> Past.theDay day <> " non si aspetta più: la decisione prende altro tempo, " <> wait <> ", e poi passa se basta chi resta."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
@@ -745,7 +746,7 @@ it =
       , youOnlyAdmin: "Sei l'unico responsabile di questo gruppo: registri i contanti che ti danno, aggiungi membri, apri acquisti e li voti. Nessuno registra i propri contanti: per i tuoi serve un altro responsabile."
       , youMember: \admins -> "Sei un membro di questo gruppo, non un responsabile. Responsabili: " <> admins <> ". A loro dai i contanti, e possono proporti come responsabile."
       , leaving: \amount -> "Se lasci il gruppo, i " <> amount <> " del tuo conto passano alla cassa comune. Per riaverli, chiedili a un responsabile prima di andare."
-      , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se lasci il gruppo vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile."
+      , leavingCash: \cash -> "Tieni " <> cash <> " di contanti del gruppo: se lasci il gruppo vengono tolti dalla cassa comune. Prima consegnali a un altro responsabile, e aspetta che li registri."
       , leavingOwed: \owed -> "Hai anticipato di tasca tua " <> owed <> " per il gruppo: se lasci il gruppo restano nella cassa comune. Prima fatti consegnare i contanti del gruppo da un altro responsabile."
       , leavingPurchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
       , leavingPledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> ". Se uno torna indietro quando non sei più tra i membri, va alla cassa comune."
@@ -753,6 +754,9 @@ it =
       , leaveChanged: "Nel frattempo è cambiato quello che succede se lasci il gruppo. Leggi le nuove cifre e conferma di nuovo."
       , leaveNow: "Sì, lascia il gruppo"
       , stay: "Resta"
+      , leavingStale: "Da quando hai aperto questa domanda, quello che succede se lasci il gruppo è cambiato."
+      , leavingReread: "Mostra com'è adesso"
+      , leavingAfter: "Da fuori non vedi più il gruppo, nemmeno che cosa ha mosso il tuo conto. Se poi torni, quello che hai speso finora non conta quando si divide la cassa comune."
       , leavingNothing: "Sul tuo conto non c'è niente: se lasci il gruppo non passa nulla alla cassa comune."
       , leavingBack: \amount -> "Di questi, " <> amount <> " sono impegnati adesso, e tornano sul conto perché con te finisce quell'ordine o quell'acquisto."
       , sameIdentifier: "L'identificativo del gruppo è anche il tuo, che l'hai creato:"
@@ -871,9 +875,9 @@ it =
       , youSign: "Firmi che il gruppo continua a questo indirizzo, con questo server. Firma solo se sai che è qui che va il tuo gruppo."
       , sign: "Firma: il gruppo continua qui"
       , questionTitle: "Prima di continuare"
-      , came: \day -> "Questo gruppo è arrivato qui il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
-      , cameFrom: \day from -> "Questo gruppo è arrivato qui il " <> day <> " da " <> from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
-      , cameThere: \url day -> "Questo gruppo è arrivato su " <> url <> " il " <> day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava. Da lì poi si è spostato."
+      , came: \day -> "Questo gruppo è arrivato qui " <> Past.theDay day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
+      , cameFrom: \day from -> "Questo gruppo è arrivato qui " <> Past.theDay day <> " da " <> from <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava."
+      , cameThere: \url day -> "Questo gruppo è arrivato su " <> url <> " " <> Past.theDay day <> " con le sole firme dei suoi responsabili, non con un voto sul server dove stava. Da lì poi si è spostato."
       , lacks: "Qui non c'è tutto quello che avevi visto: non si può firmare nulla finché manca, o finché più di metà dei responsabili non sceglie di andare avanti senza."
       , adminsThen: \names -> "L'ultima volta che l'hai visto, i responsabili erano: " <> names <> "."
       , gone: \names -> "Qui non sono responsabili: " <> names <> "."
@@ -911,7 +915,7 @@ it =
       }
   , kept:
       { title: "Il server non risponde"
-      , shown: \day -> "Questo è il gruppo come questo browser l'ha letto l'ultima volta, il " <> day <> "."
+      , shown: \day -> "Questo è il gruppo come questo browser l'ha letto l'ultima volta, " <> Past.theDay day <> "."
       , goesOn: "Non si può firmare nulla finché il server non risponde: questa pagina continua a chiedere."
       , adminsNext: "Se non torna, i responsabili possono continuare altrove: salva il gruppo in un file, dai il file a un nuovo server, e più della metà dei responsabili firma là. Salva in un file anche la tua identità, in Tu: questo browser la tiene solo per questo indirizzo."
       , talkTo: \names -> "Se non torna, parla con un responsabile: " <> names <> "."
@@ -928,7 +932,7 @@ it =
       , keptNow: "Questo browser tiene una copia del gruppo."
       , cannot: "Questo browser non lascia che la pagina tenga una copia."
       , notThere: "Questo browser non ha nessuna copia del gruppo."
-      , held: \day -> "Questo browser ha ancora tutto il gruppo, come l'ha letto il " <> day <> ". I responsabili possono farlo ripartire da lì."
+      , held: \day -> "Questo browser ha ancora tutto il gruppo, come l'ha letto " <> Past.theDay day <> ". I responsabili possono farlo ripartire da lì."
       , notYet: "Il server non ha ancora risposto"
       , hasMissing: "Questo browser ha ancora il gruppo con le azioni che mancano: salvalo in un file e dallo a chi gestisce il server."
       , hasSome: "Questo browser ha il gruppo con una parte delle azioni che mancano, non le ultime: salvalo in un file, per il caso che nessuno le abbia tutte."
@@ -1241,7 +1245,7 @@ it =
   }
   where
   counted n one many = show n <> " " <> if n == 1 then one else many
-  howMany count day = if count == 1 then "1 azione, firmata il " <> day else show count <> " azioni, la prima firmata il " <> day
+  howMany count day = if count == 1 then "1 azione, firmata " <> Past.theDay day else show count <> " azioni, la prima firmata " <> Past.theDay day
 
   howGone count day keys
     | count == 0 = "il cambio di chiave di " <> keys

@@ -566,6 +566,7 @@ type Words =
       , grant :: String
       , elect :: String
       , already :: String
+      , alreadyChosen :: String
       }
   , cash ::
       { title :: String
@@ -791,6 +792,9 @@ type Words =
       , leaveChanged :: String
       , leaveNow :: String
       , stay :: String
+      , leavingStale :: String
+      , leavingReread :: String
+      , leavingAfter :: String
       , leavingNothing :: String
       , leavingBack :: String -> String
       , sameIdentifier :: String
