@@ -7,42 +7,49 @@ const SILENCE = 60000;
 // Up to where this page reads, as the server asks of whoever signs or reads a
 // group there (Reactivegas.Reads): it goes up in both places together.
 const READS = "9";
+// On a bad line one question is easily lost. What only reads is asked again,
+// twice, before saying that the server does not answer; what is sent is not.
+const AGAIN = [700, 1500];
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
   // named only of what is sent: another server answers a plain question alone
   const headers = body === "" ? {} : { "Content-Type": "application/json", "Reactivegas-Reads": READS };
   if (session !== "") headers.Authorization = "Bearer " + session;
-  const silent = new AbortController();
-  let timer;
-  const wait = (ms) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
-  };
-  wait(SILENCE + body.length / 2);
+  const ask = (lost) => {
+    const silent = new AbortController();
+    let timer;
+    const wait = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
+    };
+    wait(SILENCE + body.length / 2);
 
-  fetch(url, {
-    method,
-    headers,
-    body: body === "" ? undefined : body,
-    signal: silent.signal,
-  }).then(async (r) => {
-    hear(r);
-    let text = "";
-    if (r.body) {
-      const reader = r.body.getReader(), decoder = new TextDecoder();
-      for (;;) {
-        wait(SILENCE);
-        const { done: ended, value } = await reader.read();
-        if (ended) break;
-        text += decoder.decode(value, { stream: true });
+    fetch(url, {
+      method,
+      headers,
+      body: body === "" ? undefined : body,
+      signal: silent.signal,
+    }).then(async (r) => {
+      hear(r);
+      let text = "";
+      if (r.body) {
+        const reader = r.body.getReader(), decoder = new TextDecoder();
+        for (;;) {
+          wait(SILENCE);
+          const { done: ended, value } = await reader.read();
+          if (ended) break;
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
       }
-      text += decoder.decode();
-    }
-    clearTimeout(timer);
-    done({ status: r.status, body: text })();
-  }).catch((e) => {
-    clearTimeout(timer);
-    fail(e)();
-  });
+      clearTimeout(timer);
+      done({ status: r.status, body: text })();
+    }).catch((e) => {
+      clearTimeout(timer);
+      if (method === "GET" && !silent.signal.aborted && navigator.onLine !== false && lost < AGAIN.length) setTimeout(() => ask(lost + 1), AGAIN[lost]);
+      else fail(e)();
+    });
+  };
+  ask(0);
 };
 
 export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
@@ -324,12 +331,12 @@ export const persist = () => {
   navigator.storage?.persist?.().catch(() => {});
 };
 
-// While the page is in view, look for news: every twenty seconds, as soon as
+// While the page is in view, look for news: every ten seconds, as soon as
 // another screen has been opened, and at once when somebody comes back to it. Not while they are doing something: a card
 // that arrives would move the button they are about to press. `thorough` is
 // true when time alone may have changed what is shown. The time since the page
 // was opened is what counts: the clock of the computer may be set back.
-const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
+const HANDS_OFF = 3000, EVERY = 10000, THOROUGH = 600000;
 const LONG_AGO = -Infinity;
 let touched = LONG_AGO, looked = LONG_AGO;
 export const still = () => performance.now() - touched >= HANDS_OFF;

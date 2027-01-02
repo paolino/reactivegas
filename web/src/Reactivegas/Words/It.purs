@@ -22,7 +22,7 @@ it =
       , none: "Nessuno ha ancora scritto niente."
       , write: "Una domanda, o una risposta"
       , tooLong: "Supera le 2000 lettere. Scrivilo in due o più messaggi."
-      , stays: "Lo leggono tutti nel gruppo, con il tuo nome, e non si può cancellare. Non cambia nessun ordine: per cambiare il tuo, vai al tuo ordine."
+      , stays: "Lo leggono tutti nel gruppo, con il tuo nome, e non si può cancellare. Non cambia nessun ordine: il tuo si cambia dal tuo ordine, finché gli ordini sono aperti."
       , send: "Scrivilo"
       , done: "Hai scritto. Chi ha parte in questo acquisto lo vede la prossima volta che apre la pagina."
       , fromHere: "Nuovi"
@@ -97,7 +97,7 @@ it =
   , supply: Supply.it
   , days: Days.it
   , opinions: Opinions.it
-  , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> " €"
+  , amount: \n -> String.replace (String.Pattern ".") (String.Replacement ",") (showAmount n) <> "\x00a0€"
   , nobody: "nessuno"
   , you: { them: "te", listed: "tu" }
   , day: \n -> counted n "giorno" "giorni"
@@ -111,7 +111,7 @@ it =
       , button: "Crea la tua identità"
       , already: "Hai già un'identità"
       , what: "Compri insieme ad altri: qui vedi da chi, che cosa, e chi ha pagato."
-      , invited: "Ti hanno mandato un invito?"
+      , invited: "Ti hanno mandato un invito? Allora non devi creare niente prima"
       , secret: "Andando avanti crei la tua identità in questo browser: con quella un gruppo ti riconosce. Niente email e niente numero di telefono."
       , openIt: "Apri in questo browser il link che ti hanno mandato. Se si è aperto altrove, incollalo qui."
       , link: "Il link che ti hanno mandato"
@@ -120,7 +120,7 @@ it =
       }
   , invite:
       { somebody: "Invita qualcuno"
-      , forAll: "Basta un link solo: chi lo apre chiede di entrare, e un responsabile lo aggiunge."
+      , forAll: "Basta un link solo per tutti. Chi lo apre ne ha uno suo da rimandarti: un responsabile apre quello, qui, e aggiunge la persona."
       , invited: "Hai un invito in un gruppo"
       , invitedTo: \group -> "Hai un invito in " <> group
       , invitedBy: \by -> by <> " ti invita."
@@ -145,6 +145,8 @@ it =
       , select: "Copia questo link e mandalo in un messaggio:"
       , notARequest: "Questo link invita qualcuno: è per chi vuole entrare. Qui va quello che ti rimanda, con la sua richiesta."
       , notWhole: "Questo link non è intero, o è troppo vecchio: fattelo rimandare e aprilo tutto."
+      , openingTitle: "Il link si sta aprendo"
+      , opening: "Ci vuole un momento, o qualche secondo se la linea è lenta."
       , unheard: "Il server non risponde, quindi il link non si è potuto aprire. Riaprilo fra poco."
       , onlyAdmin: "Solo un responsabile del gruppo può aggiungere qualcuno. Gira la richiesta a uno di loro."
       , elsewhere: "Questo browser non è nel gruppo. Se sei uno dei suoi responsabili, apri questo link nel browser in cui usi il gruppo."
@@ -157,8 +159,8 @@ it =
       , oneStep: "Manda la richiesta, poi aspetta"
       , sendFirst: \by -> "Manda a " <> by <> " il messaggio con la tua richiesta: finché non arriva a un responsabile, non succede niente."
       , sendFirstAny: "Manda la richiesta a un responsabile: finché non arriva, non succede niente."
-      , pasteTo: \by -> "Il link è copiato: incollalo in un messaggio per " <> by <> " e mandalo. L'hai già mandato? Allora non devi fare altro: quando ti aggiungono questa pagina si apre da sola, entro mezzo minuto."
-      , pasteToAny: "Il link è copiato: incollalo in un messaggio per un responsabile e mandalo. L'hai già mandato? Allora non devi fare altro: quando ti aggiungono questa pagina si apre da sola, entro mezzo minuto."
+      , pasteTo: \by -> "Il link è copiato: incollalo in un messaggio per " <> by <> " e mandalo. L'hai già mandato? Allora tocca a " <> by <> ", e può volerci un po': questa pagina si apre da sola appena ti aggiunge."
+      , pasteToAny: "Il link è copiato: incollalo in un messaggio per un responsabile e mandalo. L'hai già mandato? Allora tocca a lui o a lei, e può volerci un po': questa pagina si apre da sola appena ti aggiunge."
       , alone: "Invita gli altri"
       , aloneWhy: "Nel gruppo ci sei solo tu."
       }
@@ -196,7 +198,9 @@ it =
       , later: "I responsabili possono cambiare tutto più tardi."
       }
   , newAdmin:
-      { became: "Ora sei responsabile"
+      { ended: "Non sei più responsabile"
+      , stays: "Resti un membro: il tuo conto e i tuoi ordini sono come prima. Di contanti e acquisti si occupano i responsabili."
+      , became: "Ora sei responsabile"
       , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri."
       , understood: "Vai avanti"
       }
@@ -205,11 +209,11 @@ it =
       , secret: "Con questa i tuoi gruppi sanno che sei tu. Questo browser se la ricorda: quando torni non devi scrivere nulla."
       , whereIt: "È un segreto, e chi lo ha firma al tuo posto. Hai un identificativo diverso in ogni gruppo. Sta in questo browser, per questo indirizzo. Cancellando i dati del browser la perdi, e un responsabile di ogni gruppo deve poi aggiungere quella nuova. Per evitarlo, e per usarla in altri browser, salvala in un file, lasciane una copia sul server, fai entrambe le cose o nessuna."
       , copyThere: "Fatto: c'è una copia sul server."
-      , copyNotThere: "Non ancora fatto: non c'è nessuna copia sul server."
+      , copyNotThere: "Non l'hai ancora fatto: non c'è nessuna copia sul server."
       , copyUnknown: "Il server non ha detto se c'è una copia."
       , safe: "Se questo browser la dimentica, puoi riaverla."
       , fileSaved: "Fatto: hai salvato un file."
-      , fileNotSaved: "Non ancora fatto: nessun file salvato da qui."
+      , fileNotSaved: "Da questo browser non hai ancora salvato un file. Uno salvato altrove vale finché non sostituisci la chiave."
       , mayLose: "Un browser può anche perderla da solo: Safari la cancella dopo sette giorni in cui usi Safari senza aprire questa pagina. Per stare al sicuro, salvala in un file o lasciane una copia sul server."
       , lockedHow: "Il file e la copia sono chiusi con una password, qui nel tuo browser. Chi ottiene il file, o i dati del server, può provarci delle password quanto vuole senza che tu lo sappia: una password corta si trova, più parole a caso no. Nessuno può recuperare una password dimenticata."
       , onlyHere: "Per ora è solo in questo browser. Se il browser la dimentica, un responsabile di ogni gruppo deve aggiungerti di nuovo. Scegli un modo per riaverla:"
@@ -389,9 +393,10 @@ it =
       , everyone: "Tutti"
       , silence: "Quando si smette di aspettare un responsabile che tace?"
       , wait: "Quanto tempo c'è per tornare?"
-      , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Si contano i responsabili attivi e quelli che hanno già votato, anche se da allora tacciono. Quando se ne contano cinque, più della metà sono tre, almeno due terzi sono quattro, tutti sono cinque."
+      , needsHelp: "Quanti responsabili devono dire sì prima che si paghi un acquisto o si divida la cassa comune. Si contano i responsabili attivi e quelli che hanno già votato, anche se da allora tacciono. Quando se ne contano tre, più della metà sono due, due terzi sono due, tutti sono tre. Quando se ne contano cinque: tre, quattro, cinque."
       , electionTime: \time -> "Se tutti i responsabili sono in silenzio, i membri hanno " <> time <> " per sceglierne uno nuovo."
-      , electionNever: "Con questi tempi, se un giorno tutti i responsabili tacciono, i membri non riescono a sceglierne uno nuovo: la persona proposta smette di contare prima che l'attesa finisca. Dai più giorni al silenzio che all'attesa."
+      , bothPeriods: \silence wait -> "I due tempi sarebbero: silenzio " <> silence <> ", attesa " <> wait <> "."
+      , electionNever: "Con questi tempi, se un giorno tutti i responsabili tacciono, i membri non riescono a sceglierne uno nuovo: la persona proposta smette di contare prima che l'attesa finisca. Puoi andare avanti lo stesso, ma è meglio dare al silenzio almeno il doppio dei giorni dell'attesa."
       , silenceHelp: "Con 14, un responsabile che non fa nulla nel gruppo per due settimane non viene più aspettato, finché non fa di nuovo qualcosa. Guardare non basta. Un voto già dato continua a contare. Se tacciono tutti, i membri ne scelgono un altro."
       , waitHelp: "Per membri, responsabili e regole: un cambiamento che passa solo perché qualcuno tace aspetta questi giorni, così chi tace può tornare ed essere contato. Con 3, tre giorni. L'attesa comincia con la prima firma dopo il silenzio: finché nessuno firma, nessuna attesa comincia. I voti sugli acquisti non aspettano."
       -- the words of the question, where a part is one of those it offers
@@ -409,7 +414,7 @@ it =
               _ -> "Per un acquisto serve " <> part <> " dei responsabili"
           ) <> " attivi o che hanno già votato."
       , silentAfter: \time -> "Dopo " <> time <> " senza firmare, un responsabile non viene più aspettato. Un voto già dato continua a contare."
-      , silentWaits: \time -> "Una decisione che passa solo perché qualcuno tace aspetta " <> time <> " dalla prima firma dopo il silenzio."
+      , silentWaits: \time -> "Una decisione che passa solo perché qualcuno tace aspetta " <> time <> ", così chi tace può tornare a dire la sua."
       , mostPaid: "L'impegno è il massimo che un membro paga: quando un acquisto si chiude, quello che non si è speso torna sul suo conto."
       , bySpending: "Quando la cassa comune si divide, va tutta ai membri, a ognuno in proporzione a quanto ha speso dall'ultima volta."
       , notHere: \v -> "Le regole dei soldi versione " <> show v <> " non sono in questa pagina, che quindi non può dire che cosa cambiano. Ricaricala prima di decidere."
@@ -462,7 +467,7 @@ it =
       , toClose: "Paga, e scrivi quanto è costata ogni parte"
       , closeWhy: "Scrivi quanto si è speso per ogni membro, mai più del suo impegno. Per esempio, per un pezzo di formaggio con un impegno di 15,00 che è costato 13,40 scrivi 13,40: 1,60 tornano subito sul suo conto. Se per qualcuno non è arrivato niente, scrivi 0."
       , part: \name pledged -> name <> ", impegnati " <> pledged
-      , otherPrices: "Qualcosa è costato più o meno di quanto dice l'offerta"
+      , otherPrices: "È costato più o meno di quanto dice l'offerta? Scrivi i prezzi veri"
       , realPrices: "Scrivi quanto è costata davvero ogni cosa, IVA compresa, al pezzo, al chilo o al litro: da lì si calcola ogni parte. Quello che lasci vuoto resta al prezzo scritto accanto."
       , workOut: "Calcola le parti"
       , allAsPledged: "Tutto è costato come previsto: scrivi le cifre intere"
@@ -476,6 +481,7 @@ it =
       , pay: \total -> "Paga il fornitore: " <> total
       , close: "Chiudi e restituisci gli impegni"
       , cancel: "Annulla l'acquisto"
+      , stopping: "Nessuno paga niente: ogni impegno torna subito sul conto di chi l'ha preso, o alla cassa comune se ha lasciato il gruppo."
       , changedYours: \by from to -> by <> " ha cambiato il tuo impegno da " <> from <> " a " <> to <> "."
       , changedOwn: \from to -> "Hai cambiato il tuo impegno da " <> from <> " a " <> to <> "."
       , refusedYours: \by amount -> by <> " ha rifiutato il tuo impegno di " <> amount <> ": i soldi sono di nuovo sul tuo conto."
@@ -512,12 +518,16 @@ it =
       , name: "Nome che vedi solo tu"
       , save: "Salva"
       , remove: "Proponi di toglierlo"
+      , removing: "Che cosa cambia se viene tolto"
       , revoke: "Proponi di revocare il ruolo"
       , grant: "Proponi come responsabile"
       , elect: "Proponi come nuovo responsabile"
+      , already: "È già proposto: ha effetto quando lo approvano abbastanza responsabili, in Proposte."
       }
   , cash:
       { title: "Registra contanti"
+      , mistaken: "Hai registrato una cifra sbagliata?"
+      , putRight: "Quello che è firmato resta, quindi registra la differenza al contrario, senza scambiare contanti. Se hai scritto 300 ed erano 30, scegli la stessa persona, scrivi 270 e premi Registra i contanti che hai restituito. Era troppo poco? Registra il resto come contanti che ti ha dato. Di' perché a quella persona: sul suo conto restano le due righe."
       , member: "Membro"
       , deposit: "Registra i contanti che ti ha dato"
       , withdraw: "Registra i contanti che hai restituito"
@@ -590,7 +600,7 @@ it =
       , takesEffect: \time -> "Ha effetto tra " <> time <> " se nessuno di quelli in silenzio torna."
       , approve: "Approva"
       , yoursCounts: "Adesso non la vota nessun altro: basta il tuo sì, premi Approva."
-      , waitsFor: \names -> "Aspetta l'approvazione di " <> names <> "."
+      , waitsFor: \n names -> (if n == 1 then "Serve ancora 1 approvazione. Può venire da: " else "Servono ancora " <> show n <> " approvazioni. Possono venire da: ") <> names <> "."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
@@ -620,6 +630,8 @@ it =
           , purchases: \names -> "Gli acquisti che hai aperto sono annullati, e gli impegni restituiti: " <> names <> "."
           , pledged: \list -> "I tuoi impegni in acquisti di altri vi restano: " <> list <> ". Se uno torna indietro quando non sei più tra i membri, va alla cassa comune."
           }
+      , nothingHeld: \name -> name <> " non ha contanti del gruppo né acquisti aperti: non si muovono soldi."
+      , nothingHeldYou: "Non hai contanti del gruppo né acquisti aperti: non si muovono soldi."
       , revoking:
           { cash: \name cash -> name <> " tiene " <> cash <> " di contanti del gruppo: con la revoca escono dalla cassa comune. Prima li prenda in consegna un altro responsabile."
           , owed: \name owed -> name <> " ha pagato " <> owed <> " di tasca propria per il gruppo: con la revoca restano nella cassa comune."
@@ -717,7 +729,7 @@ it =
       }
   , missing:
       { pledgesWaiting: "Per pagare il fornitore, prima accetta o rifiuta gli impegni in attesa."
-      , cancelWaiting: "Per annullare l'acquisto, prima accetta o rifiuta gli impegni in attesa."
+      , cancelWaiting: "Per annullare l'acquisto, prima accetta o rifiuta gli impegni in attesa: in tutti e due i casi, annullando i soldi tornano a tutti."
       , fundNegative: "Aspetta una donazione: la cassa comune è sotto zero."
       , fundShort: \total -> "La cassa comune ha meno di " <> total <> ", quanto serve."
       , lastAdmin: "Sei l'unico responsabile: nominane un altro prima di lasciare il gruppo."
@@ -751,12 +763,12 @@ it =
       , closed: \total back -> "Hai pagato " <> total <> " con i contanti che tieni, e " <> back <> " sono tornati ai membri."
       , pledgeAccepted: \a who -> "Hai accettato " <> a <> " di " <> who <> "."
       , yoursAccepted: \a -> "Hai accettato i tuoi " <> a <> "."
-      , pledgeRefused: \a who -> "Hai rifiutato " <> a <> " di " <> who <> "."
+      , pledgeRefused: \a who -> "Hai rifiutato " <> a <> " di " <> who <> ". Puoi dire perché in Domande e risposte."
       , yoursRefused: \a -> "Hai rifiutato i tuoi " <> a <> ", che sono di nuovo sul tuo conto."
       , pledged: \a -> "Hai impegnato " <> a <> "."
       , pledgeChanged: \a who -> "L'impegno di " <> who <> " ora è di " <> a <> "."
       , yoursChanged: \a -> "Il tuo impegno ora è di " <> a <> "."
-      , cancelled: "Hai annullato l'acquisto. Ogni impegno è tornato indietro: alla cassa comune per chi non è più tra i membri."
+      , cancelled: "Hai annullato l'acquisto. Quello che era impegnato è tornato sui conti, o alla cassa comune per chi non è più tra i membri."
       , opened: "Hai aperto l'acquisto: ora ci si può impegnare."
       , votedYes: "Hai votato sì."
       , votedNo: "Hai votato no."
@@ -1181,6 +1193,9 @@ it =
       , noOrder: "Qui non hai un ordine."
       , ordersStopped: "Gli ordini sono chiusi. Può riaprirli chi ha aperto l'acquisto."
       , ordersOpen: "Gli ordini sono già aperti."
+      , noLink: "Questo link è troppo vecchio, o gli manca una lettera. Fattelo mandare di nuovo."
+      , notALink: "Il server non è riuscito a leggere a che cosa porta questo link. Ricarica la pagina e rifai il link."
+      , tooManyLinks: "Per ora questo server non tiene altri link corti. Riprova più tardi."
       , ordersClosed: "L'ultimo giorno per ordinare è passato. Chi ha aperto l'acquisto può sceglierne uno più avanti."
       , dayPassed: "Quel giorno è già passato. Scegline uno più avanti."
       , dayNotLater: "L'ultimo giorno per ordinare si può solo spostare più avanti."

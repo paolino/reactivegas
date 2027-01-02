@@ -36,6 +36,7 @@ import KelGroups.GroupView (silentAdmins)
 import KelGroups.Vote.State (Question (..), VoteState (openQuestions))
 import KelGroups.Vote.Types (Verdict (Positive))
 import Reactivegas.Money
+import Reactivegas.Supply qualified as Supply
 import Reactivegas.Waiting (Moot, moot)
 import Reactivegas.Walk
 
@@ -79,7 +80,10 @@ data Changes = Changes
     second vote leaves them until it decides
     -}
     , pledgesChanged :: [PledgeChange]
-    -- ^ The reader's, changed by another since the reader last signed
+    {- ^ The reader's, changed by another since the reader last signed. One that was
+    refused or taken out whole stays until the reader pledges there again: they
+    may have signed something else without having seen it
+    -}
     , stopped :: [Gone]
     -- ^ Proposals that ended without effect since the reader last signed
     , chosen :: [Text]
@@ -113,7 +117,8 @@ changesOn reader = foldl' note
         let found = case what of
                 Signed who
                     | who == reader ->
-                        sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
+                        sofar{pledgesChanged = filter ((== 0) . became) (pledgesChanged sofar), stopped = [], chosen = [], rulesChanged = False}
+                Arranged who (Supply.PlaceOrder p _) | who == reader -> again p sofar
                 Did who event -> signed sofar who before event
                 Closed _ p _ -> forget p sofar
                 _ -> sofar
@@ -124,6 +129,7 @@ changesOn reader = foldl' note
         ClosePurchase p -> forget p found
         FailPurchase p -> forget p found
         DenyPermission p -> forget p found
+        MakePledge u p _ | u == reader -> again p found
         CorrectPledge u p v
             | u == reader
             , who /= reader
@@ -138,7 +144,9 @@ changesOn reader = foldl' note
                 found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old 0 True]}
         _ -> found
 
-    forget p found = found{votedWithout = Map.delete p (votedWithout found)}
+    forget p found = (again p found){votedWithout = Map.delete p (votedWithout found)}
+
+    again p found = found{pledgesChanged = filter ((/= p) . purchase) (pledgesChanged found)}
 
     -- A question just answered: who was not counted in it, told in place of
     -- whatever an earlier answer about the same purchase said

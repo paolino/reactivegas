@@ -81,10 +81,10 @@ async (page, people, T) => {
   await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
 
   // with nothing new, only the newest action is asked for, in the same session:
-  // once or twice in this while, which begins anywhere between two looks
+  // two or three times in this while, which begins anywhere between two looks
   await pass(anna, 25);
   const quiet = await asks(anna, () => pass(anna, 25));
-  check([1, 2].includes(quiet.length) && quiet.every((u) => /\/groups\/[^/]+$/.test(u)), "with nothing new it asked for " + JSON.stringify(quiet));
+  check([2, 3].includes(quiet.length) && quiet.every((u) => /\/groups\/[^/]+$/.test(u)), "with nothing new it asked for " + JSON.stringify(quiet));
 
   // under the hands of somebody nothing moves; it comes when they stop
   await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("salt");

@@ -127,12 +127,16 @@ export const shortenImpl = (url) => (done) => () => {
 // What a short link stands for. Nothing if the server did not answer; empty for
 // what nobody knows, or does not open.
 const saidBy = async (short) => {
-  let answer;
-  try {
-    answer = await fetch("links/" + (await placeOf(short)), { signal: AbortSignal.timeout(20000) });
-  } catch {
-    return null;
-  }
+  const place = await placeOf(short);
+  // on a bad line one question is easily lost: it is asked again twice
+  const ask = (more) =>
+    fetch("links/" + place, { signal: AbortSignal.timeout(15000) }).catch(async () => {
+      if (more === 0) return null;
+      await new Promise((go) => setTimeout(go, 700));
+      return ask(more - 1);
+    });
+  const answer = await ask(2);
+  if (answer === null) return null;
   if (answer.status >= 500 || answer.status === 429) return null;
   try {
     const bytes = toBytes((await answer.json()).content);
@@ -158,6 +162,8 @@ const open = async () => {
   if (said && location.hash.slice(1) === short) history.replaceState(history.state, "", "#" + said);
   return said !== null;
 };
+// Whether the address is a short link, still to be opened
+export const shortHere = () => isShort(location.hash);
 export const openShortImpl = (done) => () => void open().then((heard) => done(heard)());
 
 // What a link somebody pasted says, with whatever they pasted around it

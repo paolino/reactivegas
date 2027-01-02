@@ -36,12 +36,12 @@ answer of the AI** and press **Read it**. The same instructions are a
 [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
 for the assistants that take them.
 
-**Write it by hand**: one thing at a time, then **Add this**. The form stays open for the
+**Write it by hand**: the **Name of the offer**, and one thing at a time, then **Add this**. The form stays open for the
 next one. After the first thing come the days, the delivery and the least order too.
 
 Either way the page shows the offer to check: read it against the price list, because the
-offer carries your name. **Take away** removes a thing, **Start again** drops them all. At the
-end write **Name of the offer** and press **Add the offer**: until then nothing is saved.
+offer carries your name. **Take away** removes a thing, **Start again** drops them all. Once the
+offer has a **Name of the offer**, press **Add the offer**: until then nothing is saved.
 
 An offer binds nobody, can be used for as many purchases as you like and cannot be changed.
 If the prices change, add another.

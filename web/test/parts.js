@@ -165,7 +165,7 @@ async (page, people, T) => {
   // A proposal waits in the part of the group
   await go(anna, group);
   await line(anna, T.members.title);
-  await card(anna, T.members.title).locator("details").filter({ hasText: bruno.id.slice(0, 8) }).locator("summary").click();
+  await card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: bruno.id.slice(0, 8) }).locator("> summary").click();
   await press(anna, T.members.title, T.members.grant);
   await bar(anna).getByRole("button", { name: called(group, 1), exact: true }).waitFor();
   await back(anna);
@@ -177,7 +177,7 @@ async (page, people, T) => {
   await bar(anna).getByRole("button", { name: group, exact: true }).waitFor();
 
   // An answer that comes late takes nobody away from where they went meanwhile
-  await go(anna, purchases, 1);
+  await go(anna, purchases);
   await line(anna, T.purchase.openTitle);
   await anna.p.locator("input[name=purchase]").fill("oil");
   await anna.p.locator("select[name=purchase-producer]").selectOption({ index: 1 });
@@ -233,7 +233,7 @@ async (page, people, T) => {
   for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900], [1920, 1080], [2560, 1300]]) {
     await anna.p.setViewportSize({ width, height });
     const at = width + " by " + height;
-    for (const [part, waiting] of [[purchases, 1], [producers], [money], [group], [you, 1]]) {
+    for (const [part, waiting] of [[purchases], [producers], [money], [group], [you, 1]]) {
       await go(anna, part, waiting);
       await anna.p.locator(".pick:visible").getByText(T.parts.pick, { exact: true }).waitFor();
       const name = await anna.p.locator(".lines > button:visible b").first().innerText();

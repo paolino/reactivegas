@@ -99,6 +99,7 @@ cashCard c = card w.cash.title $
           )
       ]
     <> instead w [ May.deposit v me, May.giveBack v me ]
+    <> (if May.deposit v me == Offered then [ folded w.cash.mistaken [ note w.cash.putRight ] ] else [])
   where
   { st, me, name } = c
   v = c.view
@@ -287,14 +288,14 @@ collect from shown = do
         Just why -> complain why
         Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
       else do
-        H.modify_ \s -> s { inputs = Object.delete "between-cash" s.inputs }
+        H.modify_ \s -> s { inputs = Object.delete "between-from" (Object.delete "between-cash" s.inputs) }
         signShown still (\w -> w.done.collected (w.amount v) (called (seenBy reader st.names) from)) (handedOver from v)
 
 collectAnyway :: forall o m. MonadAff m => Overdrawn -> Handler o m
 collectAnyway over = do
   reader <- inView <#> maybe "" _.identity
   names <- H.gets (seenBy reader <<< _.names)
-  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "between-cash" s.inputs }
+  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "between-from" (Object.delete "between-cash" s.inputs) }
   signShown (Still.holds (called names) over.from over.held) (\w -> w.done.collected (w.amount over.amount) (called names over.from)) (handedOver over.from over.amount)
 
 -- | The cash that would have been recorded past what is held is not.

@@ -32,8 +32,9 @@ più posti](identity.md). Se il gruppo lo tieni tu, manda questa pagina a chi in
 
 ## Se non riesci a entrare
 
-- **La pagina dice "Manda la richiesta, poi aspetta".** La richiesta non è ancora partita: premi **Manda la
-  richiesta**. Se il link è stato solo copiato, incollalo in un messaggio e mandalo.
+- **La pagina dice "Manda la richiesta, poi aspetta".** Se non l'hai ancora mandata, premi **Manda la
+  richiesta**. Se il link è stato solo copiato, incollalo in un messaggio e mandalo. Se
+  l'hai già mandato, è fatta: aspetta che una persona ti aggiunga.
 - **Hai mandato la richiesta e non succede niente.** Un responsabile deve ancora aggiungerti.
   Puoi chiudere la pagina: riaprendola, nello stesso browser, vedi che sei in attesa, e
   **Mandala di nuovo** rimanda la richiesta.

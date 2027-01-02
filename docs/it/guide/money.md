@@ -1,7 +1,7 @@
 # I soldi
 
 I soldi del gruppo sono contanti, nelle mani dei suoi responsabili. La pagina dice
-quanti sono di chi.
+quanti sono di chi. Per metterne sul tuo conto, vai a [Mettere soldi](#cash).
 
 | Si chiama | Che cos'è | Dove lo vedi |
 | --- | --- | --- |
@@ -12,8 +12,9 @@ quanti sono di chi.
 
 ## Mettere soldi, o riaverli {#cash}
 
-Dai i contanti a un responsabile. Li registra in **Soldi**, sotto **Registra
-contanti**, e sono subito sul tuo conto. Per riaverli, chiedi a un responsabile: ti dà
+Dai i contanti a un responsabile e non devi fare altro. Li registra in **Soldi**, sotto
+**Registra contanti**, e la tua pagina li mostra sul tuo conto da sola, entro mezzo
+minuto. Per riaverli, chiedi a un responsabile: ti dà
 i contanti e lo registra. Quello che è impegnato in un acquisto prima torna indietro,
 quando l'acquisto è annullato o il tuo ordine è tolto.
 
@@ -31,6 +32,18 @@ Un responsabile ha due tipi di soldi, che la pagina tiene separati:
 **Contanti tra responsabili** non cambia il conto di nessuno. Un responsabile che paga
 un fornitore con più di quello che tiene ha messo il resto di tasca sua: la pagina
 dice quanto, finché i contanti che riceve e registra non lo coprono.
+
+## Una cifra registrata sbagliata {#mistake}
+
+Quello che è firmato resta, quindi non si cancella niente: il responsabile che ha registrato
+registra la differenza al contrario, senza scambiare contanti. Ti hanno dato 30 € e hai scritto
+300: in **Registra contanti** scegli la stessa persona, scrivi 270 e premi **Registra i
+contanti che hai restituito**. Se hai scritto troppo poco, registra il resto con **Registra i
+contanti che ti ha dato**. Di' perché a quella persona: sotto **Cosa ha mosso il tuo conto**
+restano le due righe, e l'ultima cifra è quella giusta.
+
+Se erano contanti del gruppo passati tra due responsabili, la differenza la registra chi li
+aveva dati, come se gli fossero tornati indietro.
 
 ## Controllare i conti {#check}
 
@@ -62,7 +75,7 @@ Ogni membro può dare un po' dei propri soldi al gruppo intero: sotto **Cassa co
 scrivi una cifra e premi **Dai alla cassa comune**. Escono subito dal tuo conto,
 nessun responsabile deve fare niente, e non puoi dare più di quanto hai sul conto. Ci
 va anche quello che resta sul conto di chi
-[se ne va o è tolto](decisions.md#leaving). Nessun altro può spostarci
+[se ne va o è tolto](leaving.md). Nessun altro può spostarci
 i tuoi soldi.
 
 I responsabili possono votare di dividerla fra i membri. Va tutta ai membri, e a

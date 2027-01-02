@@ -32,6 +32,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Contacts (contactsOf, reached)
 import Reactivegas.May as May
 import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
+import Reactivegas.Page.Decisions (ifRemoved)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign, tellName)
 import Reactivegas.Rules (ask)
@@ -132,13 +133,18 @@ memberRow c i = HH.details_
   , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
       [ row
-          [ danger st (propose "remove" i) w.members.remove
-          , if isAdmin v i then danger st (propose "revoke" i) w.members.revoke
-            else button st (propose "grant" i) w.members.grant
+          [ if proposed "remove" then HH.text "" else danger st (propose "remove" i) w.members.remove
+          , if proposed role then HH.text ""
+            else if isAdmin v i then danger st (propose role i) w.members.revoke
+            else button st (propose role i) w.members.grant
           ]
+      , slot (if proposed "remove" || proposed role then [ note w.members.already ] else [])
+      -- what it does is read before it is proposed, not only by who approves it
+      , if proposed "remove" then HH.text "" else folded w.members.removing (ifRemoved c i)
       ]
     else HH.text ""
-  , if May.elect v me i then
+  , if proposed "elect" then note w.members.already
+    else if May.elect v me i then
       row [ button st (propose "elect" i) w.members.elect ]
     else HH.text ""
   ]
@@ -146,6 +152,8 @@ memberRow c i = HH.details_
   { st, me, admin, name } = c
   v = c.view
   w = c.words
+  role = if isAdmin v i then "revoke" else "grant"
+  proposed kind = Array.any (\p -> maybe false (\m -> m.t == kind && m.member == Just i) p.change.mutation) v.proposals
 
 -- | Put a change about this member to the admins.
 propose :: String -> String -> Action
@@ -183,7 +191,7 @@ asksOrNames word = isJust (String.stripPrefix (String.Pattern "reactivegas-reque
 whoAsks :: forall o m. MonadAff m => Maybe String -> String -> Handler o m
 whoAsks claimed text =
   if isNothing (String.stripPrefix (String.Pattern "reactivegas-request:") text) then
-    H.modify_ _ { adding = Just { identity: text, event: Nothing, shown: _.adding.bare, name: Nothing, claimed } }
+    H.modify_ _ { adding = Just { identity: text, event: Nothing, shown: _.adding.bare, name: Nothing, claimed, out: false } }
   else do
     st <- H.get
     for_ st.group \gid -> do
@@ -195,7 +203,7 @@ whoAsks claimed text =
           shown <- case asked.introducedBy of
             Nothing -> pure { shown: _.adding.noIntroduction, name: Nothing }
             Just by -> introduced text by
-          H.modify_ _ { adding = Just { identity: asked.identity, event: Just asked.event, shown: shown.shown, name: shown.name, claimed } }
+          H.modify_ _ { adding = Just { identity: asked.identity, event: Just asked.event, shown: shown.shown, name: shown.name, claimed, out: false } }
 
 -- | What the introduction of a request shows, checked here against the group
 -- | it comes from.

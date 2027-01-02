@@ -97,7 +97,7 @@ async (page, url, loader, T) => {
     T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
     T.supply.copyList, T.newAdmin.understood, T.join.openLink, T.purchase.toClose, T.purchase.allAsPledged,
     // on to the next question about a purchase to open
-    T.start.next, T.supply.openForIt];
+    T.start.next, T.supply.openForIt, T.supply.buyFrom];
   const elsewhere = [
     T.join.title, T.join.already, T.identity.title,
     // one's other groups, and what somebody outside this one sees of it
@@ -187,7 +187,9 @@ async (page, url, loader, T) => {
         const answer = (name) => w.p.getByRole("button", { name, exact: true });
         const confirm = answer(T.group.leaveNow).or(answer(T.moved.confirm))
           .or(answer(T.adding.add)).or(answer(T.cash.anyway));
-        await alert.or(confirm).first().waitFor();
+        await alert.or(confirm).first().waitFor().catch((error) => {
+          throw new Error(`${standing}: "${key}" answered nothing: ${error.message}`);
+        });
         // leaving, moving, adding by an identifier alone and cash past what is
         // held ask first: what is sent is sent by the answer
         if (await confirm.count()) {

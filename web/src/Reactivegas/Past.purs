@@ -20,6 +20,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Foldable (sum)
+import Data.Tuple (Tuple(..))
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Data.String (joinWith)
 import Foreign.Object (Object)
@@ -136,15 +137,19 @@ type Rest w i = { many :: Int, button :: String -> HH.HTML w i }
 
 -- | What moved one account, latest first.
 rowsOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
-rowsOf r account all = Array.reverse all >>= \m ->
+rowsOf r account all = Array.reverse (Array.mapWithIndex Tuple all) >>= \(Tuple i m) ->
   Array.filter (\l -> l.account == account) m.lines <#> \l ->
     HH.li_
-      [ HH.span [ cls "what" ] [ HH.text (happened r m l.amount <> ofStrangers m l.account) ]
+      [ HH.span [ cls "what" ] [ HH.text (happened r { paid = \p -> r.paid p && not (returned i m l.amount) } m l.amount <> ofStrangers m l.account) ]
       , HH.span [ cls "note" ] [ HH.text (dayImpl r.code m.time) ]
       , HH.span [ cls "amount" ] [ HH.text ((if l.amount > 0.0 then "+" else "") <> r.amount l.amount) ]
       , HH.span [ cls "note after" ] [ HH.text (r.words.after (r.amount l.after)) ]
       ]
   where
+  -- whether what was pledged came back whole before the purchase was paid
+  returned i m amount = Array.any (_ > -0.005) $ Array.scanl (+) amount do
+    later <- Array.drop (i + 1) all
+    if later.purchase == m.purchase && later.what /= "restBack" then map _.amount (Array.filter (\l -> l.account == account) later.lines) else []
   -- the line of the common fund says whose pledges it took
   ofStrangers m line
     | line == "comune" && m.strangers == [ r.reader ] = r.words.strangerYou

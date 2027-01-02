@@ -3,6 +3,7 @@
 -- | then nobody: what is said of somebody asks `reader`, who reads the page.
 module Reactivegas.Page.Decisions
   ( decisionsCard
+  , ifRemoved
   , notCountedCard
   ) where
 
@@ -29,7 +30,6 @@ decisionsCard c = card w.proposals.title $
           let
             -- nobody signs any more in a group that has moved
             may = p.mayApprove && me /= ""
-            waiting = Array.delete me p.awaited
           in
             HH.div [ cls "proposal" ] $
               [ HH.p_ [ HH.text (Tell.changeFrom (Tell.changesText w v.rules.config) w st.names reader p.change) ]
@@ -42,11 +42,11 @@ decisionsCard c = card w.proposals.title $
                 <> map (note <<< Tell.moot w st.names reader) (Array.fromFoldable p.moot)
                 <> consequences c p
                 -- who approves these periods reads what whoever proposed them read
-                <> (if p.noElection then [ note w.settings.electionNever ] else [])
+                <> (if p.noElection then [ note w.settings.electionNever ] <> map (\r -> note (w.settings.bothPeriods (Tell.duration w r.silence) (Tell.duration w r.wait))) (Array.fromFoldable (p.change.mutation >>= _.config)) else [])
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
                   -- what takes effect with time waits for nobody
-                  , if may || me == "" || isJust p.due || Array.null waiting then HH.text "" else note (w.proposals.waitsFor (voters c waiting))
+                  , if me == "" || isJust p.due || Array.null p.awaited then HH.text "" else note (w.proposals.waitsFor p.needs (voters c p.awaited))
                   , if me == "" || not (may || p.proposer == me) then HH.text ""
                     else row
                       ( (if may then [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ] else [])
@@ -57,7 +57,7 @@ decisionsCard c = card w.proposals.title $
       )
       v.proposals
   ) <> (if Array.null others then [] else [ note w.proposals.elsewhere, row (map (\p -> button st (GoTo p) (Parts.heading w p)) others) ])
-    <> map (note <<< Tell.stopped w st.names reader) v.stopped
+    <> map (note <<< Tell.stopped (Tell.changesText w v.rules.config) w st.names reader) v.stopped
     <> map (\x -> note (if x == reader then w.proposals.chosenYou else w.proposals.chosen (name x))) v.chosen
   where
   { st, me, name, reader } = c
@@ -72,13 +72,21 @@ decisionsCard c = card w.proposals.title $
 consequences :: forall m r. Card -> { change :: Change | r } -> Array (Html m)
 consequences c p = case p.change.mutation of
   Just { t: "remove", member: Just x } | Array.elem x v.members ->
-    map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x)
+    ifRemoved c x
   Just { t: "revoke", member: Just x } | isAdmin v x ->
-    map note (cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x)
+    map note case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
+      [] -> [ if x == c.reader then w.proposals.nothingHeldYou else w.proposals.nothingHeld (c.name x) ]
+      some -> some
   Just { t: "move" } -> [ note w.proposals.compareKey ]
   _ -> []
   where
   v = c.view
+  w = c.words
+
+-- | What becomes of somebody's money, cash and purchases once they are removed.
+ifRemoved :: forall m. Card -> String -> Array (Html m)
+ifRemoved c x = map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x)
+  where
   w = c.words
 
 -- | What happens to their account.

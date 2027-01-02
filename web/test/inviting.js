@@ -129,6 +129,19 @@ async (page, people, T) => {
     await bruno.p.reload();
     await invited.waitFor();
   });
+  await must("on a line that loses two questions out of three a short link does not open", async () => {
+    if (!keeps) return;
+    let lost = 0;
+    await bruno.p.context().route("**/links/*", (route) => (lost++ < 2 ? route.abort() : route.continue()));
+    await bruno.p.goto("about:blank");
+    await bruno.p.goto(invitation, { waitUntil: "commit" });
+    // while it is asked for, that is what the page says
+    await card(bruno, T.invite.openingTitle).waitFor(short);
+    await invited.waitFor();
+    check(lost === 3, "it was asked " + lost + " times");
+    await bruno.p.context().unroute("**/links/*");
+    for (let i = problems.length; i--; ) if (/^bruno: .*(ERR_FAILED|NetworkError|Load failed)/.test(problems[i])) problems.splice(i, 1);
+  });
   await must("an invitation does not name the group and who invites", async () => {
     await invited.getByText(T.invite.invitedBy("Anna")).waitFor(short);
     await invited.getByText(T.invite.unproven).waitFor(short);
@@ -211,7 +224,7 @@ async (page, people, T) => {
   // Anna taps the request in the page she has open: it goes to the group part
   // and shows who asks, and adds nobody yet
   await go(anna, T.parts.purchases);
-  const members = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator(".who") });
+  const members = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator(".who") });
   await must("the request tapped by an admin does not show who asks", async () => {
     await tap(anna, request);
     const asks = card(anna, T.adding.who);
@@ -243,7 +256,7 @@ async (page, people, T) => {
     await bruno.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor(short);
     check((await bruno.p.getByText(T.invite.sent, { exact: true }).count()) === 0, "it still says that the request was sent");
   });
-  const rows = (w) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who") });
+  const rows = (w) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator(".who") });
   await must("who joined does not read the inviter's name", async () => {
     await go(bruno, T.parts.group);
     // by the name alone: a row also has an identifier, which can spell anything

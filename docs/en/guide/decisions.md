@@ -4,7 +4,7 @@
 - [How is somebody made an admin, or unmade?](#admins)
 - [How is a member added or removed?](#members)
 - [How are the rules changed?](#rules)
-- [How do I leave?](#leaving)
+- [How do I leave?](leaving.md)
 - [An admin no longer answers: what can be done?](#silence)
 
 Who decides what:
@@ -19,7 +19,7 @@ Who decides what:
 ## Voting on a purchase {#votes}
 
 The admins vote, and whoever opened the purchase is one of them. When a purchase waits for your vote, the page shows it among the things that
-wait for you: open it and press **Yes** or **No**. You can change your answer while the vote
+wait for you: open it and press **Vote yes** or **Vote no**. You can change your answer while the vote
 is open.
 
 The vote ends as soon as there are enough yeses, even if not everybody has voted: if the
@@ -55,8 +55,9 @@ nobody answers stays open.
 One admin is enough to add: [how to invite](start-a-group.md#bring-in) is told apart.
 
 To remove, an admin opens the person's name in **Members**, under **Group**, and presses
-**Propose to remove**. The other admins answer in **Proposals**. Before they approve, the
-proposal says what happens to that person's money and purchases.
+**Propose to remove**. Below it, **What changes if they are removed** says what happens to that
+person's money and purchases. The other admins answer in **Proposals**, where they read it again
+before they approve.
 
 ## Changing the rules {#rules}
 
@@ -82,41 +83,8 @@ bought](money.md#common-fund), by what each has spent. Groups made from now on h
 
 ## Leaving or being removed {#leaving}
 
-**Before you leave:**
-
-1. Take your orders away. If the orders are closed, ask whoever opened the purchase to take
-   orders again for as long as you need.
-2. Ask an admin to give your cash back, and wait until they record it: your account should
-   say 0.00 €.
-3. If something you have paid for has yet to arrive, settle with the others who collects it: from
-   outside you see the group no more.
-4. In **You**, open **You in this group** and press **Leave the group**. The page first says
-   what happens to your money, and then asks you to confirm.
-
-An admin first hands the cash they hold to another admin, and whoever receives it records it. Then
-they pay the purchases they opened: those not paid are cancelled when they leave, and the pledges go
-back to the accounts.
-
-Somebody who left or was removed reads nothing that is written afterwards. What was written
-before, they could read, and may have kept.
-
-**If money is left:**
-
-- What is left on the account goes to the common fund.
-- A pledge in an open purchase stays in that purchase. If it comes back, because the purchase
-  is cancelled or costs less, it goes to the common fund; to somebody who has become a member
-  again by then, it goes on their account.
-- When somebody stops being an admin, the purchases they opened are cancelled, with the pledges
-  returned, and the cash they still hold is taken out of the common fund. Another admin takes
-  it over before that, in **Cash between admins**.
-- Whoever paid for the group from their own pocket should first take cash from another admin:
-  otherwise what the group owes them stays in the common fund.
-- When a former admin hands the cash back later, the admin who receives it records it on a
-  member's account, and that member presses **Give to the common fund**.
-
-While the common fund is below zero nobody can pledge anything new, pay a purchase or give money
-back. Cash can be recorded, purchases cancelled, and members can give to the fund: that is how
-it comes back above zero.
+Everybody leaves by themselves, when they like; to remove somebody the admins vote. What to do first, and
+where the money that is left goes, is in [Leaving or being removed](leaving.md).
 
 ## When somebody no longer answers {#silence}
 
@@ -137,6 +105,9 @@ in **Money**. In **Group**, under **Members**, a member opens the name of whoeve
 themselves included, and presses **Propose as the new admin**. The others press **Approve** in
 **Proposals**: at least half of the active members are needed, and then the days chosen go by.
 Anything an admin does in the group in the meantime cancels the choice.
+
+If a purchase needs everybody, a silent admin stops every purchase until the days of silence are
+over: with 14 days, for up to two weeks.
 
 A member who has been silent for long first presses **Be counted again**, and can then be proposed.
 

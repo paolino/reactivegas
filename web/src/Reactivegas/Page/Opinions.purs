@@ -20,11 +20,13 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
+import Data.Tuple (Tuple(..))
 import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Entry, Known, ProducerRecord, View, buyOf, plain, producerCalled)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, explain, field, folded, line, lines, listed, longField, note, row, slot, strong, strongKeyed, them, typed)
 import Reactivegas.Page.Offers (offerLine, writeOffer)
+import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), State, money)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Still as Still
@@ -78,7 +80,12 @@ knownCard c k = card (producerCalled v k.producer)
       let
         open = Array.filter (\p -> maybe false (\b -> b.producer == k.producer) (buyOf v p.purchase)) v.money.purchases
       in
-        [ note (if Array.null open then w.supply.notBuying else w.supply.buying (String.joinWith ", " (map _.purchase open))) ]
+        if not (Array.null open) then [ note (w.supply.buying (String.joinWith ", " (map _.purchase open))) ]
+        else if admin then
+          [ note w.supply.notBuyingYet
+          , row [ button st (Begin Purchases [ "open" ] [ Tuple "purchase-producer" k.producer ]) w.supply.buyFrom ]
+          ]
+        else [ note w.supply.notBuying ]
   , slot (if me == "" then [] else [ writeOffer c k.producer ])
   , slot (statements c { t: "producer", name: Just k.producer })
   , slot
@@ -143,7 +150,7 @@ thinking c k own =
   -- what one had said is there to be changed
   shown = st { inputs = Object.insert key why st.inputs }
   why = fromMaybe (maybe "" _.why own) (Object.lookup key st.inputs)
-  says yes = SignWritten [ key ] _.opinions.thought (bare' (Just yes) (Just (String.trim why)))
+  says yes = SignWritten [ key ] (\x -> x.opinions.thought yes) (bare' (Just yes) (Just (String.trim why)))
   bare' wouldBuy reason = money (bare (encodeJson { t: "think", producer: k.producer, wouldBuy, why: reason }))
 
 -- | The change proposed, which the admins vote on.

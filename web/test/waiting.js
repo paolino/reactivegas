@@ -209,8 +209,8 @@ async (page, flood, people, T) => {
   });
   const mine = ivo.id.slice(0, 10);
   const remove = async (gone) => {
-    const line = card(anna, T.members.title).locator("details").filter({ hasText: gone });
-    if ((await line.getAttribute("open")) === null) await line.locator("summary").click();
+    const line = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: gone });
+    if ((await line.getAttribute("open")) === null) await line.locator("> summary").click();
     await line.getByRole("button", { name: T.members.remove, exact: true }).click();
     await idle(anna);
     const yes = card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true });

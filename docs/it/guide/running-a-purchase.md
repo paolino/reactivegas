@@ -36,7 +36,7 @@ può chiedere ancora, oppure chiudere l'acquisto: tutti i soldi tornano indietro
 ## Accettare gli ordini {#accepting}
 
 Accanto ad **Accetta** e **Rifiuta** c'è che cosa prende ognuno. Il tuo ordine non aspetta
-nessuno: è accettato appena lo firmi.
+nessuno: è accettato appena lo fai.
 
 Finché un ordine aspetta, non puoi pagare né annullare. Se rifiuti, i soldi tornano a chi
 aveva ordinato, che lo viene a sapere e può ordinare di nuovo. Un ordine accettato lo può
@@ -82,7 +82,7 @@ Quando conosci il conto, apri l'acquisto e premi **Paga, e scrivi quanto è cost
 parte**. C'è un campo per ogni membro che ha ordinato, e sotto che cosa prende:
 
 - se tutto è costato come previsto, un pulsante scrive tutte le cifre intere;
-- se no, apri **Qualcosa è costato più o meno di quanto dice l'offerta**, scrivi il prezzo
+- se no, apri **È costato più o meno di quanto dice l'offerta? Scrivi i prezzi veri**, scrivi il prezzo
   vero di quello che è cambiato e premi **Calcola le parti**;
 - scrivi 0 per chi non ha avuto niente.
 

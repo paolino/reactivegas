@@ -412,7 +412,7 @@ async (page, people, T, folder) => {
   await said(anna, S.stopped);
   await again(carla);
   await open(carla, S.yourOrder);
-  await shows(carla, title, S.ordersClosed);
+  await shows(carla, title, S.ordersClosed(short(anna)));
   check((await carla.p.locator(`[name=${JSON.stringify(of(`take ${title}`, "1204"))}]`).count()) === 0, "a closed order can be written");
   // who has no order is offered nothing that does nothing
   await absent(anna, S.order, "ordering is offered when no orders are taken");

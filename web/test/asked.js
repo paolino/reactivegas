@@ -62,8 +62,8 @@ async (page, [old, fresh, further, rescue], people, T) => {
     if (await asked(w).count()) await press(w, T.elsewhere.questionTitle, T.elsewhere.goOn);
   };
   const propose = async (by, who) => {
-    const row = card(by, T.members.title).locator("details").filter({ has: by.p.locator("code", { hasText: who.id }) });
-    await row.locator("summary").click();
+    const row = card(by, T.members.title).locator("details:has(> summary .who)").filter({ has: by.p.locator("code", { hasText: who.id }) });
+    await row.locator("> summary").click();
     await row.getByRole("button", { name: T.members.grant, exact: true }).click();
     await idle(by);
   };

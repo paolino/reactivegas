@@ -24,7 +24,8 @@ flowchart LR
    comes to, while people are still ordering. Only after a yes does the one who opened
    it pay the producer.
 4. **You collect.** The goods are handed over in person. What you did not spend is
-   still yours, for the next time or to have back.
+   still yours, for the next time or to have back: an admin gives it to you in cash,
+   and if you leave the group you ask for it first.
 
 Reactivegas moves no money itself: cash goes from hand to hand, and the page says at
 every moment who holds how much, and for whom.
@@ -51,7 +52,7 @@ every moment who holds how much, and for whom.
 - **You want a group of your own:** [start a group](guide/start-a-group.md).
 - **You are in a group already:** [the page, screen by screen](guide/the-page.md),
   [buying together](guide/buying.md), [money](guide/money.md),
-  [how the group decides](guide/decisions.md).
+  [how the group decides](guide/decisions.md), [leaving](guide/leaving.md).
 - **You changed phone, or lost it:** [your identity and your
   keys](guide/identity.md).
 - **Something was refused, or a word is not clear:** [when the answer is

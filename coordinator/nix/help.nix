@@ -14,6 +14,7 @@ let
     "guide/money"
     "guide/identity"
     "guide/decisions"
+    "guide/leaving"
     "guide/when-refused"
     "guide/words"
     "guide/server"

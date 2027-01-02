@@ -77,7 +77,7 @@ L'ultima schermata dice a parole che cosa hai scelto. Sotto il pulsante, **Se tu
 i responsabili smettono di firmare** dice quanto tempo hanno poi i membri per
 approvare un'elezione (vedi [Quando qualcuno non risponde più](decisions.md#silence)).
 Se le risposte non lasciassero tempo per farne una, la pagina lo dice senza che tu
-lo chieda. Premi **Crea il gruppo**.
+lo chieda: puoi tenerle lo stesso, e cambiarle più tardi. Premi **Crea il gruppo**.
 
 La pagina dice che il gruppo è creato. Ora invita gli altri (vedi [Far entrare le persone](#bring-in)).
 

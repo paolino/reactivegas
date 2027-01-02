@@ -127,4 +127,5 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-One can order also while the admins vote, and after they said yes.
+One can order also while the admins vote, and after they said yes: in the purchase open
+**Your order**, which an admin finds below the voting buttons.

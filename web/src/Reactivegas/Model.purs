@@ -60,6 +60,7 @@ module Reactivegas.Model
   , overTime
   , commonFund
   , talkKey
+  , wishKey
   , talkedOf
   , unread
   , buyOf
@@ -123,6 +124,8 @@ type Proposal =
   , mayApprove :: Boolean
   -- | Those who are there whose approval would be
   , awaited :: Array String
+  -- | How many more of them it needs
+  , needs :: Int
   -- | It is about the reader, who has no say in it
   , othersDecide :: Boolean
   -- | Why it can change nothing any more
@@ -697,6 +700,10 @@ commonFund = "comune"
 -- | What was written about a purchase, oldest first.
 talkedOf :: View -> String -> Int -> Array Statement
 talkedOf v name time = Array.filter (\s -> s.about == { t: "purchase", name: Just name, time: Just time }) v.supply.statements
+
+-- | What the browser remembers when a purchase the reader asked for is opened.
+wishKey :: String -> Int -> String
+wishKey name time = "wish " <> talkKey name time
 
 talkKey :: String -> Int -> String
 talkKey name time = show time <> " " <> name

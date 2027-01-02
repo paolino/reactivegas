@@ -636,6 +636,7 @@ main = hspec $ do
             says w "bruno" ["group", "approve", third] "Approved."
             says w "anna" ["group", "make-admin", "dora"] "Proposed."
             says w "anna" ["group", "show"] "Waits for the approval of carla, bruno."
+            says w "anna" ["group", "show"] "Needs 2 more approvals."
             says w "bruno" ["group", "show"] "Waits for your approval and that of carla."
 
         it "lets whoever proposed withdraw it, also when approved, and nobody else" $ withServer $ \w -> do

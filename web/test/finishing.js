@@ -13,7 +13,7 @@ async (page, past, loader, sweeping, people, T) => {
   };
   const said = async (w, text) => w.p.getByRole("status").getByText(text).waitFor({ timeout: 5000 });
 
-    const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
+    const row = (w, id) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator("code", { hasText: id }) });
   const balance = (w) => card(w, T.account.title).locator(".big").innerText();
   const fund = (w) => card(w, T.fund.title).locator(".big").innerText();
   const check = (ok, what) => {
@@ -108,7 +108,7 @@ async (page, past, loader, sweeping, people, T) => {
   same(await fund(elio), T.amount(0), "the fund after the first share");
 
   await again(dina);
-  await row(dina, elio.id).locator("summary").click();
+  await row(dina, elio.id).locator("> summary").click();
   await press(dina, row(dina, elio.id), T.members.grant);
   await press(dina, card(dina, T.proposals.title), T.proposals.approve);
   await again(elio);
@@ -143,7 +143,7 @@ async (page, past, loader, sweeping, people, T) => {
   };
   const approve = (w) => card(w, T.proposals.title).getByRole("button", { name: T.proposals.approve });
   await here(bea);
-  await row(bea, bea.id).locator("summary").click();
+  await row(bea, bea.id).locator("> summary").click();
   await press(bea, row(bea, bea.id), T.members.elect);
   same(await approve(bea).count(), 1, "Approve, with nobody else there");
   // signing makes the signer present: a silent member can put themselves
@@ -154,7 +154,7 @@ async (page, past, loader, sweeping, people, T) => {
     await idle(w);
   };
   await look(ciro);
-  await row(ciro, ciro.id).locator("summary").click();
+  await row(ciro, ciro.id).locator("> summary").click();
   same(await row(ciro, ciro.id).getByRole("button", { name: T.members.elect }).count(), 1, "a silent member proposing themselves");
   await look(dora);
   same(await card(dora, T.members.title).locator("button", { hasText: T.members.elect }).count(), 0, "a silent admin offered an election");

@@ -41,7 +41,7 @@ const change = (t, member) => ({ t: "group", mutation: just({ t, member: member 
 const because = (why, who) => ({ why, who: just(who) });
 // each said of the reader, and of somebody else
 const either = [reader, bruno];
-const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], othersDecide: n === 0, moot, noElection: n === 8 });
+const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], needs: 1 + n % 2, othersDecide: n === 0, moot, noElection: n === 8 });
 const proposals = [
   change("remove", reader), change("remove", bruno), change("revoke", reader), change("revoke", bruno),
   change("grant", reader), change("grant", carla), change("elect", reader), change("elect", carla),
@@ -199,7 +199,7 @@ const every = (words, at = "") => Object.entries(words).flatMap(([k, v]) =>
 const read = (html, texts, stills, answers) => {
   if (Array.isArray(html)) return html.forEach((h) => read(h, texts, stills, answers));
   const kind = html.constructor.name;
-  if (kind === "Text") return texts.push(html.value0);
+  if (kind === "Text") return texts.push(html.value0.replace(/\u00a0/g, " "));
   assert.ok(kind === "Elem" || kind === "Keyed", "the page holds a " + kind);
   for (const prop of html.value2) {
     if (prop.constructor.name === "Handler") {
@@ -293,6 +293,8 @@ const worlds = [
 // when all that does not count is the reader's, there is nobody else to ask
 worlds.push({ ...worlds[0], name: "only the reader's actions do not count", view: { ...view, notCounted: [view.notCounted.find((n) => n.by === reader)] },
   holds: (t) => /who signed them|chi le ha firmate/.test(t) });
+// admins whose role ends with no cash and no purchase of theirs
+worlds.push({ ...worlds[0], name: "admins who hold nothing", departures: [Object.fromEntries([reader, bruno].map((who) => [who, { account: 100, cash: 0, purchases: [], pledged: [] }]))] });
 // a server that lost actions, the group that waits without them, and the group the
 // admins brought without them, once they are asked
 const gone = just({ count: 2, keys: [], since: 999000, signed: nothing });

@@ -278,6 +278,11 @@ spec = describe "a group read by its members" $ do
             refused = signs anna (RefusePledge (idOf bruno) "oats") oats
         fmap pledgesChanged (changed bruno refused) `shouldBe` Right [PledgeChange "oats" (idOf anna) 5 0 True]
         fmap pledgesChanged (changed anna refused) `shouldBe` Right []
+        -- what they sign elsewhere does not hide it, a new pledge there does
+        let elsewhere = signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") refused)
+        fmap pledgesChanged (changed bruno elsewhere) `shouldBe` Right [PledgeChange "oats" (idOf anna) 5 0 True]
+        fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "oats" 4) elsewhere)) `shouldBe` Right []
+        fmap pledgesChanged (changed bruno (signs anna (FailPurchase "oats") elsewhere)) `shouldBe` Right []
         -- who left meanwhile and came back is told of nothing older: that
         -- money went to the common fund
         let gone = signs anna (RefusePledge (idOf bruno) "oats") (put bruno Leave oats)

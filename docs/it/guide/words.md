@@ -25,4 +25,5 @@ gruppo, non di un membro.
 | raccolta | collecting pledges | il tempo in cui un acquisto raccoglie gli impegni |
 | cassa comune | common fund | i soldi del gruppo nel suo insieme |
 | proposta | proposal | un cambiamento che i responsabili devono approvare |
+| confermare quello che vedi | countersign | quando entri, o la chiave del gruppo cambia, i responsabili confermano con la loro firma che ti hanno dato i conti veri; la pagina dice quanti l'hanno fatto, e tu non devi fare niente |
 

@@ -11,10 +11,10 @@ async (page, people, T) => {
   };
   const same = (got, want, what) => check(JSON.stringify(got) === JSON.stringify(want), what + ": " + JSON.stringify(got) + " instead of " + JSON.stringify(want));
   const signed = (cents) => (cents > 0 ? "+" : "") + T.amount(cents);
-    const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+    const row = (w, name) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator(".who", { hasText: name }) });
   const call = async (w, who, name) => {
     const r = row(w, who.id.slice(0, 10));
-    await r.locator("summary").click();
+    await r.locator("> summary").click();
     await r.locator("input").fill(name);
     await r.getByRole("button", { name: T.members.save, exact: true }).click();
     await row(w, name).waitFor();
@@ -78,7 +78,7 @@ async (page, people, T) => {
   await again(anna);
   // carla's line may still be open from when the name was given
   const gone = row(anna, "carla");
-  if ((await gone.getAttribute("open")) === null) await gone.locator("summary").click();
+  if ((await gone.getAttribute("open")) === null) await gone.locator("> summary").click();
   await gone.getByRole("button", { name: T.members.remove, exact: true }).click();
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);

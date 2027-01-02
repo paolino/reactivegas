@@ -35,7 +35,7 @@ type Words =
   , why :: String
   , yes :: String
   , no :: String
-  , thought :: String
+  , thought :: Boolean -> String
   , yours :: String
   , unsay :: String
   , unsaid :: String
@@ -99,7 +99,7 @@ en =
   , why: "Why"
   , yes: "Say you would buy"
   , no: "Say you would rather not"
-  , thought: "You said what you think."
+  , thought: \yes -> if yes then "You said that you would buy from this producer." else "You said that you would not buy from this producer."
   , yours: "Change or take back what you said"
   , unsay: "Take it back"
   , unsaid: "You took back what you had said."
@@ -161,7 +161,7 @@ it =
   , why: "Perché"
   , yes: "Di' che compreresti"
   , no: "Di' che preferiresti di no"
-  , thought: "Hai detto cosa ne pensi."
+  , thought: \yes -> if yes then "Hai detto che compreresti da questo produttore." else "Hai detto che non compreresti da questo produttore."
   , yours: "Cambia o ritira quello che hai detto"
   , unsay: "Ritira quello che hai detto"
   , unsaid: "Hai ritirato quello che avevi detto."

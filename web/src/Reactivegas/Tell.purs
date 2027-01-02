@@ -110,12 +110,12 @@ moot w names reader reason = case reason.why of
 
 -- | What became of a proposal that ended without effect, and why, to this
 -- | reader.
-stopped :: Words -> Names -> String -> Stopped -> String
-stopped w names reader s =
+stopped :: (Settings -> Array String) -> Words -> Names -> String -> Stopped -> String
+stopped ruled w names reader s =
   if s.pointless then w.proposals.nothingChanged what because
   else w.proposals.stopped what (them w (called names) reader s.proposer) because
   where
-  what = change w names reader s.change
+  what = changeFrom ruled w names reader s.change
   who = called names (fromMaybe "" s.who)
   yours = s.who == Just reader
   because = case s.why of

@@ -122,7 +122,12 @@ async (page, people, T) => {
   // of the same group one is enough, and what cannot be read says no less
   await deliver(JSON.stringify({ group: id }));
   await deliver("?");
-  await wait(async () => (await shown()).length === 2, "two for the same group, or none for what is not understood");
+  // the browser can lose one that arrives while it shows another: sent again, it takes the place of itself
+  await wait(async () => {
+    if ((await shown()).length === 2) return true;
+    await deliver("?");
+    return false;
+  }, "two for the same group, or none for what is not understood");
   check((await shown()).some(([title]) => title === T.alerts.waits), "what is not understood is not said in the reader's words");
 
   // It holds after the page is opened again, and ends where it began

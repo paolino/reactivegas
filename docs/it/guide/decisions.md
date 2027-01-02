@@ -4,7 +4,7 @@
 - [Come si nomina un responsabile, o si revoca?](#admins)
 - [Come si aggiunge o si toglie un membro?](#members)
 - [Come si cambiano le regole?](#rules)
-- [Come me ne vado?](#leaving)
+- [Come me ne vado?](leaving.md)
 - [Un responsabile non risponde più: che si fa?](#silence)
 
 Chi decide che cosa:
@@ -19,7 +19,7 @@ Chi decide che cosa:
 ## Votare un acquisto {#votes}
 
 Votano i responsabili, e anche chi ha aperto l'acquisto è uno di loro. Quando un acquisto aspetta il tuo voto, la pagina lo mostra fra le cose
-che aspettano te: aprilo e premi **Sì** o **No**. Puoi cambiare risposta finché il voto è
+che aspettano te: aprilo e premi **Vota sì** o **Vota no**. Puoi cambiare risposta finché il voto è
 aperto.
 
 Il voto si chiude appena i sì bastano, anche se non hanno votato tutti: se non trovi
@@ -55,8 +55,9 @@ nessuno risponde resta aperta.
 Per aggiungere basta un responsabile: [come si invita](start-a-group.md#bring-in) è spiegato a parte.
 
 Per togliere, un responsabile apre il nome della persona in **Membri**, sotto **Gruppo**, e preme
-**Proponi di toglierlo**. Gli altri responsabili rispondono in **Proposte**. Prima che approvino,
-la proposta dice che cosa succede ai soldi e agli acquisti di quella persona.
+**Proponi di toglierlo**. Lì sotto, **Che cosa cambia se viene tolto** dice che cosa succede ai soldi
+e agli acquisti di quella persona. Gli altri responsabili rispondono in **Proposte**, dove lo
+rileggono prima di approvare.
 
 ## Cambiare le regole {#rules}
 
@@ -84,41 +85,8 @@ poi le hanno già.
 
 ## Andarsene o essere tolti {#leaving}
 
-**Prima di andartene:**
-
-1. Togli i tuoi ordini. Se gli ordini sono chiusi, chiedi a chi ha aperto l'acquisto di
-   riaprirli per il tempo che ti serve.
-2. Chiedi a un responsabile di ridarti i contanti, e aspetta che li registri: il tuo conto
-   deve segnare 0,00 €.
-3. Se qualcosa che hai già pagato deve ancora arrivare, decidi con gli altri chi lo ritira: da
-   fuori non vedi più il gruppo.
-4. In **Tu**, apri **Tu in questo gruppo** e premi **Lascia il gruppo**. La pagina dice
-   prima che cosa succede ai tuoi soldi, e poi chiede conferma.
-
-Chi è responsabile consegna prima a un altro responsabile i contanti che tiene, e chi li riceve li
-registra. Poi paga gli acquisti che ha aperto: quelli non pagati, quando esce, sono annullati, e gli
-impegni tornano sui conti.
-
-Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dopo. Quello che
-era scritto prima lo poteva leggere, e può averlo tenuto.
-
-**Se restano soldi:**
-
-- Quello che resta sul conto passa alla cassa comune.
-- Un impegno in un acquisto aperto resta in quell'acquisto. Se torna indietro, perché
-  l'acquisto è annullato o costa meno, va alla cassa comune; a chi nel frattempo è tornato
-  membro va sul suo conto.
-- Quando qualcuno smette di essere responsabile, gli acquisti che ha aperto sono annullati,
-  con gli impegni restituiti, e i contanti che tiene ancora sono tolti dalla cassa comune.
-  Un altro responsabile li prende in consegna prima, in **Contanti tra responsabili**.
-- Chi ha pagato di tasca sua per il gruppo si faccia dare prima i contanti da un altro
-  responsabile: altrimenti quel credito resta alla cassa comune.
-- Se chi non è più responsabile consegna i contanti più tardi, il responsabile che li riceve
-  li registra sul conto di un membro, e quel membro preme **Dai alla cassa comune**.
-
-Finché la cassa comune è sotto zero non si prendono impegni nuovi, non si pagano acquisti e
-non si restituiscono soldi. Si registrano contanti, si annullano acquisti e si dà alla cassa
-comune: è così che torna sopra zero.
+Ognuno se ne va da sé, quando vuole; per togliere qualcuno votano i responsabili. Che cosa fare prima, e
+dove vanno i soldi che restano, è in [Andarsene o essere tolti](leaving.md).
 
 ## Quando qualcuno non risponde più {#silence}
 
@@ -140,6 +108,9 @@ ognuno in **Soldi**. In **Gruppo**, sotto **Membri**, un membro apre il nome di 
 anche il suo, e preme **Proponi come nuovo responsabile**. Gli altri premono **Approva** in
 **Proposte**: ne serve almeno metà dei membri attivi, e poi si aspettano i giorni scelti.
 Qualunque cosa un responsabile faccia nel gruppo nel frattempo annulla la scelta.
+
+Se per un acquisto servono tutti, un responsabile che tace ferma ogni acquisto fino alla fine dei
+giorni del silenzio: con 14 giorni, fino a due settimane.
 
 Un membro che è stato zitto a lungo preme prima **Torna a contare**, poi può essere proposto.
 

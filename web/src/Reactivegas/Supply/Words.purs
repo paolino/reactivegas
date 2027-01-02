@@ -82,6 +82,7 @@ type Words =
   , offerLeast :: String
   , offerBoxes :: String
   , termsUntaxed :: String
+  , beforeVat :: String
   , byHand :: String
   -- | Before the first thing is written: where the rest goes
   , byHandFirst :: String
@@ -137,7 +138,7 @@ type Words =
   , from :: String -> String
   , fromBy :: String -> String -> String
   , answers :: String -> String
-  , ordersClosed :: String
+  , ordersClosed :: String -> String
   , ordersClosedByYou :: String
   , yourOrder :: String
   , chooseGoods :: String
@@ -148,6 +149,7 @@ type Words =
   , total :: String -> String
   , besides :: String -> String
   , canPledge :: String -> String
+  , canPledgeMore :: String -> String -> String -> String
   , orderAndPledge :: String -> String
   , orderAndChange :: String -> String
   , orderOnly :: String
@@ -155,6 +157,7 @@ type Words =
   , orderPledges :: String
   -- of a purchase about to be opened, from a producer with no offer
   , withoutOffer :: String
+  , askWithoutOffer :: String
   , cannotOrder :: String -> String -> String
   , moreCash :: String
   , moreCashAdmin :: String
@@ -220,6 +223,8 @@ type Words =
   , dearer :: String
   , buying :: String -> String
   , notBuying :: String
+  , notBuyingYet :: String
+  , buyFrom :: String
   , saidGroupWhy :: String
   , nobodyOrdered :: String
   , whoOrdered :: String -> String -> String
@@ -343,9 +348,10 @@ en =
   , offerFree: "Free delivery from, without tax"
   , offerLeast: "Least order, without tax"
   , offerBoxes: "Least number of boxes"
+  , beforeVat: " without tax"
   , termsUntaxed: "If you don't know what it is without VAT, write the figure you have: these tell who buys how much is missing, and stop no order."
   , byHand: "Write it by hand"
-  , byHandFirst: "Start with one thing. Then you can write the others, the days, the delivery and the least order."
+  , byHandFirst: "Name the offer, and start with one thing. Then you can write the others, the days, the delivery and the least order."
   , goodTitle: "What it is"
   , goodPrice: "Price"
   , goodPer: "The price is for"
@@ -397,7 +403,7 @@ en =
   , fromBy: \producer offer -> "From " <> producer <> ", by the offer " <> offer <> "."
   , answers: \request -> "For the request " <> request <> "."
   , ordersClosedByYou: "You closed the orders. In All the orders you can take them again, until you have paid."
-  , ordersClosed: "The orders are closed: whoever opened the purchase closed them, and can take them again until it is paid."
+  , ordersClosed: \buyer -> buyer <> " closed the orders. If you still want to order, ask " <> buyer <> " to take them again: one can until it is paid."
   , yourOrder: "Your order"
   , chooseGoods: "Choose what you want"
   , find: "Find by name"
@@ -406,11 +412,13 @@ en =
   , quantity: "Quantity"
   , total: \amount -> "It comes to " <> amount <> "."
   , besides: \amount -> "Delivery is not in it: it costs " <> amount <> " without tax for the whole purchase, to share among those who order."
+  , canPledgeMore: \here left most -> "You have " <> here <> " pledged here and " <> left <> " still on your account: this order can come to " <> most <> " in all."
   , canPledge: \amount -> "With the money you have, this order can come to " <> amount <> " in all."
   , orderAndPledge: \amount -> "Order and pledge " <> amount
   , orderAndChange: \amount -> "Change the order: pledge " <> amount <> " in all"
   , orderOnly: "Order without pledging"
   , orderPledges: "When you order you pledge the money at once: you cannot order more than your account holds."
+  , askWithoutOffer: "There is no offer from this producer here yet: say in your own words what you want and how much. With an offer, the things to choose from show here with their prices."
   , withoutOffer: "This producer has no offer here: each one will write how much money to put in, not what they want. To order from a list, add the offer first: it cannot be added to a purchase that is open."
   , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> "."
   , moreCash: "Order less, or first give an admin more cash for your account. Given already? Wait until they record it: what you wrote here stays."
@@ -476,6 +484,8 @@ en =
   , dearer: "A part cannot come to more than was pledged for it, and an order pledges the prices of its offer. If prices went up, write here what was pledged and settle the difference by hand with who ordered; or cancel, and open the purchase again with an offer at the new prices."
   , buying: \names -> "Open purchases: " <> names <> "."
   , notBuying: "No purchase from this producer is open. An admin opens one, in Purchases."
+  , notBuyingYet: "No purchase from this producer is open."
+  , buyFrom: "Open a purchase from this producer"
   , saidGroupWhy: "messages for the whole group"
   , nobodyOrdered: "Nobody has ordered yet."
   , whoOrdered: \name amount -> name <> ": " <> amount
@@ -597,9 +607,10 @@ it =
   , offerFree: "Trasporto gratis da, senza IVA"
   , offerLeast: "Ordine minimo, senza IVA"
   , offerBoxes: "Numero minimo di cartoni"
+  , beforeVat: " senza IVA"
   , termsUntaxed: "Se non sai quanto è senza IVA, scrivi la cifra che hai: queste cifre servono a chi compra per sapere quanto manca, e non fermano nessun ordine."
   , byHand: "Scrivila a mano"
-  , byHandFirst: "Comincia da una cosa. Poi puoi scrivere le altre, i giorni, il trasporto e l'ordine minimo."
+  , byHandFirst: "Dai un nome all'offerta e comincia da una cosa. Poi puoi scrivere le altre, i giorni, il trasporto e l'ordine minimo."
   , goodTitle: "Che cos'è"
   , goodPrice: "Prezzo"
   , goodPer: "Il prezzo è per"
@@ -651,7 +662,7 @@ it =
   , fromBy: \producer offer -> "Da " <> producer <> ", con l'offerta " <> offer <> "."
   , answers: \request -> "Per la richiesta " <> request <> "."
   , ordersClosedByYou: "Hai chiuso gli ordini. In Tutti gli ordini puoi riaprirli, finché non hai pagato."
-  , ordersClosed: "Gli ordini sono chiusi: li ha chiusi chi ha aperto l'acquisto, e può riaprirli finché non è pagato."
+  , ordersClosed: \buyer -> buyer <> " ha chiuso gli ordini. Se vuoi ancora ordinare, chiedi a " <> buyer <> " di riaprirli: si può finché non è pagato."
   , yourOrder: "Il tuo ordine"
   , chooseGoods: "Scegli cosa vuoi"
   , find: "Cerca per nome"
@@ -660,11 +671,13 @@ it =
   , quantity: "Quantità"
   , total: \amount -> "Fanno " <> amount <> "."
   , besides: \amount -> "Il trasporto non c'è: costa " <> amount <> " senza IVA per tutto l'acquisto, da dividere fra chi ordina."
+  , canPledgeMore: \here left most -> "Hai già impegnato qui " <> here <> " e sul conto ti restano " <> left <> ": questo ordine può arrivare a " <> most <> " in tutto."
   , canPledge: \amount -> "Con i soldi che hai questo ordine può arrivare a " <> amount <> " in tutto."
   , orderAndPledge: \amount -> "Ordina e impegna " <> amount
   , orderAndChange: \amount -> "Cambia l'ordine: impegni " <> amount <> " in tutto"
   , orderOnly: "Ordina senza impegnare"
   , orderPledges: "Quando ordini impegni subito i soldi: non puoi ordinare più di quello che hai sul conto."
+  , askWithoutOffer: "Di questo produttore non c'è ancora un'offerta: scrivi con parole tue che cosa vuoi e quanto. Quando l'offerta c'è, qui compaiono le cose da scegliere con il prezzo."
   , withoutOffer: "Questo produttore non ha un'offerta qui: ognuno scriverà quanti soldi mettere, non che cosa vuole. Per ordinare da un elenco, aggiungi prima l'offerta: a un acquisto già aperto non si può aggiungere."
   , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> "."
   , moreCash: "Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto. Li hai già dati? Aspetta che li registri: quello che hai scritto qui resta."
@@ -730,6 +743,8 @@ it =
   , dearer: "Una parte non può costare più di quanto impegnato, e un ordine impegna i prezzi della sua offerta. Se i prezzi sono saliti, scrivi qui quanto era impegnato e regola a mano la differenza con chi ha ordinato; oppure annulla, e riapri l'acquisto con un'offerta ai prezzi nuovi."
   , buying: \names -> "Acquisti aperti: " <> names <> "."
   , notBuying: "Nessun acquisto aperto da questo produttore. Lo apre un responsabile, in Acquisti."
+  , notBuyingYet: "Nessun acquisto aperto da questo produttore."
+  , buyFrom: "Apri un acquisto da questo produttore"
   , saidGroupWhy: "messaggi per tutto il gruppo"
   , nobodyOrdered: "Ancora nessuno ha ordinato."
   , whoOrdered: \name amount -> name <> ": " <> amount

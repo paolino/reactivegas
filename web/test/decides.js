@@ -23,14 +23,16 @@ async (page, past, cli, people, T, E) => {
     if (!ok) throw new Error(what);
   };
   const none = async (locator, what) => check((await locator.count()) === 0, what + " is there");
-  const has = (text, want) => check(text.includes(want), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
+  // a figure and its sign are kept together on the page
+  const plain = (text) => text.replace(/\u00a0/g, " ");
+  const has = (text, want) => check(plain(text).includes(plain(want)), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
   // what a sentence says around the part that varies
   const around = (sentence) => sentence("§").split("§");
   const id = (w) => (typeof w === "string" ? w : w.id).slice(0, 10);
   const last = (text) => text.trim().split("\n").pop();
   const row = async (w, who) => {
-    const found = card(w, T.members.title).locator("details").filter({ hasText: who.id });
-    if ((await found.getAttribute("open")) === null) await found.locator("summary").click();
+    const found = card(w, T.members.title).locator("details:has(> summary .who)").filter({ hasText: who.id });
+    if ((await found.getAttribute("open")) === null) await found.locator("> summary").click();
     return found;
   };
   const propose = async (admin, who, what) => {
@@ -190,7 +192,7 @@ async (page, past, cli, people, T, E) => {
     proposal(anna, T.proposals.removeYou).getByText(T.proposals.aboutYou).waitFor(short));
   await follow(bruno, oil);
   await must("a proposal says it waits for the admin concerned", () =>
-    proposal(bruno, removal).getByText(T.proposals.waitsFor(id(hugo)), { exact: true }).waitFor(short));
+    proposal(bruno, removal).getByText(T.proposals.waitsFor(1)(id(hugo)), { exact: true }).waitFor(short));
   await propose(bruno, hugo, T.members.revoke);
   const shown = await cli(hugo.home, "group", "show");
   await must("the command line does not tell the admin concerned that the others decide", async () =>
@@ -341,7 +343,7 @@ async (page, past, cli, people, T, E) => {
   await must("a choice that takes effect later also says it waits for somebody", async () => {
     const said = await proposal(member, T.proposals.electYou).innerText();
     has(said, around(T.proposals.takesEffect)[1]);
-    check(!said.includes(around(T.proposals.waitsFor)[0]), "it says: " + said.replace(/\n/g, " | "));
+    check(!said.includes(T.proposals.waitsFor(1)("").slice(0, 12)), "it says: " + said.replace(/\n/g, " | "));
   });
   await follow(early, `${url}#group=${hushed}`);
   await press(early, T.account.presentTitle, T.account.present);

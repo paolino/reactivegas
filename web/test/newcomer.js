@@ -14,7 +14,7 @@ async (page, asking, allow, people, T) => {
     try {
       await check();
     } catch (e) {
-      failed.push(what + " (" + String(e.message).split("\n")[0].slice(0, 120) + ")");
+      failed.push(what + " (" + String(e.stack).replace(/\n\s*/g, " ").slice(0, 900) + ")");
     }
   };
   const shows = (w, title, text) => card(w, title).getByText(text, { exact: true }).first().waitFor({ timeout: 8000 });
@@ -159,8 +159,8 @@ async (page, asking, allow, people, T) => {
     shows(anna, T.cash.title, T.account.anotherRecords));
 
   // She makes a second admin: her own proposal waits for her own approval
-  const row = card(anna, T.members.title).locator("details").filter({ hasText: bruno.id });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: bruno.id });
+  await row.locator("> summary").click();
   await row.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(anna);
   await must("nothing says her own approval counts", () => shows(anna, T.proposals.title, T.proposals.yoursCounts));
@@ -264,8 +264,8 @@ async (page, asking, allow, people, T) => {
       card(carla, T.groups.title).getByText(standing, { exact: true }).waitFor({ timeout: 8000 });
     await carla.p.reload();
     await listed(T.groups.member);
-    const theirs = card(anna, T.members.title).locator("details").filter({ hasText: carla.id.slice(0, 10) });
-    await theirs.locator("summary").click();
+    const theirs = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: carla.id.slice(0, 10) });
+    await theirs.locator("> summary").click();
     await theirs.getByRole("button", { name: T.members.remove, exact: true }).click();
     await idle(anna);
     // the other admin's yes is what is waited for
@@ -383,9 +383,9 @@ async (page, asking, allow, people, T) => {
   const hugo = await person("hugo");
   await add(gia, await ask(hugo, theirs), T.adding.noIntroduction);
   await admitted(hugo);
-  const hugos = card(gia, T.members.title).locator("details").filter({ hasText: hugo.id });
+  const hugos = card(gia, T.members.title).locator("details:has(> summary .who)").filter({ hasText: hugo.id });
   await again(gia);
-  await hugos.locator("summary").click();
+  await hugos.locator("> summary").click();
   await hugos.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(gia);
   await press(gia, T.proposals.title, T.proposals.approve);
@@ -420,9 +420,9 @@ async (page, asking, allow, people, T) => {
   const vera = await person("vera");
   await add(phone, await ask(vera, phone.p.url()), T.adding.noIntroduction);
   await admitted(vera);
-  const veras = card(phone, T.members.title).locator("details").filter({ hasText: vera.id });
+  const veras = card(phone, T.members.title).locator("details:has(> summary .who)").filter({ hasText: vera.id });
   await again(phone);
-  await veras.locator("summary").click();
+  await veras.locator("> summary").click();
   await veras.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(phone);
   await press(phone, T.proposals.title, T.proposals.approve);
@@ -517,9 +517,9 @@ async (page, asking, allow, people, T) => {
   const olmo = await visitor("olmo", root + "#group=" + once);
   await add(other, await ask(olmo, root + "#group=" + once), T.adding.noIntroduction);
   await admitted(olmo);
-  const olmos = card(other, T.members.title).locator("details").filter({ hasText: olmo.id });
+  const olmos = card(other, T.members.title).locator("details:has(> summary .who)").filter({ hasText: olmo.id });
   await again(other);
-  await olmos.locator("summary").click();
+  await olmos.locator("> summary").click();
   await olmos.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(other);
   await press(other, T.proposals.title, T.proposals.approve);
@@ -561,9 +561,9 @@ async (page, asking, allow, people, T) => {
   const mina = await visitor("mina", direct);
   await add(lea, await ask(mina, direct), T.adding.noIntroduction);
   await admitted(mina);
-  const minas = card(lea, T.members.title).locator("details").filter({ hasText: mina.id });
+  const minas = card(lea, T.members.title).locator("details:has(> summary .who)").filter({ hasText: mina.id });
   await again(lea);
-  await minas.locator("summary").click();
+  await minas.locator("> summary").click();
   await minas.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(lea);
   await press(lea, T.proposals.title, T.proposals.approve);

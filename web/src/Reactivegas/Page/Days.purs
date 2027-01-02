@@ -5,6 +5,7 @@ module Reactivegas.Page.Days
   ( arriving
   , askArrival
   , askLast
+  , closedBy
   , closedWhy
   , dayPast
   , daysOf
@@ -158,7 +159,7 @@ dayPast b = maybe false (not <<< toCome) b.closes
 -- | Why nobody orders any more in an open purchase, if so.
 closedWhy :: Card -> Buy -> Maybe String
 closedWhy c b =
-  if not b.taking && isJust b.offer then Just w.supply.ordersClosed
+  if not b.taking && isJust b.offer then Just (closedBy c b)
   else b.closes >>= \t ->
       if toCome t then Nothing
       else Just ((if isJust b.offer then w.days.over else w.days.overPledges) (lastDay w.code t) <> " " <> if b.buyer == c.me then w.days.youMove else w.days.buyerMoves (c.name b.buyer))
@@ -172,7 +173,7 @@ daysOf c b = maybe [] last b.closes <> arrival
   w = c.words
   last t
     -- once the orders are closed there is no day left to order until
-    | not b.taking && isJust b.offer = [ note w.supply.ordersClosed ]
+    | not b.taking && isJust b.offer = [ note (closedBy c b) ]
     | toCome t = [ note ((if isJust b.offer then w.days.until else w.days.untilPledges) (lastDay w.code t) (wholeDay t)) ]
     | otherwise = Array.fromFoldable (note <$> closedWhy c (b { taking = true }))
   arrival = case b.arrives of
@@ -224,3 +225,8 @@ moveArrival c b =
       | a.day == b.arrives -> Unwritten _.days.sameArrival
       | otherwise -> ThenOpen (purchaseThing b.purchase "") $ SignWritten [ key ] (if isJust a.day then _.days.arrivalSaid else _.days.arrivalTaken)
           (money (bare (encodeJson { t: "arriveOn", purchase: b.purchase, arrives: a.day })))
+
+-- | That whoever takes care of the purchase closed the orders, and how one can
+-- | still order.
+closedBy :: Card -> Buy -> String
+closedBy c b = if b.buyer == c.reader then c.words.supply.ordersClosedByYou else c.words.supply.ordersClosed (c.name b.buyer)

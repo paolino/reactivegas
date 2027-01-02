@@ -13,6 +13,7 @@ module Reactivegas.Invitation
   , isShort
   , shorten
   , openShort
+  , shortHere
   , Pasted(..)
   , pasted
   , take
@@ -48,6 +49,8 @@ foreign import readImpl
 
 foreign import isShort :: String -> Boolean
 foreign import shortenImpl :: String -> (String -> Effect Unit) -> Effect Unit
+foreign import shortHere :: Effect Boolean
+
 foreign import openShortImpl :: (Boolean -> Effect Unit) -> Effect Unit
 foreign import pastedImpl
   :: String -> Pasted -> Pasted -> (String -> Pasted) -> (Pasted -> Effect Unit) -> Effect Unit

@@ -17,6 +17,7 @@ module Reactivegas.Waiting (
     electionTime,
     electionsStall,
     othersDecide,
+    approvalsMissing,
 ) where
 
 import Control.Applicative ((<|>))
@@ -28,6 +29,9 @@ import KelGroups.Group (
     Proposal (..),
     clockSkew,
     electorate,
+    majority,
+    presentAdmins,
+    presentMembers,
     thresholdOf,
     viewOf,
  )
@@ -140,3 +144,16 @@ othersDecide :: Text -> Group -> Proposal -> Bool
 othersDecide reader g p =
     mutation p `elem` [Remove reader, Revoke reader]
         && reader `notElem` electorate g p
+
+{- | How many more approvals a proposal needs of those who are there. With silent
+admins it then waits the time the group has set; without, it takes effect. The
+proposer's own counts only where nobody else is there.
+-}
+approvalsMissing :: Group -> Proposal -> Int
+approvalsMissing g q = max 0 (majority (length voters) - length (filter counts voters))
+  where
+    there = case mutation q of
+        Elect _ -> presentMembers g
+        _ -> presentAdmins g
+    voters = filter (`elem` there) (electorate g q)
+    counts x = x `elem` approvals q && (x /= proposer q || all (== x) there)

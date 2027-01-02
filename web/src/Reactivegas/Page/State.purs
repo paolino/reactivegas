@@ -201,6 +201,8 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- a short link is being opened
+  , linking :: Boolean
   -- | How many times it was busy, and whether what it does now only reads
   , task :: Int
   , reading :: Boolean
@@ -275,6 +277,8 @@ type Adding =
   , name :: Maybe String
   -- | The name a link gives them, which proves nothing
   , claimed :: Maybe String
+  -- | Whether they were seen out of the group since
+  , out :: Boolean
   }
 
 -- | The group's name and who invites, as the invitation said them, their
@@ -318,6 +322,7 @@ data Action
   -- | Open the link pasted on the first page
   | OpenLink
   | KnowAdmin String
+  | KnowNoAdmin String
   | CopyRequest String
   | CloseGroup
   | Refresh
@@ -325,6 +330,8 @@ data Action
   -- | Look for news; true when time alone may have changed what is shown
   | Notice Boolean
   | GoTo Part
+  -- | The same, to one thing of it, with these written in its fields
+  | Begin Part Part.Thing (Array (Tuple String String))
   -- | Open one thing of the part in view, alone on the screen
   | Open Part.Thing
 

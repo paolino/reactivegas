@@ -31,8 +31,9 @@ place](identity.md). If you run the group, send this page to the people you invi
 
 ## If you cannot get in
 
-- **The page says "Send the request, then wait".** The request has not gone yet: press **Send the
-  request**. If the link was only copied, paste it into a message and send it.
+- **The page says "Send the request, then wait".** If you have not sent it yet, press **Send the
+  request**. If the link was only copied, paste it into a message and send it. If you have
+  sent it already, that is all: wait until somebody adds you.
 - **You sent the request and nothing happens.** An admin has still to add you. You can close
   the page: opening it again, in the same browser, shows that you are waiting, and **Send it
   again** sends the request once more.

@@ -166,14 +166,14 @@ openFile = working do
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
   [ HH.p_ [ HH.text w.join.what ]
-  , row [ strong st CreateIdentity w.join.button ]
-  , note w.join.secret
-  , row [ button st (OpenHelp "index") w.help.what ]
   , folded w.join.invited
       [ explain w.join.openIt
       , field st "invitation-link" w.join.link
       , row [ keyed [ "invitation-link" ] st OpenLink w.join.openLink ]
       ]
+  , row [ strong st CreateIdentity w.join.button ]
+  , note w.join.secret
+  , row [ button st (OpenHelp "index") w.help.what ]
   ]
   where
   w = st.words

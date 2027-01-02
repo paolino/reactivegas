@@ -37,12 +37,12 @@ istruzioni sono una
 [skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
 per gli assistenti che le accettano.
 
-**Scrivila a mano**: una cosa alla volta, poi **Aggiungi**. Il modulo resta aperto per la
+**Scrivila a mano**: il **Nome dell'offerta**, e una cosa alla volta, poi **Aggiungi**. Il modulo resta aperto per la
 prossima. Dopo la prima cosa compaiono anche i giorni, il trasporto e l'ordine minimo.
 
 In tutti e due i casi la pagina mostra l'offerta da controllare: confrontala con il listino, perché
-l'offerta porta il tuo nome. **Togli** leva una cosa, **Ricomincia** le leva tutte. Alla fine scrivi **Nome
-dell'offerta** e premi **Aggiungi l'offerta**: fino ad allora non è salvato niente.
+l'offerta porta il tuo nome. **Togli** leva una cosa, **Ricomincia** le leva tutte. Quando l'offerta
+ha un **Nome dell'offerta**, premi **Aggiungi l'offerta**: fino ad allora non è salvato niente.
 
 Un'offerta non obbliga nessuno, vale per tutti gli acquisti che vuoi e non si può cambiare.
 Se i prezzi cambiano, aggiungine un'altra.

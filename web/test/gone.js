@@ -269,8 +269,15 @@ async (page, server, people, T) => {
   const dora = await person("dora");
   await join(anna, dora);
   const proposes = async (who, name) => {
-    const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: who.id }) });
-    await row.locator("summary").click();
+    const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator("code", { hasText: who.id }) });
+    await row.locator("> summary").click();
+    // what a removal does to their money is read before it is proposed
+    if (name === T.members.remove) {
+      const what = row.locator("details");
+      await what.locator("summary").getByText(T.members.removing, { exact: true }).click();
+      await what.locator("p").first().waitFor();
+      check((await what.locator("p").first().innerText()).length > 20, "it is not said what a removal does");
+    }
     await row.getByRole("button", { name, exact: true }).click();
     await idle(anna);
   };

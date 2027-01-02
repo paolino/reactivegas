@@ -67,7 +67,7 @@ async (page, people, T, folder) => {
   await type(bruno, "think 1", "La farina tiene bene la lievitazione");
   await seen(bruno, "saying what one thinks");
   await press(bruno, "Mulino", O.yes);
-  await said(bruno, O.thought);
+  await said(bruno, O.thought(true));
   await shows(bruno, "Mulino", O.youYes + ". La farina tiene bene la lievitazione");
 
   // Carla begins to write the same one down, and is told that it is there
@@ -85,7 +85,7 @@ async (page, people, T, folder) => {
   await shows(carla, "Mulino", "Farina macinata a pietra");
   await type(carla, "think 1", "Consegna quando vuole");
   await press(carla, "Mulino", O.no);
-  await said(carla, O.thought);
+  await said(carla, O.thought(false));
   await back(carla);
   await shows(carla, S.producers, O.wouldBuy(1) + ", " + O.wouldNot(1));
   check((await bar(carla).getByRole("button", { name: producers, exact: true }).count()) === 1, "an opinion waits for somebody");
@@ -130,8 +130,8 @@ async (page, people, T, folder) => {
   // Bruno becomes an admin too
   await go(anna, T.parts.group);
   await line(anna, T.members.title);
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
+  await row.locator("> summary").click();
   await row.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(anna);
   await go(anna, T.parts.group);

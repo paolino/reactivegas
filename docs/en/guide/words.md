@@ -24,4 +24,5 @@ group, not to one member.
 | collecting pledges | raccolta | the time when a purchase takes pledges |
 | common fund | cassa comune | money of the group as a whole |
 | proposal | proposta | a change that the admins must approve |
+| confirm what you see | confermare quello che vedi | when you come in, or the group's key changes, the admins confirm with their signature that you were given the true accounts; the page says how many have, and you need do nothing |
 

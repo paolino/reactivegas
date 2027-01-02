@@ -25,7 +25,7 @@ async (page, past, cli, people, T) => {
   // the rules in force are read; the questions that change them are behind a line
   const form = async (w) => {
     const line = card(w, T.rules.title).locator("details").filter({ has: w.p.getByText(T.rules.change, { exact: true }) }).first();
-    if (!(await line.evaluate((d) => d.open))) await line.locator("summary").first().click(short);
+    if (!(await line.evaluate((d) => d.open))) await line.locator("> summary").first().click(short);
     return card(w, T.rules.title);
   };
   const question = (w, title, name) => card(w, title).getByRole("group", { name, exact: true });
@@ -169,8 +169,8 @@ async (page, past, cli, people, T) => {
   await follow(anna, link);
   const bruno = await person("bruno");
   await join(anna, bruno);
-  const row = card(anna, T.members.title).locator("details").filter({ hasText: bruno.id });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: bruno.id });
+  await row.locator("> summary").click();
   await row.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(anna);
   await approve(anna);

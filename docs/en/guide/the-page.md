@@ -143,7 +143,7 @@ A row marked *admins* has buttons that only admins see.
 | say what the group is called (*admins*) | **Group** | its name under **This group**, then **Tell the group** |
 | go to another of your groups | any | the name of the group at the top, then the other one under **Your groups** |
 | join or start one more group | any | the name of the group at the top, then **Ask to join a group** or **Start a new group** |
-| leave the group | **You** | **Leave the group**, then **Yes, leave the group**: the page first says what happens to the money (see [Leaving or being removed](decisions.md#leaving)) |
+| leave the group | **You** | **Leave the group**, then **Yes, leave the group**: the page first says what happens to the money (see [Leaving or being removed](leaving.md)) |
 
 Amounts are written like `12.50` or `12,50`, with the € sign before or after if you
 like.

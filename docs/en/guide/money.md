@@ -1,7 +1,7 @@
 # Money
 
 The money of the group is cash, in the hands of its admins. The page says how much of
-it is whose.
+it is whose. To put some on your account, go to [Put money in](#cash).
 
 | It is called | What it is | Where you see it |
 | --- | --- | --- |
@@ -12,8 +12,9 @@ it is whose.
 
 ## Put money in, or have it back {#cash}
 
-Give cash to an admin. They record it in **Money**, under **Record cash**, and it is on
-your account at once. To have it back, ask an admin: they give you the cash and record
+Give cash to an admin, and there is nothing else to do. They record it in **Money**,
+under **Record cash**, and your page shows it on your account by itself, within half a
+minute. To have it back, ask an admin: they give you the cash and record
 that. What is pledged to a purchase comes back first, when the purchase is cancelled or
 your order is taken away.
 
@@ -31,6 +32,18 @@ An admin has two kinds of money, which the page keeps apart:
 **Cash between admins** changes no account. An admin who pays a supplier with more
 than they hold has paid the rest from their own pocket: the page says how much, until
 the cash they receive and record makes up for it.
+
+## A wrong amount was recorded {#mistake}
+
+What is signed stays, so nothing is rubbed out: the admin who recorded it records the
+difference the other way, and no cash changes hands. Somebody gave you 30 € and you wrote 300:
+in **Record cash** choose the same person, write 270, and press **Record the cash you gave
+back**. If you wrote too little, record the rest with **Record the cash they gave you**.
+Tell the person why: both lines stay under **What moved your account**, and the last figure is
+the right one.
+
+If it was the group's cash between two admins, whoever gave it records the difference, as if
+it had come back to them.
 
 ## Checking the accounts {#check}
 
@@ -62,7 +75,7 @@ Any member can give some of their own money to the group as a whole: under **Com
 fund**, write an amount and press **Give to the common fund**. It leaves your account
 at once, no admin has to do anything, and you cannot give more than your account
 holds. What is left on the account of somebody who
-[leaves or is removed](decisions.md#leaving) goes there too. Nobody
+[leaves or is removed](leaving.md) goes there too. Nobody
 else can move your money there.
 
 The admins can vote to share it out among the members. All of it goes back, and to

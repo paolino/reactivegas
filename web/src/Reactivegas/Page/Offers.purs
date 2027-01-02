@@ -186,7 +186,7 @@ writeOffer c producer = folded w.supply.addOffer $
                 , longField st (at "offer-paste") w.supply.paste
                 , row [ button st (if String.trim (typed st (at "offer-paste")) == "" then Unwritten _.supply.problem.paste else ReadOffer producer) w.supply.readPaste ]
                 ]
-            , folded w.supply.byHand (Array.cons (note w.supply.byHandFirst) byHand)
+            , folded w.supply.byHand ([ note w.supply.byHandFirst, field st (at "offer-name") w.supply.offerName ] <> byHand)
             ]
           Just o ->
             [ HH.p_ [ HH.strong_ [ HH.text w.supply.understood ] ]
@@ -305,10 +305,10 @@ addGood producer = do
           { drafts = Object.insert producer
               (so { goods = Array.snoc so.goods { code, title: String.take 200 title, measure, price: net, per, tax: percent, box: some } })
               s.drafts
-          -- the measure, the tax and whether it was in are often the same for
-          -- the next one
+          -- the tax and whether it was in are often the same for the next one;
+          -- what the price is for is asked again, or a jar goes by the kilo
           , inputs = Object.insert (at "by-hand") "yes"
-              (Object.delete (at "good-title") (Object.delete (at "good-price") (Object.delete (at "good-box") s.inputs)))
+              (Object.delete (at "good-title") (Object.delete (at "good-price") (Object.delete (at "good-box") (Object.delete (at "good-per") s.inputs))))
           }
   where
   at = fieldOf producer

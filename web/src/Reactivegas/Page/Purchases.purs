@@ -32,12 +32,12 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven)
+import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven, wishKey)
 import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
-import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, notReached, orders, takeOut, yourOrder)
+import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, goneSaid, notReached, orders, takeOut, takenAway, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Parts (reasons)
 import Reactivegas.Page.Requests (offersOf, opens)
@@ -73,6 +73,7 @@ purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> said) 
     | mine /= 0.0 = (if maybe false pledgedByOrder buy then w.why.ordered else w.why.pledged) (w.amount mine)
     -- of what costs nothing, or not pledged yet
     | maybe false (\b -> not (Array.null (ordered b me))) buy = w.why.haveOrdered
+    | Just gone <- buy >>= takenAway v me = goneSaid c gone
     | isJust (buy >>= _.offer) = w.why.notOrdered
     | otherwise = w.why.notPledged
 
@@ -132,6 +133,8 @@ purchaseCard c p =
     regarding t u = money (encodeJson { t, member: u, purchase: p.purchase })
     at' = purchaseThing p.purchase
     time = boughtTime v p.purchase
+    -- what was asked for stops waiting once it is opened, and is still said here
+    unopened = Object.delete (wishKey p.purchase time) st.talk.read
     part which = only st (at' which)
     -- what the reader has in it, accepted or not yet
     mine = has me p
@@ -141,7 +144,7 @@ purchaseCard c p =
   in
     card p.purchase
       [ only st (at' "") $
-      [ slot (map (\why -> HH.p [ cls "why" ] [ HH.text (why w) ]) (reasons v st.talk.read me p))
+      [ slot (map (\why -> HH.p [ cls "why" ] [ HH.text (why w) ]) (reasons v unopened me p))
       , slot (maybe [] (about c) buy)
       , slot (maybe [] (daysOf c) buy)
       , slot $
@@ -177,7 +180,7 @@ purchaseCard c p =
           (pairs p.pending)
       , slot (changedSince c p)
       , slot (fromMaybe [] (notReached c <$> buy <*> offer))
-      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p then "" else " " <> w.purchase.meanwhile)) ] else [])
+      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p || over then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
               ( \q -> voting c q.proposer (Still.voting q.question)
@@ -274,6 +277,7 @@ purchaseCard c p =
       , part "arrives" (if hasScreen v me p "arrives" then maybe [] (moveArrival c) buy else [])
       , part "stop" $
           [ HH.p_ [ HH.strong_ [ HH.text w.why.stop ] ] ]
+            <> (if closingIt == Offered || cancelling == Offered then [ note w.purchase.stopping ] else [])
             <> offered closingIt [ row [ danger st (SignShown (Still.closing who p.purchase) _.done.cancelled (event "denyPermission")) w.purchase.close ] ]
             <> offered cancelling [ row [ danger st (SignShown (Still.open who p.purchase) _.done.cancelled (event "failPurchase")) w.purchase.cancel ] ]
             <> instead w [ cancelling ]

@@ -22,7 +22,7 @@ en =
       , none: "Nobody has written anything yet."
       , write: "A question, or an answer"
       , tooLong: "This is longer than 2000 letters. Write it in two or more messages."
-      , stays: "Everybody in the group reads it, with your name, and it cannot be deleted. It changes no order: to change yours, go to your order."
+      , stays: "Everybody in the group reads it, with your name, and it cannot be deleted. It changes no order: yours is changed from your order, while orders are open."
       , send: "Write it"
       , done: "You wrote it. Whoever has a part in this purchase sees it the next time they open the page."
       , fromHere: "New"
@@ -97,7 +97,7 @@ en =
   , supply: Supply.en
   , days: Days.en
   , opinions: Opinions.en
-  , amount: \n -> showAmount n <> " €"
+  , amount: \n -> showAmount n <> "\x00a0€"
   , you: { them: "you", listed: "you" }
   , nobody: "nobody"
   , day: \n -> counted n "day" "days"
@@ -111,7 +111,7 @@ en =
       , button: "Make your identity"
       , already: "You already have an identity"
       , what: "You buy together with others: here you see from whom, what, and who has paid."
-      , invited: "Were you sent an invitation?"
+      , invited: "Were you sent an invitation? Then you need not make anything first"
       , secret: "Going on, you make your identity in this browser: it is how a group knows you. No email and no phone number."
       , openIt: "Open the link you were sent, in this browser. If it opened somewhere else, paste it here."
       , link: "The link you were sent"
@@ -120,7 +120,7 @@ en =
       }
   , invite:
       { somebody: "Invite somebody"
-      , forAll: "One link is enough: whoever opens it asks to join, and an admin adds them."
+      , forAll: "One link is enough for everybody. Whoever opens it gets a link of their own to send back: an admin opens that one here, and adds them."
       , invited: "You are invited to a group"
       , invitedTo: \group -> "You are invited to " <> group
       , invitedBy: \by -> by <> " invites you."
@@ -145,6 +145,8 @@ en =
       , select: "Copy this link and send it in a message:"
       , notARequest: "This link invites somebody: it is for who wants to come in. Here goes the one they send back, with their request."
       , notWhole: "This link is not whole, or is too old: ask for it again, and open all of it."
+      , openingTitle: "Opening the link"
+      , opening: "It takes a moment, or some seconds on a slow line."
       , unheard: "The server does not answer, so the link could not be opened. Open it again in a moment."
       , onlyAdmin: "Only an admin of the group can add somebody. Send this request on to one."
       , elsewhere: "This browser is not in the group. If you are one of its admins, open this link in the browser where you use the group."
@@ -157,8 +159,8 @@ en =
       , oneStep: "Send the request, then wait"
       , sendFirst: \by -> "Send " <> by <> " the message with your request: until an admin gets it, nothing happens."
       , sendFirstAny: "Send the request to an admin: until one gets it, nothing happens."
-      , pasteTo: \by -> "The link is copied: paste it into a message to " <> by <> " and send it. Sent already? Then there is nothing else to do: once they add you, this page opens by itself, within half a minute."
-      , pasteToAny: "The link is copied: paste it into a message to an admin and send it. Sent already? Then there is nothing else to do: once they add you, this page opens by itself, within half a minute."
+      , pasteTo: \by -> "The link is copied: paste it into a message to " <> by <> " and send it. Sent already? Then it is up to " <> by <> ", and it may take a while: this page opens by itself as soon as they add you."
+      , pasteToAny: "The link is copied: paste it into a message to an admin and send it. Sent already? Then it is up to them, and it may take a while: this page opens by itself as soon as they add you."
       , alone: "Invite the others"
       , aloneWhy: "You are the only one in the group."
       }
@@ -196,7 +198,9 @@ en =
       , later: "The admins can change all of this later."
       }
   , newAdmin:
-      { became: "You are an admin now"
+      { ended: "You are no longer an admin"
+      , stays: "You are still a member: your account and your orders are as they were. Cash and purchases are looked after by the admins."
+      , became: "You are an admin now"
       , can: "You can record the cash members give you, open purchases, vote on them, and add members."
       , understood: "Go on"
       }
@@ -205,11 +209,11 @@ en =
       , secret: "It is how your groups know that it is you. This browser remembers it, so there is nothing to type when you come back."
       , whereIt: "It is a secret, and whoever holds it signs as you. You have a separate identifier in each group. It is in this browser, for this address. Clearing the browser's data loses it, and an admin of each group must then add your new one. To avoid that, and to use it in other browsers, save it to a file, leave a copy on the server, do both, or do neither."
       , copyThere: "Done: there is a copy on the server."
-      , copyNotThere: "Not done yet: there is no copy on the server."
+      , copyNotThere: "You have not done it yet: there is no copy on the server."
       , copyUnknown: "The server did not say whether there is a copy."
       , safe: "If this browser forgets it, you can have it back."
       , fileSaved: "Done: you saved a file."
-      , fileNotSaved: "Not done yet: no file saved from here."
+      , fileNotSaved: "You have not saved a file from this browser yet. One saved elsewhere is good until you replace your key."
       , mayLose: "A browser can also lose it by itself: Safari deletes it after seven days of using Safari without opening this page. To be safe, save it to a file or leave a copy on the server."
       , lockedHow: "The file and the copy are locked with a password, here in your browser. Whoever gets the file, or the data of the server, can try passwords on it for as long as they like and you would not know: a short password is found, several random words are not. Nobody can recover a forgotten password."
       , onlyHere: "It is only in this browser for now. If the browser forgets it, an admin of each group has to add you again. Choose a way to have it back:"
@@ -389,9 +393,10 @@ en =
       , everyone: "Everyone"
       , silence: "When is a quiet admin no longer waited for?"
       , wait: "How long do they have to come back?"
-      , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. The admins counted are those who are active and those who have already voted on it, even if they have gone quiet since. When five are counted, more than half is three, at least two thirds is four, everyone is five."
+      , needsHelp: "How many admins must say yes before a purchase is paid or the common fund is shared. The admins counted are those who are active and those who have already voted on it, even if they have gone quiet since. When three are counted, more than half is two, two thirds are two, everyone is three. When five are counted: three, four, five."
       , electionTime: \time -> "If every admin goes silent, members have " <> time <> " to choose a new one."
-      , electionNever: "With these periods, if one day every admin is silent, the members cannot choose a new one: whoever is proposed stops counting before the wait ends. Give more days to silence than to waiting."
+      , bothPeriods: \silence wait -> "The two periods would be: silence " <> silence <> ", waiting " <> wait <> "."
+      , electionNever: "With these periods, if one day every admin is silent, the members cannot choose a new one: whoever is proposed stops counting before the wait ends. You can go on all the same, but it is better to give silence at least twice the days of waiting."
       , silenceHelp: "With 14, an admin who does nothing in the group for two weeks is no longer waited for, until they do something again. Looking is not enough. A vote they had already cast goes on counting. If every admin is silent, the members choose another."
       , waitHelp: "For members, admins and rules: a change that passes only because someone is silent waits this long, so that they can come back and be counted. With 3, three days. The wait starts with the first signature after the silence: while nobody signs, no wait starts. Votes on purchases do not wait."
       -- the words of the question, where a part is one of those it offers
@@ -404,7 +409,7 @@ en =
       , before: \value -> "(Now: " <> value <> ".)"
       , aPurchaseNeeds: \part -> "A purchase needs " <> part <> " of the admins who are active or have already voted on it."
       , silentAfter: \time -> "After " <> time <> " without signing, an admin is no longer waited for. A vote they had already cast goes on counting."
-      , silentWaits: \time -> "A decision that passes only because someone is silent waits " <> time <> " from the first signature after the silence."
+      , silentWaits: \time -> "A decision that passes only because someone is silent waits " <> time <> ", so that they can come back and have their say."
       , mostPaid: "A pledge is the most a member pays: when a purchase is closed, what was not spent goes back to them."
       , bySpending: "When the common fund is shared out, all of it goes to the members, to each in proportion to what they spent since the last time."
       , notHere: \v -> "The rules for the money, version " <> show v <> ", are not in this page, so it cannot say what they change. Reload the page before you decide."
@@ -457,7 +462,7 @@ en =
       , toClose: "Pay, and write what each part came to"
       , closeWhy: "Write what was spent for each member, never more than their pledge. For example, a piece of cheese pledged at 15.00 that cost 13.40: write 13.40, and 1.60 goes back to them at once. If nothing came for somebody, write 0."
       , part: \name pledged -> name <> ", pledged " <> pledged
-      , otherPrices: "Something cost more or less than the offer says"
+      , otherPrices: "Did it cost more or less than the offer says? Write the real prices"
       , realPrices: "Write what each thing really cost, tax included, for one piece, one kilo or one litre: each part is worked out from it. What you leave blank stays at the price written beside it."
       , workOut: "Work out the parts"
       , allAsPledged: "Everything cost what was pledged: write the full amounts"
@@ -471,6 +476,7 @@ en =
       , pay: \total -> "Pay the supplier " <> total
       , close: "Close it and return the pledges"
       , cancel: "Cancel the purchase"
+      , stopping: "Nobody pays anything: every pledge goes back at once to the account of whoever made it, or to the common fund if they have left the group."
       , changedYours: \by from to -> by <> " changed your pledge from " <> from <> " to " <> to <> "."
       , changedOwn: \from to -> "You changed your pledge from " <> from <> " to " <> to <> "."
       , refusedYours: \by amount -> by <> " refused your pledge of " <> amount <> ": the money is back on your account."
@@ -507,12 +513,16 @@ en =
       , name: "Name only you see"
       , save: "Save"
       , remove: "Propose to remove"
+      , removing: "What changes if they are removed"
       , revoke: "Propose to end the admin role"
       , grant: "Propose as admin"
       , elect: "Propose as the new admin"
+      , already: "It is proposed: it takes effect when enough admins approve it, in Proposals."
       }
   , cash:
       { title: "Record cash"
+      , mistaken: "Did you record a wrong amount?"
+      , putRight: "What is signed stays, so record the difference the other way, and no cash changes hands. If you wrote 300 and it was 30, choose the same person, write 270 and press Record the cash you gave back. Too little? Record the rest as cash they gave you. Tell them why: both lines stay on their account."
       , member: "Member"
       , deposit: "Record the cash they gave you"
       , withdraw: "Record the cash you gave back"
@@ -585,7 +595,7 @@ en =
       , takesEffect: \time -> "Takes effect in " <> time <> " unless someone silent comes back."
       , approve: "Approve"
       , yoursCounts: "Nobody else votes on it now: yours is enough, press Approve."
-      , waitsFor: \names -> "Waits for the approval of " <> names <> "."
+      , waitsFor: \n names -> (if n == 1 then "Needs 1 more approval. It can come from: " else "Needs " <> show n <> " more approvals. They can come from: ") <> names <> "."
       , remove: \name -> "Remove " <> name
       , grant: \name -> "Make " <> name <> " an admin"
       , revoke: \name -> "End the admin role of " <> name
@@ -615,6 +625,8 @@ en =
           , purchases: \names -> "The purchases you opened are cancelled and their pledges returned: " <> names <> "."
           , pledged: \list -> "Your pledges in others' purchases stay in them: " <> list <> ". If one comes back while you are not a member, it goes to the common fund."
           }
+      , nothingHeld: \name -> name <> " holds no cash of the group and has no purchase open: no money moves."
+      , nothingHeldYou: "You hold no cash of the group and have no purchase open: no money moves."
       , revoking:
           { cash: \name cash -> name <> " holds " <> cash <> " of the group's cash: without the role, it is taken out of the common fund. Another admin should take it over first."
           , owed: \name owed -> name <> " paid " <> owed <> " from their own pocket for the group: without the role, it stays in the common fund."
@@ -649,7 +661,7 @@ en =
       }
   , rules:
       { title: "Rules"
-      , changed: "The rules have changed since you last signed anything."
+      , changed: "These rules are new: they have changed since you last read them, or with what you have just signed."
       , change: "Change the rules"
       , voted: "The admins vote on a change."
       , propose: "Propose the change"
@@ -712,7 +724,7 @@ en =
       }
   , missing:
       { pledgesWaiting: "To pay the supplier, first accept or refuse the waiting pledges."
-      , cancelWaiting: "To cancel the purchase, first accept or refuse the waiting pledges."
+      , cancelWaiting: "To cancel the purchase, first accept or refuse the waiting pledges: either way, cancelling gives all the money back."
       , fundNegative: "This waits for a donation: the common fund is negative."
       , fundShort: \total -> "The common fund holds less than " <> total <> ", which this takes."
       , lastAdmin: "You are the only admin: make another member an admin before you leave."
@@ -746,12 +758,12 @@ en =
       , closed: \total back -> "You paid " <> total <> " from the cash you hold, and " <> back <> " went back to the members."
       , pledgeAccepted: \a who -> "You accepted " <> a <> " from " <> who <> "."
       , yoursAccepted: \a -> "You accepted your own " <> a <> "."
-      , pledgeRefused: \a who -> "You refused " <> a <> " from " <> who <> "."
+      , pledgeRefused: \a who -> "You refused " <> a <> " from " <> who <> ". You can tell them why in Questions and answers."
       , yoursRefused: \a -> "You refused your own " <> a <> ", back on your account now."
       , pledged: \a -> "You pledged " <> a <> "."
       , pledgeChanged: \a who -> "The pledge of " <> who <> " is now " <> a <> "."
       , yoursChanged: \a -> "Your pledge is now " <> a <> "."
-      , cancelled: "You cancelled the purchase. Every pledge has gone back: to the common fund for whoever is no longer a member."
+      , cancelled: "You cancelled the purchase. Whatever was pledged has gone back to the accounts, or to the common fund for whoever is no longer a member."
       , opened: "You opened the purchase: now it takes pledges."
       , votedYes: "You voted yes."
       , votedNo: "You voted no."
@@ -1176,6 +1188,9 @@ en =
       , noOrder: "You have no order here."
       , ordersStopped: "The orders are closed. Whoever opened the purchase can take them again."
       , ordersOpen: "Orders are open already."
+      , noLink: "This link is too old, or a letter of it is missing. Ask for it again."
+      , notALink: "The server could not read what this link stands for. Reload the page and make the link again."
+      , tooManyLinks: "This server keeps no more short links now. Try again later."
       , ordersClosed: "The last day to order is over. Whoever opened the purchase can choose a later one."
       , dayPassed: "That day is over already. Choose a later one."
       , dayNotLater: "The last day to order can only be moved later."

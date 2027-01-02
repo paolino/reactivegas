@@ -37,7 +37,7 @@ ask once more, or close the purchase: all the money goes back.
 ## Accepting the orders {#accepting}
 
 Beside **Accept** and **Refuse** is what each one takes. Your own order waits for nobody: it
-is accepted the moment you sign it.
+is accepted as soon as you place it.
 
 While an order waits, you can neither pay nor cancel. If you refuse one, the money goes back
 to whoever ordered, who is told and can order again. An accepted order can be taken away only
@@ -83,7 +83,7 @@ When you know the bill, open the purchase and press **Pay, and write what each p
 to**. There is one field for each member who ordered, and under it what they take:
 
 - if everything cost what was pledged, one button writes all the full amounts;
-- if not, open **Something cost more or less than the offer says**, write the real price of
+- if not, open **Did it cost more or less than the offer says? Write the real prices**, write the real price of
   what changed and press **Work out the parts**;
 - write 0 for who got nothing.
 

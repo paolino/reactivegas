@@ -204,7 +204,7 @@ latestOffer v producer = map _.offer (Array.last (Array.filter (\o -> o.producer
 -- | The offers of the producer chosen, if there are any.
 offersOf :: forall m. Card -> String -> String -> Array (Html m)
 offersOf c key producer =
-  if Array.null theirs then (if key == "purchase-offer" && producer /= "" then [ note w.supply.withoutOffer ] else [])
+  if Array.null theirs then (if key == "purchase-offer" && producer /= "" then [ note w.supply.withoutOffer ] else if key == "request-offer" then [ note w.supply.askWithoutOffer ] else [])
   else
     [ pick c.st key w.supply.whichOffer w.supply.noOffer (map named theirs) ]
       <> if key /= "request-offer" && typed c.st key /= "" then [ note w.supply.orderPledges ] else []

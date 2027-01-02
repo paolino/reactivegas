@@ -23,7 +23,8 @@ flowchart LR
 3. **Il gruppo decide.** I responsabili votano se fare l'acquisto, non quanto costa,
    mentre si sta ancora ordinando. Solo dopo un sì chi l'ha aperto paga il produttore.
 4. **Ritiri.** La merce si consegna di persona. Quello che non hai speso resta tuo,
-   per la prossima volta o per riaverlo.
+   per la prossima volta o per riaverlo: te lo ridà in contanti un responsabile, e se
+   lasci il gruppo glielo chiedi prima.
 
 Reactivegas non sposta soldi: i contanti passano di mano in mano, e la pagina dice in
 ogni momento chi ne ha quanti, e per chi.
@@ -49,7 +50,7 @@ ogni momento chi ne ha quanti, e per chi.
 - **Vuoi un gruppo tuo:** [creare un gruppo](guide/start-a-group.md).
 - **Sei già in un gruppo:** [la pagina, una schermata alla volta](guide/the-page.md),
   [comprare insieme](guide/buying.md), [i soldi](guide/money.md),
-  [come decide il gruppo](guide/decisions.md).
+  [come decide il gruppo](guide/decisions.md), [andarsene](guide/leaving.md).
 - **Hai cambiato telefono, o l'hai perso:** [la tua identità e le tue
   chiavi](guide/identity.md).
 - **Ti è stato rifiutato qualcosa, o una parola non è chiara:** [quando la risposta è

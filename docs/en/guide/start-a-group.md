@@ -74,8 +74,8 @@ The admins can change all of this later.
 The last screen says in words what you chose. Under the button, **If all the admins
 stop signing** says how long the members then have to approve an election (see
 [When somebody no longer answers](decisions.md#silence)). Where your answers would
-leave no time for one, the page says so without being asked. Press **Create the
-group**.
+leave no time for one, the page says so without being asked: you can keep them all the
+same, and change them later. Press **Create the group**.
 
 The page says that the group exists. Now invite the others (see [Bring people in](#bring-in)). While you are the
 only one, **Purchases** starts with **Invite the others**.

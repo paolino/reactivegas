@@ -278,8 +278,8 @@
 
   // The only admin makes a member another one
   const promote = async (admin, w) => {
-    const row = card(admin, T.members.title).locator("details").filter({ has: admin.p.locator("code", { hasText: w.id }) });
-    await row.locator("summary").click();
+    const row = card(admin, T.members.title).locator("details:has(> summary .who)").filter({ has: admin.p.locator("code", { hasText: w.id }) });
+    await row.locator("> summary").click();
     await row.getByRole("button", { name: T.members.grant, exact: true }).click();
     await idle(admin);
     await press(admin, T.proposals.title, T.proposals.approve);

@@ -52,7 +52,7 @@ import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Supply (Buy (buyArrives))
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionsStall, lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), approvalsMissing, electionsStall, lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
@@ -78,7 +78,7 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
     elected x
         | x == reader = "You are an admin now."
         | otherwise = name x <> " is an admin now."
-    rulesAreNew = "The rules have changed since you last signed anything."
+    rulesAreNew = "These rules are new: they have changed since you last read them, or with what you have just signed."
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showSum
@@ -225,8 +225,12 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
         | otherwise = case awaited g p of
             [] -> []
             some
-                | reader `elem` some -> ["Waits for your approval" <> andOf (filter (/= reader) some) <> "."]
-                | otherwise -> ["Waits for the approval of " <> voters some <> "."]
+                | reader `elem` some -> ["Waits for your approval" <> andOf (filter (/= reader) some) <> ".", missing']
+                | otherwise -> ["Waits for the approval of " <> voters some <> ".", missing']
+      where
+        missing' = case approvalsMissing g p of
+            1 -> "Needs 1 more approval."
+            n -> "Needs " <> T.pack (show n) <> " more approvals."
     andOf [] = ""
     andOf some = " and that of " <> voters some
     ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of

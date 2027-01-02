@@ -148,7 +148,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | dire come si chiama il gruppo (*responsabili*) | **Gruppo** | il suo nome sotto **Questo gruppo**, poi **Dillo al gruppo** |
 | passare a un altro dei tuoi gruppi | qualsiasi | il nome del gruppo in alto, poi l'altro sotto **I tuoi gruppi** |
 | entrare in un altro gruppo o crearne uno | qualsiasi | il nome del gruppo in alto, poi **Chiedi di entrare in un gruppo** o **Crea un nuovo gruppo** |
-| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascia il gruppo**: prima la pagina dice che cosa succede ai soldi (vedi [Andarsene o essere tolti](decisions.md#leaving)) |
+| lasciare il gruppo | **Tu** | **Lascia il gruppo**, poi **Sì, lascia il gruppo**: prima la pagina dice che cosa succede ai soldi (vedi [Andarsene o essere tolti](leaving.md)) |
 
 Le cifre si scrivono `12.50` o `12,50`, con il segno € prima o dopo, se vuoi.
 

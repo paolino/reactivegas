@@ -179,8 +179,8 @@ async (page, people, T) => {
   });
 
   await go(anna, T.parts.group);
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: brunoId }) });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator("code", { hasText: brunoId }) });
+  await row.locator("> summary").click();
   await click(anna, row.getByRole("button", { name: T.members.grant, exact: true }));
   await press(anna, T.proposals.title, T.proposals.approve);
   await reload(bruno);

@@ -17,6 +17,7 @@ module Reactivegas.Supply
   , readQuantity
   , signedOffer
   , totals
+  , vatSaid
   ) where
 
 import Prelude
@@ -148,6 +149,11 @@ asks w amount t = case _ of
         _ -> []
     in
       Array.catMaybes [ least, boxes ] <> delivery
+
+-- | An offer that says no VAT has prices as they are paid: nothing said of its
+-- | terms is without VAT then.
+vatSaid :: Words -> Array Good -> Array String -> Array String
+vatSaid w goods = if Array.any (\g -> g.tax > 0.0) goods then identity else map (String.replace (String.Pattern w.supply.beforeVat) (String.Replacement ""))
 
 -- | The field for how much of a good is wanted: the form it is in and the
 -- | good, kept as two things whatever the names are.

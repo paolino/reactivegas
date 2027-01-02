@@ -57,6 +57,7 @@ nav:
     - guide/money.md
     - guide/identity.md
     - guide/decisions.md
+    - guide/leaving.md
     - guide/when-refused.md
     - guide/words.md
   - Run a server:

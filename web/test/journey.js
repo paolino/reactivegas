@@ -42,7 +42,7 @@ async (page, people, T) => {
     await keep(w, T.identity.replace);
     await press(w, T.identity.title, T.identity.replaceNow);
   };
-  const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+  const row = (w, name) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator(".who", { hasText: name }) });
   const inRow = async (w, r, name) => {
     await r.getByRole("button", { name, exact: true }).click();
     await idle(w);
@@ -59,7 +59,7 @@ async (page, people, T) => {
     await noEnglish(w);
     await add(anna, request, T.adding.noIntroduction);
     const r = row(anna, w.id.slice(0, 10));
-    await r.locator("summary").click();
+    await r.locator("> summary").click();
     await r.locator("input").fill(w.name);
     await inRow(anna, r, T.members.save);
     await admitted(w);
@@ -77,7 +77,7 @@ async (page, people, T) => {
   await said(anna, T.done.approved);
   await again(bruno);
   const carlaAtBruno = row(bruno, carla.id.slice(0, 10));
-  await carlaAtBruno.locator("summary").click();
+  await carlaAtBruno.locator("> summary").click();
   await inRow(bruno, carlaAtBruno, T.members.grant);
   await again(anna);
   await press(anna, T.proposals.title, T.proposals.approve);
@@ -194,7 +194,7 @@ async (page, people, T) => {
   await add(anna, await ask(carla, club), T.adding.noIntroduction);
   const gone = row(anna, carla.id.slice(0, 10));
   await admitted(carla);
-  await gone.locator("summary").click();
+  await gone.locator("> summary").click();
   await inRow(anna, gone, T.members.remove);
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
@@ -302,7 +302,7 @@ async (page, people, T) => {
   await anna.p.unroute("**/lists/*", noList);
   await anna.p.unroute("**/groups/**", stillReading);
   // a second admin, whose cash Anna can collect
-  await row(anna, "bruno").locator("summary").click();
+  await row(anna, "bruno").locator("> summary").click();
   await inRow(anna, row(anna, "bruno"), T.members.grant);
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);

@@ -124,4 +124,5 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-Si può ordinare anche mentre i responsabili votano, e dopo il loro sì.
+Si può ordinare anche mentre i responsabili votano, e dopo il loro sì: nell'acquisto apri
+**Il tuo ordine**, che un responsabile trova sotto i pulsanti del voto.

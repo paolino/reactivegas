@@ -158,6 +158,8 @@ type Words =
       , notWhole :: String
       , notARequest :: String
       , unheard :: String
+      , openingTitle :: String
+      , opening :: String
       , onlyAdmin :: String
       , elsewhere :: String
       , unproven :: String
@@ -211,7 +213,9 @@ type Words =
       , later :: String
       }
   , newAdmin ::
-      { became :: String
+      { ended :: String
+      , stays :: String
+      , became :: String
       , can :: String
       , understood :: String
       }
@@ -412,6 +416,7 @@ type Words =
       , wait :: String
       , needsHelp :: String
       , electionNever :: String
+      , bothPeriods :: String -> String -> String
       , electionTime :: String -> String
       , needsShort :: String
       -- the lines that open what a rule screen does not say outright
@@ -495,6 +500,7 @@ type Words =
       , pay :: String -> String
       , close :: String
       , cancel :: String
+      , stopping :: String
       -- who changed it, from what, to what
       , changedYours :: String -> String -> String -> String
       , changedOwn :: String -> String -> String
@@ -537,9 +543,11 @@ type Words =
       , name :: String
       , save :: String
       , remove :: String
+      , removing :: String
       , revoke :: String
       , grant :: String
       , elect :: String
+      , already :: String
       }
   , cash ::
       { title :: String
@@ -552,6 +560,8 @@ type Words =
       , anyway :: String
       -- an admin is chosen: whose money it is, and where the group's cash is
       , theirOwn :: String -> String -> String
+      , mistaken :: String
+      , putRight :: String
       }
   -- the group's cash, from one admin to another
   , between ::
@@ -629,7 +639,7 @@ type Words =
       , takesEffect :: String -> String
       , approve :: String
       , yoursCounts :: String
-      , waitsFor :: String -> String
+      , waitsFor :: Int -> String -> String
       -- before the names of the parts where something else is voted on
       , elsewhere :: String
       , remove :: String -> String
@@ -665,6 +675,8 @@ type Words =
           }
       -- the same of the cash, when only the admin role would end: the account
       -- and the pledges stay theirs
+      , nothingHeld :: String -> String
+      , nothingHeldYou :: String
       , revoking :: { cash :: String -> String -> String, owed :: String -> String -> String }
       , revokingYou :: { cash :: String -> String, owed :: String -> String }
       , aboutYou :: String
@@ -1232,6 +1244,9 @@ type Refusals =
   , ordersStopped :: String
   , ordersOpen :: String
   , ordersClosed :: String
+  , noLink :: String
+  , notALink :: String
+  , tooManyLinks :: String
   , dayPassed :: String
   , dayNotLater :: String
   , sameArrival :: String
