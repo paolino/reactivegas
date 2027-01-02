@@ -190,6 +190,24 @@ async (page, past, people, T, E) => {
   await press(elena, "oil", T.vote.yes);
   await must("a vote is not taken because a pledge changed meanwhile", () => said(elena, T.done.votedYes));
 
+  // two admins open a purchase from the same producer: the second is told of the
+  // first, what they wrote stays, and they can want another all the same
+  await read(anna);
+  await read(bruno);
+  const opening = (w) => card(w, T.purchase.openTitle).locator("input[name=purchase]");
+  await opening(anna).fill("barley");
+  await opening(bruno).fill("rye");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await press(bruno, T.purchase.openTitle, T.purchase.open);
+  await must("a purchase opened meanwhile from the same producer is not said", () =>
+    told(bruno, T.changed.openedMeanwhile("barley")(id(anna))));
+  await must("what was written of a purchase is lost when another was opened", async () =>
+    check((await opening(bruno).inputValue()) === "rye", "it is gone"));
+  await must("a second purchase from the same producer is refused also when it is wanted", async () => {
+    await press(bruno, T.purchase.openTitle, T.purchase.open);
+    await said(bruno, T.done.opened);
+  });
+
   // two yes and one no, on a purchase of its own: the no is not a no of the
   // group, and the page says so
   await read(anna);

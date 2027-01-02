@@ -25,6 +25,9 @@ decidete altrove.
 Da una richiesta di un membro: premi **Apri l'acquisto** nella richiesta. Se poi
 annulli, la richiesta torna lì per chiunque.
 
+Uno già fatto, pagato o annullato: in **Acquisti conclusi** premi **Aprilo di nuovo**. Il
+nome, il produttore e la sua ultima offerta sono già scritti: controllali e di' i due giorni.
+
 ## Il voto dei responsabili {#vote}
 
 Apri l'acquisto e chiedi il voto: meglio subito, mentre gli altri ordinano. I responsabili

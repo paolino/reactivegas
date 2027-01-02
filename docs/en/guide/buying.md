@@ -21,6 +21,10 @@ account and sets it aside for this purchase. You cannot order more than your acc
 when it is not enough, the page says how much you have. Order less, or first give more cash
 to an admin.
 
+If you ordered from the same producer before, the page says what you took the last time.
+**Write the same again** fills the boxes in, at today's prices: nothing is ordered until you
+press the button that orders.
+
 **To change your mind** write other quantities and press **Change the order**: the
 difference goes back to your account, or comes from it. **Take your order away** gives all
 of it back, also when it was accepted already. Only you can change your order.

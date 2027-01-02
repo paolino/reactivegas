@@ -156,6 +156,8 @@ async (page, past, cli, people, T) => {
   await must("what comes late moves the button that proposes the change", () =>
     under(anna, rules, T.settings.electionTime(T.day(2) + T.and + T.hour(23)), T.rules.propose));
   await press(anna, rules, T.rules.propose);
+  await must("who proposed a change of the rules is warned of it as of somebody else's", () =>
+    shows(anna, rules, T.rules.pendingYours));
   await approve(anna);
   await must("the change of the only admin is not in force", () =>
     shows(anna, rules, T.settings.silentWaits(T.day(7))));

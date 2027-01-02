@@ -13,6 +13,7 @@ module Reactivegas.Still
   , holds
   , mine
   , open
+  , opening
   , ordering
   , returning
   , sharing
@@ -62,6 +63,16 @@ open who p v = if Array.any (eq p <<< _.purchase) v.money.purchases then Nothing
       | isNothing o.why -> \w -> w.changed.paidBy p (them w who.name who.reader o.buyer)
       | Just by <- o.by -> \w -> w.changed.closedBy p (them w who.name who.reader by)
     _ -> _.changed.gone
+
+-- | No purchase from this producer is open but those one saw when opening another:
+-- | two people can answer the same wish at once, and the group would buy it twice.
+opening :: Who -> String -> Array String -> Still
+opening who producer seen v = map said (Array.find new v.supply.buys)
+  where
+  new b = b.producer == producer && not (Array.elem b.purchase seen) && Array.any (eq b.purchase <<< _.purchase) v.money.purchases
+  said b w
+    | b.buyer == who.reader = w.changed.openedMeanwhileYou b.purchase
+    | otherwise = w.changed.openedMeanwhile b.purchase (them w who.name who.reader b.buyer)
 
 -- | This pledge is waiting, and is the amount the buyer read, for the goods
 -- | they read if it is an order.

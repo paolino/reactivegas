@@ -572,6 +572,34 @@ async (page, people, T, folder) => {
   await press(bruno, "Verdura", T.purchase.pledge);
   await said(bruno, T.done.pledged(T.amount(500)));
 
+  // What is over, cancelled or paid, is opened once more with a press: its name, its
+  // producer and their latest offer are written already
+  await go(anna, purchases);
+  await line(anna, T.past.overTitle);
+  const ended = card(anna, T.past.overTitle).locator("li");
+  check((await ended.getByRole("button", { name: S.openAgain, exact: true }).count()) === 2, "not every purchase that is over can be opened again");
+  await seen(anna, "open it again");
+  await ended.filter({ hasText: second }).getByRole("button", { name: S.openAgain, exact: true }).click();
+  await shows(anna, T.purchase.openTitle, S.orderPledges);
+  check((await anna.p.locator("input[name=purchase]").inputValue()) === second, "the name is to be written again");
+  check((await anna.p.locator("select[name=purchase-producer]").inputValue()) === "Iris", "the producer is to be chosen again");
+  await press(anna, T.purchase.openTitle, T.purchase.open);
+  await said(anna, T.done.opened);
+  // who ordered the last time is told what, and orders it again only with their own press
+  await again(bruno);
+  await go(bruno, purchases);
+  await line(bruno, second);
+  await line(bruno, S.yourOrder);
+  await shows(bruno, second, S.lastTime("Pasta per gennaio")("|").split("|")[0]);
+  check((await bruno.p.locator(`[name=${JSON.stringify(of(`take ${second}`, "1204"))}]`).inputValue()) === "", "last time's order is written before it is asked");
+  await seen(bruno, "the same as the last time");
+  await press(bruno, second, S.sameAgain);
+  check((await bruno.p.locator(`[name=${JSON.stringify(of(`take ${second}`, "1204"))}]`).inputValue()) !== "", "last time's order is not written");
+  await again(anna);
+  await go(anna, purchases);
+  await line(anna, T.past.overTitle);
+  check((await ended.filter({ hasText: second }).getByRole("button", { name: S.openAgain, exact: true }).count()) === 0, "a purchase that is open can be opened again");
+
   if (problems.length) throw new Error(JSON.stringify(problems));
   await close();
   return "from a producer on the list to an order that is paid";

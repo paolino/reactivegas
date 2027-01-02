@@ -144,7 +144,7 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         , ("signerNotReferente", "Only the admin who opened the purchase can do this. Ask them.")
         , ("signerNotOwner", "Only the member who made the pledge can do this.")
         , ("signerIsSubject", "You cannot do this on yourself: ask another admin. If you are the only one, make a member an admin first: reactivegas group make-admin NAME")
-        , ("purchaseExists", "A purchase with this name is already open. Choose another name.")
+        , ("purchaseExists", "A purchase with this name is already open: go on there. If yours is for something else, give it another name.")
         , ("noSuchPurchase", "There is no open purchase with this name. Look with: reactivegas group show")
         , ("noSuchPledge", "This member has no such pledge in the purchase. Look with: reactivegas group show")
         , ("alreadyPledged", "You have already pledged to this purchase. Change that pledge instead.")

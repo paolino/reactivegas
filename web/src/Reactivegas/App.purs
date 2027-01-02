@@ -48,7 +48,7 @@ import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Days (arriving)
-import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, partsFrom, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, openAgain, partsFrom, pay, purchaseCard, purchaseLine)
 import Reactivegas.Page.Requests (askCard, latestOffer, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
@@ -63,7 +63,7 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, speakAsChosen, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, signWrittenIf, speakAsChosen, start, stored, synced, told, working)
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
@@ -415,6 +415,7 @@ act = case _ of
   SignAmount done make key -> signAmount done make key
   AskVote still stem target -> askVote still stem target
   SignWritten keys done payload -> signWritten keys done payload
+  SignWrittenIf still keys done payload -> signWrittenIf still keys done payload
   Quantity stem goods now written -> quantityTyped stem goods now written
   Order purchase pledging -> order purchase pledging
   OrderPledging purchase shown -> orderShown purchase shown
@@ -1554,7 +1555,7 @@ groupPage kept reader l =
         talked = Parts.overTalked v st.talk.read me
         waited = Array.filter (isNothing <<< _.purchase) v.supply.requests
         ended older = Past.purchasesOver (reading c) (rest c older) \o ->
-          tookIt c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime o)) o.purchase (overTime o) ] ]
+          tookIt c o <> openAgain c o <> [ lines st [ talkLine c (Part.talkOver o.purchase (overTime o)) o.purchase (overTime o) ] ]
       in
         [ list "purchases" $
             -- alone, there is nobody to buy with yet
