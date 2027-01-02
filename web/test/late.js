@@ -267,7 +267,8 @@ async (page, people, T) => {
     await w.p.waitForTimeout(800);
     await idle(w);
   };
-  const accept = anna.p.getByRole("button", { name: T.purchase.accept, exact: true });
+  // the same buttons are on the screen of all the orders too, which is another
+  const accept = anna.p.locator("button:not([data-thing$=\"/all\"] button)").and(anna.p.getByRole("button", { name: T.purchase.accept, exact: true }));
   await must("a second tap on Accept accepts another pledge", async () => {
     check((await accept.count()) === 2, "there are not two pledges waiting");
     await tap(anna, accept.first(), 2);

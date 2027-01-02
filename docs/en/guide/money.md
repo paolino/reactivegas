@@ -85,7 +85,8 @@ holds. What is left on the account of somebody who
 [leaves or is removed](leaving.md) goes there too. Nobody
 else can move your money there.
 
-The admins can vote to share it out among the members. All of it goes back, and to
+The admins can vote to share it out among the members. After the yes, an admin presses
+**Share it out now**: until then the money stays in the fund. All of it goes back, and to
 each in proportion to what they spent on purchases since it was last shared out: if
 Anna spent 300 €, Bruno 200 € and Carla 100 €, and the fund holds 60 €, they get 30 €,
 20 € and 10 €. Who has bought nothing gets nothing. Everybody sees under **If it were

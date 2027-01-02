@@ -33,9 +33,9 @@ Apri la riga del produttore, poi **Aggiungi un'offerta**. Ci sono due modi.
 **Con un'intelligenza artificiale**, dal listino del produttore: premi **Copia le istruzioni
 per l'intelligenza artificiale**, incollale in quella che usi insieme al listino, incolla la
 risposta in **La risposta dell'intelligenza artificiale** e premi **Leggila**. Le stesse
-istruzioni sono una
-[skill](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
-per gli assistenti che le accettano.
+istruzioni stanno anche in
+[un file](https://github.com/paolino/reactivegas/blob/master/skills/reactivegas-offer/SKILL.md)
+da dare agli assistenti che ne accettano.
 
 **Scrivila a mano**: il **Nome dell'offerta**, e una cosa alla volta, poi **Aggiungi questo articolo**. Il modulo resta aperto per la
 prossima. Dopo la prima cosa compaiono anche i giorni, il trasporto e l'ordine minimo.

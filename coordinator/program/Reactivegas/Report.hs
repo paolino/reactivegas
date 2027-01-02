@@ -230,7 +230,10 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
     waitsFor p@Proposal{due}
         | gone || isJust due = []
         | otherwise = case awaited g p of
-            [] -> []
+            -- it has those it needs, and its time starts with the next signature
+            []
+                | approvalsMissing g p == 0 -> ["It has the approvals it needs without those who are silent. The wait starts with the next thing anyone signs, for example reactivegas group present."]
+                | otherwise -> []
             some
                 | reader `elem` some -> ["Waits for your approval" <> andOf (filter (/= reader) some) <> ".", missing']
                 | otherwise -> ["Waits for the approval of " <> voters some <> ".", missing']

@@ -38,6 +38,7 @@ type Words =
   , over :: String -> String
   , overPledges :: String -> String
   , closed :: String
+  , dayOver :: String
   , youMove :: String
   , buyerMoves :: String -> String
   , arrives :: String -> String
@@ -92,6 +93,7 @@ en =
   , over: \day -> "The last day to order was " <> day <> "."
   , overPledges: \day -> "The last day to pledge was " <> day <> "."
   , closed: "closed"
+  , dayOver: "closed: last day over"
   , youMove: "You can choose a later one."
   , buyerMoves: \buyer -> buyer <> " can choose a later one."
   , arrives: \day -> "The goods are expected on " <> day <> "."
@@ -145,6 +147,7 @@ it =
   , over: \day -> "L'ultimo giorno per ordinare era " <> day <> "."
   , overPledges: \day -> "L'ultimo giorno per impegnarsi era " <> day <> "."
   , closed: "chiuso"
+  , dayOver: "chiuso: ultimo giorno passato"
   , youMove: "Puoi sceglierne uno più avanti."
   , buyerMoves: \buyer -> buyer <> " può sceglierne uno più avanti."
   , arrives: \day -> "La merce è attesa per " <> day <> "."

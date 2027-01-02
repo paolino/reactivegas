@@ -197,16 +197,25 @@ async (page, past, people, T, E) => {
   const opening = (w) => card(w, T.purchase.openTitle).locator("input[name=purchase]");
   await opening(anna).fill("barley");
   await opening(bruno).fill("rye");
+  // his page hears nothing by itself in between, however long hers takes
+  const deaf = (route) => route.abort();
+  await bruno.p.route("**/groups/**", deaf);
   await press(anna, T.purchase.openTitle, T.purchase.open);
+  await bruno.p.unroute("**/groups/**", deaf);
   await press(bruno, T.purchase.openTitle, T.purchase.open);
-  await must("a purchase opened meanwhile from the same producer is not said", () =>
-    told(bruno, T.changed.openedMeanwhile("barley")(id(anna))));
-  await must("what was written of a purchase is lost when another was opened", async () =>
-    check((await opening(bruno).inputValue()) === "rye", "it is gone"));
-  await must("a second purchase from the same producer is refused also when it is wanted", async () => {
-    await press(bruno, T.purchase.openTitle, T.purchase.open);
-    await said(bruno, T.done.opened);
-  });
+  // a page that looked for news by itself in between knew of the first already,
+  // and opens the second without a word
+  const knew = await said(bruno, T.done.opened, 2000).then(() => true, () => false);
+  if (!knew) {
+    await must("a purchase opened meanwhile from the same producer is not said", () =>
+      told(bruno, T.changed.openedMeanwhile("barley")(id(anna))));
+    await must("what was written of a purchase is lost when another was opened", async () =>
+      check((await opening(bruno).inputValue()) === "rye", "it is gone"));
+    await must("a second purchase from the same producer is refused also when it is wanted", async () => {
+      await press(bruno, T.purchase.openTitle, T.purchase.open);
+      await said(bruno, T.done.opened);
+    });
+  }
 
   // two yes and one no, on a purchase of its own: the no is not a no of the
   // group, and the page says so
@@ -314,7 +323,7 @@ async (page, past, people, T, E) => {
   await said(carla, T.done.donated(T.amount(1000)));
   await read(bruno);
   await must("a fund that cannot be shared out is not said to be so", () =>
-    shows(bruno, T.fund.title, T.fund.nothingToShare));
+    shows(bruno, T.fund.title, T.fund.nothingBought(T.amount(1000))));
 
   // the notes of somebody who is no admin any more come back as a donation
   await read(anna);

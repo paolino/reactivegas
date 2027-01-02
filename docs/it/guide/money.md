@@ -85,7 +85,8 @@ va anche quello che resta sul conto di chi
 [se ne va o è tolto](leaving.md). Nessun altro può spostarci
 i tuoi soldi.
 
-I responsabili possono votare di dividerla fra i membri. Va tutta ai membri, e a
+I responsabili possono votare di dividerla fra i membri. Dopo il sì, un responsabile preme
+**Dividila ora**: fino ad allora i soldi restano in cassa. Va tutta ai membri, e a
 ognuno in proporzione a quanto ha speso negli acquisti dall'ultima volta che è stata
 divisa: se Anna ha speso 300 €, Bruno 200 € e Carla 100 €, e la cassa ha 60 €,
 ricevono 30 €, 20 € e 10 €. Chi non ha comprato niente non riceve niente. Sotto **Se
