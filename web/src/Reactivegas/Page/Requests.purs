@@ -147,7 +147,8 @@ askCard c = card w.supply.askFor
   if Array.null v.supply.producers then
     [ explain w.supply.requestsExplain
     , note (if opinions then w.opinions.none else w.supply.noProducers)
-    , row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
+    , note w.supply.notWritten
+    , row [ button st write (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
     ]
   else
     [ note w.supply.requestsExplain
@@ -164,7 +165,7 @@ askCard c = card w.supply.askFor
             )
             (parted.yes <> parted.no)
         )
-    , slot (if producer == "" then [ note w.supply.notWritten, row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ] ] else offersOf c "request-offer" producer)
+    , slot (if producer == "" then [ note w.supply.notWritten, row [ button st write (if opinions then w.opinions.goWrite else w.supply.goPropose) ] ] else offersOf c "request-offer" producer)
     -- how much, and the rest, once it is said from whom
     , slot
         ( if producer == "" then []
@@ -177,6 +178,8 @@ askCard c = card w.supply.askFor
   v = c.view
   w = c.words
   opinions = isJust v.supply.written
+  -- the form itself, and not the list it is opened from
+  write = if opinions then Begin Producers [ "propose" ] [] else GoTo Producers
   parted = Array.partition _.listed v.supply.producers
   producer = typed st "request-producer"
   offer = offerOf v (typed st "request-offer") >>= \o -> if o.producer == producer then Just o else Nothing

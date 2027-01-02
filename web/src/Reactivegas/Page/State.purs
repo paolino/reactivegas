@@ -198,11 +198,15 @@ type State =
   , leaving :: Maybe Departure
   -- | What the periods chosen for a group's rules leave to approve an election
   , electionTime :: Maybe { asked :: Periods, seconds :: Number }
+  -- | The same for the rules in force, asked when they are read
+  , rulesTime :: Maybe { asked :: Periods, seconds :: Number }
   , said :: Maybe (Words -> String)
   -- | What is said of a copy, or of a link sent. It comes a moment after the
   -- | press, so it stands where it moves nothing
   , noted :: Maybe { refused :: Boolean, what :: Words -> String }
   , founding :: Maybe Founding
+  -- | How many times it was asked whether a group can be founded
+  , foundingAsks :: Int
   -- | The page of whoever runs the server, when it is the one in view
   , owner :: Maybe Owner
   -- | A new identity was made here, and how to keep it is not chosen yet
@@ -858,7 +862,7 @@ look = do
 lookForStandings :: forall o m. MonadAff m => Handler o m
 lookForStandings = do
   home <- reload
-  server <- H.gets _.server
+  { server, standings: before } <- H.get
   found <- liftAff (Groups.standings home.secrets (Home.here server home))
   let
     ofGroup group = Array.filter (\(Tuple e _) -> e.group == group) found
@@ -868,7 +872,8 @@ lookForStandings = do
       _ -> standing
   liftEffect $ for_ (Array.nub (map (\(Tuple e _) -> e.group) found)) \group -> takeFirst server group (ofGroup group)
   _ <- reload
-  H.modify_ _ { standings = Object.fromFoldable (map shown found) }
+  -- what came to be known while this was on its way is newer
+  H.modify_ \s -> if s.standings == before then s { standings = Object.fromFoldable (map shown found) } else s
   for_ (Array.nub (map (\(Tuple e _) -> e.group) (Array.filter (\(Tuple _ standing) -> standing == Member) found))) forgetSent
 
 -- | For who is in, the request is history: out again, they have sent nothing.
@@ -1380,7 +1385,7 @@ signers = do
 -- | Whether this person can create a group here. Asked only when it is shown.
 lookForFounding :: forall o m. MonadAff m => Handler o m
 lookForFounding = do
-  st <- H.get
+  st <- H.modify \s -> s { foundingAsks = s.foundingAsks + 1 }
   when (isNothing st.group && not (Array.null st.home.secrets)) $
     founder >>= case _ of
       Left t -> failed t
@@ -1399,7 +1404,7 @@ lookForFounding = do
                 -- is not one to ask with. One never tried here is not asked about,
                 -- which takes a while: the list of one's groups would have it
                 if f.allowed || not (Array.any (\e -> e.identity == entry.identity) home.entries) then
-                  offered f
+                  offered st.foundingAsks f
                 else liftAff (Server.signIn home.secrets entry >>>= Server.see) >>= case _ of
                   -- in the list, and not let in: the group it made is there, and
                   -- it can ask for no other
@@ -1409,12 +1414,15 @@ lookForFounding = do
                     when (t.error == "notAMember") do
                       liftEffect (Home.forget entry)
                       void reload
-                    offered f
+                    offered st.foundingAsks f
                   Right l -> madeBefore entry l *> lookForFounding
           )
           r
   where
-  offered f = liftAff (managed f) >>= \g -> H.modify_ _ { founding = Just g }
+  -- Two looks can be on their way at once, and the one that began first be
+  -- answered last: what it heard is older, and would take back a yes
+  offered began f = liftAff (managed f) >>= \g ->
+    H.modify_ \s -> if s.foundingAsks == began then s { founding = Just g } else s
   firstOf ask from = case Array.uncons from of
     Nothing -> pure Nothing
     Just { head, tail } -> ask head >>= if _ then pure (Just head) else firstOf ask tail
@@ -1453,9 +1461,11 @@ told entry = do
 -- | Whether there is a copy on the server.
 lookForCopy :: forall o m. MonadAff m => Handler o m
 lookForCopy = do
+  before <- H.gets _.copied
   mine <- signers
   r <- liftAff (Carry.holder mine)
-  H.modify_ _ { copied = map isJust (hush r) }
+  -- what came to be known while this was on its way is newer
+  H.modify_ \s -> if s.copied == before then s { copied = map isJust (hush r) } else s
 
 money :: Json -> Json
 money event = encodeJson { t: "app", data: event }

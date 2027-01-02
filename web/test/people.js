@@ -65,7 +65,10 @@
     await w.p.reload();
     await idle(w);
   };
-  const said = (w, text, limit = 30000) => w.p.getByRole("status").getByText(text).waitFor({ timeout: limit });
+  // what the page says to a press; where it does not, what it shows instead
+  const said = (w, text, limit = 30000) => w.p.getByRole("status").getByText(text).waitFor({ timeout: limit }).catch(async (e) => {
+    throw new Error(`${e.message}\nthe page: ${w.p.url()}\n${await w.p.locator("body").innerText()}`);
+  });
 
   // A message about money names somebody: these words, whoever it is
   const somebody = (words) => new RegExp(words("|").split("|").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+"));

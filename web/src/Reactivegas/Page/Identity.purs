@@ -87,7 +87,7 @@ saveFile :: forall o m. MonadAff m => Handler o m
 saveFile = working $ withPassword \secret -> do
   synced
   home <- reload
-  { names, words } <- H.get
+  { names, words, copied } <- H.get
   -- who is in no group is asked for one as an identity the file has to carry
   none <- Array.null <$> signers
   made <- if none then map (const unit) <$> founder else pure (Right unit)
@@ -106,7 +106,7 @@ saveFile = working $ withPassword \secret -> do
             Home.addFiled home.secrets
           void reload
           clearPasswords
-          say _.done.savedToFile
+          say (if copied == Just true then _.done.savedToFileToo else _.done.savedToFile)
           settled
 
 leaveCopy :: forall o m. MonadAff m => Handler o m
@@ -430,6 +430,9 @@ replaceKeys spare copy = do
         <> map (\s w -> w.problem.keepsOld s)
           (Array.nub (Array.filter (_ /= server) (map _.server home.entries)))
   clearPasswords
+  -- The key is replaced by now: said before the reads that follow, which on a
+  -- bad line take minutes and change nothing of it
+  when (Array.null failures) $ say _.done.keyReplaced
   -- Another browser may have put another copy in its place meanwhile, or the
   -- first one
   whole <- liftAff case copy of
@@ -438,10 +441,12 @@ replaceKeys spare copy = do
   for_ copy \_ -> when whole do
     liftEffect (Home.addCopied home.secrets)
     void reload
-  lookForCopy
-  lookForStandings
+  -- nothing of these two has to be waited for
+  void $ H.fork do
+    lookForCopy
+    lookForStandings
   refresh
-  if Array.null failures then say \w -> w.done.keyReplaced <> if isJust copy && whole then " " <> w.done.copyHasKey else ""
+  if Array.null failures then when (isJust copy && whole) $ say \w -> w.done.keyReplaced <> " " <> w.done.copyHasKey
   else complain \w -> String.joinWith " "
     (map (_ $ w) failures <> if Array.all settled left then [] else [ w.problem.pressAgain ])
   unless whole $ complain _.problem.copyWithoutKey

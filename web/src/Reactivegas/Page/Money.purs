@@ -253,6 +253,8 @@ fundCard c = card w.fund.title $
         [ HH.p_ [ HH.text w.fund.sharedNow ]
         , parts s s.parts
         ]
+          -- who has just given and is not in the list would look for the reason
+          <> (if c.me == "" || Array.any (\r -> r.member == c.me) s.parts then [] else [ note w.fund.youNotIn ])
           <> stays s s.parts
           <>
             if admin then [ row [ button st (AskVote (Still.sharing s.parts) "share" sharingOut) w.fund.askSharing ] ]

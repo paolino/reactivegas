@@ -78,7 +78,8 @@ ordine segue i prezzi scritti nell'offerta, quindi non puoi alzarlo. Ci sono due
 ## Ordine minimo, cartoni e trasporto {#least-order}
 
 Se il produttore chiede un ordine minimo, l'acquisto dice quanto manca. Il voto dei
-responsabili non dipende da questo: possono dire sì anche quando il minimo non c'è ancora.
+responsabili non dipende da questo: possono dire sì anche quando il minimo non c'è ancora. Se non ci si arriva, chi ha aperto l'acquisto
+può aspettare ancora o annullarlo: annullato, tutti i soldi impegnati tornano sui conti, da soli.
 
 **Tutti gli ordini** dice il resto: quanti cartoni vengono e quali non sono pieni, e quanto
 manca al trasporto gratis. Chiunque può aprirlo.
@@ -99,8 +100,10 @@ aperto l'acquisto, se l'ha scritto.
 
 ## Chiedere di comprare qualcosa {#asking}
 
-Ti serve una cosa che nessuno sta comprando? In **Acquisti**, sotto **Chiedi qualcosa**,
-scrivi che cosa, e se vuoi **Con quale offerta** e quanto. Gli altri premono **Chiedilo
+Ti serve una cosa che nessuno sta comprando? Prima deve esserci il produttore: se il tuo non è
+nell'elenco, lo scrivi tu, anche senza un'offerta. Poi in **Acquisti**, sotto **Chiedi qualcosa**,
+scrivi che cosa e scegli il produttore. Se ha un'offerta, scegli anche **Con quale offerta** e
+scrivi quanto di ogni cosa. Gli altri premono **Chiedilo
 anche tu**. Chiedere non toglie niente dal tuo conto: i soldi si impegnano solo quando ordini.
 Se cambi idea, apri la richiesta e premi **Ritira la richiesta**, o **Esci dalla richiesta** se l'ha chiesta prima un altro.
 Un responsabile può aprire l'acquisto da lì: se avevi detto quanto, lo trovi

@@ -624,6 +624,8 @@ async (page, people, T) => {
     await press(anna, T.purchase.openTitle, T.purchase.open);
     await open(bruno, T.parts.purchases);
     const honey = card(bruno, "Dolci").locator("label", { hasText: /^Miele/ }).locator("input");
+    // what the producer asks for at least is known before anybody has ordered
+    await shows(bruno, "Dolci", S.against.least(T.amount(3000)));
     await honey.fill("1" + comma(".") + "5", short);
     await card(bruno, "Dolci").getByRole("button", { name: S.orderAndPledge(T.amount(1499)), exact: true }).waitFor(short);
   });

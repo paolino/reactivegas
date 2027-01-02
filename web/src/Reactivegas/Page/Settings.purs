@@ -5,6 +5,7 @@
 module Reactivegas.Page.Settings
   ( answering
   , askElectionTime
+  , readRules
   , asksTime
   , begin
   , begun
@@ -30,7 +31,7 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Argonaut.Parser (jsonParser)
 import Data.Array as Array
 import Data.Either (Either(..), hush)
-import Data.Foldable (for_)
+import Data.Foldable (for_, traverse_)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
@@ -212,15 +213,28 @@ askElectionTime :: forall o m. MonadAff m => String -> H.HalogenM State Action (
 askElectionTime key = do
   st <- H.get
   let form = if CodeUnits.take (CodeUnits.length start.prefix) key == start.prefix then start else change st
-  for_ (periods st form) \asked -> do
-    answer <- liftAff $ ask
-      ( "ask" := "electionTime" ~> "silence" := asked.silence ~> "wait" := asked.wait
-          ~> jsonEmptyObject
-      )
-    case answer of
-      Right json | Right time <- decodeJson json ->
-        H.modify_ _ { electionTime = Just { asked, seconds: time } }
-      _ -> pure unit
+  for_ (periods st form) \asked -> electionFor asked >>= traverse_ \time ->
+    H.modify_ _ { electionTime = Just { asked, seconds: time } }
+
+-- | The same for the rules in force, once for each: days that leave no election
+-- | are to be known before it is needed.
+readRules :: forall o m. MonadAff m => H.HalogenM State Action () o m Unit
+readRules = do
+  st <- H.get
+  for_ st.loaded \l -> do
+    let
+      { silence: silent, wait } = l.view.rules.config
+      asked = { silence: silent, wait }
+    when (map _.asked st.rulesTime /= Just asked) $ electionFor asked >>= traverse_ \time ->
+      H.modify_ _ { rulesTime = Just { asked, seconds: time } }
+
+electionFor :: forall o m. MonadAff m => Periods -> H.HalogenM State Action () o m (Maybe Number)
+electionFor asked = do
+  answer <- liftAff $ ask
+    ( "ask" := "electionTime" ~> "silence" := asked.silence ~> "wait" := asked.wait
+        ~> jsonEmptyObject
+    )
+  pure (hush answer >>= (hush <<< decodeJson))
 
 -- | The time these periods leave, when they are not the ones in force.
 timeLeft :: State -> Form -> Maybe Number
@@ -472,6 +486,7 @@ rulesCard st v me = card w.rules.title $
   -- always in its place, so that what is open below stays open when it comes
   [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
+    <> [ slot if maybe false (\t -> t.seconds <= 0.0 && t.asked == { silence: v.rules.config.silence, wait: v.rules.config.wait }) st.rulesTime then [ note w.settings.electionNever ] else [] ]
     <> [ note w.settings.peopleNeed ]
     <> [ slot if not (Array.null waiting) then [ note (if me /= "" && Array.all (\p -> p.proposer == me) waiting then w.rules.pendingYours else w.rules.pending), row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
     <> (if may then [ folded w.rules.change form ] else if me == "" || Array.null v.presentAdmins then [] else [ note (w.rules.adminsChange (String.joinWith ", " (map (called st.names) v.presentAdmins))) ])

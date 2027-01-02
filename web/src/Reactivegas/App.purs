@@ -114,9 +114,11 @@ blank =
   , trouble: Nothing
   , leaving: Nothing
   , electionTime: Nothing
+  , rulesTime: Nothing
   , said: Nothing
   , noted: Nothing
   , founding: Nothing
+  , foundingAsks: 0
   , owner: Nothing
   , choosing: false
   , copied: Nothing
@@ -161,6 +163,7 @@ handleAction action = do
   act action *> matchCaption *> meetInviter *> Alerts.keepTelling
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
+  Settings.readRules
   case action of
     Notice _ -> outdated before
     _ -> pure unit
@@ -1171,6 +1174,14 @@ groupView st g = case st.untaken, st.loaded of
       Just entry, Just l -> groupPage st entry.identity l
       Just entry, Nothing
         | st.outside -> asker <> [ outsideCard st entry ]
+        -- on a bad line the request is long in the making: who waits knows by it
+        -- that nothing went to anybody yet
+        | isJust (entry.pending >>= _.request) && (st.joining >>= _.copied) /= Just true ->
+            [ card (fromMaybe w.group.title (st.joining >>= _.name))
+                [ HH.p [ HP.attr (HH.AttrName "role") "status" ] [ HH.text w.groups.preparing ]
+                , row [ button st Refresh w.group.readAgain ]
+                ]
+            ]
         | otherwise -> [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain ] ] ]
 
 outsideCard :: forall m. State -> Entry -> Html m
@@ -1640,7 +1651,7 @@ groupPage kept reader l =
         , Tuple "me" (only st [] [ myAccount c ])
         , list "more"
             [ lines st
-                ( (if admin then [ line [ "cash" ] w.cash.title "" "", line [ "between" ] w.between.title "" "" ] else [])
+                ( (if admin then [ line [ "cash" ] w.cash.title "" "", line [ "between" ] w.between.title w.between.byReceiver "" ] else [])
                     <> (if waits Money then [] else [ fund "" ])
                     <> [ line [ "moves" ] w.past.title "" "" ]
                     <> (if admin then [ line [ "held" ] w.past.heldTitle "" "" ] else [])

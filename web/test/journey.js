@@ -242,9 +242,20 @@ async (page, people, T) => {
   await follow(emma, link);
   await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group came back from the list");
-  // with room again it is sent, and sent again if it did not arrive
-  await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
-  await askToJoin(emma);
+  // on a slow line it is said that nothing went to anybody yet
+  let heard;
+  const slowly = new Promise((done) => (heard = done));
+  await once(emma, "**/kel", async (route) => {
+    await slowly;
+    await refusal(429, "tooManyWaiting", "")(route);
+  });
+  const asks = askToJoin(emma);
+  await emma.p.getByRole("status").getByText(T.groups.preparing).waitFor();
+  await noEnglish(emma);
+  heard();
+  await asks;
+  await card(emma, T.groups.notSentTitle).waitFor();
+  // with room again it is sent again, and once more if it did not arrive
   await press(emma, T.groups.notSentTitle, T.groups.sendAgain);
   await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
   // a web server in front answers for itself, and the page says what it means

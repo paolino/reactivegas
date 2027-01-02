@@ -8,6 +8,7 @@ let
     "guide/first-purchase"
     "guide/start-a-group"
     "guide/the-page"
+    "guide/news"
     "guide/buying"
     "guide/running-a-purchase"
     "guide/producers"

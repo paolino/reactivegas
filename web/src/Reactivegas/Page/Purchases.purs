@@ -38,7 +38,7 @@ import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, quiet, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
-import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, goneSaid, notReached, orders, takeOut, takenAway, yourOrder)
+import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, goneSaid, notReached, orders, takeOut, takenAway, takesNow, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
 import Reactivegas.Page.Parts (reasons)
 import Reactivegas.Page.Requests (latestOffer, offersOf, openFrom, opens)
@@ -256,6 +256,7 @@ purchaseCard c p =
       ]
       , part "order" $
       [ slot (if isJust offer then [] else [ HH.p_ [ HH.strong_ [ HH.text w.why.yourPledge ] ] ])
+      , slot (if fromMaybe false (takesNow <$> buy) then fromMaybe [] (notReached c <$> buy <*> offer) else [])
       , slot (fromMaybe [] (yourOrder c p <$> buy <*> offer))
       -- with a list to choose from, writing an amount is the exception
       , slot $ offered pledging
@@ -494,7 +495,7 @@ newPurchase :: forall m. Card -> Html m
 newPurchase c = card w.purchase.openTitle
   if Array.null (onTheList c.view) then
     [ note (if opinions then w.opinions.needed else w.supply.needsProducer)
-    , row [ button st (GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
+    , row [ button st (if opinions then Begin Producers [ "propose" ] [] else GoTo Producers) (if opinions then w.opinions.goWrite else w.supply.goPropose) ]
     ]
   else
     [ only st [ "open" ]

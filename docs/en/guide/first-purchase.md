@@ -7,7 +7,7 @@ You need your phone's browser and nothing else.
    open it in your browser.
 2. Write **Your name** and press the button under it: **Prepare the request for
    Anna**, with the name of whoever invited you, or **Prepare the request**.
-3. Now you send the request yourself. Your phone offers ways to send something: send it to whoever invited you. That
+3. Preparing it does not send it: now you send the request yourself. Your phone offers ways to send something: send it to whoever invited you. That
    is your request to be added. Where the phone offers nothing, the link is copied,
    or shown for you to copy: paste it into a message and send it.
 4. Wait to be added. The page then shows the group, by itself if you keep it open.
