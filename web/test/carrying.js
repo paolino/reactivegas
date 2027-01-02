@@ -154,7 +154,7 @@ async (page, T) => {
   await fill(phone, mine, "identity-name", "Anna");
   await fill(phone, mine, "identity-password", words);
   await press(phone, mine, T.identity.replaceNow);
-  await said(phone, T.done.keyReplaced);
+  await said(phone, T.done.keyReplaced + " " + T.done.copyHasKey);
   await quiet(phone, "the key replaced in the copy too");
   await writes(computer);
   await refused(computer, T.refusals.notProven);

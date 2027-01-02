@@ -290,6 +290,7 @@ type Words =
   , groups ::
       { title :: String
       , nameForAll :: String
+      , nowCalled :: String -> String
       , sayName :: String
       , none :: String
       , askTitle :: String
@@ -302,6 +303,8 @@ type Words =
       , member :: String
       -- the address of the other server
       , elsewhere :: String -> String
+      , cameHere :: String
+      , openHere :: String -> String
       , notMember :: String
       , putAway :: String
       , putBack :: String
@@ -528,6 +531,7 @@ type Words =
       }
   , vote ::
       { tally :: String -> String -> String
+      , noMoreAdmin :: String -> String
       , yes :: String
       , no :: String
       , missing :: Int -> String
@@ -611,6 +615,7 @@ type Words =
       , partOf :: String -> String -> String -> String
       , partFor :: String -> String -> String
       , nothingToShare :: String
+      , tooLittle :: String -> String
       , adminsAsk :: String
       , askSharing :: String
       , voteSharing :: String
@@ -647,6 +652,8 @@ type Words =
       , gone :: String
       -- a purchase that ended while one was writing an order in it
       , overMeanwhile :: String -> String
+      , requestOpened :: String -> String
+      , requestGone :: String -> String
       , voteOver :: Boolean -> String
       , voteTakenBack :: String
       , voting :: String
@@ -705,6 +712,9 @@ type Words =
       -- and the pledges stay theirs
       , nothingHeld :: String -> String
       , nothingHeldYou :: String
+      , adminsDecide :: String
+      , ballotsStay :: String -> String -> String
+      , ballotsStayYou :: String -> String
       , revoking :: { cash :: String -> String -> String, owed :: String -> String -> String }
       , revokingYou :: { cash :: String -> String, owed :: String -> String }
       , aboutYou :: String
@@ -824,6 +834,7 @@ type Words =
       , copyUpdated :: String
       , copyDeleted :: String
       , keyReplaced :: String
+      , copyHasKey :: String
       , identityHere :: String
       , groupThere :: String
       , groupUnnamed :: String
@@ -860,6 +871,7 @@ type Words =
       , approved :: String
       , present :: String
       , left :: String
+      , leftFund :: String -> String
       , putAway :: String
       , requestReady :: String
       , olderRequest :: String
@@ -888,6 +900,10 @@ type Words =
       , openThere :: String
       , takeIdentity :: String
       , notThereYet :: String
+      , wereIn :: String
+      , wereInWhy :: String
+      , already :: String
+      , theirKey :: String -> String
       , startTitle :: String
       , startExplain :: String
       , file :: String
@@ -915,6 +931,7 @@ type Words =
       , haveSaid :: String -> String
       , more :: Int -> String
       , youSaid :: String
+      , firstSign :: String
       , youSign :: String
       , sign :: String
       , questionTitle :: String
@@ -968,6 +985,7 @@ type Words =
       , cardTitle :: String
       , here :: String
       , hereWhole :: String
+      , inAFile :: String
       , remove :: String
       , removed :: String
       , none :: String
@@ -1182,6 +1200,7 @@ type Refusals =
   , answerNotUnderstood :: String
   , noAnswer :: String
   , nothingRecorded :: String
+  , pressLost :: String
   , rulesFailed :: String
   , notRecorded :: String
   , notKnown :: String

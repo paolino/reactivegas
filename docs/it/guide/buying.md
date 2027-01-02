@@ -8,6 +8,7 @@ Cerchi una cosa precisa?
 - [Il prezzo vero è diverso da quello scritto](#price-changed)
 - [Quanto manca all'ordine minimo](#least-order)
 - [Fare una domanda su un acquisto](#questions)
+- [Chiedere al gruppo di comprare una cosa, o chiederla anche tu](#asking)
 - Apri tu l'acquisto, o l'hai già aperto: [tenere un acquisto](running-a-purchase.md)
 - Regalare qualcosa, o dire una cosa a tutti: [la bacheca](the-page.md#board)
 - Scrivere un produttore o i suoi prezzi: [produttori e offerte](producers.md)
@@ -96,9 +97,13 @@ aperto l'acquisto, se l'ha scritto.
 
 Ti serve una cosa che nessuno sta comprando? In **Acquisti**, sotto **Chiedi qualcosa**,
 scrivi che cosa, e se vuoi **Con quale offerta** e quanto. Gli altri premono **Chiedilo
-anche tu**. Chiedere non toglie niente dal tuo conto: i soldi si impegnano solo quando ordini. Un responsabile può aprire l'acquisto da lì: se avevi detto quanto, lo trovi
+anche tu**. Chiedere non toglie niente dal tuo conto: i soldi si impegnano solo quando ordini.
+Se cambi idea, apri la richiesta e premi **Ritira la richiesta**, o **Esci dalla richiesta** se l'ha chiesta prima un altro.
+Un responsabile può aprire l'acquisto da lì: se avevi detto quanto, lo trovi
 sotto **Tocca a te** con le quantità già scritte, e se sul conto c'è abbastanza basta un
 tocco.
+
+Se stavi guardando una richiesta mentre viene aperto l'acquisto, la pagina ti ci porta e te lo dice: lì si ordina.
 
 ## Un acquisto, dall'inizio alla fine
 

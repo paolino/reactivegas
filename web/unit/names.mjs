@@ -13,8 +13,24 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
 const from = (name) => import(pathToFileURL(resolve(process.argv[2], name, "index.js")));
-const { learned, called } = await from("Reactivegas.Model");
-const { Nothing } = await from("Data.Maybe");
+const { learned, called, invitedTo, groupCalled } = await from("Reactivegas.Model");
+const { Nothing, Just } = await from("Data.Maybe");
+
+// the group is called as the invitation calls it until an admin calls it
+// otherwise, also by who came with an earlier version; a name the reader wrote
+// stays
+{
+  const nobody = (groupName) => ({ members: [], supply: { called: [], groupName } });
+  const now = (names, groupName) => groupCalled(learned("group")(nobody(groupName))(names))("group");
+  const invited = invitedTo("group")(Just.create("GAS Borgo"));
+  for (const names of [{}, { "group group": "GAS Borgo" }]) {
+    assert.equal(now(invited(names), Nothing.value), "GAS Borgo");
+    assert.equal(now(invited(names), Just.create("Borgo")), "Borgo");
+  }
+  const later = invited(learned("group")(nobody(Just.create("Borgo")))(invited({})));
+  assert.equal(now(later, Just.create("Nuovo")), "Nuovo");
+  assert.equal(now(invited({ "group group": "mine" }), Just.create("Borgo")), "mine");
+}
 
 let seed = 7;
 const upTo = (n) => (seed = (seed * 48271) % 2147483647) % n;

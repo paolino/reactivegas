@@ -27,6 +27,15 @@ superare la metà senza quella persona: chi gestisce un altro server fa ripartir
 gruppo dalla copia, come in [Se il vecchio server non c'è
 più](#se-il-vecchio-server-non-ce-piu).
 
+## Che cosa tenere pronto
+
+Tre cose bastano a ripartire, anche se il server si perde stanotte:
+
+- il file del gruppo, scaricato da un responsabile dopo le ultime novità: **Scarica tutto
+  il gruppo**, in **Gruppo**, sotto **Questo gruppo**;
+- il file della tua identità, con la sua password: [Tu, La tua identità](identity.md);
+- un modo per trovare gli altri fuori da questa pagina.
+
 ## Se il server smette di aiutare { #if-the-server-stops-helping-you }
 
 Dora compra insieme ai vicini. Il loro gruppo sta su un server che gestisce una
@@ -80,7 +89,8 @@ $ reactivegas group start coro.group --server https://new.example.org
 $ reactivegas group come --server https://new.example.org
 ```
 
-Dai la copia più lunga che c'è, prima che qualcuno firmi. Fino ad allora se ne può
+Prima di firmare confrontate le copie: chi ha salvato il gruppo per ultimo, e dopo
+quale movimento. Dai la copia più lunga che c'è, prima che qualcuno firmi. Fino ad allora se ne può
 dare una più lunga; dopo la prima firma non se ne prende un'altra. Quello che è
 stato firmato sul vecchio server dopo la copia non c'è: firmalo di nuovo.
 
@@ -247,6 +257,11 @@ gestisce il server gli dà una copia più nuova del gruppo con `recover`.
 
 ### Spostarlo
 
+Se il vecchio server funziona ancora, votate lì. Mettetevi d'accordo su chi propone: due
+proposte uguali dividono le approvazioni. Ognuno salva la propria identità in un file.
+Dopo il voto una persona sola scarica il gruppo e lo porta al nuovo indirizzo; gli altri
+ci vanno con la loro identità.
+
 Decidono i responsabili, come per ogni proposta. Nella pagina un responsabile apre
 **Sposta il gruppo su un altro server**, una riga sotto **Questo gruppo** in
 **Gruppo**, scrive il nuovo indirizzo, preme **Sposta il gruppo**, legge che cosa succederà e preme **Proponi
@@ -261,7 +276,8 @@ $ reactivegas group move https://gas.example.org
 Il voto nomina il nuovo server con il suo indirizzo e con la chiave con cui firma, che
 la pagina e il comando gli chiedono. Se da dove sei non risponde, chi lo gestisce
 legge la chiave su `https://gas.example.org/server`: scrivila dove la pagina la
-chiede, o dalla con `--key KEY`.
+chiede, o dalla con `--key KEY`. Anche quando risponde, chiedi a chi lo gestisce se la
+chiave è la sua: è quella che la pagina e la proposta mostrano.
 
 Prima che i responsabili votino di tornare su un server da cui il gruppo era già
 andato via, confronta con la tua copia quello che quel server tiene di ogni membro:
@@ -276,7 +292,8 @@ membri dove è andato.
 Qualcuno dà il gruppo al nuovo server. Nella pagina, apri il nuovo indirizzo, apri
 **Fai ripartire un gruppo dal suo file**, scegli il
 file e premi **Fai ripartire il gruppo qui**. Dai un file scaricato dopo il voto: il
-vecchio server lo dà ancora. Con un file di prima del voto il gruppo resta in attesa
+vecchio server lo dà ancora. Il file del gruppo comincia con `reactivegas-group`: quello
+della tua identità è un altro, e qui non va bene. Con un file di prima del voto il gruppo resta in attesa
 finché i responsabili non firmano, come in [Se il server smette di
 aiutare](#if-the-server-stops-helping-you). Con i comandi lo fa il primo membro che
 segue il gruppo:

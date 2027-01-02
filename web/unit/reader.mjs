@@ -85,6 +85,7 @@ const view = {
   proposals,
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
   votedWithout: { wine: [reader, bruno], bread: [reader] },
+  voted: { wine: { yes: [reader, carla], no: [bruno] } },
   takenBack: { bread: reader, wine: bruno },
   wished: { wine: { lines: [{ code: "flour", quantity: 2 }], cost: 200 } },
   endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],
@@ -153,7 +154,7 @@ const view = {
       purchase("bread", bruno, { [reader]: 100 }, { [carla]: 100 }),
       purchase("oil", bruno, {}, { [reader]: 100 }),
     ],
-    questions: ["wine", "bread", "oil"].map((name) => ({ question: name + "-1", proposer: bruno, yes: [reader], no: [reader, bruno], target: ofPurchase(name) }))
+    questions: ["wine", "bread", "oil"].map((name) => ({ question: name + "-1", proposer: bruno, yes: [reader], no: [reader, bruno, carla], target: ofPurchase(name) }))
       .concat([{ question: "share-1", proposer: bruno, yes: [reader], no: [], target: just({ t: "share", purchase: nothing, amount: just(10) }) }]),
     decisions: [],
     authorizations: [{ question: "share-2", target: { t: "share", purchase: nothing, amount: just(10) }, result: "yes" }],
@@ -230,7 +231,7 @@ const read = (html, texts, stills, answers) => {
 // whose cash to take, and nobody else's words are drawn on this page. What the
 // pledges come to is looked at when paying, and names nobody; and a purchase that
 // ended while one was writing is said of the purchase alone
-const unreachable = ["changed.holds", "changed.total", "changed.overMeanwhile"];
+const unreachable = ["changed.holds", "changed.total", "changed.overMeanwhile", "changed.requestOpened", "changed.requestGone"];
 
 // The group of the check, and three more it can be
 const members = ["D", "E", "F", "G"].map((c) => "E" + c.repeat(43));

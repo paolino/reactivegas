@@ -122,6 +122,7 @@ async (page, [old, fresh, forged], people, T) => {
   await openIdentity(anna, annas);
   const waits = (w) => card(w, T.elsewhere.waitingTitle);
   await waits(anna).getByText(T.elsewhere.noneSaid).waitFor();
+  await waits(anna).getByText(T.elsewhere.firstSign).waitFor();
   await waits(anna).getByText(T.elsewhere.more(2)).waitFor();
   await waits(anna).getByText(T.elsewhere.knownAt(new URL(old.url).origin)).waitFor();
   await waits(anna).getByText(lead(T.elsewhere.admins)).waitFor();

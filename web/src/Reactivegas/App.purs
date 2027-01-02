@@ -57,17 +57,17 @@ import Reactivegas.Page.Alerts as Alerts
 import Reactivegas.Page.Help (explained, helpPage)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, movedRows, note, offered, only, outermost, reading, rest, row, shownLink, slot, strong, thereLink, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, movedLink, movedRows, note, offered, only, outermost, reading, rest, row, shownLink, slot, strong, thereLink, typed, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, speakAsChosen, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, speakAsChosen, start, stored, synced, told, working)
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, membersChoose, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf, wishKey)
+import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, invitedTo, isAdmin, membersChoose, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf, wishKey)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -89,6 +89,7 @@ blank =
   , aged: false
   , held: Nothing
   , removingCopy: false
+  , following: false
   , looks: 0
   , heard: 0
   , part: Purchases
@@ -189,8 +190,13 @@ outdated :: forall o m. State -> Handler o m
 outdated before = do
   st <- H.get
   when (st.thing /= before.thing) (H.modify_ _ { said = Nothing })
-  when (st.heard > before.heard && Array.any (\x -> (st.trouble <*> Just st.words) == Just x) [ st.words.refusals.noAnswer, st.words.refusals.nothingRecorded ])
-    (H.modify_ _ { trouble = Nothing })
+  when (st.heard > before.heard) case st.trouble <*> Just st.words of
+    Just said
+      | said == st.words.refusals.noAnswer -> H.modify_ _ { trouble = Nothing }
+      -- whoever pressed has to know that it was for nothing, also when the
+      -- server is back before they look
+      | said == st.words.refusals.nothingRecorded -> complain _.refusals.pressLost
+    _ -> pure unit
 
 -- | The file named beside the file choice is the one the browser holds: the
 -- | input is replaced, or keeps its file, as the page changes around it.
@@ -232,8 +238,8 @@ act = case _ of
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
     -- a purchase from a producer goes by their latest offer, unless another is
     -- chosen: without one everybody would work out an amount alone
-    when (key == "purchase-producer") $ H.modify_ \s -> s
-      { inputs = Object.insert "purchase-offer" (fromMaybe "" (s.loaded >>= \l -> latestOffer l.view value)) s.inputs }
+    for_ (if key == "purchase-producer" then Just "purchase-offer" else if key == "request-producer" then Just "request-offer" else Nothing) \chosen -> H.modify_ \s -> s
+      { inputs = Object.insert chosen (fromMaybe "" (s.loaded >>= \l -> latestOffer l.view value)) s.inputs }
     -- a page that shows nothing of a new group has read nothing of it either
     when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
@@ -402,7 +408,7 @@ act = case _ of
   LeaveNow shown -> inView >>= traverse_ \entry ->
     signUnless
       (\l -> if departure l.view entry.identity == shown then Nothing else Just _.group.leaveChanged)
-      _.done.left
+      (\w -> w.done.left <> if shown.account > 0.0 then " " <> w.done.leftFund (w.amount shown.account) else "")
       (encodeJson { t: "leave" })
   Sign done payload -> sign done payload
   Unwritten why -> complain why
@@ -782,9 +788,9 @@ askByLink = do
     unless (maybe false (isNothing <<< _.pending) before) $ inView >>= traverse_ \entry -> unless (Home.unsent entry) do
       for_ (entry.pending >>= _.request) \request -> do
         -- the group is called here as the invitation calls it
-        names <- H.gets _.names
-        for_ (st.joining >>= _.name) \name ->
-          unless (Object.member (groupKey entry.group) names) (rename (groupKey entry.group) name)
+        names <- invitedTo entry.group (st.joining >>= _.name) <$> H.gets _.names
+        H.modify_ _ { names = names }
+        keep "names" (encodeJson names)
         passRequest { group: entry.group, request, who }
 
 -- | Create a group, as the identity made to found it. A creation stopped before
@@ -997,6 +1003,10 @@ homePage st = HH.div_ (map drawn (if unparted st then [ Group ] else [ Group, Yo
         [ front [ Owner.page st o ]
         , list [ HH.div [ cls "lines" ] [ HH.a [ HP.href "/" ] [ HH.span_ [ HH.b_ [ HH.text w.owner.toGroups ] ] ] ] ]
         ]
+    -- who comes from the address the group left was a member there: a new
+    -- identity would be another one, without their money
+    | Array.null st.home.secrets, st.following, isJust st.group =
+        [ front [ card w.moved.wereIn ([ note w.moved.wereInWhy ] <> bring st), invitedCard st [] [] ] ]
     | Array.null st.home.secrets =
         -- an invitation comes first: the identity is made by asking
         [ front [ slot asker, if Array.null asker then maybe (welcome st) (const (invitedCard st [] [])) st.group else HH.text "" ]
@@ -1143,6 +1153,10 @@ groupView st g = case st.untaken, st.loaded of
     case Home.entryOf st.server g st.home, st.loaded of
       Nothing, _ ->
         if not Array.null asker then asker
+        -- who is known in it at another address is being looked for here, and
+        -- is not invited
+        else if Array.any (\e -> e.group == g) st.home.entries then
+          [ card w.group.title [ HH.code_ [ HH.text g ], row [ button st Refresh w.group.readAgain ] ] ]
         else
           [ invitedCard st (introduceField st g)
               [ note w.moved.memberAlready
@@ -1249,6 +1263,13 @@ groupsList st = HH.section [ cls "bare" ]
             ]
         )
         mine <> map elsewhereLine elsewhere
+  -- an identity brought from another address knows its groups by that one: one
+  -- that moved here is opened from here
+  , slot if Array.null elsewhere then []
+    else
+      [ note w.groups.cameHere
+      , row (map (\e -> button st (OpenGroup e.group) (w.groups.openHere (groupCalled st.names e.group))) elsewhere)
+      ]
   ]
   where
   w = st.words
@@ -1400,6 +1421,13 @@ attend = do
 standing :: State -> State
 standing st = case st.loaded of
   Just l | not (stands st l st.thing) -> case next l st.thing of
+    -- what was asked for has become a purchase, or nobody asks for it any more,
+    -- while it was being read: who did it themselves is told so already
+    thing | st.part == Purchases, [ "request", name ] <- Array.take 2 st.thing, not (stands st l [ "request", name ]) ->
+      case Array.find (\b -> b.request == Just name && Array.any (\p -> p.purchase == b.purchase) l.view.money.purchases) l.view.supply.buys of
+        Just b | Just b.buyer /= (_.identity <$> Home.entryOf st.server l.group st.home) -> st { thing = [ "purchase", b.purchase ], said = Nothing, noted = st.noted <|> Just { refused: false, what: \w -> w.changed.requestOpened name } }
+        Nothing | isNothing st.said -> standing st { thing = [], noted = st.noted <|> Just { refused: false, what: \w -> w.changed.requestGone name } }
+        _ -> standing st { thing = thing }
     thing@[ "over", name ] -> standing (unsent name st { thing = thing })
     thing -> standing st { thing = thing }
   _ -> st
@@ -1730,6 +1758,7 @@ groupPage kept reader l =
           else if Array.elem reader there.said then [ note w.elsewhere.youSaid ]
           else
             [ note w.elsewhere.youSign
+            , slot if Array.null there.said then [ note w.elsewhere.firstSign ] else []
             , row [ strong st (ComeHere there.address) w.elsewhere.sign ]
             ]
     )
@@ -1783,7 +1812,9 @@ groupPage kept reader l =
       , row [ button st SaveCopy w.kept.save, danger st RemoveCopy w.kept.removeAnyway, button st (AskRemoveCopy false) w.kept.leaveIt ]
       ]
     else if l.copied then
-      [ explain (if Kept.whole l.base then w.kept.hereWhole else w.kept.here), row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
+      [ explain (if Kept.whole l.base then w.kept.hereWhole else w.kept.here) ]
+        <> (if l.own || isJust v.movedTo then [] else [ note w.kept.inAFile, row [ button st (Open [ "group" ]) w.group.title ] ])
+        <> [ row [ button st (if last then AskRemoveCopy true else RemoveCopy) w.kept.remove ] ]
     else
       -- there is nothing to keep until a server shows it
       [ note w.kept.none ] <> if l.own || st.unanswered then [] else [ row [ button st AllowCopy w.kept.allow ] ]
@@ -1819,7 +1850,7 @@ groupPage kept reader l =
     [ note (w.moved.gone url)
     , note w.moved.takeIdentity
     , note w.moved.notThereYet
-    , row [ thereLink w url l.group ]
+    , row [ movedLink w url l.group ]
     , if l.own then HH.text "" else row [ button st DownloadGroup w.moved.download ]
     ]
 
@@ -1849,10 +1880,11 @@ groupPage kept reader l =
 
   -- an admin says it to everybody; the others write one for themselves
   groupName =
-    if admin then row
-      [ field st "group-name" w.groups.nameForAll
+    if admin then HH.div_
+      [ slot (maybe [] (\now -> [ note (w.groups.nowCalled now) ]) v.supply.groupName)
+      , row [ field st "group-name" w.groups.nameForAll
       , keyed [ "group-name" ] st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
-      ]
+      ] ]
     else row
       [ field st ("name-" <> groupKey l.group) w.groups.name
       , keyed [ "name-" <> groupKey l.group ] st (NameMember (groupKey l.group)) w.members.save
@@ -1906,7 +1938,7 @@ groupPage kept reader l =
       ( case st.leaving of
           Just going ->
             -- what was read stays as it was read, and is not said to be so still
-            [ slot if stale going then [ note w.group.leavingStale, row [ button st (Leaving (Just (departure v me))) w.group.leavingReread ] ] else []
+            [ slot if stale going then [ note w.group.leavingStale ] else []
             , note
                 if going.account > 0.0 then w.group.leaving (w.amount going.account)
                 else w.group.leavingNothing
@@ -1927,7 +1959,8 @@ groupPage kept reader l =
               <>
                 [ note w.group.leavingAfter
                 , row
-                    [ danger st (LeaveNow going) w.group.leaveNow
+                    -- nobody says yes to figures that are no longer so
+                    [ if stale going then strong st (Leaving (Just (departure v me))) w.group.leavingReread else danger st (LeaveNow going) w.group.leaveNow
                     , button st (Leaving Nothing) w.group.stay
                     ]
                 ]
@@ -1948,12 +1981,15 @@ groupPage kept reader l =
 
   move = folded w.moved.moveTitle case st.moving of
     Nothing ->
-      [ field st "move" w.moved.address
+      [ slot if Array.any (\p -> map _.t p.change.mutation == Just "move") v.proposals then [ note w.moved.already, row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else []
+      , field st "move" w.moved.address
       , row [ keyed [ "move" ] st AskMove w.moved.propose ]
       ]
     Just there ->
       [ note (w.moved.before there.url) ]
-        <> (if isJust there.key then [] else [ note (w.server.keyNotKnown there.url), field st "move-key" w.server.itsKey ])
+        <> case there.key of
+          Just key -> [ note (w.moved.theirKey key) ]
+          Nothing -> [ note (w.server.keyNotKnown there.url), field st "move-key" w.server.itsKey ]
         <> [ row [ strong st (MoveNow there) w.moved.confirm, button st NotMove w.moved.notNow ] ]
 
 -- | The copy of a group whose server does not show it, or not to this member:

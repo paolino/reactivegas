@@ -37,6 +37,7 @@ import KelGroups.Group (
     Roster (..),
     ThresholdRule (..),
     awaited,
+    presentAdmins,
     silentMembers,
     viewOf,
  )
@@ -145,7 +146,7 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
                 <> ["Silent, not counted: " <> voters uncounted <> "." | not (null uncounted)]
                 <> case shortfall of
                     Just (NoHolds who) ->
-                        ("It can pass only if a no is changed. Said no: " <> voters who <> ".")
+                        ("With the admins there are now, it can pass only if a no is changed. Said no: " <> voters who <> ".")
                             : [ "An admin who is silent can be removed, and their no goes with them: " <> voters quietNoes <> "."
                               | let quietNoes = filter (`elem` silentCounted) who
                               , not (null quietNoes)
@@ -379,10 +380,11 @@ afterwards reader name g m = \case
             <> cashOf ("if you are removed", "removed") x
             <> purchasesOf x
             <> pledgesOf x
+            <> votesOf x
     -- with the role go the cash and the purchases: the account and the
     -- pledges stay theirs
     revocation x =
-        cashOf ("if your admin role ends", "without the role") x <> purchasesOf x
+        cashOf ("if your admin role ends", "without the role") x <> purchasesOf x <> votesOf x
     going x = departure (viewOf g) x m
     accountOf x =
         let account = departingAccount (going x)
@@ -415,6 +417,21 @@ afterwards reader name g m = \case
                 <> "."
             | not (null cancelled)
             ]
+    -- a silent admin's answers go with them, any other stays
+    votesOf x =
+        [ (if x == reader then "You have already voted on " else name x <> " has already voted on ")
+            <> T.intercalate ", " about
+            <> (if x == reader then ": your vote stays, but the votes needed are counted on the admins who are left. So the result can come at once." else ": that vote stays, but the votes needed are counted on the admins who are left. So the result can come at once, and be another than expected.")
+        | x `elem` presentAdmins g
+        , let about =
+                [ case lookup i (bindings m) of
+                    Just (ClosePermission p) -> p
+                    _ -> "Common fund"
+                | (i, q) <- openQuestions (votes m)
+                , x `elem` (questionAssents q <> questionDissents q)
+                ]
+        , not (null about)
+        ]
     pledgesOf x =
         let pledges = departingPledges (going x)
          in [ (if x == reader then "Your pledges in others' purchases stay in them: " else name x <> " has pledges in others' purchases, which stay in them: ")

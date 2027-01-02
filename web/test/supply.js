@@ -230,6 +230,13 @@ async (page, people, T, folder) => {
   await press(carla, "Pasta per gennaio", S.joinIt);
   await said(carla, S.joined);
   await shows(carla, "Pasta per gennaio", S.alsoWant(2));
+  // Bruno is told whose wishes would go if he took it back, and Carla is not
+  const withIt = S.takeBackOthers("|").split("|")[0];
+  check((await card(carla, "Pasta per gennaio").getByText(withIt).count()) === 0, "who did not ask is told of taking it back");
+  await again(bruno);
+  await go(bruno, purchases);
+  await line(bruno, "Pasta per gennaio");
+  await shows(bruno, "Pasta per gennaio", withIt);
   await again(anna);
   await go(anna, purchases);
   await line(anna, "Pasta per gennaio");
@@ -238,6 +245,9 @@ async (page, people, T, folder) => {
   await press(anna, "Pasta per gennaio", S.openForIt);
   await said(anna, T.done.opened);
   await shows(anna, "Pasta per gennaio", S.fromBy("Iris")("Iris inverno"));
+  // Carla, who was reading the request, is taken to what came of it, and told
+  await said(carla, T.changed.requestOpened("Pasta per gennaio"));
+  await shows(carla, "Pasta per gennaio", S.fromBy("Iris")("Iris inverno"));
 
   // The purchase, and what is opened in it: the reader's order, or all of them
   const open = async (w, which) => {

@@ -8,6 +8,7 @@ Looking for one thing?
 - [The real price is not the one written](#price-changed)
 - [How much is missing to the least order](#least-order)
 - [Ask something about a purchase](#questions)
+- [Ask the group to buy something, or join what others ask](#asking)
 - You open the purchase, or have opened it: [running a purchase](running-a-purchase.md)
 - Give something away, or tell everybody something: [the group's board](the-page.md#board)
 - Write down a producer or its prices: [producers and offers](producers.md)
@@ -99,9 +100,12 @@ who opened the purchase, if they wrote it.
 Do you need something nobody is buying? In **Purchases**, under **Ask for something**, write
 what, and if you like **By which offer** and how much. The others press **Ask for it too**.
 Asking takes nothing from your account: money is pledged only when you order.
+If you change your mind, open the request and press **Take the request back**, or **Leave the request** if somebody else asked first.
 An admin can open the purchase from there: if you had said how much, you find it under
 **Waiting for you** with the quantities written already, and when your account holds enough
 one press is all.
+
+If you were reading a request when its purchase is opened, the page takes you there and says so: there you order.
 
 ## A purchase, from start to end
 

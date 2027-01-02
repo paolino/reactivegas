@@ -17,7 +17,7 @@ module Reactivegas.Page.Parts
 import Prelude
 
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isJust, maybe)
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
@@ -112,9 +112,10 @@ voting v = case _ of
 count :: forall a. (a -> Boolean) -> Array a -> Int
 count which = Array.length <<< Array.filter which
 
--- | How many proposals wait for this person's approval.
+-- | How many proposals wait for this person's approval. One that can change
+-- | nothing any more waits for nobody.
 deciding :: View -> String -> Int
-deciding v me = if me == "" then 0 else count (\p -> p.mayApprove && not (Array.elem me p.approvals)) v.proposals
+deciding v me = if me == "" then 0 else count (\p -> p.mayApprove && isNothing p.moot && not (Array.elem me p.approvals)) v.proposals
 
 -- | Somebody whose say counts again once they sign. An ordinary member has one
 -- | only while no admin counts.

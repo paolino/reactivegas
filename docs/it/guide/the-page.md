@@ -76,7 +76,8 @@ hai dato uno, dillo in **Tu**: sotto **Come ti chiami** scrivi il tuo nome e pre
 gruppo**. Da lì tutti nel gruppo ti vedono con quel nome. Finché non lo fai, gli altri vedono le prime lettere del tuo
 identificativo; il responsabile che ti ha aggiunto dal tuo link vede il nome con cui
 hai chiesto di entrare. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice
-allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**.
+allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**: in meno
+di un minuto il nome nuovo compare in cima alla pagina di tutti, tranne di chi ne ha scritto uno suo.
 
 Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
 una persona. Due persone con lo stesso nome compaiono con alcune lettere del loro

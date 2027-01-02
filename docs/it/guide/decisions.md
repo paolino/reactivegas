@@ -24,7 +24,7 @@ che aspettano te: aprilo e premi **Vota sì** o **Vota no**. Puoi cambiare rispo
 aperto.
 
 Il voto si chiude appena i sì bastano, anche se non hanno votato tutti: se non trovi
-più i pulsanti, l'acquisto dice che cosa ha deciso il voto. Finché è aperto dice quanti sì
+più i pulsanti, l'acquisto dice che cosa ha deciso il voto, chi ha detto sì e chi no. Finché è aperto dice quanti sì
 mancano, e chi può ancora votare.
 
 Se il voto viene chiesto un'altra volta, si riparte da zero: un sì o un no dato prima non conta più,
@@ -50,6 +50,11 @@ Proporre non è approvare: approvano gli altri. Solo se non c'è un altro respon
 approva chi ha proposto, e quindi un responsabile unico apre **Proposte** e preme **Approva**
 lui stesso. Se intanto un altro responsabile torna a firmare, il sì di chi ha proposto non conta
 più, e ne serve uno degli altri.
+
+Se chi smette di essere responsabile, o esce, ha già votato su un acquisto ancora in votazione, quel
+voto resta, mentre i voti che servono si contano sui responsabili che rimangono: la votazione può
+finire in quel momento, anche con un risultato che prima non c'era. Prima di approvare conviene
+chiudere le votazioni aperte. Un responsabile in silenzio invece si porta via anche il suo voto.
 
 Quando i responsabili diventano di più, servono più approvazioni: una proposta aperta si
 giudica sui responsabili che il gruppo ha in quel momento. Se ne nomini due, la seconda

@@ -47,7 +47,8 @@ ha un **Nome dell'offerta**, premi **Pubblica l'offerta**: fino ad allora non è
 Un'offerta non obbliga nessuno, vale per tutti gli acquisti che vuoi e non si può cambiare.
 Se i prezzi cambiano, aggiungine un'altra.
 
-Quello che si compra solo a cartoni interi ha scritto quanti pezzi ci stanno. Chi ordina prende quanto
+Quello che si compra solo a cartoni interi ha scritto quanti pezzi, chili o litri ci stanno: 10 per
+una cassetta da 10 chili col prezzo al chilo. Chi ordina prende quanto
 vuole, anche meno di un cartone: il gruppo li riempie insieme.
 
 ### L'IVA

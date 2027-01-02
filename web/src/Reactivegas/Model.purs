@@ -37,6 +37,7 @@ module Reactivegas.Model
   , sharingOut
   , questionsOn
   , decided
+  , invitedTo
   , isAdmin
   , Departure
   , Lost
@@ -321,6 +322,8 @@ type View =
   , notCounted :: Array NotCounted
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
+  -- | Who answered the vote about a purchase, once it is over
+  , voted :: Object { yes :: Array String, no :: Array String }
   -- | Who took back the latest vote asked about a purchase
   , takenBack :: Object String
   -- | The reader's pledges another changed or refused since the reader last
@@ -559,6 +562,13 @@ unseen = unsafeRegex """[\p{Default_Ignorable_Code_Point}\p{White_Space}\p{Cc}\u
 -- | A name heard from others: it gives way to the next they say.
 said :: String -> String -> Names -> Names
 said key name = Object.insert key name <<< Object.insert (saidKey key) name
+
+-- | What an invitation calls the group: a name heard from others, which gives way
+-- | to the one an admin says. One the reader wrote stays.
+invitedTo :: String -> Maybe String -> Names -> Names
+invitedTo group name names = case name of
+  Just n | maybe true (_ == n) (Object.lookup (groupKey group) names) -> said (groupKey group) n names
+  _ -> names
 
 -- | What somebody was called when they came, until they say it themselves.
 cameAs :: String -> String -> Names -> Names

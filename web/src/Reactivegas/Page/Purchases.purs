@@ -32,7 +32,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven, wishKey)
+import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, isAdmin, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven, wishKey)
 import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, quiet, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
@@ -56,7 +56,7 @@ import Reactivegas.Words (Words)
 -- | The line of an open purchase: why it waits for the reader, or how it stands
 -- | with them.
 purchaseLine :: Card -> Purchase -> Entry
-purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> said) till
+purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> refused <> said) till
   where
   { me, words: w, view: v } = c
   till
@@ -64,6 +64,8 @@ purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> said) 
     | otherwise = maybe "" (\t -> if toCome t then w.days.untilShort (lastDayShort w.code t) else w.days.closed) (buy >>= _.closes)
   mine = has me p
   buy = buyOf v p.purchase
+  target = closing p.purchase
+  refused = if decided v target == Just "no" && not p.permitted && Array.null (questionsOn v target) then w.purchase.votedNo <> " " else ""
   -- two open purchases can have much the same name
   from = maybe "" (\b -> w.supply.from (producerCalled v b.producer) <> " ") buy
   said = case reasons v c.st.talk.read me p of
@@ -159,6 +161,7 @@ purchaseCard c p =
                     else w.purchase.collecting
               )
           ]
+            <> (if isJust outcome && Array.null questions then maybe [] (ballots c) (Object.lookup p.purchase v.voted) else [])
             <> map (note <<< without)
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
             -- whoever was about to vote is told where the buttons went
@@ -309,7 +312,10 @@ closingScreen c p =
   [ HH.p_ [ HH.strong_ [ HH.text w.purchase.toClose ] ]
   , explain w.purchase.closeWhy
   , note (w.purchase.fromYourCash (w.amount (fromMaybe 0.0 (Object.lookup c.reader c.view.money.cashBoxes))))
-  ] <> beforePaying c p
+  ]
+    -- what the producer asks for is read where the money goes out too
+    <> fromMaybe [] (notReached c <$> buy <*> (buy >>= _.offer >>= offerOf c.view))
+    <> beforePaying c p
     <> [ row [ button st (Fill (map (\(Tuple u a) -> Tuple (partKey p.purchase u) (bareAmount w a)) asked)) w.purchase.allAsPledged ] ]
     <> [ slot (if Array.null goods then [] else [ folded w.purchase.otherPrices realPrices ]) ]
     <> Array.concatMap
@@ -392,11 +398,20 @@ figures st p = traverse figure (pairs p.accepted)
         Just x | x > a -> Left { who: u, tooMuch: true }
         Just x -> Right { member: u, amount: x }
 
+-- | Who said yes and who said no. An answer stays when whoever gave it is an
+-- | admin no more: who reads the count is told.
+ballots :: forall m. Card -> { yes :: Array String, no :: Array String } -> Array (Html m)
+ballots c { yes, no } =
+  [ note (c.words.vote.tally (listed c yes) (listed c no)) ]
+    <> if Array.null former then [] else [ note (c.words.vote.noMoreAdmin (listed c former)) ]
+  where
+  former = Array.filter (not <<< isAdmin c.view) (yes <> no)
+
 -- | How a question stands, and an admin's two answers; whoever asked it can take
 -- | it back. A purchase has a buyer, a share from the common fund has none.
 voting :: forall m. Card -> String -> Still -> Maybe String -> String -> Array String -> Array String -> Array (Html m)
 voting c asker shown buyer question yes no =
-  [ note (w.vote.tally (listed c yes) (listed c no)) ]
+  ballots c { yes, no }
     <> given (admin && voted yes) [ note w.done.votedYes ]
     <> given (admin && voted no) [ note w.done.votedNo ]
     <> Array.concatMap still (Array.fromFoldable (Object.lookup question v.lacking))

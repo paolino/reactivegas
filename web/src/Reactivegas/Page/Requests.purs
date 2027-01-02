@@ -24,7 +24,7 @@ import Foreign.Object as Object
 import Halogen.HTML as HH
 import Reactivegas.Model (Line, Offering, Request, View, offerOf, producerCalled)
 import Reactivegas.Page.Days (askArrival, askLast)
-import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, longField, note, only, pick, row, slot, them, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, Entry, explain, line, button, card, field, folded, listed, longField, note, only, pick, row, slot, them, typed, keyed, strongKeyed)
 import Reactivegas.Page.Offers (offerRow, picker, wishLines)
 import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -68,6 +68,7 @@ requestCard c r = card r.request
                   <> (if isJust mine then [] else [ note w.supply.joinFree ])
               )
           ]
+    , slot (if r.asker /= me || Array.null others then [] else [ note (w.supply.takeBackOthers (listed c others)) ])
     , slot
         [ row
             ( (if isJust mine && r.asker /= me then [ button st (Sign _.supply.left (event "leaveRequest")) w.supply.leaveIt ] else [])
@@ -79,12 +80,13 @@ requestCard c r = card r.request
         else if not onList then [ note if voted then w.supply.waitsVote else w.supply.needsListed ]
         else
           -- a request that names no offer leaves the choice to who opens it
-          (if isNothing r.offer then offersOf c offerKey r.producer else [])
+          (if isNothing r.offer then offersOf c { st = st { inputs = Object.insert offerKey chosen st.inputs } } offerKey r.producer else [])
             <> [ row [ shownField, strongKeyed [ nameKey ] st next w.supply.openForIt ] ]
     , slot (statements c { t: "request", name: Just r.request })
     ]
   offer = r.offer >>= offerOf v
   mine = Array.find (\x -> x.member == me) r.wishes
+  others = Array.filter (_ /= me) (map _.member r.wishes)
   lines = maybe [] _.lines mine
   stem = "wish " <> r.request
   onList = Array.any (\p -> p.producer == r.producer && p.listed) v.supply.producers
@@ -98,7 +100,9 @@ requestCard c r = card r.request
   -- the purchase is called like the request, unless something else is written
   nameKey = "open " <> r.request
   offerKey = "open-offer " <> r.request
-  picked = Array.find (\o -> o.offer == typed st offerKey && o.producer == r.producer) v.supply.offers
+  -- their latest offer, unless another is chosen, or none
+  chosen = fromMaybe (fromMaybe "" (latestOffer v r.producer)) (Object.lookup offerKey st.inputs)
+  picked = Array.find (\o -> o.offer == chosen && o.producer == r.producer) v.supply.offers
   shownField = field st { inputs = Object.insert nameKey itsName st.inputs } nameKey w.supply.purchaseCalled
   itsName = fromMaybe r.request (Object.lookup nameKey st.inputs)
   next

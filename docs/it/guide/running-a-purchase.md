@@ -111,7 +111,8 @@ scritti nell'offerta. Se il produttore chiede di più puoi:
   quando la differenza è grande e non hai ancora comprato.
 
 Anche il **trasporto** non è negli ordini: dividilo fra chi ha ordinato e fattelo dare a mano. La pagina
-non ne tiene traccia.
+non ne tiene traccia: scrivete nomi e cifre nelle **Domande e risposte** dell'acquisto, e lì
+restano per tutti.
 
 ## Annullare {#cancelling}
 

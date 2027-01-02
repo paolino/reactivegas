@@ -229,7 +229,7 @@ async (page, loader, sweeping, people, T) => {
     await says(bo, T.group.leaveTitle, T.group.leaving(T.amount(1500)), "the account as it is now");
     await bo.p.unroute(index);
     await press(bo, T.group.leaveTitle, T.group.leaveNow);
-    await said(bo, T.done.left);
+    await said(bo, T.done.left + " " + T.done.leftFund(T.amount(1500)));
     // asked again, nothing tells who left that the server lost actions
     await press(bo, T.account.outside, T.group.readAgain);
     const readBefore = T.lost.before("\u0000").split("\u0000")[0];

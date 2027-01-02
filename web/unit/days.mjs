@@ -39,6 +39,7 @@ for (const zone of ["Europe/Rome", "Australia/Sydney", "America/New_York"])
       assert.match(until(overAt(day)), new RegExp(` ${Number(day.slice(8))} .*, that day included\\.$`), zone + " " + day);
   });
 // In Italian the article goes with how the number is said
-const { theDay } = await load("Reactivegas.Past.Words");
+const { theDay, toDay } = await load("Reactivegas.Past.Words");
+for (const [word, day, said] of [["al", "11 gen", "all'11 gen"], ["del", "8 gen 2027", "dell'8 gen 2027"], ["dal", "18 gen", "dal 18 gen"]]) assert.equal(toDay(word)(day), said);
 for (const [day, said] of [["1 gen", "il 1 gen"], ["8 gen", "l'8 gen"], ["11 gen", "l'11 gen"], ["18 gen", "il 18 gen"], ["28 gen", "il 28 gen"]]) assert.equal(theDay(day), said);
 console.log("days: said where they were chosen, elsewhere, and where the clocks change");

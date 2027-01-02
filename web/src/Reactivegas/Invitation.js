@@ -33,6 +33,10 @@ const known = ["group", "name", "by", "from", "request", "who", "end"];
 // its key, less of it is opened
 const ofView = (key) => key !== "" && "view".startsWith(key);
 
+// The link a moved group leaves behind says so with this: it names the group
+// and nobody, and cut short it still opens the group
+const ofMove = (key) => key !== "" && "moved".startsWith(key);
+
 // A group, and a member of one, is named by a digest, 44 letters
 const identifier = /^[A-Za-z0-9_-]{44}$/;
 
@@ -55,7 +59,7 @@ const whole = (request, group) => {
 export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
   const parts = new URLSearchParams(fragment.replace(/^#/, ""));
   const group = parts.get("group") ?? "";
-  const others = [...parts.keys()].filter((key) => key !== "group" && !ofView(key));
+  const others = [...parts.keys()].filter((key) => key !== "group" && !ofView(key) && !ofMove(key));
   if (!identifier.test(group) || others.some((key) => !known.includes(key))) return nothing;
   if (others.length > 0 && parts.get("end") !== "1") return nothing;
   const name = (key) => {

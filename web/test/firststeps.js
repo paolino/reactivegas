@@ -260,7 +260,7 @@ async (page, people, T) => {
     await go(w, T.parts.purchases);
     await type(w, "request", what);
     await w.p.locator("select[name=request-producer]").selectOption("Iris");
-    if (offer) await w.p.locator("select[name=request-offer]").selectOption(offer);
+    await w.p.locator("select[name=request-offer]").selectOption(offer ?? "");
     for (const [code, n] of wishes) await type(w, of("request-wish", code), n);
   };
 
@@ -470,6 +470,7 @@ async (page, people, T) => {
     await go(bruno, T.parts.purchases);
     await type(bruno, "request", what);
     await bruno.p.locator("select[name=request-producer]").selectOption("Iris");
+    await bruno.p.locator("select[name=request-offer]").selectOption("");
     await press(bruno, S.askFor, S.askIt);
     await go(bruno, T.parts.producers);
   };

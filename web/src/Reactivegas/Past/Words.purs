@@ -6,6 +6,7 @@ module Reactivegas.Past.Words
   , en
   , it
   , theDay
+  , toDay
   ) where
 
 import Prelude
@@ -205,4 +206,11 @@ it =
 
 -- | A day in Italian with its article, which is another before eight and eleven.
 theDay :: String -> String
-theDay day = (if Array.any (\n -> isJust (String.stripPrefix (String.Pattern (n <> " ")) day)) [ "8", "11" ] then "l'" else "il ") <> day
+theDay day = (if withVowel day then "l'" else "il ") <> day
+
+-- | The same after a word that holds the article: "del", "al", "dal".
+toDay :: String -> String -> String
+toDay word day = word <> (if withVowel day then "l'" else " ") <> day
+
+withVowel :: String -> Boolean
+withVowel day = Array.any (\n -> isJust (String.stripPrefix (String.Pattern (n <> " ")) day)) [ "8", "11" ]
