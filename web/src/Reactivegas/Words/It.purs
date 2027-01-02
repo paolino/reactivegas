@@ -203,9 +203,9 @@ it =
       }
   , newAdmin:
       { ended: "Non sei più responsabile"
-      , stays: "Resti un membro: il tuo conto e i tuoi ordini sono come prima. Di contanti e acquisti si occupano i responsabili."
+      , stays: "Sei sempre un membro: il tuo conto è in Soldi, e i tuoi ordini in Acquisti. Di contanti e acquisti si occupano i responsabili."
       , became: "Ora sei responsabile"
-      , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri."
+      , can: "Puoi registrare i contanti che i membri ti danno, aprire acquisti, votarli e aggiungere membri. I contanti che dai tu li registra un altro responsabile."
       , understood: "Vai avanti"
       }
   , identity:
@@ -294,6 +294,8 @@ it =
       , willBeAsked: "Chi ti aggiunge può chiederti i primi otto caratteri del tuo identificativo, qui sotto."
       , copyRequest: "Copia la richiesta"
       , notAdded: "Adesso non fai parte di questo gruppo. Se ne sei uscito, non devi fare altro. Per entrare, manda a un responsabile il tuo identificativo in questo gruppo:"
+      , noMore: "Il server dice che non fai più parte di questo gruppo: i responsabili ti hanno tolto, o ne sei uscito da un altro dispositivo. Quello che restava sul tuo conto è andato alla cassa comune, e ci va anche un impegno che torna indietro dopo. Non devi fare altro. Per rientrare, manda a un responsabile il tuo identificativo in questo gruppo:"
+      , notRemoved: "Non ti ha tolto nessuno?"
       , askAgain: "Manda la tua richiesta a un responsabile"
       , notSentTitle: "La tua richiesta non è ancora pronta"
       , notSent: "Il server non ha ancora risposto: può essere la linea. Finché non risponde, non c'è niente da mandare a nessuno."
@@ -449,7 +451,7 @@ it =
       , recordedBy: \names -> "Adesso può registrarli: " <> names <> "."
       , anotherRecords: "I tuoi contanti li registra un altro responsabile: nessuno registra i propri."
       , secondAdmin: "Sei l'unico responsabile. Per averne un secondo, apri in Gruppo la riga di un membro sotto Membri, premi Proponi come responsabile, poi Approva sotto Proposte."
-      , silent: "Sei rimasto in silenzio: i voti non ti aspettano finché non premi Torna a contare. Quello che avevi già votato conta ancora."
+      , silent: "Sei rimasto in silenzio: i voti non ti aspettano finché non firmi qualcosa: un ordine, un voto, o solo Torna a contare. Quello che avevi già votato conta ancora."
       , present: "Torna a contare"
       , presentTitle: "Sei in silenzio"
       , chooseAdmin: "Tutti i responsabili sono in silenzio, quindi i membri possono sceglierne uno nuovo: apri la riga di un membro sotto Membri, in Gruppo, e proponilo."
@@ -692,7 +694,7 @@ it =
       , changed: "Le regole sono cambiate dall'ultima volta che hai firmato qualcosa."
       , change: "Cambia le regole"
       , voted: "Un cambiamento lo votano i responsabili."
-      , pending: "C'è già una proposta che cambia le regole, e aspetta i responsabili. Guardala prima di farne un'altra."
+      , pending: "C'è già una proposta che cambia le regole, e aspetta i responsabili. Guardala prima di farne un'altra: ogni proposta porta tutte le regole insieme, e se passano tutte e due valgono quelle dell'ultima."
       , propose: "Proponi il cambiamento"
       , newer: "Ci sono regole più nuove per i soldi"
       , newerPledges:

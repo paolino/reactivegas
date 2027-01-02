@@ -14,7 +14,7 @@ Who decides what:
 | Adding a member | one admin alone |
 | Leaving | each for themselves; the last admin cannot while there are other members |
 | Removing a member, making or unmaking an admin, changing the rules | at least half of the admins: two of three or of four, three of five. Whoever proposes does not count among those who approve |
-| Saying yes to a purchase, sharing out the common fund | the part of the admins the group chose in its **Rules** |
+| Saying yes to a purchase, sharing out the common fund | the part of the admins the group chose in its **Rules**, [without waiting for who has been silent for many days](#silence) |
 | Paying for a purchase, after that yes | whoever opened it, and nobody else |
 
 ## Voting on a purchase {#votes}
@@ -75,12 +75,18 @@ To remove, an admin opens the person's name in **Members**, under **Group**, and
 person's money and purchases. The other admins answer in **Proposals**, where they read it again
 before they approve.
 
+If you are against it, do not press **Approve**, and tell the others: there is no button to say no. Whoever made the
+proposal can take it back with **Withdraw the proposal**, and until the approvals needed come, nothing changes.
+
 ## Changing the rules {#rules}
 
 In **Group**, under **Rules**, an admin opens **Change the rules**. There are the three
 questions asked when the group was made, with the answers of now: press another answer, then
 **Propose the change**. The admins approve it in **Proposals**, and until then the rules stay
 as they were.
+
+Each proposal carries all the rules together. If two are open and both pass, those of the last
+one hold: better to withdraw one, and make a single one with all the changes.
 
 ## Newer rules for the money {#new-rules}
 

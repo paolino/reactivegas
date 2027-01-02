@@ -173,7 +173,8 @@ daysOf c b = maybe [] last b.closes <> arrival
   w = c.words
   last t
     -- once the orders are closed there is no day left to order until
-    | not b.taking && isJust b.offer = [ note (closedBy c b) ]
+    -- but both are said: whoever asks for a later day takes it for open
+    | not b.taking && isJust b.offer = (if toCome t then [ note (w.days.dayIfReopened (lastDay w.code t)) ] else []) <> [ note (closedBy c b) ]
     | toCome t = [ note ((if isJust b.offer then w.days.until else w.days.untilPledges) (lastDay w.code t) (wholeDay t)) ]
     | otherwise = Array.fromFoldable (note <$> closedWhy c (b { taking = true }))
   arrival = case b.arrives of
@@ -196,6 +197,7 @@ moveLast :: forall m. Card -> Buy -> Array (Html m)
 moveLast c b =
   [ HH.p_ [ HH.strong_ [ HH.text ask ] ] ]
     <> maybe [ explain w.days.addWhy ] (\t -> [ note ((if toCome t then w.days.nowLast else w.days.nowOver) (lastDay w.code t)), explain w.days.onlyLater ]) b.closes
+    <> (if stopped then [ note w.days.staysClosed ] else [])
     <>
       [ days c key { ask, label: w.days.other } (lastOffers c b.closes)
       , row [ strongKeyed [ key ] c.st act w.days.say ]
@@ -203,11 +205,12 @@ moveLast c b =
   where
   w = c.words
   key = lastKey (b.purchase <> " ")
+  stopped = not b.taking && isJust b.offer
   ask = if isJust b.closes then w.days.askMove else if isJust b.offer then w.days.askLast else w.days.askLastPledges
   answer = lastAnswer c key b.closes
   act = case answer.said of
     Nothing -> Unwritten answer.why
-    Just t -> ThenOpen (purchaseThing b.purchase "") $ SignWritten [ key ] _.days.lastSaid
+    Just t -> ThenOpen (purchaseThing b.purchase "") $ SignWritten [ key ] (if stopped then _.days.lastSaidClosed else _.days.lastSaid)
       (money (encodeJson { t: "closeOn", purchase: b.purchase, closes: t }))
 
 -- | Say when the goods arrive, or that it is not known after all.
@@ -229,4 +232,4 @@ moveArrival c b =
 -- | That whoever takes care of the purchase closed the orders, and how one can
 -- | still order.
 closedBy :: Card -> Buy -> String
-closedBy c b = if b.buyer == c.reader then c.words.supply.ordersClosedByYou else c.words.supply.ordersClosed (c.name b.buyer)
+closedBy c b = if b.buyer == c.reader then (if dayPast b then c.words.days.moveFirst else c.words.supply.ordersClosedByYou) else c.words.supply.ordersClosed (c.name b.buyer)

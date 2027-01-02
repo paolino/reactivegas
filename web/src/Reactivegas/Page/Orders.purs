@@ -34,9 +34,10 @@ import Halogen.HTML as HH
 import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, seenBy, uneven, mostPaid)
 import Reactivegas.Days (dayNamed, toCome)
 import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
-import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
 import Reactivegas.Page.Opinions (thoughts)
+import Reactivegas.Page.Part (purchaseThing)
 import Reactivegas.Page.Requests (wishesOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
@@ -411,9 +412,11 @@ orders c p b offer = HH.div_ $
     in
       [ HH.p_ [ HH.text (w.supply.whoOrdered (name x.member) (w.amount cost) <> if pledged == cost then "" else " (" <> w.supply.pledgedInstead (w.amount pledged) <> ")") ] ]
         <> map (\l -> HH.p [ cls "note took" ] [ HH.text (portion w offer.goods l) ]) x.lines
-  -- once the last day is over there is nothing to stop: a later one is said
+  -- once the last day is over a later one comes first, and it is said here,
+  -- where whoever wants to take orders again is sent
   taking =
-    if me /= b.buyer || maybe false (not <<< toCome) b.closes then []
+    if me /= b.buyer then []
+    else if dayPast b then [ note w.days.moveFirst, lines st [ line (purchaseThing b.purchase "until") w.days.lastTitle "" "" ] ]
     else
       [ row
           [ if b.taking then button st (Sign _.supply.stopped (event "stopOrders")) w.supply.stop

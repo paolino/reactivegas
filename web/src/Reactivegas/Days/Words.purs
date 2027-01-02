@@ -53,6 +53,10 @@ type Words =
   , onlyLater :: String
   , say :: String
   , lastSaid :: String
+  , lastSaidClosed :: String
+  , staysClosed :: String
+  , moveFirst :: String
+  , dayIfReopened :: String -> String
   , arrivalSaid :: String
   , arrivalTaken :: String
   }
@@ -101,6 +105,10 @@ en =
   , onlyLater: "It can only be moved later: others count on the one you said."
   , say: "Tell the group"
   , lastSaid: "The group knows the last day."
+  , lastSaidClosed: "The group knows the last day. The orders are still closed: to take them again, press Take orders again, in All the orders."
+  , moveFirst: "The last day to order is over: to take orders again, choose a later one first."
+  , staysClosed: "You closed the orders yourself, and a later day does not open them again. After it, press Take orders again, in All the orders."
+  , dayIfReopened: \day -> "The last day is still to come, " <> day <> ", but for now the orders are closed."
   , arrivalSaid: "The group knows when the goods arrive."
   , arrivalTaken: "The purchase says that the day is not known yet."
   }
@@ -150,6 +158,10 @@ it =
   , onlyLater: "Si può solo spostare più avanti: gli altri contano su quello che hai detto."
   , say: "Dillo al gruppo"
   , lastSaid: "Il gruppo sa qual è l'ultimo giorno."
+  , lastSaidClosed: "Il gruppo sa qual è l'ultimo giorno. Gli ordini però restano chiusi: per riaprirli premi Riapri gli ordini, in Tutti gli ordini."
+  , moveFirst: "L'ultimo giorno per ordinare è passato: per riaprire gli ordini scegline prima uno più avanti."
+  , staysClosed: "Gli ordini li hai chiusi tu, e un giorno più avanti non li riapre. Dopo, premi Riapri gli ordini, in Tutti gli ordini."
+  , dayIfReopened: \day -> "L'ultimo giorno deve ancora venire, " <> day <> ", ma per adesso gli ordini sono chiusi."
   , arrivalSaid: "Il gruppo sa quando arriva la merce."
   , arrivalTaken: "L'acquisto dice che il giorno non si sa ancora."
   }

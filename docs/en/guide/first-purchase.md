@@ -44,7 +44,7 @@ place](identity.md). If you run the group, send this page to the people you invi
 - **Whoever invited you is not an admin.** They can send your request on to one.
 - **You opened the link in another browser.** There you are somebody else: go back to the one
   you asked from, or bring [your identity](identity.md) there.
-- **You left the group.** You no longer see its purchases and its money. To come back, press
+- **You left the group, or were removed.** You no longer see its purchases and its money. To come back, press
   **Send your request to an admin**, or send them the identifier the page shows.
 - **The server does not answer.** Leave the page open and try again later: the link still
   holds.

@@ -511,7 +511,7 @@ pay p read = fresh \l -> do
     case shown l.view <|> payable entry.identity p read _.problem.nothingSent l of
       Just why -> complain why
       Nothing | mostPaid l.view.rules.config, Left missing <- figures st p ->
-        complain \w -> if missing.tooMuch then (if Array.null (goodsOf l.view p) then w.refusals.moreThanPledged else w.supply.dearer) else w.problem.figureMissing (who.name missing.who)
+        complain \w -> if missing.tooMuch then w.problem.nothingSent (if Array.null (goodsOf l.view p) then w.refusals.moreThanPledged else w.supply.dearer) else w.problem.figureMissing (who.name missing.who)
       Nothing -> do
         unless (Array.any (\x -> x.purchase == p.purchase && x.permitted) l.view.money.purchases) $
           signUnless (payable entry.identity p read _.problem.nothingSent) (const "")

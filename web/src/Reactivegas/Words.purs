@@ -311,6 +311,8 @@ type Words =
       , willBeAsked :: String
       , copyRequest :: String
       , notAdded :: String
+      , noMore :: String
+      , notRemoved :: String
       , askAgain :: String
       , notSentTitle :: String
       , notSent :: String

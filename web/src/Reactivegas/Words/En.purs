@@ -203,9 +203,9 @@ en =
       }
   , newAdmin:
       { ended: "You are no longer an admin"
-      , stays: "You are still a member: your account and your orders are as they were. Cash and purchases are looked after by the admins."
+      , stays: "You are still a member: your account is under Money, and your orders under Purchases. Cash and purchases are looked after by the admins."
       , became: "You are an admin now"
-      , can: "You can record the cash members give you, open purchases, vote on them, and add members."
+      , can: "You can record the cash members give you, open purchases, vote on them, and add members. The cash you give is recorded by another admin."
       , understood: "Go on"
       }
   , identity:
@@ -294,6 +294,8 @@ en =
       , willBeAsked: "Whoever adds you may ask you for the first eight characters of your identifier, below."
       , copyRequest: "Copy the request"
       , notAdded: "You are not in this group now. If you left it, there is nothing else to do. To be added, send an admin your identifier in this group:"
+      , noMore: "The server says that you are no longer part of this group: the admins removed you, or you left from another device. What was on your account went to the common fund, and a pledge that comes back later goes there too. There is nothing else to do. To come back, send an admin your identifier in this group:"
+      , notRemoved: "Did nobody remove you?"
       , askAgain: "Send your request to an admin"
       , notSentTitle: "Your request is not ready yet"
       , notSent: "The server has not answered yet: it may be the line. Until it does, there is nothing to send to anybody."
@@ -444,7 +446,7 @@ en =
       , recordedBy: \names -> "Who can record it now: " <> names <> "."
       , anotherRecords: "Your own cash is recorded by another admin: nobody records their own."
       , secondAdmin: "You are the only admin. To have a second one, in Group open a member's line under Members, press Propose as admin, then Approve under Proposals."
-      , silent: "You have been silent: votes do not wait for you until you press Be counted again. What you had already voted still counts."
+      , silent: "You have been silent: votes do not wait for you until you sign something: an order, a vote, or just Be counted again. What you had already voted still counts."
       , present: "Be counted again"
       , presentTitle: "You are silent"
       , chooseAdmin: "Every admin is silent, so the members can choose a new one: open a member's line under Members, in Group, and propose them."
@@ -687,7 +689,7 @@ en =
       , changed: "These rules are new: they have changed since you last read them, or with what you have just signed."
       , change: "Change the rules"
       , voted: "The admins vote on a change."
-      , pending: "There is already a proposal that changes the rules, and it waits for the admins. Look at it before you make another."
+      , pending: "There is already a proposal that changes the rules, and it waits for the admins. Look at it before you make another: each proposal carries all the rules together, and if both pass, those of the last one hold."
       , propose: "Propose the change"
       , newer: "There are newer rules for the money"
       , newerPledges:

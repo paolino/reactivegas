@@ -410,6 +410,15 @@ async (page, people, T, folder) => {
   await line(anna, S.overview);
   await press(anna, title, S.stop);
   await said(anna, S.stopped);
+  // a later last day does not open them again, and everybody is told both
+  await back(anna);
+  await line(anna, T.days.lastTitle);
+  await shows(anna, title, T.days.staysClosed);
+  await card(anna, title).getByRole("button", { name: T.days.within(14), exact: true }).click();
+  await press(anna, title, T.days.say);
+  await said(anna, T.days.lastSaidClosed);
+  const both = T.days.dayIfReopened("\u0000").split("\u0000")[0];
+  await card(anna, title).getByText(both).waitFor();
   await again(carla);
   await open(carla, S.yourOrder);
   await shows(carla, title, S.ordersClosed(short(anna)));
@@ -418,7 +427,6 @@ async (page, people, T, folder) => {
   await absent(anna, S.order, "ordering is offered when no orders are taken");
 
   // voted and paid as every purchase
-  await back(anna);
   await press(anna, title, T.purchase.ask);
   // the proposals of the group are others: they say where this vote is
   await go(anna, T.parts.group);

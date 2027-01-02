@@ -62,14 +62,15 @@ left out is named.
 Everybody reads in the purchase **the last day to order** and **the day the goods are expected**.
 After the last day nobody can place, change or take away an order, you neither. You can move
 it later, also once it is over: then people order again. You cannot move it earlier, because the
-others count on the day you said. The day of arrival can be changed any time.
+others count on the day you said. The day of arrival can be changed until you have paid:
+after that, if the goods come sooner or later, write it in the purchase's questions.
 
 ## If somebody leaves the group {#somebody-leaves}
 
 Whoever leaves should first take their orders away, to have that money back: what is still
 pledged when they go out goes to the common fund. If the orders are closed, open them for as
-long as they need: move the last day later, or press **Take orders again** in **All the
-orders**. Then close them again.
+long as they need: if you closed them yourself, press **Take orders again** in
+**All the orders**; if the last day is over, move it later. If both are so, do both. Then close them again.
 
 If whoever leaves had opened a purchase that is not paid yet, it is cancelled and all its pledges go
 back to the accounts. The same happens when they stop being an admin. Another admin can open one

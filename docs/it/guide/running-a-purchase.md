@@ -62,14 +62,16 @@ copiare. Chi resta fuori è nominato.
 Tutti leggono nell'acquisto **l'ultimo giorno per ordinare** e **il giorno in cui arriva la
 merce**. Passato l'ultimo giorno, nessuno può più fare, cambiare o togliere un ordine, nemmeno tu.
 Puoi spostarlo più avanti, anche quando è già passato: allora si ordina di nuovo. Anticiparlo
-non si può, perché gli altri contano sul giorno che hai detto. Il giorno di arrivo si cambia quando si vuole.
+non si può, perché gli altri contano sul giorno che hai detto. Il giorno di arrivo si cambia finché non hai pagato:
+dopo, se la merce arriva prima o più tardi, scrivilo nelle domande dell'acquisto.
 
 ## Se qualcuno lascia il gruppo {#somebody-leaves}
 
 Chi se ne va deve prima togliere i suoi ordini, così riavrà i soldi: quello che resta
 impegnato, quando esce, va alla cassa comune. Se gli ordini sono chiusi, riaprili per il
-tempo che gli serve: sposta più avanti l'ultimo giorno, oppure in **Tutti gli ordini** premi
-**Riapri gli ordini**. Poi richiudili.
+tempo che gli serve: se li hai chiusi tu, in **Tutti gli ordini** premi **Riapri
+gli ordini**; se è passato l'ultimo giorno, spostalo più avanti. Se sono vere tutte e due le cose, fai
+tutte e due. Poi richiudili.
 
 Se chi se ne va ha aperto un acquisto non ancora pagato, quell'acquisto viene annullato e tutti
 gli impegni tornano sui conti. Lo stesso succede quando smette di essere responsabile. Un altro

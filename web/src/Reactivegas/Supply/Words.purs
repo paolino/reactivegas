@@ -335,7 +335,7 @@ en =
       , freeFrom: \a -> "Transport is free from " <> a <> " without tax."
       }
   , addOffer: "Add an offer"
-  , addExplain: "With an offer everybody chooses from a list and the page does the sums. It can be used again and again. It binds nobody."
+  , addExplain: "With an offer everybody chooses from a list and the page does the sums. It can be used again and again. It binds nobody. Once written it cannot be changed: if the prices change, add another."
   , withAi: "From the producer's price list, with an AI"
   , copyForAi: "Copy the instructions for the AI"
   , copiedForAi: "You copied them. Paste them into the AI you use, together with the price list, and bring the answer back here."
@@ -600,7 +600,7 @@ it =
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
       }
   , addOffer: "Aggiungi un'offerta"
-  , addExplain: "Con un'offerta ognuno sceglie da un elenco e i conti li fa la pagina. Puoi usarla tutte le volte che serve. Non obbliga nessuno."
+  , addExplain: "Con un'offerta ognuno sceglie da un elenco e i conti li fa la pagina. Puoi usarla tutte le volte che serve. Non obbliga nessuno. Una volta scritta non si può cambiare: se i prezzi cambiano, aggiungine un'altra."
   , withAi: "Dal listino del produttore, con un'intelligenza artificiale"
   , copyForAi: "Copia le istruzioni per l'intelligenza artificiale"
   , copiedForAi: "Le hai copiate. Incollale nell'intelligenza artificiale che usi, insieme al listino, e riporta qui la risposta."

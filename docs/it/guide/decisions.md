@@ -14,7 +14,7 @@ Chi decide che cosa:
 | Aggiungere un membro | un responsabile, da solo |
 | Andarsene | ognuno per sé; l'ultimo responsabile non può finché ci sono altri membri |
 | Togliere un membro, nominare o revocare un responsabile, cambiare le regole | almeno metà dei responsabili: due su tre o su quattro, tre su cinque. Chi propone non conta fra chi approva |
-| Dire sì a un acquisto, dividere la cassa comune | la parte di responsabili scelta dal gruppo nelle **Regole** |
+| Dire sì a un acquisto, dividere la cassa comune | la parte di responsabili scelta dal gruppo nelle **Regole**, [senza aspettare chi tace da tanti giorni](#silence) |
 | Pagare un acquisto, dopo quel sì | chi l'ha aperto, e nessun altro |
 
 ## Votare un acquisto {#votes}
@@ -75,12 +75,18 @@ Per togliere, un responsabile apre il nome della persona in **Membri**, sotto **
 e agli acquisti di quella persona. Gli altri responsabili rispondono in **Proposte**, dove lo
 rileggono prima di approvare.
 
+Se sei contrario, non premere **Approva** e dillo agli altri: non c'è un pulsante per dire no. Chi ha fatto la
+proposta può ritirarla con **Ritira la proposta**, e finché non arrivano le approvazioni che servono non cambia niente.
+
 ## Cambiare le regole {#rules}
 
 In **Gruppo**, sotto **Regole**, un responsabile apre **Cambia le regole**. Ci sono le tre
 domande fatte quando il gruppo è stato creato, con le risposte di adesso: premi un'altra
 risposta, poi **Proponi il cambiamento**. I responsabili lo approvano in **Proposte**, e fino ad
 allora valgono le regole di prima.
+
+Ogni proposta porta tutte le regole insieme. Se ce ne sono due aperte e passano tutte e due, valgono
+quelle dell'ultima: meglio ritirarne una, e farne una sola con tutti i cambiamenti.
 
 ## Regole più nuove per i soldi {#new-rules}
 

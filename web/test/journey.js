@@ -388,6 +388,8 @@ async (page, people, T) => {
   await again(bruno);
   await bruno.p.route("**/groups/**", refusal(403, "notAMember", ""));
   await again(bruno);
+  await card(bruno, T.account.outside).getByText(T.groups.noMore, { exact: true }).waitFor();
+  await card(bruno, T.account.outside).locator("summary").getByText(T.groups.notRemoved, { exact: true }).click();
   await card(bruno, T.account.outside).getByText(before).waitFor();
   await noEnglish(bruno);
   // a group that moved says where it went
