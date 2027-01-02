@@ -263,9 +263,9 @@
     await said(admin, T.done.added);
   };
 
-  // Once added, they read the group
+  // Once added, they read the group: a page that has heard already has no button for it any more
   const admitted = async (w) => {
-    await press(w, T.invite.waiting, T.group.readAgain);
+    await press(w, T.invite.waiting, T.group.readAgain).catch(() => {});
     await there(w, T.members.title).waitFor();
   };
 

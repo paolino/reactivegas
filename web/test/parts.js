@@ -84,7 +84,7 @@ async (page, people, T) => {
   // records his cash, and opens a purchase
   await go(anna, money);
   await cards(anna, T.account.title);
-  await lists(anna, T.cash.title, T.between.title, T.fund.title, T.past.title);
+  await lists(anna, T.cash.title, T.between.title, T.fund.title, T.past.title, T.past.heldTitle);
   await line(anna, T.cash.title);
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("50");
