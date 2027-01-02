@@ -1163,8 +1163,7 @@ outsideCard st entry =
   else case entry.pending >>= _.request of
     Just asked -> waitingCard st entry asked
     Nothing -> card w.account.outside
-      ( [ note if passed then w.invite.waitingHow else if copied then w.invite.pasteToAny else w.groups.notAdded ]
-          <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
+      ( [ note if passed then w.invite.waitingHow else if copied then w.invite.pasteToAny else if isJust st.readBefore then w.groups.noMore else w.groups.notAdded ]
           <> heldHere st
           <> (if passed || copied then [ note w.groups.yourIdentifier ] else [])
           <>
@@ -1177,6 +1176,8 @@ outsideCard st entry =
                 , button st Refresh w.group.readAgain
                 ]
             , slot if passed || copied then [] else [ row [ button st (PutAway (not away) entry.group) (if away then w.groups.putBack else w.groups.putAway) ] ]
+            -- seldom so, and said apart: whoever was removed has nothing to look for
+            , slot (maybe [] (\t -> [ folded w.groups.notRemoved [ note (w.lost.before (Past.onDay w.code t)) ] ]) st.readBefore)
             ]
       )
   where
@@ -1434,6 +1435,7 @@ stands st l thing = thing == [] || case st.part of
   Money -> case thing of
     [ "cash" ] -> admin
     [ "between" ] -> admin
+    [ "held" ] -> admin
     _ -> Array.elem thing [ [ "fund" ], [ "moves" ] ]
   Group -> case thing of
     [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
@@ -1597,10 +1599,11 @@ groupPage kept reader l =
                 ( (if admin then [ line [ "cash" ] w.cash.title "" "", line [ "between" ] w.between.title "" "" ] else [])
                     <> (if waits Money then [] else [ fund "" ])
                     <> [ line [ "moves" ] w.past.title "" "" ]
+                    <> (if admin then [ line [ "held" ] w.past.heldTitle "" "" ] else [])
                 )
             ]
         ]
-          <> (if admin then [ alone [ "cash" ] (cashCard c), alone [ "between" ] (betweenCard c) ] else [])
+          <> (if admin then [ alone [ "cash" ] (cashCard c), alone [ "between" ] (betweenCard c), alone [ "held" ] (movedRows c _.cash reader Past.heldMovements) ] else [])
           <> [ alone [ "fund" ] (fundCard c), alone [ "moves" ] (movedRows c _.own reader Past.movements) ]
     Group ->
       let

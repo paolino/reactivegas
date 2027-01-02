@@ -159,7 +159,7 @@ data MoneyCommand
     deriving stock (Show)
 
 -- | Whose movements to show.
-data Whose = Own | Of Text | Fund
+data Whose = Own | Of Text | Fund | CashHeld
     deriving stock (Show)
 
 data PurchaseCommand
@@ -557,6 +557,11 @@ whoseParser =
             [ help "What moved the common fund"
             , switch Fund
             , long "fund"
+            ]
+        , setting
+            [ help "What moved the cash of the group you hold (admins)"
+            , switch CashHeld
+            , long "cash"
             ]
         , Of <$> setting [help "Whose account: a name you gave, or the first letters of an identifier (default: yours)", reader written, argument, metavar "MEMBER"]
         , pure Own

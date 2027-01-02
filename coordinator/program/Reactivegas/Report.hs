@@ -14,6 +14,7 @@ module Reactivegas.Report (
     rules,
     spans,
     accountHistory,
+    cashHistory,
     purchaseHistory,
     AboutMember (..),
     aboutMember,
@@ -478,17 +479,14 @@ accountHistory ::
     [Text]
 accountHistory reader name day k h = case rows of
     [] -> []
-    _ -> line "day" "amount" "after" "what happened" : rows
+    _ -> movedHeading : rows
   where
     rows =
-        [ line (day movedAt) (signed amount) (money balanceAfter) (happened k m)
+        [ movedLine day movedAt l (happened k m)
         | m@Movement{movedAt, entries} <- reverse (movements h)
-        , Line{account, amount, balanceAfter} <- entries
-        , account == k
+        , l <- entries
+        , account l == k
         ]
-    line a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 11 ' ' b <> " " <> T.justifyRight 11 ' ' c <> "  " <> d
-    money = T.pack . showSum
-    signed v = (if v > 0 then "+" else "") <> money v
     happened who Movement{cause, movedBy, strangers} = case cause of
         PledgeChanged p
             | theirs -> pledgesGone <> " to " <> p <> " changed" <> by' " by " <> notHere
@@ -507,6 +505,7 @@ accountHistory reader name day k h = case rows of
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
         RestBack p -> "not spent on " <> p
+        Handed _ -> "cash handed over"
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
         CashTaken x lost
             | x == reader -> "the group's cash you held, as you " <> goneYou lost
@@ -542,6 +541,40 @@ accountHistory reader name day k h = case rows of
         LeftGroup -> "left the group"
         RemovedFromGroup -> "were removed from the group"
         NotAdminAnyMore -> "are no admin any more"
+
+-- | What moved the cash of the group this admin holds, latest first.
+cashHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> Text -> History -> [Text]
+cashHistory reader name day k h = case rows of
+    [] -> []
+    _ -> movedHeading : rows
+  where
+    rows =
+        [ movedLine day movedAt l (happened l m)
+        | m@Movement{movedAt, boxes} <- reverse (movements h)
+        , l <- boxes
+        , account l == k
+        ]
+    happened l Movement{cause, movedBy, entries} = case cause of
+        Deposited -> "cash from " <> whose entries
+        Withdrawn -> "cash given back to " <> whose entries
+        DonatedCash -> "cash for the common fund"
+        Handed from
+            | amount l > 0 -> "cash from " <> who from
+            | otherwise -> "cash handed to " <> maybe "" who movedBy
+        RestBack p -> "paid for " <> p
+        CashTaken _ _ -> "taken out of the common fund, as you are no admin any more"
+        _ -> ""
+    whose entries = T.intercalate " and " [who (account e) | e <- entries]
+    who = spoken reader name
+
+movedHeading :: Text
+movedHeading = movedRow "day" "amount" "after" "what happened"
+
+movedLine :: (Integer -> Text) -> Integer -> Line -> Text -> Text
+movedLine day at Line{amount, balanceAfter} = movedRow (day at) ((if amount > 0 then "+" else "") <> T.pack (showSum amount)) (T.pack (showSum balanceAfter))
+
+movedRow :: Text -> Text -> Text -> Text -> Text
+movedRow a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 11 ' ' b <> " " <> T.justifyRight 11 ' ' c <> "  " <> d
 
 -- | The purchases that are over, latest first, with what each one paid.
 purchaseHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> (Text -> Integer -> [Text]) -> History -> [Text]

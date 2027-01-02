@@ -11,7 +11,7 @@ stays beside what you opened.
 | --- | --- |
 | **Purchases** | the open purchases, **What members ask for**, **Ask for something**, **Open a purchase** for an admin, and **Purchases that are over**. At the top is your money: press it to go to **Money** |
 | **Producers** | the votes on changes to a producer, the **Producers** with what each one offers and what members think, **Write down a producer** |
-| **Money** | **Your account**, **Record cash** and **Cash between admins** for an admin, **Common fund**, **What moved your account** |
+| **Money** | **Your account**, **Record cash** and **Cash between admins** for an admin, **Common fund**, **What moved your account**, and **What moved the cash you hold** for an admin |
 | **Group** | **Members**, **Proposals**, **Notice board**, **Rules**, **This group**, **The copy of the group** that this browser keeps, and **Recorded and not counted** when there is something in it |
 | **You** | **What you are called**, **How to reach you**, **You in this group** (whether you are an admin or a member, and **Leave the group**), **Your identity**, **Tell me**, the language and **Explanations** |
 
@@ -138,6 +138,7 @@ A row marked *admins* has buttons that only admins see.
 | see what you would get if the common fund were shared out now | **Money** | under **Common fund**, **If it were shared out now** |
 | share out the common fund among the members (*admins*) | **Money** | under **Common fund**, **Ask the admins to share it out**, then **Vote yes**, then **Share it out now** |
 | propose removing a member or ending an admin role (*admins*) | **Group** | their line under **Members**, then **Propose to remove** or **Propose to end the admin role**; the others **Approve** under **Proposals** |
+| count the group's cash you have in hand (*admins*) | **Money** | **What moved the cash you hold**, latest first |
 | see what moved your money | **Money** | **What moved your account**, latest first; for the common fund, press **What moved the common fund** under **Common fund** |
 | see what was bought | **Purchases** | **Purchases that are over**: each one, what each one paid, and the day the goods arrive when it was said |
 | be waited for again after being silent (*admins*; members only while no admin counts) | **Group** | **Be counted again**, under **You are silent** |

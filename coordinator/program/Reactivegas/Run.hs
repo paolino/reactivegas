@@ -123,16 +123,16 @@ import Reactivegas.Options (
     Rules (..),
     ShareCommand (..),
     Spent (..),
-    Whose (Fund, Of, Own),
+    Whose (CashHeld, Fund, Of, Own),
  )
 import Reactivegas.Options qualified as Options
 import Reactivegas.Producers qualified as Producers
 import Reactivegas.Reading (Missing (..), actionsOf, missingFrom)
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, describe, noElection, notOpen, purchaseHistory, report, spans, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, afterwards, ago, cashHistory, describe, noElection, notOpen, purchaseHistory, report, spans, vouched)
 import Reactivegas.Report qualified as Report (rules)
 import Reactivegas.Request
-import Reactivegas.Rows (Row (..), ofAccount, overs, oversOf, rowsOf)
+import Reactivegas.Rows (Row (..), ofAccount, ofCash, overs, oversOf, rowsOf)
 import Reactivegas.Rows qualified as Rows
 import Reactivegas.Sentences (Own (NotAnIdentifier), ownName, sentenceFor)
 import Reactivegas.Serve (serve)
@@ -1263,8 +1263,12 @@ rowsPutAway a seen list =
 
 -- | What moved an account, or the common fund, oldest first.
 movementsOf :: Actor -> Seen -> Text -> IO [Movements.Movement]
-movementsOf a seen k = do
-    older <- rowsPutAway a seen (ofAccount k)
+movementsOf a seen = movementsIn a seen . ofAccount
+
+-- | The same, of a list of them.
+movementsIn :: Actor -> Seen -> Text -> IO [Movements.Movement]
+movementsIn a seen list = do
+    older <- rowsPutAway a seen list
     pure ([m | Moved m <- older] <> reverse (Movements.movements (Kept.history (past seen))))
 
 -- | The purchases of a list that are over, oldest first.
@@ -2704,17 +2708,24 @@ moneyHistory h a whose = do
         Own -> pure own
         Of who -> meant h seen ever who
         Fund -> pure commonFundKey
-    moves <- movementsOf a seen k
+        CashHeld -> pure own
+    moves <- case whose of
+        CashHeld -> movementsIn a seen (ofCash k)
+        _ -> movementsOf a seen k
     days <- daysOf (map Movements.movedAt moves)
     let total = euros (balance k (Money.accounts (money seen)))
         with = heard seen h
         (heading, nothing) = case whose of
             Fund -> ("The common fund: " <> total, "Nothing has moved the common fund yet.")
+            CashHeld -> ("The cash of the group you hold: " <> euros (balance k (Money.cashBoxes (money seen))), "Nothing has moved the cash you hold yet.")
             _
                 | k == own -> ("Your account: " <> total, "Nothing has moved your account yet.")
                 | otherwise -> ("The account of " <> called with k <> ": " <> total, "Nothing has moved the account of " <> called with k <> " yet.")
     T.putStrLn (heading <> "\n")
-    case accountHistory own (called with) days k noHistory{Movements.movements = moves} of
+    let told = case whose of
+            CashHeld -> cashHistory
+            _ -> accountHistory
+    case told own (called with) days k noHistory{Movements.movements = moves} of
         [] -> T.putStrLn nothing
         rows -> mapM_ T.putStrLn rows
 

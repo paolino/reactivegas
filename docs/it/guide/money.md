@@ -51,6 +51,10 @@ In **Soldi**, **Cosa ha mosso il tuo conto** elenca ogni versamento, impegno e r
 più recente, con quanto restava dopo. Se hai cambiato un ordine, la differenza è su una riga
 sua: quanto hai pagato in tutto è sotto **Acquisti conclusi**, in **Acquisti**.
 
+Un responsabile ha anche **Cosa ha mosso i contanti che tieni**: da chi li ha ricevuti, a chi li ha
+passati o restituiti, che cosa ha pagato, e quanti ne restavano dopo. L'ultima cifra è quello che deve
+avere in mano.
+
 La somma dei conti di tutti, degli impegni e della cassa comune è sempre uguale ai contanti che
 i responsabili tengono: quanto ha ognuno è sotto **Membri**, in **Gruppo**.
 

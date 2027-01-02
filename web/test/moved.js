@@ -83,6 +83,12 @@ async (page, people, T) => {
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
 
+  // the cash anna holds: what came in and out of her hands, and what is left
+  await again(anna);
+  same(await lines(anna, T.past.heldTitle, ".amount"), [100, 100, -100, -2340, 1000, 3000].map(signed), "the cash anna received and gave");
+  same(await lines(anna, T.past.heldTitle, ".after"), [1760, 1660, 1560, 1660, 4000, 3000].map((c) => T.past.after(T.amount(c))), "the cash anna held after each");
+  same((await lines(anna, T.past.heldTitle, ".what")).slice(3, 4), [T.past.cashPaid("oil")], "what the cash paid for");
+
   // bruno's own, latest first: the last five show, the older ones are folded
   await again(bruno);
   await call(bruno, anna, "anna");

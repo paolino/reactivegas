@@ -220,7 +220,8 @@ $ reactivegas --home bruno purchase history
 
 Il primo elenca che cosa ha mosso il conto di Bruno, dal più recente: il
 giorno, la cifra, il conto dopo e che cosa è successo. Aggiungi il nome di un
-membro per il suo, o `--fund` per la cassa comune. Il secondo elenca gli
+membro per il suo, o `--fund` per la cassa comune; con `--cash` un responsabile vede che
+cosa ha mosso i contanti che tiene. Il secondo elenca gli
 acquisti pagati o annullati, con quanto ha pagato o riavuto ciascuno. Tutto si
 ricava dalla storia firmata che ogni membro legge già.
 

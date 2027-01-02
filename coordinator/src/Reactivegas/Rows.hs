@@ -17,6 +17,7 @@ module Reactivegas.Rows (
     rowsOf,
     listsOf,
     ofAccount,
+    ofCash,
     overs,
     oversOf,
     uncounted,
@@ -54,12 +55,16 @@ moved, and a purchase that is over also in that of its name.
 -}
 listsOf :: Row -> [Text]
 listsOf = \case
-    Moved m -> nub [ofAccount (account l) | l <- entries m]
+    Moved m -> nub (map (ofAccount . account) (entries m) <> map (ofCash . account) (boxes m))
     Ended o -> [overs, oversOf (overPurchase o)]
     Uncounted _ -> [uncounted]
 
 ofAccount :: Text -> Text
 ofAccount = ("of " <>)
+
+-- | The list of what moved the cash this admin holds.
+ofCash :: Text -> Text
+ofCash = ("cash " <>)
 
 overs :: Text
 overs = "over"
@@ -109,6 +114,7 @@ movement =
             <*> always "by" movedBy (perhaps text)
             <*> always "cause" cause theCause
             <*> always "entries" entries (listOf line')
+            <*> always "cash" boxes (listOf line')
             <*> always "strangers" strangers (listOf text)
   where
     line' =
@@ -161,6 +167,7 @@ theCause =
             Pledged c -> ("pledged", write text c)
             PledgeChanged c -> ("pledgeChanged", write text c)
             PledgeRefused c -> ("pledgeRefused", write text c)
+            Handed who -> ("handed", write text who)
             RestBack c -> ("restBack", write text c)
             PurchaseCancelled c how -> ("cancelled", write (pairOf text cancelledBy) (c, how))
             CashTaken who how -> ("cashTaken", write (pairOf text lost) (who, how))
@@ -174,6 +181,7 @@ theCause =
         , ("pledged", fmap Pledged . load text)
         , ("pledgeChanged", fmap PledgeChanged . load text)
         , ("pledgeRefused", fmap PledgeRefused . load text)
+        , ("handed", fmap Handed . load text)
         , ("restBack", fmap RestBack . load text)
         , ("cancelled", fmap (uncurry PurchaseCancelled) . load (pairOf text cancelledBy))
         , ("cashTaken", fmap (uncurry CashTaken) . load (pairOf text lost))

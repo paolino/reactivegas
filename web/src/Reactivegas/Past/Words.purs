@@ -14,6 +14,14 @@ type Words =
   , nothing :: String
   , fundTitle :: String
   , fundNothing :: String
+  -- what moved the cash an admin holds
+  , heldTitle :: String
+  , heldNothing :: String
+  , cashFrom :: String -> String
+  , cashBackTo :: String -> String
+  , cashGiven :: String
+  , cashHandedTo :: String -> String
+  , cashPaid :: String -> String
   , earlier :: Int -> String
   , evenEarlier :: Int -> String
   , after :: String -> String
@@ -72,6 +80,13 @@ en =
   , nothing: "Nothing has moved your account yet."
   , fundTitle: "What moved the common fund"
   , fundNothing: "Nothing has moved the common fund yet."
+  , heldTitle: "What moved the cash you hold"
+  , heldNothing: "Nothing has moved the cash you hold yet."
+  , cashFrom: \who -> "Cash from " <> who
+  , cashBackTo: \who -> "Cash given back to " <> who
+  , cashGiven: "Cash for the common fund"
+  , cashHandedTo: \who -> "Cash handed to " <> who
+  , cashPaid: \purchase -> "Paid for " <> purchase
   , earlier: \n -> "Earlier (" <> show n <> ")"
   , evenEarlier: \n -> "Show earlier ones (" <> show n <> " left)"
   , after: \amount -> "then " <> amount
@@ -79,7 +94,7 @@ en =
   , withdrawal: \by -> "Cash given back, recorded by " <> by
   , donation: \by -> "Given to the common fund by " <> by
   , cashDonation: \by -> "Donation, recorded by " <> by
-  , shared: \by -> "Share of the common fund, recorded by " <> by
+  , shared: \by -> "The common fund shared out by " <> by <> " after the admins' vote"
   , pledge: \purchase -> "Pledge to " <> purchase
   , pledgePaid: \purchase -> "Pledge to " <> purchase <> ", now paid"
   , changed: \purchase by -> "Pledge to " <> purchase <> " changed by " <> by
@@ -127,6 +142,13 @@ it =
   , nothing: "Niente ha ancora mosso il tuo conto."
   , fundTitle: "Cosa ha mosso la cassa comune"
   , fundNothing: "Niente ha ancora mosso la cassa comune."
+  , heldTitle: "Cosa ha mosso i contanti che tieni"
+  , heldNothing: "Niente ha ancora mosso i contanti che tieni."
+  , cashFrom: \who -> "Contanti ricevuti da " <> who
+  , cashBackTo: \who -> "Contanti restituiti a " <> who
+  , cashGiven: "Contanti per la cassa comune"
+  , cashHandedTo: \who -> "Contanti passati a " <> who
+  , cashPaid: \purchase -> "Pagato " <> purchase
   , earlier: \n -> "Precedenti (" <> show n <> ")"
   , evenEarlier: \n -> "Mostra i precedenti (altri " <> show n <> ")"
   , after: \amount -> "poi " <> amount
@@ -134,7 +156,7 @@ it =
   , withdrawal: \by -> "Contanti restituiti, registrati da " <> by
   , donation: \by -> "Dati alla cassa comune da " <> by
   , cashDonation: \by -> "Donazione, registrata da " <> by
-  , shared: \by -> "Quota della cassa comune, registrata da " <> by
+  , shared: \by -> "Cassa comune divisa da " <> by <> ", dopo il voto dei responsabili"
   , pledge: \purchase -> "Impegno per " <> purchase
   , pledgePaid: \purchase -> "Impegno per " <> purchase <> ", ora pagato"
   , changed: \purchase by -> "Impegno per " <> purchase <> " cambiato da " <> by

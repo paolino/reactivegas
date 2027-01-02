@@ -119,10 +119,10 @@ type Some = { rows :: Array Json, count :: Int }
 
 -- | The latest of each list a reader looks at, and how many are in it; and the
 -- | purchases over that were asked for by name and number.
-type Older = { own :: Some, fund :: Some, over :: Some, notCounted :: Some, talked :: Array Json }
+type Older = { own :: Some, fund :: Some, cash :: Some, over :: Some, notCounted :: Some, talked :: Array Json }
 
 noOlder :: Older
-noOlder = { own: none, fund: none, over: none, notCounted: none, talked: [] }
+noOlder = { own: none, fund: none, cash: none, over: none, notCounted: none, talked: [] }
   where
   none = { rows: [], count: 0 }
 
@@ -148,7 +148,7 @@ type Piece =
 
 type Of = { group :: String, part :: Boolean }
 
-type Wanted = { own :: String, fund :: String, many :: Int, talked :: Array { purchase :: String, time :: Int } }
+type Wanted = { own :: String, fund :: String, cash :: String, many :: Int, talked :: Array { purchase :: String, time :: Int } }
 
 foreign import keptImpl :: Maybe Base -> (Base -> Maybe Base) -> String -> (Maybe Base -> Effect Unit) -> Effect Unit
 foreign import begunImpl :: Maybe Base -> (Base -> Maybe Base) -> String -> (Maybe Base -> Effect Unit) -> Effect Unit

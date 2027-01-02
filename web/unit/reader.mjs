@@ -54,8 +54,8 @@ const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "withdr
   [false, true].flatMap((pointless) =>
     either.map((who) => ({ change: change("remove", who), proposer: who, pointless, why, who: just(who) }))));
 
-const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], strangers: [] });
-const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused", "restBack"].map((w) => moved(w, undefined, who))
+const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], cash: [{ account: reader, amount: 100, after: 100 }, { account: reader, amount: -100, after: 0 }], strangers: [] });
+const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused", "restBack", "handed"].map((w) => moved(w, undefined, who))
   .concat([undefined, "vote", "left", "removed", "notAdmin"].map((why) => moved("cancelled", why, who)))
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
   .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))))

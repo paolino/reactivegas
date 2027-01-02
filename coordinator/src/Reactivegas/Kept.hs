@@ -208,7 +208,7 @@ kept :: Way Kept
 kept =
     record $
         (\() -> Kept)
-            <$> always "kept" (const ()) (oneWord "reactivegas 1")
+            <$> always "kept" (const ()) (oneWord "reactivegas 2")
             <*> always "reader" keptReader text
             <*> always "point" keptPoint (Way encodeCheckpoint (either fail pure . decodeCheckpoint))
             <*> always "earlier" keptEarlier theEarlier

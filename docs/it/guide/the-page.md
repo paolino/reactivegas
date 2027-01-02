@@ -11,7 +11,7 @@ resta accanto a quello che hai aperto.
 | --- | --- |
 | **Acquisti** | gli acquisti aperti, **Cosa chiedono i membri**, **Chiedi qualcosa**, **Apri un acquisto** per un responsabile, e **Acquisti conclusi**. In alto ci sono i tuoi soldi: premili per andare a **Soldi** |
 | **Produttori** | i voti sulle modifiche a un produttore, i **Produttori** con quello che ognuno offre e che cosa ne pensano i membri, **Scrivi un produttore** |
-| **Soldi** | **Il tuo conto**, **Registra contanti** e **Contanti tra responsabili** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto** |
+| **Soldi** | **Il tuo conto**, **Registra contanti** e **Contanti tra responsabili** per un responsabile, **Cassa comune**, **Cosa ha mosso il tuo conto**, e **Cosa ha mosso i contanti che tieni** per un responsabile |
 | **Gruppo** | **Membri**, **Proposte**, **Bacheca**, **Regole**, **Questo gruppo**, **La copia del gruppo** che questo browser tiene, e **Registrato, ma non conta** quando c'è qualcosa |
 | **Tu** | **Come ti chiami**, **Come trovarti**, **Tu in questo gruppo** (se sei responsabile o membro, e **Lascia il gruppo**), **La tua identità**, **Avvisami**, la lingua e le **Spiegazioni** |
 
@@ -143,6 +143,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | vedere quanto riceveresti se la cassa comune si dividesse ora | **Soldi** | sotto **Cassa comune**, **Se si dividesse ora** |
 | dividere la cassa comune fra i membri (*responsabili*) | **Soldi** | sotto **Cassa comune**, **Chiedi ai responsabili di dividerla**, poi **Vota sì**, poi **Dividila ora** |
 | proporre di togliere un membro o di revocare un responsabile (*responsabili*) | **Gruppo** | la sua riga sotto **Membri**, poi **Proponi di toglierlo** o **Proponi di revocare il ruolo**; gli altri premono **Approva** sotto **Proposte** |
+| contare i contanti del gruppo che hai in mano (*responsabili*) | **Soldi** | **Cosa ha mosso i contanti che tieni**, dal più recente |
 | vedere che cosa ha mosso i tuoi soldi | **Soldi** | **Cosa ha mosso il tuo conto**, dal più recente; per la cassa comune, premi **Cosa ha mosso la cassa comune** sotto **Cassa comune** |
 | vedere che cosa si è comprato | **Acquisti** | **Acquisti conclusi**: ogni acquisto, quanto ha pagato ciascuno, e il giorno in cui arriva la merce quando è stato detto |
 | farti di nuovo aspettare dopo un silenzio (*responsabili*; i membri solo mentre nessun responsabile conta) | **Gruppo** | **Torna a contare**, sotto **Sei in silenzio** |

@@ -975,14 +975,16 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             , "purchases" .= cancelled
             , "pledged" .= [object ["purchase" .= c, "amount" .= v] | (c, v) <- pledges]
             ]
-    movement Movement{movedAt, movedBy, cause, entries, strangers} =
+    movement Movement{movedAt, movedBy, cause, entries, boxes, strangers} =
         object $
             [ "time" .= movedAt
             , "by" .= movedBy
-            , "lines" .= [object ["account" .= account, "amount" .= amount, "after" .= balanceAfter] | Line{account, amount, balanceAfter} <- entries]
+            , "lines" .= map moving entries
+            , "cash" .= map moving boxes
             , "strangers" .= strangers
             ]
                 <> happened cause
+    moving Line{account, amount, balanceAfter} = object ["account" .= account, "amount" .= amount, "after" .= balanceAfter]
     -- the names by which the page says what happened
     happened = \case
         Deposited -> named "deposit" Nothing Nothing Nothing
@@ -993,6 +995,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
         Pledged p -> named "pledge" (Just p) Nothing Nothing
         PledgeChanged p -> named "pledgeChanged" (Just p) Nothing Nothing
         PledgeRefused p -> named "pledgeRefused" (Just p) Nothing Nothing
+        Handed who -> named "handed" Nothing Nothing (Just who)
         RestBack p -> named "restBack" (Just p) Nothing Nothing
         PurchaseCancelled p why -> named "cancelled" (Just p) (Just (cancelledBy why)) Nothing
         CashTaken who how -> named "cashTaken" Nothing (Just (lost how)) (Just who)

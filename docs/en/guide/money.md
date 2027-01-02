@@ -51,6 +51,10 @@ In **Money**, **What moved your account** lists every payment in, pledge and ref
 first, with what was left after it. If you changed an order, the difference has a line of its
 own: what you paid in all is under **Purchases that are over**, in **Purchases**.
 
+An admin also has **What moved the cash you hold**: whom it came from, whom it was handed or given
+back to, what it paid for, and how much was left after. The last figure is what they must have in
+their hands.
+
 Everybody's accounts, the pledges and the common fund always add up to the cash the admins
 hold: what each one has is under **Members**, in **Group**.
 

@@ -64,10 +64,11 @@ const sound = (it) =>
 const soundCopy = (copy) => typeof copy?.head === "string" && lists(copy.histories);
 
 // The lists a row goes in: what moved money in that of each account it moved,
+// and of each admin whose cash it moved,
 // and a purchase that is over also in that of its name, where its number says
 // which of them it was
 const listsOf = {
-  movements: (row) => [...new Set(row.lines.map((line) => "of " + line.account))],
+  movements: (row) => [...new Set([...row.lines.map((line) => "of " + line.account), ...row.cash.map((line) => "cash " + line.account)])],
   over: (row) => ["over", "over " + row.purchase],
   notCounted: () => ["notCounted"],
 };
@@ -212,9 +213,9 @@ export const keepImpl = (group) => ({ begun, part, givenUp, base, rows, whole, l
 };
 
 // The latest rows of what the reader looks at, and how many there are of each
-export const olderImpl = (of) => ({ own, fund, many, talked }) => (done) => () => {
+export const olderImpl = (of) => ({ own, fund, cash, many, talked }) => (done) => () => {
   const none = { rows: [], count: 0 };
-  const found = { own: none, fund: none, over: none, notCounted: none, talked: [] };
+  const found = { own: none, fund: none, cash: none, over: none, notCounted: none, talked: [] };
   within(["kept", "rows"], "readonly", (store, tell) => placed(store, of, (group) => {
     tell(found);
     const latest = (name, list) => {
@@ -231,6 +232,7 @@ export const olderImpl = (of) => ({ own, fund, many, talked }) => (done) => () =
     };
     latest("own", "of " + own);
     latest("fund", "of " + fund);
+    latest("cash", "cash " + cash);
     latest("over", "over");
     latest("notCounted", "notCounted");
     for (const { purchase, time } of talked) {

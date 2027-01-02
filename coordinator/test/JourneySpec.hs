@@ -119,6 +119,9 @@ main = hspec $ do
             words shown `shouldContain` ["bruno", "36.60"]
             words shown `shouldContain` ["holds", "cash", "107.10"]
             says w "bruno" ["money", "history"] "not spent on oil"
+            says w "anna" ["money", "history", "--cash"] "The cash of the group you hold: 107.10 €"
+            says w "anna" ["money", "history", "--cash"] "paid for oil"
+            says w "carla" ["money", "history", "--cash"] "Nothing has moved the cash you hold yet."
             says w "bruno" ["purchase", "history"] "13.40 € of 20.00 € pledged, 6.60 € back"
 
             -- the common fund goes back whole, by what each member spent
