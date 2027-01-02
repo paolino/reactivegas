@@ -9,7 +9,7 @@ Available settings:
   me or group, said to everybody; else a member's identifier or its first letters, named for you alone
   argument: MEMBER
 
-  The name to use from now on; only an admin names the group
+  The name to use from now on; only an admin names the group. Somebody's official name takes yours away
   argument: NAME
 
 Examples:
