@@ -115,7 +115,7 @@ page keeps no trace of it.
 
 ## Cancelling {#cancelling}
 
-**Stop this purchase** cancels it and gives everything back to everybody. First accept or
+**Cancel this purchase** cancels it and gives everything back to everybody. First accept or
 refuse the orders that wait. A purchase the admins voted down can be closed by any admin,
 with orders waiting too.
 

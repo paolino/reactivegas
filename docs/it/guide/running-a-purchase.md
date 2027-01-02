@@ -115,7 +115,7 @@ non ne tiene traccia.
 
 ## Annullare {#cancelling}
 
-**Ferma questo acquisto** lo annulla e restituisce tutto a tutti. Prima accetta o rifiuta gli
+**Annulla questo acquisto** lo annulla e restituisce tutto a tutti. Prima accetta o rifiuta gli
 ordini che aspettano. Un acquisto che i responsabili hanno bocciato lo può chiudere qualunque
 responsabile, anche con ordini in attesa.
 

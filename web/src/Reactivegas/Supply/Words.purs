@@ -74,6 +74,7 @@ type Words =
   , goodTaxIn :: String
   , withTax :: String
   , withoutTax :: String
+  , taxUnsure :: String
   , byHandTerms :: String
   , offerFrom :: String
   , offerUntil :: String
@@ -94,6 +95,7 @@ type Words =
   , litre :: String
   , goodTax :: String
   , goodBox :: String
+  , boxShared :: String
   , goodBoxKilos :: String
   , goodBoxLitres :: String
   , addGood :: String
@@ -226,6 +228,7 @@ type Words =
   , overviewClosed :: String
   , dearer :: String
   , buying :: String -> String
+  , alreadyFrom :: String -> String
   , notBuying :: String
   , notBuyingYet :: String
   , buyFrom :: String
@@ -347,6 +350,7 @@ en =
   , goodTaxIn: "The price you wrote"
   , withTax: "has the tax in it"
   , withoutTax: "is without tax: add it"
+  , taxUnsure: "If the price list does not say, ask the producer: what everybody pays depends on it."
   , byHandTerms: "Days, delivery and least order"
   , offerFrom: "Holds from"
   , offerUntil: "Holds until"
@@ -365,6 +369,7 @@ en =
   , kilo: "a kilo"
   , litre: "a litre"
   , goodTax: "Tax, in percent. If it is in the price, you can leave it empty"
+  , boxShared: "Members can share a box: the page says what is missing to fill it."
   , goodBox: "How many in a box, only if it is sold by whole boxes: for example 12"
   , goodBoxKilos: "How many kilos in a box, only if it is sold by whole boxes: for example 10"
   , goodBoxLitres: "How many litres in a box, only if it is sold by whole boxes: for example 6"
@@ -375,10 +380,10 @@ en =
   , startAgain: "Start again"
   , offerName: "Name of the offer"
   , offerNote: "Anything else worth knowing"
-  , signOffer: "Add the offer"
+  , signOffer: "Publish the offer"
   , offerAdded: "You added the offer: everybody can use it."
   , requests: "What members ask for"
-  , requestsExplain: "Need something? Ask for it. Others join, and an admin can open the purchase."
+  , requestsExplain: "Need something? Ask for it. Others join, and an admin can open the purchase. Asking takes nothing from your account."
   , noRequests: "Nobody is asking for anything now."
   , askerGone: "They have left the group since: what the others ask for is below."
   , requestOf: \name producer -> "Asked for by " <> name <> ", from " <> producer <> "."
@@ -493,6 +498,7 @@ en =
   , overviewClosed: "closed, copy them for the producer"
   , dearer: "A part cannot come to more than was pledged for it, and an order pledges the prices of its offer. If prices went up, write here what was pledged and settle the difference by hand with who ordered; or cancel, and open the purchase again with an offer at the new prices."
   , buying: \names -> "Open purchases: " <> names <> "."
+  , alreadyFrom: \names -> "Already open from this producer: " <> names <> "."
   , notBuying: "No purchase from this producer is open. An admin opens one, in Purchases."
   , notBuyingYet: "No purchase from this producer is open."
   , buyFrom: "Open a purchase from this producer"
@@ -612,6 +618,7 @@ it =
   , goodTaxIn: "Il prezzo che hai scritto"
   , withTax: "ha già l'IVA dentro"
   , withoutTax: "è senza IVA: va aggiunta"
+  , taxUnsure: "Se il listino non lo dice, chiedilo al produttore: da questo dipende quanto paga ognuno."
   , byHandTerms: "Giorni, trasporto e ordine minimo"
   , offerFrom: "Vale dal"
   , offerUntil: "Vale fino al"
@@ -630,6 +637,7 @@ it =
   , kilo: "un chilo"
   , litre: "un litro"
   , goodTax: "IVA, in percentuale. Se è già nel prezzo, puoi lasciarla vuota"
+  , boxShared: "Un cartone si può dividere fra più membri: la pagina dice quanto manca per riempirlo."
   , goodBox: "Quanti in un cartone, solo se si compra a cartoni interi: per esempio 12"
   , goodBoxKilos: "Quanti chili in un cartone, solo se si compra a cartoni interi: per esempio 10"
   , goodBoxLitres: "Quanti litri in un cartone, solo se si compra a cartoni interi: per esempio 6"
@@ -640,10 +648,10 @@ it =
   , startAgain: "Ricomincia"
   , offerName: "Nome dell'offerta"
   , offerNote: "Altro che è utile sapere"
-  , signOffer: "Aggiungi l'offerta"
+  , signOffer: "Pubblica l'offerta"
   , offerAdded: "Hai aggiunto l'offerta: la possono usare tutti."
   , requests: "Cosa chiedono i membri"
-  , requestsExplain: "Ti serve qualcosa? Chiedilo. Gli altri si uniscono, e un responsabile può aprire l'acquisto."
+  , requestsExplain: "Ti serve qualcosa? Chiedilo. Gli altri si uniscono, e un responsabile può aprire l'acquisto. Chiedere non toglie niente dal tuo conto."
   , noRequests: "Adesso nessuno chiede niente."
   , askerGone: "Ha poi lasciato il gruppo: quello che chiedono gli altri è qui sotto."
   , requestOf: \name producer -> "Richiesta fatta da " <> name <> ", a " <> producer <> "."
@@ -758,6 +766,7 @@ it =
   , overviewClosed: "chiusi, copiali per il produttore"
   , dearer: "Una parte non può costare più di quanto impegnato, e un ordine impegna i prezzi della sua offerta. Se i prezzi sono saliti, scrivi qui quanto era impegnato e regola a mano la differenza con chi ha ordinato; oppure annulla, e riapri l'acquisto con un'offerta ai prezzi nuovi."
   , buying: \names -> "Acquisti aperti: " <> names <> "."
+  , alreadyFrom: \names -> "Da questo produttore è già aperto: " <> names <> "."
   , notBuying: "Nessun acquisto aperto da questo produttore. Lo apre un responsabile, in Acquisti."
   , notBuyingYet: "Nessun acquisto aperto da questo produttore."
   , buyFrom: "Apri un acquisto da questo produttore"

@@ -309,7 +309,8 @@ async (page, flood, people, T) => {
 
   // added from the request, which holds the first key: the new one follows
   // the page looks by itself too, and may say it before the button is pressed
-  const sent = said(carla, T.done.olderSent);
+  // the wait begins before the admin adds her, so it is longer
+  const sent = said(carla, T.done.olderSent, 90000);
   await add(anna, carlas, T.adding.noIntroduction);
   await card(carla, T.invite.waiting).getByRole("button", { name: T.group.readAgain, exact: true }).click({ timeout: 3000 }).catch(() => {});
   await sent;

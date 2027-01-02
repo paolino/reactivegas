@@ -138,7 +138,7 @@ Una riga segnata *responsabili* ha pulsanti che vedono solo i responsabili.
 | richiedere il voto dopo un no (*responsabili*) | **Acquisti** | **Chiedi il voto ai responsabili**, nell'acquisto |
 | pagare il fornitore, se l'hai aperto tu | **Acquisti** | **Paga, e scrivi quanto è costata ogni parte**, dopo un sì: quanto si è speso per ogni membro, poi **Paga, e restituisci il resto** |
 | prendere le regole più nuove per i soldi (*responsabili*) | **Gruppo** | sotto **Regole**, **Ci sono regole più nuove per i soldi**, poi **Proponi le regole nuove** |
-| rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Ferma questo acquisto**: chi l'ha aperto preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Chiudi e restituisci gli impegni** |
+| rinunciare a un acquisto | **Acquisti** | nell'acquisto, **Annulla questo acquisto**: chi l'ha aperto preme **Annulla l'acquisto**, quando nessun impegno è in attesa; dopo un no, un responsabile qualsiasi preme **Annullalo e restituisci gli impegni** |
 | dare alla cassa comune, dal tuo conto | **Soldi** | sotto **Cassa comune**, una cifra e **Dai alla cassa comune** |
 | vedere quanto riceveresti se la cassa comune si dividesse ora | **Soldi** | sotto **Cassa comune**, **Se si dividesse ora** |
 | dividere la cassa comune fra i membri (*responsabili*) | **Soldi** | sotto **Cassa comune**, **Chiedi ai responsabili di dividerla**, poi **Vota sì**, poi **Dividila ora** |

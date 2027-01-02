@@ -65,7 +65,7 @@
     await w.p.reload();
     await idle(w);
   };
-  const said = (w, text) => w.p.getByRole("status").getByText(text).waitFor();
+  const said = (w, text, limit = 30000) => w.p.getByRole("status").getByText(text).waitFor({ timeout: limit });
 
   // A message about money names somebody: these words, whoever it is
   const somebody = (words) => new RegExp(words("|").split("|").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".+"));

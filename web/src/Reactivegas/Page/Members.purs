@@ -33,7 +33,7 @@ import Reactivegas.Contacts (contactsOf, reached)
 import Reactivegas.May as May
 import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, saysCalled, seenBy)
 import Reactivegas.Page.Decisions (ifRemoved, ifRevoked)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, explain, field, folded, inOrder, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, listed, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign, tellName)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
@@ -144,7 +144,7 @@ memberRow c i = HH.details_
       , if isAdmin v i && not (proposed role) then folded w.members.revoking (ifRevoked c i) else HH.text ""
       ]
     -- a member who looks for that button is told whose it is
-    else if i /= me && me /= "" && not (Array.null v.presentAdmins) then explain w.members.adminsPropose
+    else if i /= me && me /= "" && not (Array.null v.presentAdmins) then note (w.members.adminsPropose (listed c v.presentAdmins))
     else HH.text ""
   , if proposed "elect" then note w.members.already
     else if May.elect v me i then

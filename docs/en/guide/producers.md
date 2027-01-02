@@ -41,7 +41,7 @@ next one. After the first thing come the days, the delivery and the least order 
 
 Either way the page shows the offer to check: read it against the price list, because the
 offer carries your name. **Take away** removes a thing, **Start again** drops them all. Once the
-offer has a **Name of the offer**, press **Add the offer**: until then nothing is saved.
+offer has a **Name of the offer**, press **Publish the offer**: until then nothing is saved.
 
 An offer binds nobody, can be used for as many purchases as you like and cannot be changed.
 If the prices change, add another.

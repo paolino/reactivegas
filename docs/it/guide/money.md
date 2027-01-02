@@ -42,6 +42,9 @@ contanti che hai restituito**. Se hai scritto troppo poco, registra il resto con
 contanti che ti ha dato**. Di' perché a quella persona: sotto **Cosa ha mosso il tuo conto**
 restano le due righe, e l'ultima cifra è quella giusta.
 
+È sbagliata una cifra sul tuo conto, e non l'hai registrata tu? Dillo a chi l'ha registrata, che
+leggi su quella riga. Tu non devi premere niente: intanto non spendere quei soldi.
+
 Se erano contanti del gruppo passati tra due responsabili, la differenza la registra chi li
 aveva dati, come se gli fossero tornati indietro.
 

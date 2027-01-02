@@ -139,6 +139,7 @@ purchaseCard c p =
     -- what the reader has in it, accepted or not yet
     mine = has me p
     over = isJust (buy >>= closedWhy c)
+    refusedHere = outcome == Just "no" && not p.permitted && Array.null questions && hasScreen v me p "stop"
     everybody = Array.length (Array.nub (map _.member (maybe [] _.orders buy) <> Object.keys p.pending <> Object.keys (Object.filter (_ /= 0.0) p.accepted)))
     corrected u x = money (encodeJson { t: "correctPledge", member: u, purchase: p.purchase, amount: x })
   in
@@ -193,7 +194,9 @@ purchaseCard c p =
                   q.no
               )
               questions
-            <> offered (May.askVote v me p) [ row [ (if Object.isEmpty p.pending then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
+            -- after a no what is left to do is to give everything back; asking again comes after
+            <> (if refusedHere then [ row [ strong st (Open (at' "stop")) w.why.stop ] ] else [])
+            <> offered (May.askVote v me p) [ row [ (if Object.isEmpty p.pending && not refusedHere then strong else button) st (AskVote (Still.asking who p) ("purchase-" <> p.purchase) target) w.purchase.ask ] ]
             <> offered paying (beforePaying c p)
             <> offered paying
               [ if most then row [ strong st (Open (at' "close")) w.purchase.toClose ]
@@ -208,7 +211,7 @@ purchaseCard c p =
               <> (if not (hasScreen v me p "all") then [] else [ line (at' "all") (if isJust offer then w.supply.overview else w.why.pledgesTitle) (w.why.people everybody <> if isOwner && isJust offer then ": " <> (if over then w.supply.overviewClosed else w.supply.overviewWhy) else "") (w.amount (total + sum (Object.values p.pending))) ])
               <> [ talkLine c (at' "talk") p.purchase time ]
               <> (if hasScreen v me p "until" then maybe [] (daysLines c) buy else [])
-              <> (if hasScreen v me p "stop" then [ line (at' "stop") w.why.stop "" "" ] else [])
+              <> (if hasScreen v me p "stop" && not refusedHere then [ line (at' "stop") w.why.stop "" "" ] else [])
           )
       ]
       , part "all" $
@@ -417,17 +420,15 @@ voting c asker shown buyer question yes no =
   voted given' = Array.elem me given'
     && not (maybe false (\lacks -> Array.elem me lacks.toVote || Array.elem me lacks.uncounted) (Object.lookup question v.lacking))
   ballot b = money (encodeJson { t: "vote", question, ballot: b })
+  -- where a no holds it, how many yes are missing asks for what cannot come
+  held lacks = not (Array.null lacks.noHolds)
   still lacks = map note
-    ( map w.vote.missing (Array.fromFoldable lacks.missing)
+    ( (if held lacks then [ w.vote.onlyIfChanged (listed c lacks.noHolds) ] <> quietNoes lacks <> cancels else map w.vote.missing (Array.fromFoldable lacks.missing))
         <> (if Array.null lacks.toVote then [] else [ w.vote.stillToVote (listed c lacks.toVote) ])
         <> quiet c w.vote.quiet lacks.toVote
         <> (if Array.null lacks.silentCounted then [] else [ w.vote.countedSilent (listed c lacks.silentCounted) ])
         <> (if Array.null lacks.uncounted then [] else [ w.vote.notCounted (listed c lacks.uncounted) ])
         <> (if Array.null lacks.silentCanReturn then [] else [ w.vote.silentCanReturn (listed c lacks.silentCanReturn) ])
-        <>
-          ( if Array.null lacks.noHolds then []
-            else [ w.vote.onlyIfChanged (listed c lacks.noHolds) ] <> quietNoes lacks <> cancels
-          )
     )
 
   -- the silent admins whose no holds the vote: it goes with their role
@@ -456,6 +457,8 @@ newPurchase c = card w.purchase.openTitle
         [ field st "purchase" w.purchase.name
         , pick st "purchase-producer" w.supply.fromWhom w.supply.choose (map (\p -> { value: p.producer, label: producerCalled c.view p.producer }) (onTheList c.view))
         , slot (thoughts c producer)
+        -- two purchases from one producer at once are seldom meant
+        , slot (if Array.null others then [] else [ note (w.supply.alreadyFrom (String.joinWith ", " others)) ])
         , slot (offersOf c "purchase-offer" producer)
         , row [ strongKeyed [ "purchase" ] st next w.start.next ]
         ]
@@ -470,6 +473,7 @@ newPurchase c = card w.purchase.openTitle
   w = c.words
   itsName = String.trim (typed st "purchase")
   producer = typed st "purchase-producer"
+  others = map _.purchase (Array.filter (\p -> maybe false (\b -> b.producer == producer) (buyOf c.view p.purchase)) c.view.money.purchases)
   offer = offerOf c.view (typed st "purchase-offer") >>= \o -> if o.producer == producer then Just o.offer else Nothing
   next
     | itsName == "" = Unwritten _.problem.purchaseName

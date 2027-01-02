@@ -251,11 +251,13 @@ writeOffer c producer = folded w.supply.addOffer $
         [ { value: "piece", label: w.supply.piece }, { value: "gram", label: w.supply.kilo }, { value: "millilitre", label: w.supply.litre } ]
     , pick st (at "good-taxin") w.supply.goodTaxIn w.supply.choose
         [ { value: "in", label: w.supply.withTax }, { value: "out", label: w.supply.withoutTax } ]
+    , note w.supply.taxUnsure
     , field st (at "good-tax") w.supply.goodTax
     , field st (at "good-box") case typed st (at "good-per") of
         "gram" -> w.supply.goodBoxKilos
         "millilitre" -> w.supply.goodBoxLitres
         _ -> w.supply.goodBox
+    , note w.supply.boxShared
     , row [ keyed (map at [ "good-title", "good-price", "good-tax", "good-box" ]) st (AddGood producer) w.supply.addGood ]
     ]
 

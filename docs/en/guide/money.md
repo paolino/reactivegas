@@ -42,6 +42,9 @@ back**. If you wrote too little, record the rest with **Record the cash they gav
 Tell the person why: both lines stay under **What moved your account**, and the last figure is
 the right one.
 
+Is an amount on your own account wrong, and somebody else recorded it? Tell whoever did, whom that
+line names. There is nothing for you to press: meanwhile, do not spend that money.
+
 If it was the group's cash between two admins, whoever gave it records the difference, as if
 it had come back to them.
 

@@ -133,7 +133,7 @@ A row marked *admins* has buttons that only admins see.
 | ask the admins again after a no (*admins*) | **Purchases** | **Ask the admins to vote**, in the purchase |
 | pay the supplier, as the buyer | **Purchases** | **Pay, and write what each part came to**, after a yes: what was spent for each member, then **Pay, and give back the rest** |
 | take the newer rules for the money (*admins*) | **Group** | under **Rules**, **There are newer rules for the money**, then **Propose the newer rules** |
-| give up a purchase | **Purchases** | in the purchase, **Stop this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Close it and return the pledges** |
+| give up a purchase | **Purchases** | in the purchase, **Cancel this purchase**: the buyer then presses **Cancel the purchase**, once no pledge is waiting; after a no, any admin presses **Cancel it and return the pledges** |
 | give to the common fund, from your account | **Money** | under **Common fund**, an amount and **Give to the common fund** |
 | see what you would get if the common fund were shared out now | **Money** | under **Common fund**, **If it were shared out now** |
 | share out the common fund among the members (*admins*) | **Money** | under **Common fund**, **Ask the admins to share it out**, then **Vote yes**, then **Share it out now** |

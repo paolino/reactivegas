@@ -43,7 +43,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Properties as HP
-import Reactivegas.Model (Settings, View, bySpending, mostPaid, newestRules)
+import Reactivegas.Model (Settings, View, bySpending, called, isAdmin, mostPaid, newestRules)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, folded, note, row, slot, strong, strongKeyed)
 import Reactivegas.Page.State (Action(..), Periods, State, complain, inRequest, keepWritten, ofNewGroup, startSteps)
 import Reactivegas.Rules (ask)
@@ -465,17 +465,20 @@ screen st = case step st of
   ways before on = row ([ button st (StartStep before) w.start.back ] <> on)
 
 -- | The rules in force and, for who may change them, the same three questions.
--- | A change is offered only when an answer differs from what is in force.
-rulesCard :: forall m. State -> View -> Boolean -> Html m
-rulesCard st v may = card w.rules.title $
+-- | A change is offered only when an answer differs from what is in force. They are
+-- | drawn for who reads them: nobody, where nothing can be signed.
+rulesCard :: forall m. State -> View -> String -> Html m
+rulesCard st v me = card w.rules.title $
   -- always in its place, so that what is open below stays open when it comes
   [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
     <> [ note w.settings.peopleNeed ]
     <> [ slot if Array.any (\p -> isJust (p.change.mutation >>= _.config)) v.proposals then [ note w.rules.pending, row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
-    <> (if may then [ folded w.rules.change form ] else [])
+    <> (if may then [ folded w.rules.change form ] else if me == "" || Array.null v.presentAdmins then [] else [ note (w.rules.adminsChange (String.joinWith ", " (map (called st.names) v.presentAdmins))) ])
     <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where
+  may = isAdmin v me
+
   -- the money rules this page knows and the group is not on yet
   newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> (if bySpending v.rules.config then [] else [ w.rules.newerSharing ]) <> [ w.rules.newerProducers, w.rules.newerKept ])
     <> [ note w.rules.newerAdmins ]
