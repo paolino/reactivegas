@@ -26,6 +26,7 @@
   told,
   decides,
   typing,
+  room,
   adopting,
   returning,
   closing,
@@ -84,6 +85,7 @@ let
     const told = eval(fs.readFileSync("${told}", "utf8"));
     const decides = eval(fs.readFileSync("${decides}", "utf8"));
     const typing = eval(fs.readFileSync("${typing}", "utf8"));
+    const room = eval(fs.readFileSync("${room}", "utf8"));
     const adopting = eval(fs.readFileSync("${adopting}", "utf8"));
     const returning = eval(fs.readFileSync("${returning}", "utf8"));
     const closing = eval(fs.readFileSync("${closing}", "utf8"));
@@ -300,6 +302,7 @@ let
             told: async () => told(await at(open), onRequest, allow, past, cli, later, people, words),
             decides: async () => decides(await at(open), past, cli, people, words, speaking("en")),
             typing: async () => typing(await at(open), people, words),
+            room: async () => room(await at(open)),
             returning: async () => returning(await at(open), people, words),
             closing: async () => closing(await at(open), people, words),
             large: async () => large(await at(open), people, words),
@@ -339,7 +342,7 @@ let
         // run alone at the end
         const longest = [
           "offers", "finishing", "decides", "supply", "quicker", "journey", "told", "carrying",
-          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "large", "adopting", "naming", "firststeps", "arriving", "late", "parts", "talking", "opinions", "telling", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer",
+          "moved", "moving", "newcomer", "changing", "waiting", "typing", "returning", "closing", "large", "adopting", "naming", "firststeps", "arriving", "late", "parts", "talking", "opinions", "telling", "helping", "inviting", "elsewhere", "gone", "leaving", "oneself", "managing", "asked", "released", "locked", "asking", "older", "newer", "room",
         ];
         const each = { en: journeys("en"), it: journeys("it") };
         // JOURNEYS names the only ones to run; PART=1/2 and PART=2/2 are
