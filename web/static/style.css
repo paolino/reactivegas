@@ -13,14 +13,15 @@
   }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
-html { scrollbar-gutter: stable; scroll-padding: 5rem 0 calc(var(--bar) + 1rem); }
+/* a phone draws on the page's edges: the clock, its own bar, a rounded corner */
+body { margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--ground); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+html { scrollbar-gutter: stable; scroll-padding: 5rem 0 calc(var(--bar) + 1rem + env(safe-area-inset-bottom)); }
 /* the bar stands over the end of the page: what is under it can be reached */
 main { max-width: 34rem; margin: 0 auto; padding: 0 1rem calc(var(--bar) + 1.5rem + env(safe-area-inset-bottom)); }
 [hidden] { display: none !important; }
 /* where one is, and under it the only place where the page says something: both
    stay in view */
-header { position: sticky; top: 0; z-index: 3; margin: 0 -1rem 1rem; background: var(--card); border-bottom: 1px solid var(--line); }
+header { position: sticky; top: 0; z-index: 3; margin: 0 -1rem 1rem; padding-top: env(safe-area-inset-top); background: var(--card); border-bottom: 1px solid var(--line); }
 /* with larger text the name goes on a line of its own, and is cut after two */
 .top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-height: 4.25rem; padding: .35rem 1rem 1.05rem; }
 .top > div:empty { display: none; }
@@ -159,7 +160,7 @@ p.took { margin: .1rem 0; }
 .question > p { font-weight: 600; margin: 0; }
 .question details { border-top: 0; padding: 0; font-size: .92rem; color: var(--soft); }
 /* the five parts of a group, always at hand */
-nav { position: fixed; z-index: 2; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+nav { position: fixed; z-index: 2; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 nav div { max-width: 34rem; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); }
 /* five names stand side by side on a phone: larger text makes them larger only
    as far as there is room */
@@ -216,10 +217,10 @@ li.good { grid-template-columns: 1fr auto; }
   :root { --whole: 86rem; }
   main { max-width: var(--whole); padding-left: 13.5rem; padding-bottom: 2rem; }
   [data-part] > div { grid-template-columns: minmax(20rem, 1fr) minmax(0, 2fr); column-gap: 1.75rem; }
-  nav { inset: 0 auto 0 max(0px, calc(50% - var(--whole) / 2)); width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
+  nav { inset: 0 auto 0 max(env(safe-area-inset-left), calc(50% - var(--whole) / 2)); width: 12rem; border-top: 0; border-right: 1px solid var(--line); padding: 1rem .6rem; }
   nav div { grid-auto-flow: row; grid-auto-columns: auto; gap: .25rem; }
   /* where there are no parts to go to yet, their place is there */
-  main.unparted::before { content: ""; position: fixed; z-index: 2; inset: 0 auto 0 max(0px, calc(50% - var(--whole) / 2)); width: 12rem; background: var(--card); border-right: 1px solid var(--line); }
+  main.unparted::before { content: ""; position: fixed; z-index: 2; inset: 0 auto 0 max(env(safe-area-inset-left), calc(50% - var(--whole) / 2)); width: 12rem; background: var(--card); border-right: 1px solid var(--line); }
   nav button { grid-template-columns: 1.5rem 1fr; justify-items: start; align-items: center; gap: .75rem; min-height: 2.9rem; padding: .3rem .8rem; border-radius: .65rem; font-size: 1rem; text-align: left; }
   nav button[aria-current=page] { background: var(--tint); }
   nav .count { position: static; grid-column: 3; }
