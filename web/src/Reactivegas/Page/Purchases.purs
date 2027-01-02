@@ -158,7 +158,7 @@ purchaseCard c p =
                   <>
                     if p.permitted || outcome == Just "yes" then w.purchase.votedYes
                     else if not (Array.null questions) then w.purchase.voting
-                    else if outcome == Just "no" then w.purchase.votedNo
+                    else if outcome == Just "no" then w.supply.votedNo
                     else if over then ""
                     else w.purchase.collecting
               )
@@ -191,7 +191,7 @@ purchaseCard c p =
           (pairs p.pending)
       , slot (changedSince c p)
       , slot (fromMaybe [] (notReached c <$> buy <*> offer))
-      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p || over then "" else " " <> w.purchase.meanwhile)) ] else [])
+      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p || over || outcome == Just "no" && Array.null questions then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
               ( \q -> voting c q.proposer (Still.voting q.question)
