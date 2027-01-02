@@ -782,6 +782,7 @@ type Words =
       , leavingOwed :: String -> String
       , leavingPurchases :: String -> String
       , leavingPledged :: String -> String
+      , leavingPledgedHow :: String -> String
       , leaveChanged :: String
       , leaveNow :: String
       , stay :: String
@@ -837,6 +838,8 @@ type Words =
       , votedNo :: String
       , added :: String
       , proposed :: String
+      , proposedThis :: String -> String
+      , canVoteToo :: String
       , deposited :: String -> String -> String
       , withdrawn :: String -> String -> String
       , collected :: String -> String -> String

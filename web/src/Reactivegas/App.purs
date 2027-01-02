@@ -1902,7 +1902,11 @@ groupPage kept reader l =
               <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
               <>
                 ( if Array.null going.pledged then []
-                  else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
+                  else
+                    [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged)))
+                    , note (w.group.leavingPledgedHow (String.joinWith ", " (Array.nub (map name (buyersOf going.pledged)))))
+                    , row [ button st (GoTo Purchases) (Parts.heading w Purchases) ]
+                    ]
                 )
               <>
                 [ row
@@ -1913,6 +1917,8 @@ groupPage kept reader l =
           Nothing -> [ note w.group.leaveFirst, row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
+
+  buyersOf pledged = Array.mapMaybe (\pledge -> _.referente <$> Array.find (\p -> p.purchase == pledge.purchase) v.money.purchases) pledged
 
   -- A moved group is downloaded from the card that says where it went
   download =

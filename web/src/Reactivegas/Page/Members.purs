@@ -133,10 +133,10 @@ memberRow c i = HH.details_
   , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
   , if admin && i /= me then HH.div_
       [ row
-          [ if proposed "remove" then HH.text "" else danger st (propose "remove" i) w.members.remove
+          [ if proposed "remove" then HH.text "" else danger st (propose "remove" i (w.proposals.remove (name i))) w.members.remove
           , if proposed role then HH.text ""
-            else if isAdmin v i then danger st (propose role i) w.members.revoke
-            else button st (propose role i) w.members.grant
+            else if isAdmin v i then danger st (propose role i (w.proposals.revoke (name i))) w.members.revoke
+            else button st (propose role i (w.proposals.grant (name i))) w.members.grant
           ]
       , slot (if proposed "remove" || proposed role then [ note w.members.already ] else [])
       -- what it does is read before it is proposed, not only by who approves it
@@ -148,7 +148,7 @@ memberRow c i = HH.details_
     else HH.text ""
   , if proposed "elect" then note w.members.already
     else if May.elect v me i then
-      row [ button st (propose "elect" i) w.members.elect ]
+      row [ button st (propose "elect" i (w.proposals.elect (name i))) w.members.elect ]
     else HH.text ""
   ]
   where
@@ -158,10 +158,11 @@ memberRow c i = HH.details_
   role = if isAdmin v i then "revoke" else "grant"
   proposed kind = Array.any (\p -> maybe false (\m -> m.t == kind && m.member == Just i) p.change.mutation) v.proposals
 
--- | Put a change about this member to the admins.
-propose :: String -> String -> Action
-propose kind i =
-  Sign _.done.proposed (encodeJson { t: "propose", mutation: { t: kind, member: i } })
+-- | Put a change about this member to the admins. What was proposed is said
+-- | back with the name: several members can be open on the page at once.
+propose :: String -> String -> String -> Action
+propose kind i what =
+  Sign (\w -> w.done.proposedThis what) (encodeJson { t: "propose", mutation: { t: kind, member: i } })
 
 -- | Show who asks to be added, before adding. An identifier alone is added as
 -- | it is.

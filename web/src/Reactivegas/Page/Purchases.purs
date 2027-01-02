@@ -493,7 +493,7 @@ askVote still stem target = fresh \l -> do
   let
     used = map _.question l.view.money.questions <> map _.question l.view.money.decisions <> maybe [] _.taken l.view.sharing
     free n = let q = stem <> "-" <> show n in if Array.elem q used then free (n + 1) else q
-  signUnless (still <<< _.view) _.done.canVote
+  signUnless (still <<< _.view) (if target.t == "sharing" then _.done.canVoteToo else _.done.canVote)
     ( money
         if target.t == "sharing" then encodeJson { t: "askSharing", question: free 1 }
         else encodeJson { t: "askMoney", question: free 1, target: targetJson target }

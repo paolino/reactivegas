@@ -160,6 +160,7 @@ async (page, past, cli, people, T, E) => {
   // what a removal does, said before anybody approves it
   await follow(bruno, oil);
   await propose(bruno, anna, T.members.remove);
+  await must("who proposes a removal is not told whose", () => said(bruno, T.done.proposedThis(T.proposals.remove(id(anna)))));
   const removal = T.proposals.remove(id(anna));
   await follow(carla, oil);
   const consequences = (words) => [
@@ -242,6 +243,8 @@ async (page, past, cli, people, T, E) => {
   await press(bruno, T.group.leaveTitle, T.group.leave);
   await must("leaving does not say that pledges in others' purchases stay", () =>
     shows(bruno, T.group.leaveTitle, T.group.leavingPledged("beans " + T.amount(300))));
+  await must("leaving does not say who can reopen the orders", () =>
+    shows(bruno, T.group.leaveTitle, T.group.leavingPledgedHow(id(anna))));
   await press(bruno, T.group.leaveTitle, T.group.stay);
 
   // the rules change: said once to who reads
