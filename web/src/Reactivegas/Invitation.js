@@ -68,6 +68,115 @@ export const readImpl = (nothing) => (invited) => (asks) => (fragment) => {
   return whole(request, group) ? asks(group)(request)(name("who")) : nothing;
 };
 
+// -- Short links ------------------------------------------------------------
+// What a link says is left on the server locked, and the link is a code of
+// sixteen letters, which gives the place and the key (Reactivegas.Short). The
+// server never sees the code: it can neither read what it keeps nor change it.
+const letters = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const code = new RegExp("^#?[" + letters + "]{16}$");
+export const isShort = (fragment) => code.test(fragment);
+
+const newCode = () => {
+  let made = "";
+  // those past the last whole run of the letters are thrown away, or some
+  // letters would come more often
+  while (made.length < 16)
+    for (const n of crypto.getRandomValues(new Uint8Array(32)))
+      if (n < 232 && made.length < 16) made += letters[n % 58];
+  return made;
+};
+
+const digest = async (what, of) =>
+  new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("reactivegas link " + what + " " + of)));
+const placeOf = async (of) => Array.from(await digest("place", of), (b) => b.toString(16).padStart(2, "0")).join("");
+const keyOf = async (of) => crypto.subtle.importKey("raw", await digest("key", of), "AES-GCM", false, ["encrypt", "decrypt"]);
+
+const toText = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const toBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+const shorten = async (url) => {
+  const [page, said] = url.split("#");
+  const made = newCode(), nonce = crypto.getRandomValues(new Uint8Array(12));
+  const locked = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, await keyOf(made), new TextEncoder().encode(said));
+  const answer = await fetch("links", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ place: await placeOf(made), content: toText(new Uint8Array([...nonce, ...new Uint8Array(locked)])) }),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!answer.ok || (await answer.json()).kept !== true) throw new Error("not kept");
+  return page + "#" + made;
+};
+
+// The same link pressed again is the same short one
+const made = new Map();
+
+// A browser gives its share menu only soon after a press: where the server does
+// not answer at once, or keeps none of these, the link goes as it is.
+export const shortenImpl = (url) => (done) => () => {
+  if (!made.has(url)) made.set(url, shorten(url));
+  made.get(url).then(
+    (short) => done(short)(),
+    () => {
+      made.delete(url);
+      done(url)();
+    },
+  );
+};
+
+// What a short link stands for. Nothing if the server did not answer; empty for
+// what nobody knows, or does not open.
+const saidBy = async (short) => {
+  const place = await placeOf(short);
+  // on a bad line one question is easily lost: it is asked again twice
+  const ask = (more) =>
+    fetch("links/" + place, { signal: AbortSignal.timeout(15000) }).catch(async () => {
+      if (more === 0) return null;
+      await new Promise((go) => setTimeout(go, 700));
+      return ask(more - 1);
+    });
+  const answer = await ask(2);
+  if (answer === null) return null;
+  if (answer.status >= 500 || answer.status === 429) return null;
+  try {
+    const bytes = toBytes((await answer.json()).content);
+    const said = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12) }, await keyOf(short), bytes.slice(12));
+    const fragment = new TextDecoder("utf-8", { fatal: true }).decode(said);
+    // passed on from here, it is the same short link
+    const page = location.href.split("#")[0];
+    made.set(page + "#" + fragment, Promise.resolve(page + "#" + short));
+    return fragment.startsWith("group=") ? fragment : "";
+  } catch {
+    // nothing is there, or it was not locked by who made this link
+    return "";
+  }
+};
+
+// Put in the address what a short link stands for, as if it had been written
+// there. False if the server did not answer: the address is left as it was, and
+// so is that of a link not whole.
+const open = async () => {
+  const short = location.hash.slice(1);
+  if (!isShort(short)) return true;
+  const said = await saidBy(short);
+  if (said && location.hash.slice(1) === short) history.replaceState(history.state, "", "#" + said);
+  return said !== null;
+};
+// Whether the address is a short link, still to be opened
+export const shortHere = () => isShort(location.hash);
+export const openShortImpl = (done) => () => void open().then((heard) => done(heard)());
+
+// What a link somebody pasted says, with whatever they pasted around it
+const pasted = async (text) => {
+  const link = /#([^\s<>"]+)/.exec(text);
+  // its last part alone is as good
+  if (!link) return isShort(text) ? saidBy(text) : undefined;
+  const fragment = link[1].replace(/[.,;:!?)\]]+$/, "");
+  return isShort(fragment) ? saidBy(fragment) : fragment;
+};
+export const pastedImpl = (text) => (none) => (unheard) => (said) => (done) => () =>
+  void pasted(text).then((is) => done(is === undefined ? none : is === null ? unheard : said("#" + is))());
+
 export const takeImpl = (read) => () => {
   const link = read(location.hash);
   const parts = new URLSearchParams(location.hash.slice(1));

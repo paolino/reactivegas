@@ -217,7 +217,7 @@ import Reactivegas.ServerWord (Broken (..), Signed (..), Worth (..), brokenAfter
 import Reactivegas.Supply (Offer (Offer), Poll (pollNo, pollYes), Producer (producerName, producerPoll), Supply (producers), counted, needed, noTerms, orderCost)
 import Reactivegas.Supply qualified as Supply
 import Reactivegas.SupplyJson (encodeBuy, encodeKnown, encodeOffered, encodeSupply, goodsOf, linesOf, readOffered)
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionTime, electionsStall, lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), approvalsMissing, electionTime, electionsStall, lacking, moot, othersDecide)
 import Reactivegas.Walk (walkOn)
 import Reactivegas.Whole qualified as Whole
 
@@ -352,6 +352,7 @@ parse = withObject "question" $ \o -> do
                                , "server" .= wordOf (worthAfter (earlier seen) (Group.acceptedKey (latest seen)) group (actionsOf seen) word)
                                ]
                             <> [ "votedWithout" .= Changes.votedWithout changes
+                               , "takenBack" .= Changes.takenBack changes
                                , "pledgesChanged" .= map pledgeChange (Changes.pledgesChanged changes)
                                , "stopped" .= map stoppedProposal (Changes.stopped changes)
                                , "chosen" .= Changes.chosen changes
@@ -861,6 +862,8 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
                , "admins" .= admins (groupRoster g)
                , "silent" .= silentMembers g
                , "presentAdmins" .= presentAdmins g
+               , -- until when each of them is waited for, if they sign nothing more
+                 "countsUntil" .= Map.fromList [(x, Map.findWithDefault 0 x (Group.seen g) + Group.silence (config g)) | x <- presentAdmins g]
                , "rules" .= encodePayload (Genesis (config g) (Group.acceptedKey g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
@@ -972,14 +975,16 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             , "purchases" .= cancelled
             , "pledged" .= [object ["purchase" .= c, "amount" .= v] | (c, v) <- pledges]
             ]
-    movement Movement{movedAt, movedBy, cause, entries, strangers} =
+    movement Movement{movedAt, movedBy, cause, entries, boxes, strangers} =
         object $
             [ "time" .= movedAt
             , "by" .= movedBy
-            , "lines" .= [object ["account" .= account, "amount" .= amount, "after" .= balanceAfter] | Line{account, amount, balanceAfter} <- entries]
+            , "lines" .= map moving entries
+            , "cash" .= map moving boxes
             , "strangers" .= strangers
             ]
                 <> happened cause
+    moving Line{account, amount, balanceAfter} = object ["account" .= account, "amount" .= amount, "after" .= balanceAfter]
     -- the names by which the page says what happened
     happened = \case
         Deposited -> named "deposit" Nothing Nothing Nothing
@@ -990,6 +995,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
         Pledged p -> named "pledge" (Just p) Nothing Nothing
         PledgeChanged p -> named "pledgeChanged" (Just p) Nothing Nothing
         PledgeRefused p -> named "pledgeRefused" (Just p) Nothing Nothing
+        Handed who -> named "handed" Nothing Nothing (Just who)
         RestBack p -> named "restBack" (Just p) Nothing Nothing
         PurchaseCancelled p why -> named "cancelled" (Just p) (Just (cancelledBy why)) Nothing
         CashTaken who how -> named "cashTaken" Nothing (Just (lost how)) (Just who)
@@ -1028,6 +1034,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             [ "proposal" .= proposalId
             , "mayApprove" .= mayApprove reader g p
             , "awaited" .= awaited g p
+            , "needs" .= approvalsMissing g p
             , "othersDecide" .= othersDecide reader g p
             , "moot" .= fmap (object . pointless) (moot g mutation)
             , -- rules whose periods leave no time to approve an election

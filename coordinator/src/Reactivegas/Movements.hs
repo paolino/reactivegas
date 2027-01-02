@@ -41,7 +41,7 @@ import KelGroups.Vote.Types (Ballot (..))
 import Reactivegas.Asked (askedOf, covered)
 import Reactivegas.Money (
     Event (..),
-    Money (accounts, purchases),
+    Money (accounts, cashBoxes, purchases),
     Pledge (..),
     Purchase (..),
     PurchaseId,
@@ -81,7 +81,11 @@ data Cause
     | Pledged PurchaseId
     | PledgeChanged PurchaseId
     | PledgeRefused PurchaseId
-    | -- | What was pledged and not spent, when the purchase was closed
+    | -- | Cash of the group passed on by this admin to whoever signed
+      Handed Text
+    | {- | The purchase was paid out of the buyer's cash, and what was pledged
+      and not spent came back
+      -}
       RestBack PurchaseId
     | PurchaseCancelled PurchaseId CancelledBy
     | -- | The cash box of an admin who is gone comes out of the common fund
@@ -105,6 +109,8 @@ data Movement = Movement
     -- ^ Who signed; nobody when a decision that was waiting took effect
     , cause :: Cause
     , entries :: [Line]
+    , boxes :: [Line]
+    -- ^ The cash admins hold that it moved, each by who holds it
     , strangers :: [Text]
     {- ^ Whose pledges came back to the common fund because they are members no
     more
@@ -407,25 +413,28 @@ signedEvent present who at event earlier after sofar =
             RefusePledge u c -> movedFor (stranger [u]) (PledgeRefused c)
             FailPurchase c -> cancelled c ByBuyer
             DenyPermission c -> cancelled c ByVote
-            ClosePurchase c -> gone c Paid [] sofar
+            TransferCash from _ -> moved (Handed from)
+            ClosePurchase c -> gone c Paid [] (moved (RestBack c))
             _ -> sofar
 
 -- | Who has money in a purchase.
 pledgers :: Purchase -> [Text]
 pledgers Purchase{accepted, pending} = map pledgeMember (accepted <> pending)
 
--- | Record what differs in the accounts, newest first, if anything does.
+-- | Record what differs in the accounts and in the cash, newest first, if anything does.
 moves :: Integer -> Maybe Text -> Cause -> [Text] -> Money -> Money -> History -> History
 moves at who why orphans earlier after sofar
-    | null lines' = sofar
+    | null lines', null held = sofar
     | otherwise =
-        sofar{movements = Movement at who why lines' orphans : movements sofar}
+        sofar{movements = Movement at who why lines' held orphans : movements sofar}
   where
-    lines' =
+    lines' = differing accounts
+    held = differing cashBoxes
+    differing of' =
         [ Line k (now - was) now
-        | k <- Map.keys (Map.union (accounts earlier) (accounts after))
-        , let was = balance k (accounts earlier)
-        , let now = balance k (accounts after)
+        | k <- Map.keys (Map.union (of' earlier) (of' after))
+        , let was = balance k (of' earlier)
+        , let now = balance k (of' after)
         , now /= was
         ]
 

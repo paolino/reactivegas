@@ -27,8 +27,8 @@ async (page, past, people, T, E) => {
   const id = (w) => (typeof w === "string" ? w : w.id).slice(0, 10);
   const last = (text) => text.trim().split("\n").pop();
   const row = async (w, who) => {
-    const found = card(w, T.members.title).locator("details").filter({ hasText: who.id });
-    if ((await found.getAttribute("open")) === null) await found.locator("summary").click();
+    const found = card(w, T.members.title).locator("details:has(> summary .who)").filter({ hasText: who.id });
+    if ((await found.getAttribute("open")) === null) await found.locator("> summary").click();
     return found;
   };
   const propose = async (admin, who, what) => {

@@ -33,9 +33,10 @@ import KelGroups.Group (
     presentAdmins,
  )
 import KelGroups.GroupView (silentAdmins)
-import KelGroups.Vote.State (Question (..), VoteState (openQuestions))
-import KelGroups.Vote.Types (Verdict (Positive))
+import KelGroups.Vote.State (ClosureRecord (..), Question (..), VoteState (closed, openQuestions))
+import KelGroups.Vote.Types (ClosureCause (Renounced), Verdict (Positive))
 import Reactivegas.Money
+import Reactivegas.Supply qualified as Supply
 import Reactivegas.Waiting (Moot, moot)
 import Reactivegas.Walk
 
@@ -78,12 +79,19 @@ data Changes = Changes
     {- ^ The admins who did not count when the vote that decided passed; a
     second vote leaves them until it decides
     -}
+    , takenBack :: Map PurchaseId Text
+    {- ^ Who took back the latest vote asked about a purchase, until another is
+    asked: whoever was about to vote finds it gone
+    -}
     , pledgesChanged :: [PledgeChange]
-    -- ^ The reader's, changed by another since the reader last signed
+    {- ^ The reader's, changed by another since the reader last signed. One that was
+    refused or taken out whole stays until the reader pledges there again: they
+    may have signed something else without having seen it
+    -}
     , stopped :: [Gone]
     -- ^ Proposals that ended without effect since the reader last signed
     , chosen :: [Text]
-    -- ^ Who the members chose as an admin since the reader last signed
+    -- ^ Who was made an admin since the reader last signed
     , rulesChanged :: Bool
     -- ^ Since the reader last signed
     }
@@ -97,7 +105,7 @@ changesOf reader now = changesNow reader now . changesOn reader (emptyGroup, noC
 
 -- | What is found before anything has happened.
 noChanges :: Changes
-noChanges = Changes Map.empty [] [] [] False
+noChanges = Changes Map.empty Map.empty [] [] [] False
 
 -- | With the group as it is now, which time alone may have changed.
 changesNow :: Text -> Group -> (Group, Changes) -> Changes
@@ -113,7 +121,8 @@ changesOn reader = foldl' note
         let found = case what of
                 Signed who
                     | who == reader ->
-                        sofar{pledgesChanged = [], stopped = [], chosen = [], rulesChanged = False}
+                        sofar{pledgesChanged = filter ((== 0) . became) (pledgesChanged sofar), stopped = [], chosen = [], rulesChanged = False}
+                Arranged who (Supply.PlaceOrder p _) | who == reader -> again p sofar
                 Did who event -> signed sofar who before event
                 Closed _ p _ -> forget p sofar
                 _ -> sofar
@@ -124,6 +133,7 @@ changesOn reader = foldl' note
         ClosePurchase p -> forget p found
         FailPurchase p -> forget p found
         DenyPermission p -> forget p found
+        MakePledge u p _ | u == reader -> again p found
         CorrectPledge u p v
             | u == reader
             , who /= reader
@@ -138,12 +148,17 @@ changesOn reader = foldl' note
                 found{pledgesChanged = pledgesChanged found <> [PledgeChange p who old 0 True]}
         _ -> found
 
-    forget p found = found{votedWithout = Map.delete p (votedWithout found)}
+    forget p found = (again p found){votedWithout = Map.delete p (votedWithout found), takenBack = Map.delete p (takenBack found)}
+
+    again p found = found{pledgesChanged = filter ((/= p) . purchase) (pledgesChanged found)}
 
     -- A question just answered: who was not counted in it, told in place of
     -- whatever an earlier answer about the same purchase said
     noticed view before after found =
-        found{votedWithout = foldl' mark (votedWithout found) answered}
+        found
+            { votedWithout = foldl' mark (votedWithout found) answered
+            , takenBack = foldr Map.delete (Map.fromList renounced <> takenBack found) asked
+            }
       where
         known = map authorizationQuestion (authorizations before)
         answered =
@@ -156,6 +171,18 @@ changesOn reader = foldl' note
                 silent@(_ : _)
                     | verdict == Positive -> Map.insert p silent without
                 _ -> Map.delete p without
+        renounced =
+            [ (p, questionProposer (closureQuestion r))
+            | r <- closed (votes after)
+            , closureCause r == Renounced
+            , closureQuestionId r `notElem` map closureQuestionId (closed (votes before))
+            , Just (ClosePermission p) <- [lookup (closureQuestionId r) (bindings before)]
+            ]
+        asked =
+            [ p
+            | (q, ClosePermission p) <- bindings after
+            , q `elem` map fst (openQuestions (votes after))
+            ]
         -- the ballots of this question alone
         votersOn i =
             concat
@@ -196,11 +223,16 @@ since reader old by withdrew new sofar
         ]
     elected old new =
         [ x
-        | Proposal{proposalId, mutation = Elect x} <- proposals old
+        | Proposal{proposalId, mutation} <- proposals old
         , proposalId `notElem` open new
+        , Just x <- [madeAdmin mutation]
         , x `notElem` admins' old
         , x `elem` admins' new
         ]
+    madeAdmin = \case
+        Elect x -> Just x
+        Grant x -> Just x
+        _ -> Nothing
     fate old by new Proposal{proposer, mutation}
         -- it was pointless already, so it changed nothing
         | Just m <- moot old mutation = Just (Pointless m)

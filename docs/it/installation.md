@@ -253,7 +253,8 @@ gruppo di circa mille membri, e il file di un gruppo che si sposta di 64 megabyt
 una copia chiusa. Per chi non ha mai firmato nulla in un gruppo il server tiene 1000 copie e 1000 elenchi
 di gruppi, e una stessa identità ne apre al massimo 50: nessuno di questi viene mai cancellato, perché una
 copia può essere l'unica di qualcuno, quindi quando il posto è pieno chi arriva viene avvisato e può
-salvare su un file, e i membri non ne sono toccati.
+salvare su un file, e i membri non ne sono toccati. Quello che dice un link corto sta chiuso sul server: 20000 al
+massimo, 300 all'ora da uno stesso indirizzo, ognuno fino a 90 giorni dopo l'ultima volta che è stato aperto.
 
 Delle identità che aspettano di essere aggiunte il server ne tiene 200 per ogni gruppo, e 2000 che non
 nominano un gruppo che ha. Quando il posto è pieno, quella che aspetta da più tempo lo lascia a chi
@@ -265,7 +266,7 @@ un gruppo può ancora cambiare lì la sua chiave, al massimo 100 volte, finché 
 | Che cosa | Dove, come sopra |
 | --- | --- |
 | I gruppi e tutto ciò che è stato firmato | `/var/lib/reactivegas/gruppo.db` |
-| Le copie chiuse delle identità dei membri, e l'elenco dei gruppi di ognuno | `/var/lib/reactivegas/gruppo.db.copies` |
+| Le copie chiuse delle identità dei membri, l'elenco dei gruppi di ognuno, e quello che dicono i link corti | `/var/lib/reactivegas/gruppo.db.copies` |
 | Chi può creare un gruppo | `/var/lib/reactivegas/gruppo.db.founders` |
 | Su quali browser i membri hanno chiesto di essere avvisati, non nella copia di sicurezza: aprire la pagina lo riscrive | `/var/lib/reactivegas/gruppo.db.alerts` |
 | Come si avvia il server (`--name`, `--ask-at`) | `/etc/systemd/system/reactivegas.service` |
@@ -280,7 +281,7 @@ Il server non può leggere nemmeno le
 `gruppo.db.copies` può provarci delle password: custodisci le copie di sicurezza
 come si custodiscono le chiavi. Un certificato si può ottenere di nuovo.
 
-Per [avvisare i membri che qualcosa li aspetta](guide/the-page.md#quando-qualcosa-aspetta-te)
+Per [avvisare i membri che qualcosa li aspetta](guide/the-page.md#alerts)
 il server chiama in HTTPS i servizi dei browser: `fcm.googleapis.com`,
 `updates.push.services.mozilla.com`, `*.push.apple.com` e `*.notify.windows.com`, e nessun
 altro indirizzo. Gli servono i certificati che un sistema ha di solito (il pacchetto

@@ -76,8 +76,8 @@ async (page, there, allow, past, cli, later, people, T) => {
   await admitted(bruno);
 
   const grant = async (admin, who) => {
-    const row = card(admin, T.members.title).locator("details").filter({ hasText: who });
-    await row.locator("summary").click();
+    const row = card(admin, T.members.title).locator("details:has(> summary .who)").filter({ hasText: who });
+    await row.locator("> summary").click();
     await row.getByRole("button", { name: T.members.grant, exact: true }).click();
     await idle(admin);
   };
@@ -95,7 +95,7 @@ async (page, there, allow, past, cli, later, people, T) => {
   await follow(carla, oil);
   await grant(anna, carla.id);
   await must("a proposal does not say whom it waits for", () =>
-    shows(anna, T.proposals.title, T.proposals.waitsFor(bruno.id.slice(0, 10))));
+    shows(anna, T.proposals.title, T.proposals.waitsFor(1)(bruno.id.slice(0, 10))));
   await follow(bruno, oil);
   await press(bruno, T.proposals.title, T.proposals.approve);
   await follow(anna, oil);

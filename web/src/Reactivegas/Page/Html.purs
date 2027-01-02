@@ -15,6 +15,7 @@ module Reactivegas.Page.Html
   , instead
   , keyed
   , pressedBy
+  , quiet
   , strongKeyed
   , lacking
   , line
@@ -39,15 +40,18 @@ module Reactivegas.Page.Html
   , strong
   , thereLink
   , them
+  , toOthers
+  , tookIn
   , typed
   , voters
   ) where
 
 import Prelude
 
+import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), fromMaybe, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..))
 import Foreign.Object as Object
@@ -59,13 +63,13 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Missing(..), Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (View, offerOf, producerCalled)
+import Reactivegas.Model (Good, Line, View, offerOf, producerCalled, saysCalled)
 import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), State)
 import Reactivegas.Past as Past
 import Reactivegas.Server (Older)
 import Reactivegas.Still (Still)
-import Reactivegas.Supply (portion)
+import Reactivegas.Supply (portion, price)
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words)
 
@@ -309,20 +313,43 @@ people { words: w } called = case _ of
   [] -> w.nobody
   some -> String.joinWith ", " (map called some)
 
+-- | Those a decision waits for who have signed nothing for a day, each with the
+-- | day from which they are waited for no more.
+quiet :: Card -> (String -> String -> String) -> Array String -> Array String
+quiet c say = Array.mapMaybe \who -> case Object.lookup who v.countsUntil of
+  Just until | who /= c.reader && v.time - (until - v.rules.config.silence) > 86400.0 -> Just (say (c.name who) (Past.onDay c.words.code until))
+  _ -> Nothing
+  where
+  v = c.view
+
 -- | One of them after such a word.
 them :: Card -> String -> String
 them { words: w, name, reader } = Tell.them w name reader
 
+-- | What others call this person: for the reader it is what the group hears, not
+-- | the word the page speaks to them with.
+toOthers :: Card -> String -> String
+toOthers c who
+  | who /= c.reader = c.name who
+  | otherwise = fromMaybe (String.take 10 who) (saysCalled c.view who <|> (Object.lookup who c.st.names >>= \kept -> if kept == "me" then Nothing else Just kept))
+
+-- | What somebody took in a purchase that is over, one line for each thing.
+tookIn :: (Array Good -> Line -> String) -> Card -> Past.Over -> String -> Array String
+tookIn said c o who = fromMaybe [] do
+  b <- if Array.elem who o.covered then o.of else Nothing
+  offer <- b.offer >>= offerOf c.view
+  theirs <- Array.find (\x -> x.member == who) b.orders
+  pure (map (said offer.goods) theirs.lines)
+
 -- | How the movements of a group's money are told.
 reading :: Card -> Past.Reading
 reading c@{ words: w, name, reader } =
-  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from <<< producerCalled c.view, took }
+  { code: w.code, words: w.past, amount: w.amount, name, them: them c, reader, from: w.supply.from <<< producerCalled c.view, took: tookIn priced c, paid }
   where
-  took o who = fromMaybe [] do
-    b <- if Array.elem who o.covered then o.of else Nothing
-    offer <- b.offer >>= offerOf c.view
-    theirs <- Array.find (\x -> x.member == who) b.orders
-    pure (map (portion w offer.goods) theirs.lines)
+  -- one of the same name may be open again
+  paid p = not (Array.any (\x -> x.purchase == p) c.view.money.purchases) && Array.any (\x -> x.purchase == p && isNothing x.why && Array.any (\s -> s.member == reader) x.shares) c.view.over
+  -- with the price the offer gave for it
+  priced goods l = portion w goods l <> maybe "" (\g -> w.supply.offeredAt (price w (g { box = Nothing }))) (Array.find (\g -> g.code == l.code) goods)
 
 -- | What moved an account: the latest that this browser put away, and what came
 -- | after.
@@ -337,4 +364,4 @@ rest c many = { many, button: button c.st Earlier }
 
 -- | A link that could not be passed on, to be selected and copied.
 shownLink :: forall m. String -> Html m
-shownLink link = HH.textarea [ HP.name "link", HP.value link, HP.readOnly true, HP.rows 4 ]
+shownLink link = HH.textarea [ HP.name "link", HP.value link, HP.readOnly true, HP.rows (if String.length link < 120 then 2 else 4) ]

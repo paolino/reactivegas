@@ -5,6 +5,8 @@ module Reactivegas.Tell
   , moot
   , stopped
   , settingsText
+  , changeFrom
+  , changesText
   , spans
   , them
   , vouched
@@ -64,20 +66,36 @@ vouched w name reader identity group =
 them :: Words -> (String -> String) -> String -> String -> String
 them w name reader i = if i == reader then w.you.them else name i
 
+-- | What these rules change of those in force, and what was there before.
+changesText :: Words -> Settings -> Settings -> Array String
+changesText w now c = if Array.null changed then settingsText w c else changed
+  where
+  changed = Array.concat (Array.zipWith one (periods w now) (periods w c)) <> Array.filter (not <<< (_ `Array.elem` settingsText w now)) (money w c)
+  one before after = if before.value == after.value then [] else [ after.text <> " " <> w.settings.before before.value ]
+
 settingsText :: Words -> Settings -> Array String
-settingsText w c =
-  [ w.settings.aPurchaseNeeds (w.settings.threshold (c.threshold.t == "moreThan") fraction)
-  , w.settings.silentAfter (whole w c.silence)
-  , w.settings.silentWaits (whole w c.wait)
+settingsText w c = map _.text (periods w c) <> money w c
+
+-- | Each of the three answers of a group, and the rule it makes.
+periods :: Words -> Settings -> Array { value :: String, text :: String }
+periods w c =
+  [ said w.settings.aPurchaseNeeds (w.settings.threshold (c.threshold.t == "moreThan") fraction)
+  , said w.settings.silentAfter (whole w c.silence)
+  , said w.settings.silentWaits (whole w c.wait)
   ]
-    <> (if mostPaid c then [ w.settings.mostPaid ] else [])
+  where
+  said text value = { value, text: text value }
+  fraction = show c.threshold.num <> "/" <> show c.threshold.den
+
+-- | The rules for the money a group is on, past the first ones.
+money :: Words -> Settings -> Array String
+money w c =
+  (if mostPaid c then [ w.settings.mostPaid ] else [])
     <> (if bySpending c then [ w.settings.bySpending ] else [])
     <> (if byOpinion c then [ w.opinions.rule ] else [])
     <> case c.rules of
       Just v | v > newestRules -> [ w.settings.notHere v ]
       _ -> []
-  where
-  fraction = show c.threshold.num <> "/" <> show c.threshold.den
 
 -- | What is said of an open proposal that can change nothing any more, to this
 -- | reader.
@@ -92,12 +110,12 @@ moot w names reader reason = case reason.why of
 
 -- | What became of a proposal that ended without effect, and why, to this
 -- | reader.
-stopped :: Words -> Names -> String -> Stopped -> String
-stopped w names reader s =
+stopped :: (Settings -> Array String) -> Words -> Names -> String -> Stopped -> String
+stopped ruled w names reader s =
   if s.pointless then w.proposals.nothingChanged what because
   else w.proposals.stopped what (them w (called names) reader s.proposer) because
   where
-  what = change w names reader s.change
+  what = changeFrom ruled w names reader s.change
   who = called names (fromMaybe "" s.who)
   yours = s.who == Just reader
   because = case s.why of
@@ -110,14 +128,18 @@ stopped w names reader s =
 
 -- | A proposed change as a phrase, to this reader.
 change :: Words -> Names -> String -> Change -> String
-change w names reader proposed = case proposed.mutation of
+change w names reader = changeFrom (settingsText w) w names reader
+
+-- | The same, with what is said of the rules proposed.
+changeFrom :: (Settings -> Array String) -> Words -> Names -> String -> Change -> String
+changeFrom ruled w names reader proposed = case proposed.mutation of
   Just { t: "remove", member: Just m } -> about m w.proposals.removeYou w.proposals.remove
   Just { t: "grant", member: Just m } -> about m w.proposals.grantYou w.proposals.grant
   Just { t: "revoke", member: Just m } -> about m w.proposals.revokeYou w.proposals.revoke
   Just { t: "elect", member: Just m } -> about m w.proposals.electYou w.proposals.elect
   Just { t: "move", to: Just address, key } -> w.proposals.move address <> maybe "" w.proposals.signsWith key
   Just { t: "accept", key: Just key } -> w.server.acceptKey key
-  Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (settingsText w c))
+  Just { t: "configure", config: Just c } -> w.proposals.configure (String.joinWith " " (ruled c))
   _ -> w.proposals.unknown
   where
   about m you they = if m == reader then you else they (called names m)

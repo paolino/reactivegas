@@ -60,8 +60,8 @@ async (page, people, T) => {
 
   // A name written by the reader stays, and the others follow a new one
   await must("a name the reader wrote gives way to another", async () => {
-    const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.getByText("Bruno", { exact: true }) });
-    await row.locator("summary").click();
+    const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.getByText("Bruno", { exact: true }) });
+    await row.locator("> summary").click();
     await row.locator("input[name^=name-]").fill("Zio Bruno");
     await row.getByRole("button", { name: T.members.save, exact: true }).click();
     await tell(bruno, "Bruno R.");

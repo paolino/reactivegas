@@ -14,6 +14,7 @@ module Reactivegas.Report (
     rules,
     spans,
     accountHistory,
+    cashHistory,
     purchaseHistory,
     AboutMember (..),
     aboutMember,
@@ -52,7 +53,7 @@ import Reactivegas.Movements qualified as Movements
 import Reactivegas.Reading (NotCounted (..), Seen (..), reason)
 import Reactivegas.Reading qualified as Reading
 import Reactivegas.Supply (Buy (buyArrives))
-import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), electionsStall, lacking, moot, othersDecide)
+import Reactivegas.Waiting (Lacking (..), Moot (..), Shortfall (..), approvalsMissing, electionsStall, lacking, moot, othersDecide)
 
 {- | The whole group as seen, with the reader's names for its members, and
 what changed for the reader without them. In a group that has moved from this
@@ -76,9 +77,9 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
     listed = Listing.readBy reader name fixed seen
     them = spoken reader name
     elected x
-        | x == reader = "You have been chosen as an admin."
-        | otherwise = name x <> " has been chosen as an admin."
-    rulesAreNew = "The rules have changed since you last signed anything."
+        | x == reader = "You are an admin now."
+        | otherwise = name x <> " is an admin now."
+    rulesAreNew = "These rules are new: they have changed since you last read them, or with what you have just signed."
     section _ [] = []
     section title rows = title : map ("  " <>) rows <> [""]
     money = T.pack . showSum
@@ -225,8 +226,12 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
         | otherwise = case awaited g p of
             [] -> []
             some
-                | reader `elem` some -> ["Waits for your approval" <> andOf (filter (/= reader) some) <> "."]
-                | otherwise -> ["Waits for the approval of " <> voters some <> "."]
+                | reader `elem` some -> ["Waits for your approval" <> andOf (filter (/= reader) some) <> ".", missing']
+                | otherwise -> ["Waits for the approval of " <> voters some <> ".", missing']
+      where
+        missing' = case approvalsMissing g p of
+            1 -> "Needs 1 more approval."
+            n -> "Needs " <> T.pack (show n) <> " more approvals."
     andOf [] = ""
     andOf some = " and that of " <> voters some
     ended Gone{goneMutation, goneProposer, goneWhy} = case goneWhy of
@@ -385,9 +390,10 @@ afterwards reader name g m = \case
     cashOf (ifYou, forThem) x =
         let cash = departingCash (going x)
             yours = x == reader
+            lost = ", the common fund loses it. If that takes the fund below zero, nobody can order, pay or have money back until it is above again."
          in [ if yours
-                then "You hold " <> money cash <> " of the group's cash: " <> ifYou <> ", it is taken out of the common fund."
-                else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> ", it is taken out of the common fund. Another admin should take it over first."
+                then "You hold " <> money cash <> " of the group's cash: " <> ifYou <> lost <> " Give it to another admin first."
+                else name x <> " holds " <> money cash <> " of the group's cash: " <> forThem <> lost <> " Another admin should take it over first."
             | cash > 0
             ]
                 <> ["If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund." | cash > 0]
@@ -416,7 +422,7 @@ afterwards reader name g m = \case
 
 -- | Said of periods that leave no time to approve an election.
 noElection :: Text
-noElection = "With these periods an election never takes effect unless whoever is proposed does something while it waits, since they have stopped counting by then: choose a silence more than five minutes longer than the wait."
+noElection = "With these periods, if one day every admin is silent, the members cannot choose a new one: whoever is proposed stops counting before the wait ends. Choose a silence more than five minutes longer than the wait."
 
 -- | A proposed change as a phrase, to the reader.
 describe :: Text -> (Text -> Text) -> Mutation -> Text
@@ -473,17 +479,14 @@ accountHistory ::
     [Text]
 accountHistory reader name day k h = case rows of
     [] -> []
-    _ -> line "day" "amount" "after" "what happened" : rows
+    _ -> movedHeading : rows
   where
     rows =
-        [ line (day movedAt) (signed amount) (money balanceAfter) (happened k m)
+        [ movedLine day movedAt l (happened k m)
         | m@Movement{movedAt, entries} <- reverse (movements h)
-        , Line{account, amount, balanceAfter} <- entries
-        , account == k
+        , l <- entries
+        , account l == k
         ]
-    line a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 11 ' ' b <> " " <> T.justifyRight 11 ' ' c <> "  " <> d
-    money = T.pack . showSum
-    signed v = (if v > 0 then "+" else "") <> money v
     happened who Movement{cause, movedBy, strangers} = case cause of
         PledgeChanged p
             | theirs -> pledgesGone <> " to " <> p <> " changed" <> by' " by " <> notHere
@@ -502,6 +505,7 @@ accountHistory reader name day k h = case rows of
         PledgeChanged p -> "pledge to " <> p <> " changed" <> by' " by "
         PledgeRefused p -> "pledge back: refused for " <> p <> by' " by "
         RestBack p -> "not spent on " <> p
+        Handed _ -> "cash handed over"
         PurchaseCancelled p why -> "pledge back: " <> p <> " was cancelled" <> cancelled why
         CashTaken x lost
             | x == reader -> "the group's cash you held, as you " <> goneYou lost
@@ -537,6 +541,40 @@ accountHistory reader name day k h = case rows of
         LeftGroup -> "left the group"
         RemovedFromGroup -> "were removed from the group"
         NotAdminAnyMore -> "are no admin any more"
+
+-- | What moved the cash of the group this admin holds, latest first.
+cashHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> Text -> History -> [Text]
+cashHistory reader name day k h = case rows of
+    [] -> []
+    _ -> movedHeading : rows
+  where
+    rows =
+        [ movedLine day movedAt l (happened l m)
+        | m@Movement{movedAt, boxes} <- reverse (movements h)
+        , l <- boxes
+        , account l == k
+        ]
+    happened l Movement{cause, movedBy, entries} = case cause of
+        Deposited -> "cash from " <> whose entries
+        Withdrawn -> "cash given back to " <> whose entries
+        DonatedCash -> "cash for the common fund"
+        Handed from
+            | amount l > 0 -> "cash from " <> who from
+            | otherwise -> "cash handed to " <> maybe "" who movedBy
+        RestBack p -> "paid for " <> p
+        CashTaken _ _ -> "taken out of the common fund, as you are no admin any more"
+        _ -> ""
+    whose entries = T.intercalate " and " [who (account e) | e <- entries]
+    who = spoken reader name
+
+movedHeading :: Text
+movedHeading = movedRow "day" "amount" "after" "what happened"
+
+movedLine :: (Integer -> Text) -> Integer -> Line -> Text -> Text
+movedLine day at Line{amount, balanceAfter} = movedRow (day at) ((if amount > 0 then "+" else "") <> T.pack (showSum amount)) (T.pack (showSum balanceAfter))
+
+movedRow :: Text -> Text -> Text -> Text -> Text
+movedRow a b c d = T.justifyLeft 10 ' ' a <> " " <> T.justifyRight 11 ' ' b <> " " <> T.justifyRight 11 ' ' c <> "  " <> d
 
 -- | The purchases that are over, latest first, with what each one paid.
 purchaseHistory :: Text -> (Text -> Text) -> (Integer -> Text) -> (Text -> Integer -> [Text]) -> History -> [Text]

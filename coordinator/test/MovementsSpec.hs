@@ -52,6 +52,14 @@ spec = describe "what moved the money" $ do
                        , ("flour", idOf anna, [Pledge (idOf bruno) 200], Cancelled ByBuyer)
                        ]
 
+    it "lists what moved the cash each admin holds, a handover too" $ do
+        let two = decided anna (Grant (idOf bruno)) four
+            h = historyOf anna (signs bruno (TransferCash (idOf anna) 400) (signs anna (Deposit (idOf carla) 1000) two))
+        held (idOf anna) h `shouldBe` [(Deposited, 1000, 1000), (Handed (idOf anna), -400, 600)]
+        held (idOf bruno) h `shouldBe` [(Handed (idOf anna), 400, 400)]
+        map (\(c, _, _) -> c) (lines' (idOf anna) h) `shouldBe` []
+        [c | (c, _, _) <- held (idOf anna) (historyOf anna season), c == RestBack "oil"] `shouldBe` [RestBack "oil"]
+
     it "gives each consequence of an admin leaving its own cause" $ do
         let h = historyOf anna departed
             gone = idOf bruno
@@ -246,6 +254,12 @@ spec = describe "what moved the money" $ do
                                             | k <- keys
                                             ]
                                         , conjoin
+                                            [ counterexample ("the cash of " <> T.unpack k) $
+                                                sum [a | (_, a, _) <- held k h] === balance k (cashBoxes m)
+                                                    .&&. running (held k h)
+                                            | k <- keys
+                                            ]
+                                        , conjoin
                                             [ history (right (sees p w)) === h
                                             | p <- everybody
                                             , idOf p `elem` members (groupRoster (latest seen))
@@ -261,10 +275,17 @@ spec = describe "what moved the money" $ do
         _ -> False
 
 lines' :: Text -> History -> [(Cause, Integer, Integer)]
-lines' k h =
+lines' = linesIn entries
+
+-- | What moved the cash this admin holds.
+held :: Text -> History -> [(Cause, Integer, Integer)]
+held = linesIn boxes
+
+linesIn :: (Movement -> [Line]) -> Text -> History -> [(Cause, Integer, Integer)]
+linesIn of' k h =
     [ (cause m, amount l, balanceAfter l)
     | m <- movements h
-    , l <- entries m
+    , l <- of' m
     , account l == k
     ]
 

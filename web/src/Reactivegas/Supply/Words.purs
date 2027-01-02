@@ -51,6 +51,9 @@ type Words =
   , validUntil :: String -> String
   , daysOver :: String
   , goods :: Int -> String
+  , at :: String -> String
+  , offeredAt :: String -> String
+  , notWritten :: String
   , boxOf :: String -> String
   , terms ::
       { minBoxes :: String -> String
@@ -78,7 +81,11 @@ type Words =
   , offerFree :: String
   , offerLeast :: String
   , offerBoxes :: String
+  , termsUntaxed :: String
+  , beforeVat :: String
   , byHand :: String
+  -- | Before the first thing is written: where the rest goes
+  , byHandFirst :: String
   , goodTitle :: String
   , goodPrice :: String
   , goodPer :: String
@@ -87,6 +94,8 @@ type Words =
   , litre :: String
   , goodTax :: String
   , goodBox :: String
+  , goodBoxKilos :: String
+  , goodBoxLitres :: String
   , addGood :: String
   , understood :: String
   , checkIt :: String
@@ -101,6 +110,7 @@ type Words =
   , requestsExplain :: String
   , noRequests :: String
   , requestOf :: String -> String -> String
+  , askerGone :: String
   , alsoWant :: Int -> String
   , requestTaken :: String -> String -> String
   , askFor :: String
@@ -115,6 +125,7 @@ type Words =
   , noOffer :: String
   , myWish :: String
   , joinIt :: String
+  , joinFree :: String
   , joined :: String
   , changeWish :: String
   , leaveIt :: String
@@ -129,7 +140,8 @@ type Words =
   , from :: String -> String
   , fromBy :: String -> String -> String
   , answers :: String -> String
-  , ordersClosed :: String
+  , ordersClosed :: String -> String
+  , ordersClosedByYou :: String
   , yourOrder :: String
   , chooseGoods :: String
   , find :: String
@@ -137,6 +149,10 @@ type Words =
   , howMany :: Int -> String
   , quantity :: String
   , total :: String -> String
+  , besides :: String -> String
+  , besidesPaid :: String
+  , canPledge :: String -> String
+  , canPledgeMore :: String -> String -> String -> String
   , orderAndPledge :: String -> String
   , orderAndChange :: String -> String
   , orderOnly :: String
@@ -144,6 +160,7 @@ type Words =
   , orderPledges :: String
   -- of a purchase about to be opened, from a producer with no offer
   , withoutOffer :: String
+  , askWithoutOffer :: String
   , cannotOrder :: String -> String -> String
   , moreCash :: String
   , moreCashAdmin :: String
@@ -163,6 +180,7 @@ type Words =
   , orderBack :: String
   , otherAmount :: String
   , wanted :: String
+  , wantedHow :: String
   , beingVoted :: String
   , waitsVote :: String
   , voteGone :: String
@@ -178,6 +196,9 @@ type Words =
   , against ::
       { ordered :: String -> String -> String
       , notCovered :: String -> String
+      , halfBoxes :: String -> String
+      , orderedInAll :: String -> String
+      , toAsk :: String
       , free :: String
       , least :: String -> String
       , short :: String -> String
@@ -200,6 +221,15 @@ type Words =
   , pledgeApart :: String -> String
   , pledgeIs :: String -> String
   , overview :: String
+  -- beside it, for who opened the purchase
+  , overviewWhy :: String
+  , overviewClosed :: String
+  , dearer :: String
+  , buying :: String -> String
+  , notBuying :: String
+  , notBuyingYet :: String
+  , buyFrom :: String
+  , saidGroupWhy :: String
   , nobodyOrdered :: String
   , whoOrdered :: String -> String -> String
   , pledgedInstead :: String -> String
@@ -211,6 +241,8 @@ type Words =
   , listCopied :: String
   , copyShares :: String
   , sharesCopied :: String
+  , sharesAsOrdered :: String
+  , sayArrived :: String
   -- an accepted pledge that is not what the order comes to
   , orderGone :: String -> String -> String
   , orderGoneYours :: String -> String
@@ -292,7 +324,10 @@ en =
   , validUntil: \until -> "Valid until " <> until <> "."
   , daysOver: "Its days are over: ask the producer if these prices still hold."
   , goods: \n -> if n == 1 then "One thing to buy" else show n <> " things to buy"
-  , boxOf: \n -> "box of " <> n
+  , at: \price -> ", at " <> price
+  , offeredAt: \price -> " (" <> price <> " in the offer)"
+  , notWritten: "What to ask for is from a producer written down already. If yours is not in the list, write it down first."
+  , boxOf: \n -> "a box holds " <> n
   , terms:
       { minBoxes: \n -> if n == "1" then "At least 1 box." else "At least " <> n <> " boxes."
       , minAmount: \a -> "At least " <> a <> " without tax."
@@ -300,7 +335,7 @@ en =
       , freeFrom: \a -> "Transport is free from " <> a <> " without tax."
       }
   , addOffer: "Add an offer"
-  , addExplain: "With an offer everybody chooses from a list and the page does the sums. It can be used again and again. It binds nobody."
+  , addExplain: "With an offer everybody chooses from a list and the page does the sums. It can be used again and again. It binds nobody. Once written it cannot be changed: if the prices change, add another."
   , withAi: "From the producer's price list, with an AI"
   , copyForAi: "Copy the instructions for the AI"
   , copiedForAi: "You copied them. Paste them into the AI you use, together with the price list, and bring the answer back here."
@@ -319,17 +354,22 @@ en =
   , offerFree: "Free delivery from, without tax"
   , offerLeast: "Least order, without tax"
   , offerBoxes: "Least number of boxes"
+  , beforeVat: " without tax"
+  , termsUntaxed: "If you don't know what it is without VAT, write the figure you have: these tell who buys how much is missing, and stop no order."
   , byHand: "Write it by hand"
+  , byHandFirst: "Name the offer, and start with one thing. Then you can write the others, the days, the delivery and the least order."
   , goodTitle: "What it is"
   , goodPrice: "Price"
   , goodPer: "The price is for"
   , piece: "one piece"
   , kilo: "a kilo"
   , litre: "a litre"
-  , goodTax: "Tax, in percent"
-  , goodBox: "How many in a box, if it comes in boxes"
+  , goodTax: "Tax, in percent. If it is in the price, you can leave it empty"
+  , goodBox: "How many in a box, only if it is sold by whole boxes: for example 12"
+  , goodBoxKilos: "How many kilos in a box, only if it is sold by whole boxes: for example 10"
+  , goodBoxLitres: "How many litres in a box, only if it is sold by whole boxes: for example 6"
   , addGood: "Add this"
-  , understood: "This is what the page understood"
+  , understood: "The offer, to check"
   , checkIt: "Check it against the price list before you sign. Prices here have the tax in them."
   , removeGood: "Take away"
   , startAgain: "Start again"
@@ -340,11 +380,12 @@ en =
   , requests: "What members ask for"
   , requestsExplain: "Need something? Ask for it. Others join, and an admin can open the purchase."
   , noRequests: "Nobody is asking for anything now."
+  , askerGone: "They have left the group since: what the others ask for is below."
   , requestOf: \name producer -> "Asked for by " <> name <> ", from " <> producer <> "."
   , alsoWant: \n -> if n == 1 then "One member wants it." else show n <> " members want it."
   , requestTaken: \name purchase -> name <> " opened the purchase " <> purchase <> " for it."
   , askFor: "Ask for something"
-  , askWhat: "What you need"
+  , askWhat: "What you need, in a few words"
   , askDetails: "By when, and anything else worth knowing"
   , purchaseCalled: "What the purchase is called"
   , asked: "You asked for it. The others see it now."
@@ -355,7 +396,8 @@ en =
   , noOffer: "No offer: everybody writes an amount"
   , myWish: "How much you want"
   , joinIt: "Ask for it too"
-  , joined: "You asked for it."
+  , joinFree: "Asking pledges no money: it only says that you want it."
+  , joined: "You asked for it. It is not an order yet: when an admin opens the purchase, order it in Purchases."
   , changeWish: "Change how much you want"
   , leaveIt: "Leave the request"
   , left: "You left the request."
@@ -368,7 +410,8 @@ en =
   , from: \producer -> "From " <> producer <> "."
   , fromBy: \producer offer -> "From " <> producer <> ", by the offer " <> offer <> "."
   , answers: \request -> "For the request " <> request <> "."
-  , ordersClosed: "The buyer takes no more changes to the orders."
+  , ordersClosedByYou: "You closed the orders. In All the orders you can take them again, until you have paid."
+  , ordersClosed: \buyer -> buyer <> " closed the orders. If you still want to order, ask " <> buyer <> " to take them again: one can until it is paid."
   , yourOrder: "Your order"
   , chooseGoods: "Choose what you want"
   , find: "Find by name"
@@ -376,13 +419,18 @@ en =
   , howMany: \n -> if n == 1 then "One thing on the list." else show n <> " things on the list."
   , quantity: "Quantity"
   , total: \amount -> "It comes to " <> amount <> "."
+  , besides: \amount -> "These amounts leave out the delivery: " <> amount <> " without tax for the whole purchase, to share among those who order."
+  , besidesPaid: "What you pay here does not count it: whoever ordered gives you their share of the delivery by hand."
+  , canPledgeMore: \here left most -> "You have " <> here <> " pledged here and " <> left <> " still on your account: this order can come to " <> most <> " in all."
+  , canPledge: \amount -> "With the money you have, this order can come to " <> amount <> " in all."
   , orderAndPledge: \amount -> "Order and pledge " <> amount
-  , orderAndChange: \amount -> "Change the order and pledge " <> amount
+  , orderAndChange: \amount -> "Change the order: pledge " <> amount <> " in all"
   , orderOnly: "Order without pledging"
   , orderPledges: "When you order you pledge the money at once: you cannot order more than your account holds."
+  , askWithoutOffer: "There is no offer from this producer here yet: say in your own words what you want and how much. With an offer, the things to choose from show here with their prices."
   , withoutOffer: "This producer has no offer here: each one will write how much money to put in, not what they want. To order from a list, add the offer first: it cannot be added to a purchase that is open."
   , cannotOrder: \has needs -> "You have " <> has <> " for this purchase, and the order comes to " <> needs <> "."
-  , moreCash: "Order less, or first give an admin more cash for your account."
+  , moreCash: "Order less, or first give an admin more cash for your account. Given already? Wait until they record it: what you wrote here stays."
   , moreCashAdmin: "Order less, or first give more cash to another admin, who records it on your account."
   , moreCashOnlyAdmin: "Order less. To put in more cash you need another admin, because nobody records their own: propose a member as admin in Group, under Members."
   , comesTo: \amount -> "This order comes to " <> amount <> ". You signed nothing: look at it, then order."
@@ -400,9 +448,10 @@ en =
   , orderBack: "You took your order away, and its money is on your account again."
   , otherAmount: "Pledge another amount"
   , wanted: "What was asked for"
+  , wantedHow: "This request has become this purchase. Asking was not ordering: if you want it too, write your order."
   , beingVoted: "being voted"
   , waitsVote: "The members are voting on the producer: a purchase can be opened once it is on the list."
-  , voteGone: "That vote is over: you signed nothing."
+  , voteGone: "That vote ended while you were reading it, by another yes or because the rules or the admins changed: you signed nothing."
   , ended:
       { listed: \p yes no -> p <> " is on the list. Yes: " <> yes <> ", no: " <> no <> "."
       , refused: \p yes no -> p <> " is not on the list: the group said no. Yes: " <> yes <> ", no: " <> no <> "."
@@ -416,12 +465,15 @@ en =
       { ordered: \with net -> "Ordered now: " <> with <> " with tax, " <> net <> " without."
       , notCovered: \a -> "Not all of it is covered by an accepted pledge: the producer is asked only for what is, " <> a <> " without tax."
       , free: "Delivery is free."
+      , halfBoxes: \some -> "Boxes not full yet: " <> some <> ". Orders can be closed all the same: whoever looks after the purchase asks the producer whether they send them like that."
+      , orderedInAll: \all -> "Ordered now: " <> all <> "."
+      , toAsk: "What goes to the producer:"
       , least: \a -> "Least order " <> a <> " without tax:"
       , short: \a -> a <> " short."
       , boxes: \least now -> "At least " <> least <> " boxes: " <> now <> " full now."
       , freeFrom: \a -> "Free delivery from " <> a <> " without tax."
       , delivery: \a -> "Delivery costs " <> a <> " without tax, and is not in what each one pays."
-      , share: "The delivery is not in what you pay here: agree with the others on how to share it."
+      , share: "Agree among you on how to share the delivery: the page does not do it."
       , reached: "Reached."
       , notReached: "Not reached."
       }
@@ -437,6 +489,14 @@ en =
   , pledgeIs: \amount -> "Your pledge is " <> amount <> "."
   , acceptedAlready: \buyer amount -> buyer <> " accepted your pledge of " <> amount <> " already: only they can change it."
   , overview: "All the orders"
+  , overviewWhy: "copy them for the producer, or close them"
+  , overviewClosed: "closed, copy them for the producer"
+  , dearer: "A part cannot come to more than was pledged for it, and an order pledges the prices of its offer. If prices went up, write here what was pledged and settle the difference by hand with who ordered; or cancel, and open the purchase again with an offer at the new prices."
+  , buying: \names -> "Open purchases: " <> names <> "."
+  , notBuying: "No purchase from this producer is open. An admin opens one, in Purchases."
+  , notBuyingYet: "No purchase from this producer is open."
+  , buyFrom: "Open a purchase from this producer"
+  , saidGroupWhy: "messages for the whole group"
   , nobodyOrdered: "Nobody has ordered yet."
   , whoOrdered: \name amount -> name <> ": " <> amount
   , pledgedInstead: \amount -> "pledged " <> amount
@@ -448,6 +508,8 @@ en =
   , listCopied: "You copied the order. Paste it into your message to the producer."
   , copyShares: "Copy who takes what"
   , sharesCopied: "You copied who takes what."
+  , sharesAsOrdered: "It lists what was ordered, also what did not arrive: say in the questions of the purchase what is missing."
+  , sayArrived: "When the goods arrive, write in Questions and answers where and when to collect them: whoever ordered reads it."
   , orderGone: \name pledged -> name <> " orders nothing, and has " <> pledged <> " pledged."
   , orderGoneYours: \pledged -> "You order nothing, and have " <> pledged <> " pledged."
   , orderChanged: \name cost pledged -> name <> ": the order comes to " <> cost <> ", and " <> pledged <> " are pledged."
@@ -527,7 +589,10 @@ it =
   , validUntil: \until -> "Vale fino al " <> until <> "."
   , daysOver: "I suoi giorni sono passati: chiedi al produttore se questi prezzi valgono ancora."
   , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
-  , boxOf: \n -> "cartone da " <> n
+  , at: \price -> ", a " <> price
+  , offeredAt: \price -> " (nell'offerta " <> price <> ")"
+  , notWritten: "Si chiede qualcosa di un produttore già scritto. Se il tuo non è nell'elenco, scrivilo prima."
+  , boxOf: \n -> "un cartone è da " <> n
   , terms:
       { minBoxes: \n -> if n == "1" then "Almeno 1 cartone." else "Almeno " <> n <> " cartoni."
       , minAmount: \a -> "Almeno " <> a <> " senza IVA."
@@ -535,7 +600,7 @@ it =
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
       }
   , addOffer: "Aggiungi un'offerta"
-  , addExplain: "Con un'offerta ognuno sceglie da un elenco e i conti li fa la pagina. Puoi usarla tutte le volte che serve. Non obbliga nessuno."
+  , addExplain: "Con un'offerta ognuno sceglie da un elenco e i conti li fa la pagina. Puoi usarla tutte le volte che serve. Non obbliga nessuno. Una volta scritta non si può cambiare: se i prezzi cambiano, aggiungine un'altra."
   , withAi: "Dal listino del produttore, con un'intelligenza artificiale"
   , copyForAi: "Copia le istruzioni per l'intelligenza artificiale"
   , copiedForAi: "Le hai copiate. Incollale nell'intelligenza artificiale che usi, insieme al listino, e riporta qui la risposta."
@@ -554,18 +619,23 @@ it =
   , offerFree: "Trasporto gratis da, senza IVA"
   , offerLeast: "Ordine minimo, senza IVA"
   , offerBoxes: "Numero minimo di cartoni"
+  , beforeVat: " senza IVA"
+  , termsUntaxed: "Se non sai quanto è senza IVA, scrivi la cifra che hai: queste cifre servono a chi compra per sapere quanto manca, e non fermano nessun ordine."
   , byHand: "Scrivila a mano"
+  , byHandFirst: "Dai un nome all'offerta e comincia da una cosa. Poi puoi scrivere le altre, i giorni, il trasporto e l'ordine minimo."
   , goodTitle: "Che cos'è"
   , goodPrice: "Prezzo"
   , goodPer: "Il prezzo è per"
   , piece: "un pezzo"
   , kilo: "un chilo"
   , litre: "un litro"
-  , goodTax: "IVA, in percentuale"
-  , goodBox: "Quanti in un cartone, se è in cartoni"
-  , addGood: "Aggiungi"
-  , understood: "Questo è quello che la pagina ha capito"
-  , checkIt: "Confrontalo con il listino prima di firmare. Qui i prezzi hanno già l'IVA."
+  , goodTax: "IVA, in percentuale. Se è già nel prezzo, puoi lasciarla vuota"
+  , goodBox: "Quanti in un cartone, solo se si compra a cartoni interi: per esempio 12"
+  , goodBoxKilos: "Quanti chili in un cartone, solo se si compra a cartoni interi: per esempio 10"
+  , goodBoxLitres: "Quanti litri in un cartone, solo se si compra a cartoni interi: per esempio 6"
+  , addGood: "Aggiungi questo articolo"
+  , understood: "L'offerta, da controllare"
+  , checkIt: "Confrontala con il listino prima di firmare. Qui i prezzi hanno già l'IVA."
   , removeGood: "Togli"
   , startAgain: "Ricomincia"
   , offerName: "Nome dell'offerta"
@@ -575,11 +645,12 @@ it =
   , requests: "Cosa chiedono i membri"
   , requestsExplain: "Ti serve qualcosa? Chiedilo. Gli altri si uniscono, e un responsabile può aprire l'acquisto."
   , noRequests: "Adesso nessuno chiede niente."
+  , askerGone: "Ha poi lasciato il gruppo: quello che chiedono gli altri è qui sotto."
   , requestOf: \name producer -> "Richiesta fatta da " <> name <> ", a " <> producer <> "."
   , alsoWant: \n -> if n == 1 then "Lo vuole una persona." else "Lo vogliono in " <> show n <> "."
   , requestTaken: \name purchase -> name <> " ha aperto l'acquisto " <> purchase <> "."
   , askFor: "Chiedi qualcosa"
-  , askWhat: "Cosa ti serve"
+  , askWhat: "Cosa ti serve, in poche parole"
   , askDetails: "Per quando, e altro da sapere"
   , purchaseCalled: "Come si chiama l'acquisto"
   , asked: "L'hai chiesto. Adesso lo vedono tutti."
@@ -590,7 +661,8 @@ it =
   , noOffer: "Nessuna offerta: ognuno scrive una cifra"
   , myWish: "Quanto ne vuoi"
   , joinIt: "Chiedilo anche tu"
-  , joined: "L'hai chiesto."
+  , joinFree: "Chiederlo non impegna soldi: dice solo che lo vuoi."
+  , joined: "L'hai chiesto. Non è ancora un ordine: quando un responsabile apre l'acquisto, ordinalo in Acquisti."
   , changeWish: "Cambia quanto ne vuoi"
   , leaveIt: "Esci dalla richiesta"
   , left: "Non sei più nella richiesta."
@@ -603,7 +675,8 @@ it =
   , from: \producer -> "Da " <> producer <> "."
   , fromBy: \producer offer -> "Da " <> producer <> ", con l'offerta " <> offer <> "."
   , answers: \request -> "Per la richiesta " <> request <> "."
-  , ordersClosed: "Chi ha aperto l'acquisto non accetta più cambiamenti agli ordini."
+  , ordersClosedByYou: "Hai chiuso gli ordini. In Tutti gli ordini puoi riaprirli, finché non hai pagato."
+  , ordersClosed: \buyer -> buyer <> " ha chiuso gli ordini. Se vuoi ancora ordinare, chiedi a " <> buyer <> " di riaprirli: si può finché non è pagato."
   , yourOrder: "Il tuo ordine"
   , chooseGoods: "Scegli cosa vuoi"
   , find: "Cerca per nome"
@@ -611,13 +684,18 @@ it =
   , howMany: \n -> if n == 1 then "Una voce nel listino." else show n <> " voci nel listino."
   , quantity: "Quantità"
   , total: \amount -> "Fanno " <> amount <> "."
+  , besides: \amount -> "Queste cifre non comprendono il trasporto: " <> amount <> " senza IVA per tutto l'acquisto, da dividere fra chi ordina."
+  , besidesPaid: "Quello che paghi qui non lo conta: chi ha ordinato ti dà a mano la sua parte di trasporto."
+  , canPledgeMore: \here left most -> "Hai già impegnato qui " <> here <> " e sul conto ti restano " <> left <> ": questo ordine può arrivare a " <> most <> " in tutto."
+  , canPledge: \amount -> "Con i soldi che hai questo ordine può arrivare a " <> amount <> " in tutto."
   , orderAndPledge: \amount -> "Ordina e impegna " <> amount
-  , orderAndChange: \amount -> "Cambia l'ordine e impegna " <> amount
+  , orderAndChange: \amount -> "Cambia l'ordine: impegni " <> amount <> " in tutto"
   , orderOnly: "Ordina senza impegnare"
   , orderPledges: "Quando ordini impegni subito i soldi: non puoi ordinare più di quello che hai sul conto."
+  , askWithoutOffer: "Di questo produttore non c'è ancora un'offerta: scrivi con parole tue che cosa vuoi e quanto. Quando l'offerta c'è, qui compaiono le cose da scegliere con il prezzo."
   , withoutOffer: "Questo produttore non ha un'offerta qui: ognuno scriverà quanti soldi mettere, non che cosa vuole. Per ordinare da un elenco, aggiungi prima l'offerta: a un acquisto già aperto non si può aggiungere."
   , cannotOrder: \has needs -> "Per questo acquisto hai " <> has <> ", e l'ordine fa " <> needs <> "."
-  , moreCash: "Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto."
+  , moreCash: "Ordina di meno, o dai prima altri contanti a un responsabile, che li registra sul tuo conto. Li hai già dati? Aspetta che li registri: quello che hai scritto qui resta."
   , moreCashAdmin: "Ordina di meno, o dai prima altri contanti a un altro responsabile, che li registra sul tuo conto."
   , moreCashOnlyAdmin: "Ordina di meno. Per mettere altri contanti serve un altro responsabile, perché nessuno registra i propri: proponi un membro come responsabile in Gruppo, sotto Membri."
   , comesTo: \amount -> "Questo ordine fa " <> amount <> ". Non hai firmato nulla: guardalo, poi ordina."
@@ -635,9 +713,10 @@ it =
   , orderBack: "Hai tolto il tuo ordine, e i suoi soldi sono di nuovo sul tuo conto."
   , otherAmount: "Impegna un'altra cifra"
   , wanted: "Cosa era stato chiesto"
+  , wantedHow: "Questa richiesta è diventata questo acquisto. Chiedere non era ordinare: se lo vuoi anche tu, scrivi il tuo ordine."
   , beingVoted: "si sta votando"
   , waitsVote: "I membri stanno votando sul produttore: un acquisto si può aprire quando è nella lista."
-  , voteGone: "Quella votazione è finita: non hai firmato nulla."
+  , voteGone: "Quella votazione è finita mentre la leggevi, per un altro sì o perché sono cambiate le regole o i responsabili: non hai firmato nulla."
   , ended:
       { listed: \p yes no -> p <> " è nella lista. Sì: " <> yes <> ", no: " <> no <> "."
       , refused: \p yes no -> p <> " non è nella lista: il gruppo ha detto no. Sì: " <> yes <> ", no: " <> no <> "."
@@ -651,12 +730,15 @@ it =
       { ordered: \with net -> "Ordinato finora: " <> with <> " con IVA, " <> net <> " senza."
       , notCovered: \a -> "Non tutto è coperto da un impegno accettato: al produttore si chiede solo la parte coperta, " <> a <> " senza IVA."
       , free: "Il trasporto è gratis."
+      , halfBoxes: \some -> "Cartoni non ancora pieni: " <> some <> ". Gli ordini si possono chiudere lo stesso: chi tiene l'acquisto chiede al produttore se li manda così."
+      , orderedInAll: \all -> "Ordinato finora: " <> all <> "."
+      , toAsk: "Al produttore si chiede:"
       , least: \a -> "Ordine minimo " <> a <> " senza IVA:"
       , short: \a -> "mancano " <> a <> "."
       , boxes: \least now -> "Almeno " <> least <> " cartoni: adesso ne sono pieni " <> now <> "."
       , freeFrom: \a -> "Trasporto gratis da " <> a <> " senza IVA."
       , delivery: \a -> "Il trasporto costa " <> a <> " senza IVA, e non è in quello che paga ciascuno."
-      , share: "Il trasporto non è in quello che paghi qui: accordati con gli altri su come dividerlo."
+      , share: "Accordatevi su come dividere il trasporto: la pagina non lo fa."
       , reached: "Raggiunto."
       , notReached: "Non raggiunto."
       }
@@ -672,17 +754,27 @@ it =
   , pledgeIs: \amount -> "Il tuo impegno è " <> amount <> "."
   , acceptedAlready: \buyer amount -> buyer <> " ha già accettato il tuo impegno di " <> amount <> ": ora può cambiarlo solo " <> buyer <> "."
   , overview: "Tutti gli ordini"
+  , overviewWhy: "copiali per il produttore, o chiudili"
+  , overviewClosed: "chiusi, copiali per il produttore"
+  , dearer: "Una parte non può costare più di quanto impegnato, e un ordine impegna i prezzi della sua offerta. Se i prezzi sono saliti, scrivi qui quanto era impegnato e regola a mano la differenza con chi ha ordinato; oppure annulla, e riapri l'acquisto con un'offerta ai prezzi nuovi."
+  , buying: \names -> "Acquisti aperti: " <> names <> "."
+  , notBuying: "Nessun acquisto aperto da questo produttore. Lo apre un responsabile, in Acquisti."
+  , notBuyingYet: "Nessun acquisto aperto da questo produttore."
+  , buyFrom: "Apri un acquisto da questo produttore"
+  , saidGroupWhy: "messaggi per tutto il gruppo"
   , nobodyOrdered: "Ancora nessuno ha ordinato."
   , whoOrdered: \name amount -> name <> ": " <> amount
   , pledgedInstead: \amount -> "impegnati " <> amount
   , boxes: \n -> if n == "1" then "1 cartone" else n <> " cartoni"
-  , firstBox: \lack -> "per un cartone manca ancora " <> lack
+  , firstBox: \lack -> "ne mancano " <> lack <> " per fare un cartone"
   , andMore: \boxes rest lack -> boxes <> " e " <> rest <> ", per il prossimo cartone manca ancora " <> lack
   , leftOut: \names -> "Fuori dall'ordine per il produttore, perché nessun impegno accettato lo copre: " <> names <> "."
   , copyList: "Copia l'ordine per il produttore"
   , listCopied: "Hai copiato l'ordine. Incollalo nel messaggio al produttore."
   , copyShares: "Copia chi prende cosa"
   , sharesCopied: "Hai copiato chi prende cosa."
+  , sharesAsOrdered: "Elenca quello che è stato ordinato, anche se non è arrivato: scrivi nelle domande dell'acquisto che cosa manca."
+  , sayArrived: "Quando la merce arriva, scrivi in Domande e risposte dove e quando ritirarla: lo legge chi ha ordinato."
   , orderGone: \name pledged -> name <> " non ordina niente, e ha " <> pledged <> " impegnati."
   , orderGoneYours: \pledged -> "Non ordini niente, e hai " <> pledged <> " impegnati."
   , orderChanged: \name cost pledged -> name <> ": l'ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."

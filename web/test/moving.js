@@ -57,8 +57,8 @@ async (page, there, allow, people, T) => {
     await said(admin, somebody((name) => T.done.deposited(T.amount(Math.round(parseFloat(amount.replace(",", ".")) * 100)))(name)));
   };
   const owns = async (w, member, cents) => {
-    const row = card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: member.id }) });
-    await row.locator("summary").getByText(T.amount(cents), { exact: true }).waitFor();
+    const row = card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator("code", { hasText: member.id }) });
+    await row.locator("> summary").getByText(T.amount(cents), { exact: true }).waitFor();
   };
 
   const anna = await person("anna"), bruno = await person("bruno");
@@ -134,8 +134,8 @@ async (page, there, allow, people, T) => {
   await card(anna, T.proposals.title).getByText(T.proposals.signsWith("")).waitFor();
   await card(anna, T.proposals.title).getByText(T.proposals.compareKey, { exact: true }).waitFor();
   // and a removal that is still open goes with it too
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
+  await row.locator("> summary").click();
   await row.getByRole("button", { name: T.members.remove, exact: true }).click();
   await idle(anna);
   await card(anna, T.proposals.title).locator(".proposal").filter({ hasText: T.proposals.move(address) })

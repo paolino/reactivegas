@@ -46,8 +46,8 @@ async (page, people, T) => {
   await line(anna, T.members.title);
   await join(anna, bruno);
   // another admin, to record the cash of the one who buys
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator("code", { hasText: bruno.id }) });
+  await row.locator("> summary").click();
   await row.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(anna);
   await go(anna, T.parts.group);

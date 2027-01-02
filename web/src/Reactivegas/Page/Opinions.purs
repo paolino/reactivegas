@@ -20,11 +20,13 @@ import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
+import Data.Tuple (Tuple(..))
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Model (Entry, Known, ProducerRecord, View, plain, producerCalled)
+import Reactivegas.Model (Entry, Known, ProducerRecord, View, buyOf, plain, producerCalled)
 import Reactivegas.Page.Html (Card, Html, button, card, danger, explain, field, folded, line, lines, listed, longField, note, row, slot, strong, strongKeyed, them, typed)
 import Reactivegas.Page.Offers (offerLine, writeOffer)
+import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.State (Action(..), State, money)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Still as Still
@@ -73,6 +75,17 @@ knownCard c k = card (producerCalled v k.producer)
         offers = Array.filter (\o -> o.producer == k.producer) v.supply.offers
       in
         if Array.null offers then [] else [ note w.supply.offers, lines st (map (offerLine c) offers) ]
+  , slot
+      -- where one orders: the offers alone do not say it
+      let
+        open = Array.filter (\p -> maybe false (\b -> b.producer == k.producer) (buyOf v p.purchase)) v.money.purchases
+      in
+        if not (Array.null open) then [ note (w.supply.buying (String.joinWith ", " (map _.purchase open))) ]
+        else if admin then
+          [ note w.supply.notBuyingYet
+          , row [ button st (Begin Purchases [ "open" ] [ Tuple "purchase-producer" k.producer ]) w.supply.buyFrom ]
+          ]
+        else [ note w.supply.notBuying ]
   , slot (if me == "" then [] else [ writeOffer c k.producer ])
   , slot (statements c { t: "producer", name: Just k.producer })
   , slot
@@ -137,7 +150,7 @@ thinking c k own =
   -- what one had said is there to be changed
   shown = st { inputs = Object.insert key why st.inputs }
   why = fromMaybe (maybe "" _.why own) (Object.lookup key st.inputs)
-  says yes = SignWritten [ key ] _.opinions.thought (bare' (Just yes) (Just (String.trim why)))
+  says yes = SignWritten [ key ] (\x -> x.opinions.thought yes) (bare' (Just yes) (Just (String.trim why)))
   bare' wouldBuy reason = money (bare (encodeJson { t: "think", producer: k.producer, wouldBuy, why: reason }))
 
 -- | The change proposed, which the admins vote on.
@@ -298,8 +311,12 @@ rows st stem r = Array.range 0 (upTo (Array.length r.entries))
   where
   upTo n
     | n >= 19 = 19
-    | typed st (titleKey stem n) == "" && typed st (textKey stem n) == "" = n
+    | blank n = n
+    -- another pair comes once the one before is whole
+    | half n && Array.all blank (Array.range (n + 1) 19) = n
     | otherwise = upTo (n + 1)
+  half n = (typed st (titleKey stem n) == "") /= (typed st (textKey stem n) == "")
+  blank n = typed st (titleKey stem n) == "" && typed st (textKey stem n) == ""
 
 recordKeys :: State -> String -> ProducerRecord -> Array String
 recordKeys st stem r = [ stem <> "name", stem <> "about" ] <> (rows st stem r >>= \n -> [ titleKey stem n, textKey stem n ])

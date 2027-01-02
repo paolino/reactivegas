@@ -26,7 +26,7 @@ import Reactivegas.Money
 import Reactivegas.Movements (CancelledBy (..), Cause (..), History (..), Line (..), Lost (..), Movement (..), Outcome (..), Over (..))
 import Reactivegas.Reading (NotCounted (..), Seen (..))
 import Reactivegas.Reading qualified as Reading
-import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, purchaseHistory, report, vouched)
+import Reactivegas.Report (AboutMember (..), aboutMember, accountHistory, cashHistory, purchaseHistory, report, vouched)
 import Reactivegas.Report qualified as Report
 import Reactivegas.Waiting (Moot (..))
 import ReadingSpec (aGroupAsSeen)
@@ -115,6 +115,7 @@ changes :: Changes
 changes =
     Changes
         { votedWithout = Map.fromList [("1", [reader, bruno]), ("2", [reader])]
+        , takenBack = Map.fromList [("1", reader), ("2", bruno)]
         , pledgesChanged = [PledgeChange "1" by 100 200 False | by <- either']
         , stopped =
             [ Gone m by why'
@@ -145,11 +146,11 @@ past :: History
 past =
     History
         { movements =
-            [ Movement 0 (Just x) cause' [Line k 100 100 | k <- [reader, bruno, "comune"]] who
+            [ Movement 0 (Just x) cause' [Line k 100 100 | k <- [reader, bruno, "comune"]] [Line k v v | k <- [reader, bruno], v <- [100, -100]] who
             | x <- either'
             , who <- [[], [x], [reader, bruno]]
             , cause' <-
-                [Deposited, Withdrawn, Donated, Shared, Pledged "wine", PledgeChanged "wine", PledgeRefused "wine", RestBack "wine"]
+                [Deposited, Withdrawn, Donated, Shared, Pledged "wine", PledgeChanged "wine", PledgeRefused "wine", RestBack "wine", Handed x]
                     <> map (PurchaseCancelled "wine") (ByBuyer : ByVote : map BuyerGone lost)
                     <> map (CashTaken x) lost
                     <> map (AccountToFund x) lost
@@ -175,7 +176,7 @@ spec = describe "what is said to the reader never names them" $ do
             `shouldBe` []
 
     it "the history of an account and of the common fund" $
-        naming (concat [accountHistory reader name (const "today") k past | k <- [reader, bruno, "comune"]])
+        naming (cashHistory reader name (const "today") reader past <> concat [accountHistory reader name (const "today") k past | k <- [reader, bruno, "comune"]])
             `shouldBe` []
 
     it "the purchases that are over" $

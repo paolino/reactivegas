@@ -10,6 +10,12 @@ module Reactivegas.Invitation
   , invitation
   , asking
   , read
+  , isShort
+  , shorten
+  , openShort
+  , shortHere
+  , Pasted(..)
+  , pasted
   , take
   , Shared(..)
   , share
@@ -41,6 +47,13 @@ foreign import readImpl
   -> String
   -> Maybe Link
 
+foreign import isShort :: String -> Boolean
+foreign import shortenImpl :: String -> (String -> Effect Unit) -> Effect Unit
+foreign import shortHere :: Effect Boolean
+
+foreign import openShortImpl :: (Boolean -> Effect Unit) -> Effect Unit
+foreign import pastedImpl
+  :: String -> Pasted -> Pasted -> (String -> Pasted) -> (Pasted -> Effect Unit) -> Effect Unit
 foreign import takeImpl :: (String -> Maybe Link) -> Effect (Maybe Link)
 foreign import shareImpl
   :: String -> String -> Shared -> Shared -> Shared -> Shared -> (Shared -> Effect Unit) -> Effect Unit
@@ -62,6 +75,23 @@ read = readImpl Nothing
   (\group request who -> Just (Asking { group, request, who: given who }))
   where
   given text = if text == "" then Nothing else Just text
+
+-- | A link of sixteen letters that stands for this one, or this one where it
+-- | cannot be left on the server.
+shorten :: String -> Aff String
+shorten url = makeAff \done -> shortenImpl url (done <<< Right) $> nonCanceler
+
+-- | Put in the address what the short link there stands for. False if the
+-- | server did not say.
+openShort :: Aff Boolean
+openShort = makeAff \done -> openShortImpl (done <<< Right) $> nonCanceler
+
+-- | What is in something pasted: no link, one the server did not answer for, or
+-- | what it says, if it is whole.
+data Pasted = NoLink | Unheard | Says (Maybe Link)
+
+pasted :: String -> Aff Pasted
+pasted text = makeAff \done -> pastedImpl text NoLink Unheard (Says <<< read) (done <<< Right) $> nonCanceler
 
 -- | What the address bar says, read once: the request and the names leave it,
 -- | and the group stays.

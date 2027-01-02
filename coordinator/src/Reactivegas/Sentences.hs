@@ -62,6 +62,9 @@ data Own
     | NoKeyFor
     | NotAnOffer
     | OlderProgram
+    | NoLink
+    | NotALink
+    | TooManyLinks
     deriving stock (Show, Eq, Enum, Bounded)
 
 -- | The name it is sent with.
@@ -280,3 +283,6 @@ sentences = Map.fromList (group <> identity <> money <> server <> map own [minBo
         NoKeyFor -> "What the group writes cannot be locked for one of its members, so nothing was signed. Look at the group again, and tell the others."
         NotAnOffer -> "This is not an offer as this program reads it."
         OlderProgram -> "This program is older than the server. Get the one that goes with it, then do this again."
+        NoLink -> "This link is too old, or a letter of it is missing. Ask for it again."
+        NotALink -> "The server could not read what this link stands for. Check that your program is as new as the server."
+        TooManyLinks -> "This server keeps no more short links now. Send the whole request instead."

@@ -4,6 +4,9 @@ Reactivegas is for a solidarity purchasing group (GAS, *gruppo di acquisto
 solidale*): people who put money together, buy from producers they chose, and share
 out what arrives. It keeps the accounts, in a page that opens on your phone.
 
+**Were you invited?** Open the link you were sent and write your name: there is nothing to make
+first. The steps are in [Your first purchase](guide/first-purchase.md).
+
 ```mermaid
 flowchart LR
     cash["You give cash<br/>to an admin"] --> account["It is on<br/>your account"]
@@ -21,7 +24,8 @@ flowchart LR
    comes to, while people are still ordering. Only after a yes does the one who opened
    it pay the producer.
 4. **You collect.** The goods are handed over in person. What you did not spend is
-   still yours, for the next time or to have back.
+   still yours, for the next time or to have back: an admin gives it to you in cash,
+   and if you leave the group you ask for it first.
 
 Reactivegas moves no money itself: cash goes from hand to hand, and the page says at
 every moment who holds how much, and for whom.
@@ -48,7 +52,7 @@ every moment who holds how much, and for whom.
 - **You want a group of your own:** [start a group](guide/start-a-group.md).
 - **You are in a group already:** [the page, screen by screen](guide/the-page.md),
   [buying together](guide/buying.md), [money](guide/money.md),
-  [how the group decides](guide/decisions.md).
+  [how the group decides](guide/decisions.md), [leaving](guide/leaving.md).
 - **You changed phone, or lost it:** [your identity and your
   keys](guide/identity.md).
 - **Something was refused, or a word is not clear:** [when the answer is
@@ -71,7 +75,7 @@ every moment who holds how much, and for whom.
 | A member whose admins have all disappeared | get an admin again | an admin is still active |
 | Whoever runs the server | give a group a place, and choose who may create one | |
 
-## How it fits together
+## How it fits together {#for-servers}
 
 Every person has keys of their own, kept in their browser or on their computer,
 and signs what they do. The server keeps those signed actions in one file. It
@@ -97,7 +101,7 @@ The web page and the command line read everybody's actions and work the group
 out for themselves, with the same rules. A history that does not hold together is
 refused, not shown.
 
-## For whoever runs a server
+### For whoever runs a server
 
 - [Your group and its server](guide/server.md): what a server can and cannot do, and
   how a group moves.
@@ -108,7 +112,7 @@ refused, not shown.
   and what a server has to be trusted for.
 - [Releases](releases.md): what a release contains and how it is made.
 
-## Where the code is
+### Where the code is
 
 The group itself (members, admins, proposals, silence) is the
 [kelgroups](https://github.com/paolino/kelgroups) library. The rules of the money

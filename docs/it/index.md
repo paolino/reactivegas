@@ -4,6 +4,9 @@ Reactivegas è per un gruppo di acquisto solidale (GAS): persone che mettono ins
 soldi, comprano da produttori scelti da loro e si dividono quello che arriva. Tiene i
 conti, in una pagina che si apre sul telefono.
 
+**Ti hanno invitato?** Apri il link che ti hanno mandato e scrivi il tuo nome: non serve creare
+niente prima. I passi sono in [Il tuo primo acquisto](guide/first-purchase.md).
+
 ```mermaid
 flowchart LR
     cash["Dai i contanti<br/>a un responsabile"] --> account["Sono sul<br/>tuo conto"]
@@ -20,7 +23,8 @@ flowchart LR
 3. **Il gruppo decide.** I responsabili votano se fare l'acquisto, non quanto costa,
    mentre si sta ancora ordinando. Solo dopo un sì chi l'ha aperto paga il produttore.
 4. **Ritiri.** La merce si consegna di persona. Quello che non hai speso resta tuo,
-   per la prossima volta o per riaverlo.
+   per la prossima volta o per riaverlo: te lo ridà in contanti un responsabile, e se
+   lasci il gruppo glielo chiedi prima.
 
 Reactivegas non sposta soldi: i contanti passano di mano in mano, e la pagina dice in
 ogni momento chi ne ha quanti, e per chi.
@@ -46,7 +50,7 @@ ogni momento chi ne ha quanti, e per chi.
 - **Vuoi un gruppo tuo:** [creare un gruppo](guide/start-a-group.md).
 - **Sei già in un gruppo:** [la pagina, una schermata alla volta](guide/the-page.md),
   [comprare insieme](guide/buying.md), [i soldi](guide/money.md),
-  [come decide il gruppo](guide/decisions.md).
+  [come decide il gruppo](guide/decisions.md), [andarsene](guide/leaving.md).
 - **Hai cambiato telefono, o l'hai perso:** [la tua identità e le tue
   chiavi](guide/identity.md).
 - **Ti è stato rifiutato qualcosa, o una parola non è chiara:** [quando la risposta è
@@ -69,7 +73,7 @@ ogni momento chi ne ha quanti, e per chi.
 | Un membro i cui responsabili sono tutti spariti | avere di nuovo un responsabile | un responsabile è ancora attivo |
 | Chi tiene il server | dare posto a un gruppo, e scegliere chi può crearne uno | |
 
-## Come stanno insieme le parti
+## Come stanno insieme le parti {#for-servers}
 
 Ogni persona ha le sue chiavi, nel suo browser o sul suo computer, e firma ciò che
 fa. Il server conserva quelle azioni firmate in un file. Non ha password né chiavi
@@ -95,7 +99,7 @@ La pagina web e la riga di comando leggono le azioni di tutti e ricostruiscono i
 gruppo da sé, con le stesse regole. Una storia che non torna viene rifiutata, non
 mostrata.
 
-## Per chi tiene un server
+### Per chi tiene un server
 
 - [Il gruppo e il suo server](guide/server.md): che cosa può e non può fare un server, e
   come si sposta un gruppo.
@@ -106,7 +110,7 @@ mostrata.
   controlla che cosa e per che cosa ci si deve fidare del server (in inglese).
 - [Releases](releases.md): che cosa contiene una versione e come si fa (in inglese).
 
-## Dov'è il codice
+### Dov'è il codice
 
 Il gruppo (membri, responsabili, proposte, silenzio) è la libreria
 [kelgroups](https://github.com/paolino/kelgroups). Le regole dei soldi e dei voti

@@ -53,6 +53,10 @@ type Words =
   , onlyLater :: String
   , say :: String
   , lastSaid :: String
+  , lastSaidClosed :: String
+  , staysClosed :: String
+  , moveFirst :: String
+  , dayIfReopened :: String -> String
   , arrivalSaid :: String
   , arrivalTaken :: String
   }
@@ -65,11 +69,12 @@ en =
   , lastWhyPledges: "After that day nobody can pledge or change a pledge that waits, so you know how much there is. You can move it later, never earlier."
   , lastExample: "If you write to the producer on Friday morning, choose Thursday."
   , within: case _ of
+      1 -> "Tomorrow"
       7 -> "In a week"
       14 -> "In two weeks"
       n -> "In " <> show n <> " days"
   , other: "Or another day"
-  , choose: "Choose the last day first."
+  , choose: "Choose the last day: one of the buttons, or a whole date with its year."
   , gone: "That day is over. Choose today or a later one."
   , notLater: "The last day can only be moved later: others count on the one you said."
   , askArrival: "When do the goods arrive?"
@@ -87,12 +92,12 @@ en =
   , closed: "closed"
   , youMove: "You can choose a later one."
   , buyerMoves: \buyer -> buyer <> " can choose a later one."
-  , arrives: \day -> "The goods arrive on " <> day <> "."
+  , arrives: \day -> "The goods are expected on " <> day <> "."
   , arrival: \day -> "The day the goods arrive: " <> day <> "."
   , arrivalUnknown: "The day the goods arrive is not known yet."
   , lastTitle: "The last day to order"
   , lastMissing: "Not said: orders stay open until you stop them."
-  , arrivalTitle: "The day the goods arrive"
+  , arrivalTitle: "The day the goods are expected"
   , askMove: "Move the last day later?"
   , addWhy: "This purchase was opened without one. After the day you choose, nobody can place, change or take away an order."
   , nowLast: \day -> "Now it is " <> day <> "."
@@ -100,6 +105,10 @@ en =
   , onlyLater: "It can only be moved later: others count on the one you said."
   , say: "Tell the group"
   , lastSaid: "The group knows the last day."
+  , lastSaidClosed: "The group knows the last day. The orders are still closed: to take them again, press Take orders again, in All the orders."
+  , moveFirst: "The last day to order is over: to take orders again, choose a later one first."
+  , staysClosed: "You closed the orders yourself, and a later day does not open them again. After it, press Take orders again, in All the orders."
+  , dayIfReopened: \day -> "The last day is still to come, " <> day <> ", but for now the orders are closed."
   , arrivalSaid: "The group knows when the goods arrive."
   , arrivalTaken: "The purchase says that the day is not known yet."
   }
@@ -112,11 +121,13 @@ it =
   , lastWhyPledges: "Dopo quel giorno nessuno può più impegnarsi o cambiare un impegno in attesa, così sai quanto c'è. Puoi spostarlo più avanti, mai prima."
   , lastExample: "Se scrivi al produttore venerdì mattina, scegli giovedì."
   , within: case _ of
+      1 -> "Domani"
+      2 -> "Dopodomani"
       7 -> "Tra una settimana"
       14 -> "Tra due settimane"
       n -> "Tra " <> show n <> " giorni"
   , other: "Oppure un altro giorno"
-  , choose: "Scegli prima l'ultimo giorno."
+  , choose: "Scegli l'ultimo giorno: uno dei pulsanti, o una data intera con l'anno."
   , gone: "Quel giorno è passato. Scegli oggi o un giorno più avanti."
   , notLater: "L'ultimo giorno si può solo spostare più avanti: gli altri contano su quello che hai detto."
   , askArrival: "Quando arriva la merce?"
@@ -134,12 +145,12 @@ it =
   , closed: "chiuso"
   , youMove: "Puoi sceglierne uno più avanti."
   , buyerMoves: \buyer -> buyer <> " può sceglierne uno più avanti."
-  , arrives: \day -> "La merce arriva " <> day <> "."
+  , arrives: \day -> "La merce è attesa per " <> day <> "."
   , arrival: \day -> "Il giorno in cui arriva la merce: " <> day <> "."
   , arrivalUnknown: "Non si sa ancora quando arriva la merce."
   , lastTitle: "L'ultimo giorno per ordinare"
   , lastMissing: "Non detto: si ordina finché non chiudi gli ordini."
-  , arrivalTitle: "Il giorno in cui arriva la merce"
+  , arrivalTitle: "Il giorno in cui la merce è attesa"
   , askMove: "Sposti più avanti l'ultimo giorno?"
   , addWhy: "Questo acquisto è stato aperto senza. Dopo il giorno che scegli nessuno può più fare, cambiare o togliere un ordine."
   , nowLast: \day -> "Adesso è " <> day <> "."
@@ -147,6 +158,10 @@ it =
   , onlyLater: "Si può solo spostare più avanti: gli altri contano su quello che hai detto."
   , say: "Dillo al gruppo"
   , lastSaid: "Il gruppo sa qual è l'ultimo giorno."
+  , lastSaidClosed: "Il gruppo sa qual è l'ultimo giorno. Gli ordini però restano chiusi: per riaprirli premi Riapri gli ordini, in Tutti gli ordini."
+  , moveFirst: "L'ultimo giorno per ordinare è passato: per riaprire gli ordini scegline prima uno più avanti."
+  , staysClosed: "Gli ordini li hai chiusi tu, e un giorno più avanti non li riapre. Dopo, premi Riapri gli ordini, in Tutti gli ordini."
+  , dayIfReopened: \day -> "L'ultimo giorno deve ancora venire, " <> day <> ", ma per adesso gli ordini sono chiusi."
   , arrivalSaid: "Il gruppo sa quando arriva la merce."
   , arrivalTaken: "L'acquisto dice che il giorno non si sa ancora."
   }

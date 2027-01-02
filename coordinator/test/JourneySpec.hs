@@ -45,6 +45,7 @@ import Reactivegas.Identity (Purpose (..), newSecret, publicKeyText, readSecret,
 import Reactivegas.Locked qualified as Locked
 import Reactivegas.Owner qualified as Owner
 import Reactivegas.Request (readRequest, requestEvent)
+import Reactivegas.Short qualified as Short
 import Stranger
 import System.Directory (copyFile, createDirectory, createDirectoryIfMissing, findExecutable, getModificationTime, listDirectory, makeAbsolute, removeDirectoryRecursive, removeFile, setModificationTime)
 import System.Environment (getEnvironment)
@@ -118,6 +119,9 @@ main = hspec $ do
             words shown `shouldContain` ["bruno", "36.60"]
             words shown `shouldContain` ["holds", "cash", "107.10"]
             says w "bruno" ["money", "history"] "not spent on oil"
+            says w "anna" ["money", "history", "--cash"] "The cash of the group you hold: 107.10 €"
+            says w "anna" ["money", "history", "--cash"] "paid for oil"
+            says w "carla" ["money", "history", "--cash"] "Nothing has moved the cash you hold yet."
             says w "bruno" ["purchase", "history"] "13.40 € of 20.00 € pledged, 6.60 € back"
 
             -- the common fund goes back whole, by what each member spent
@@ -635,6 +639,7 @@ main = hspec $ do
             says w "bruno" ["group", "approve", third] "Approved."
             says w "anna" ["group", "make-admin", "dora"] "Proposed."
             says w "anna" ["group", "show"] "Waits for the approval of carla, bruno."
+            says w "anna" ["group", "show"] "Needs 2 more approvals."
             says w "bruno" ["group", "show"] "Waits for your approval and that of carla."
 
         it "lets whoever proposed withdraw it, also when approved, and nobody else" $ withServer $ \w -> do
@@ -889,12 +894,12 @@ main = hspec $ do
             says w "anna" ["group", "change-rules", "--majority", "more-than-1/2", "--silence", "7d", "--wait", "7d"] "Proposed."
             periods <- proposalOf w "change the rules"
             refuses w "bruno" ["group", "approve", periods] "Not approved."
-            says w "bruno" ["group", "approve", periods, "--yes"] "With these periods an election never takes effect"
+            says w "bruno" ["group", "approve", periods, "--yes"] "With these periods, if one day every admin is silent, the members cannot choose a new one"
             says w "anna" ["group", "remove", "bruno"] "Proposed."
             says w "anna" ["group", "show"] "If the cash is handed back afterwards, an admin records it on a member's account, and that member gives it to the common fund."
 
         it "says how long members have to approve an election, or that they have none, once a group is made or its rules changed" $ withServer $ \w -> do
-            let never = "With these periods an election never takes effect"
+            let never = "With these periods, if one day every admin is silent, the members cannot choose a new one"
                 rules command silence = ["group", command, "--majority", "more-than-1/2", "--silence", silence, "--wait", "6m"]
             member w "anna"
             member w "bruno"
@@ -1701,6 +1706,44 @@ main = hspec $ do
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"
             says w "anna" ["new-key"] "replaced"
             says w "anna" ["say", "Hello"] "You said it."
+
+        it "keeps a short link for who made it, unread, and the command line opens the request it stands for" $ withServer $ \w -> do
+            _ <- start w "anna" []
+            member w "bruno"
+            member w "carla"
+            group <- groupOf w "anna"
+            asked <- request w "bruno" group []
+            manager <- Http.newManager Http.defaultManagerSettings
+            let code = "Gas7kPq2mWxZ4hTn"
+                at = Short.place code
+                long = "group=" <> T.pack group <> "&request=" <> T.replace ":" "%3A" (T.pack asked) <> "&who=Bruno&end=1"
+                asks how path body from = do
+                    to <- Http.parseRequest (address w <> path)
+                    answer <- Http.httpLbs to{Http.method = how, Http.requestBody = Http.RequestBodyLBS body, Http.requestHeaders = [("X-Forwarded-For", from)]} manager
+                    pure (statusCode (Http.responseStatus answer), Http.responseBody answer)
+                leave place content = asks "POST" "/links" (encode (object ["place" .= (place :: Text), "content" .= (content :: Text)]))
+                locked = fromJust (Short.locked "twelve bytes" code long)
+            fst <$> leave at locked "203.0.113.1" `shouldReturn` 200
+            -- what is there stays: nobody puts another thing under it
+            fst <$> leave at (fromJust (Short.locked "twelve bytes" code "group=another")) "203.0.113.2" `shouldReturn` 200
+            (status, kept) <- asks "GET" ("/links/" <> T.unpack at) "" "203.0.113.3"
+            status `shouldBe` 200
+            (decode kept >>= parseMaybe (.: "content") >>= Short.unlocked code) `shouldBe` Just long
+            (decode kept >>= parseMaybe (.: "content") >>= Short.unlocked "Gas7kPq2mWxZ4hTm") `shouldBe` Nothing
+            fst <$> asks "GET" ("/links/" <> replicate 64 'a') "" "203.0.113.3" `shouldReturn` 404
+            -- only what is a place, and what is locked, and not too much of it
+            for_ [(T.take 63 at, locked), (T.toUpper at, locked), (at, ""), (at, "not locked!"), (at, T.replicate 8001 "a")] $ \(place, content) ->
+                fst <$> leave place content "203.0.113.4" `shouldReturn` 400
+            -- one address leaves so many in an hour, and another goes on
+            many <- for [1 .. 302 :: Int] $ \n -> fst <$> leave (T.justifyRight 64 '0' (T.pack (show n))) locked "203.0.113.5"
+            many `shouldBe` replicate 300 200 <> replicate 2 429
+            fst <$> leave (T.replicate 64 "b") locked "203.0.113.6" `shouldReturn` 200
+            -- the link as it was sent, and a long one
+            refuses w "anna" ["group", "add", "https://gas.example.org/#Gas7kPq2mWxZ4hTm", "--yes"] "too old"
+            refuses w "anna" ["group", "add", "https://gas.example.org/#group=" <> group <> "&by=Anna&end=1", "--yes"] "asks for nobody"
+            says w "anna" ["group", "add", "https://gas.example.org/#" <> T.unpack code, "--yes"] "is a member"
+            other <- request w "carla" group []
+            says w "anna" ["group", "add", "https://gas.example.org/#group=" <> group <> "&request=" <> T.unpack (T.replace ":" "%3A" (T.pack other)) <> "&end=1", "--yes"] "is a member"
 
         it "answers one address only so many wrong names and passwords in an hour, wherever it says it is" $ withServer $ \w -> do
             _ <- start w "anna" ["bruno", "carla"]

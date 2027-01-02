@@ -18,6 +18,7 @@ module Reactivegas.Model
   , showAmount
   , readAmount
   , at
+  , aside
   , called
   , seenBy
   , Settled
@@ -59,6 +60,7 @@ module Reactivegas.Model
   , overTime
   , commonFund
   , talkKey
+  , wishKey
   , talkedOf
   , unread
   , buyOf
@@ -122,6 +124,8 @@ type Proposal =
   , mayApprove :: Boolean
   -- | Those who are there whose approval would be
   , awaited :: Array String
+  -- | How many more of them it needs
+  , needs :: Int
   -- | It is about the reader, who has no say in it
   , othersDecide :: Boolean
   -- | Why it can change nothing any more
@@ -309,11 +313,15 @@ type View =
   , admins :: Array String
   , silent :: Array String
   , presentAdmins :: Array String
+  -- | Until when each of those is waited for, if they sign nothing more
+  , countsUntil :: Object Number
   , rules :: { config :: Settings }
   , proposals :: Array Proposal
   , notCounted :: Array NotCounted
   -- | The admins who did not count when a purchase's vote passed
   , votedWithout :: Object (Array String)
+  -- | Who took back the latest vote asked about a purchase
+  , takenBack :: Object String
   -- | The reader's pledges another changed or refused since the reader last
   -- | signed
   , pledgesChanged :: Array { purchase :: String, by :: String, from :: Number, to :: Number, refused :: Boolean }
@@ -417,6 +425,11 @@ type Identity = { identity :: String, secrets :: Array String }
 
 -- | The names this reader gave to identifiers.
 type Names = Object String
+
+-- | What a member has pledged to purchases not paid yet: it is no longer on
+-- | their account.
+aside :: View -> String -> Number
+aside v who = Array.foldl (\all p -> all + at who p.pending + at who p.accepted) 0.0 v.money.purchases
 
 at :: String -> Object Number -> Number
 at key = fromMaybe 0.0 <<< Object.lookup key
@@ -691,6 +704,10 @@ commonFund = "comune"
 -- | What was written about a purchase, oldest first.
 talkedOf :: View -> String -> Int -> Array Statement
 talkedOf v name time = Array.filter (\s -> s.about == { t: "purchase", name: Just name, time: Just time }) v.supply.statements
+
+-- | What the browser remembers when a purchase the reader asked for is opened.
+wishKey :: String -> Int -> String
+wishKey name time = "wish " <> talkKey name time
 
 talkKey :: String -> Int -> String
 talkKey name time = show time <> " " <> name

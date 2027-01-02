@@ -23,9 +23,10 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Foreign.Object (Object)
 import Foreign.Object as Object
+import Reactivegas.Days (toCome)
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Producer, Purchase, Question, View, boughtTime, buyOf, closing, isAdmin, overTime, pledgedByOrder, questionsOn, saysCalled, talkedOf, uneven, unread)
+import Reactivegas.Model (Producer, Purchase, Question, View, boughtTime, buyOf, closing, isAdmin, overTime, pledgedByOrder, questionsOn, saysCalled, talkedOf, uneven, unread, wishKey)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Past as Past
 import Reactivegas.Words (Words)
@@ -49,8 +50,8 @@ reasons v seen me p = Array.concat
   [ if Array.any (unvoted v me) (questionsOn v (closing p.purchase)) then [ _.why.vote ] else []
   , if May.accept v me p == Offered then [ \w -> (if byOrder then w.why.orders else w.why.pledges) (Object.size p.pending) ] else []
   , if May.owner v me p && not (Array.null (uneven v p)) then [ _.why.uneven ] else []
-  , if May.pay v me p == Offered then [ _.why.pay ] else []
-  , if me /= "" && Object.member p.purchase v.wished then [ _.why.wished ] else []
+  , if May.pay v me p == Offered && not stillOrdering then [ _.why.pay ] else []
+  , if me /= "" && Object.member p.purchase v.wished && not (Object.member (wishKey p.purchase time) seen) then [ _.why.wished ] else []
   , if within && news > 0 then [ \w -> w.talk.waiting news ] else []
   ]
   where
@@ -62,6 +63,8 @@ reasons v seen me p = Array.concat
         || wrote v me p.purchase time
     )
   byOrder = maybe false pledgedByOrder (buyOf v p.purchase)
+  -- until the last day it is no delay of theirs
+  stillOrdering = maybe false (\b -> b.taking && maybe false toCome b.closes) (buyOf v p.purchase)
 
 wrote :: View -> String -> String -> Int -> Boolean
 wrote v me name time = Array.any (\s -> s.author == me) (talkedOf v name time)

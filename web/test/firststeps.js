@@ -142,12 +142,12 @@ async (page, people, T) => {
     await reload(bruno);
     await shows(bruno, T.invite.oneStep, T.invite.pasteTo("Anna"));
     await bruno.p.evaluate(() => (window.has.menu = true));
-    await press(bruno, T.invite.oneStep, T.invite.send);
+    await press(bruno, T.invite.oneStep, T.invite.copyAgain);
     await card(bruno, T.invite.waitingFor("Anna")).waitFor(short);
     request = await passed(bruno);
   });
   if (!request) {
-    await press(bruno, T.invite.oneStep, T.invite.send);
+    await press(bruno, T.invite.oneStep, T.invite.copyAgain);
     request = await passed(bruno);
   }
 
@@ -179,8 +179,8 @@ async (page, people, T) => {
   });
 
   await go(anna, T.parts.group);
-  const row = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator("code", { hasText: brunoId }) });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator("code", { hasText: brunoId }) });
+  await row.locator("> summary").click();
   await click(anna, row.getByRole("button", { name: T.members.grant, exact: true }));
   await press(anna, T.proposals.title, T.proposals.approve);
   await reload(bruno);
@@ -307,11 +307,11 @@ async (page, people, T) => {
 
   const A = S.against;
   const pasta = () => card(bruno, "Pasta").innerText(short);
-  await step("13: with nothing accepted, only what the producer asks is said", async () => {
+  // those who vote read what is missing before anything is accepted
+  await step("13: with nothing accepted, what is missing counts every order", async () => {
     await shows(bruno, "Pasta", S.terms.minAmount(T.amount(5000)));
     await shows(bruno, "Pasta", S.terms.freeFrom(T.amount(20000)));
-    const said = await pasta();
-    check(!said.includes(A.notReached) && !said.includes(A.short(T.amount(4250))), "it is compared: " + said);
+    await shows(bruno, "Pasta", A.least(T.amount(5000)) + " " + A.short(T.amount(4250)));
   });
   await step("13: what would go to the producer is compared with what they ask", async () => {
     await press(anna, "Pasta", T.purchase.accept);
@@ -434,10 +434,13 @@ async (page, people, T) => {
     await open(anna, T.parts.producers);
     await shows(anna, "Discount", S.ended.refused("Discount")("1")("1"));
   });
+  // a page looks for news as soon as a screen is opened, then not for a while
+  const looked = (w) => w.p.waitForTimeout(2500);
   await step("a ballot is signed only for the vote its button showed", async () => {
     await open(bruno, T.parts.producers);
     await propose(bruno, "Terzo");
     await open(anna, T.parts.producers);
+    await looked(anna);
     await press(bruno, "Terzo", S.withdraw);
     await press(anna, "Terzo", S.yes);
     await alert(anna, S.voteGone);
@@ -446,6 +449,7 @@ async (page, people, T) => {
     await open(bruno, T.parts.producers);
     await propose(bruno, "Quarto");
     await open(anna, T.parts.producers);
+    await looked(anna);
     await press(bruno, "Quarto", S.withdraw);
     await press(bruno, "Quarto", S.askToList);
     await press(anna, "Quarto", S.yes);

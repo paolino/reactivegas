@@ -217,7 +217,8 @@ $ reactivegas --home bruno purchase history
 
 The first lists what moved Bruno's account, latest first: the day, the amount,
 the account after it and what happened. Add a member's name for theirs, or
-`--fund` for the common fund. The second lists the purchases that were paid or
+`--fund` for the common fund; with `--cash` an admin sees what moved the cash they
+hold. The second lists the purchases that were paid or
 cancelled, with what each one paid or got back. All of it is worked out from
 the signed history every member already reads.
 

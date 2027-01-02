@@ -28,6 +28,7 @@ module Reactivegas.Page.State
   , fresh
   , goTo
   , partKey
+  , priceKey
   , heard
   , inView
   , input
@@ -62,6 +63,7 @@ module Reactivegas.Page.State
   , setAside
   , screenOf
   , showing
+  , speakAsChosen
   , signers
   , waitingFor
   , toFoundWith
@@ -71,6 +73,7 @@ module Reactivegas.Page.State
   , signShown
   , signUnless
   , signName
+  , tellName
   , signWritten
   , start
   , prepare
@@ -93,7 +96,6 @@ import Data.Argonaut.Encode (encodeJson, (:=), (~>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush)
 import Data.Foldable (for_, maximum, traverse_)
-import Data.Functor (($>))
 import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Data.Tuple (Tuple(..), snd)
@@ -175,6 +177,10 @@ type State =
 
   -- | Where one was told of being an admin, by group and identity
   , knownAdmin :: Array String
+  -- where this browser has seen the reader be an admin, told so or not
+  , seenAdmin :: Array String
+  -- | Groups one is in no more and has taken off one's list
+  , putAway :: Array String
   -- | The request link last opened, to add who it is about
   , asked :: Maybe Invitation.Request
   -- | A link that could not be passed on: it is shown, to be selected
@@ -200,6 +206,10 @@ type State =
   -- | Nothing until the server says
   , copied :: Maybe Boolean
   , busy :: Boolean
+  -- a short link is being opened
+  , linking :: Boolean
+  -- its server did not answer: it is still in the address, to be tried again
+  , unopened :: Boolean
   -- | How many times it was busy, and whether what it does now only reads
   , task :: Int
   , reading :: Boolean
@@ -274,6 +284,8 @@ type Adding =
   , name :: Maybe String
   -- | The name a link gives them, which proves nothing
   , claimed :: Maybe String
+  -- | Whether they were seen out of the group since
+  , out :: Boolean
   }
 
 -- | The group's name and who invites, as the invitation said them, their
@@ -289,6 +301,8 @@ type Overdrawn = { from :: String, amount :: Number, held :: Number }
 data Action
   = Start
   | Type String String
+  -- | Work out what each part came to, from what each good really cost
+  | PartsFrom Purchase
   -- | Write these in their fields
   | Fill (Array (Tuple String String))
   | CreateIdentity
@@ -314,7 +328,12 @@ data Action
   | OpenGroup String
   -- | Open the link pasted on the first page
   | OpenLink
+  | TryLink
+  | LeaveLink
   | KnowAdmin String
+  -- | Take a group one is in no more off one's list, or put it back
+  | PutAway Boolean String
+  | KnowNoAdmin String
   | CopyRequest String
   | CloseGroup
   | Refresh
@@ -322,6 +341,8 @@ data Action
   -- | Look for news; true when time alone may have changed what is shown
   | Notice Boolean
   | GoTo Part
+  -- | The same, to one thing of it, with these written in its fields
+  | Begin Part Part.Thing (Array (Tuple String String))
   -- | Open one thing of the part in view, alone on the screen
   | Open Part.Thing
 
@@ -368,7 +389,7 @@ data Action
   | Order Purchase Boolean
   -- | The order the fields say, with its money: over the order that was there
   -- | when the button was drawn, for the amount the button said
-  | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number }
+  | OrderPledging Purchase { standing :: Array Line, cost :: Maybe Number, none :: Boolean }
   -- | Read the pasted answer as an offer of this producer
   | ReadOffer String
   | AddGood String
@@ -420,10 +441,7 @@ type Periods = { silence :: Number, wait :: Number }
 -- | What every page needs, whoever opens it.
 prepare :: forall o m. MonadAff m => Handler o m
 prepare = do
-  chosen <- liftEffect (Browser.load "language")
-  browsers <- liftEffect Browser.language
-  speak (speaking (fromMaybe browsers chosen))
-
+  speakAsChosen
   liftEffect Browser.keepCursor
   liftEffect Browser.enterPresses
   { emitter, listener } <- liftEffect HS.create
@@ -444,6 +462,8 @@ start :: forall o m. MonadAff m => Handler o m
 start = do
   prepare
   knownAdmin <- stored "admin-told"
+  seenAdmin <- stored "admin-seen"
+  putAway <- stored "put-away"
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
   -- A link cut in the middle of the group names none
@@ -459,7 +479,7 @@ start = do
     screen = Manual.unframed <<< _.screen <$> left
     -- a link, or a bookmark, says what to open as well
     at = maybe (if group == Just named then Part.called view else Nothing) (Part.called <<< _.screen) screen
-  H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin }
+  H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin, seenAdmin = fromMaybe [] seenAdmin, putAway = fromMaybe [] putAway }
   lean <- liftEffect (Browser.load "lean")
   H.modify_ \s -> s { lean = lean == Just "1", help = s.help <|> (_.help =<< screen) }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
@@ -514,6 +534,10 @@ openHelp at = do
 partKey :: String -> String -> String
 partKey purchase member = "part-" <> purchase <> "-" <> member
 
+-- | The field for what a good really cost in a purchase.
+priceKey :: String -> String -> String
+priceKey purchase code = "price-" <> purchase <> "-" <> code
+
 ofClosing :: String -> Boolean
 ofClosing key = isJust (String.stripPrefix (String.Pattern "part-") key)
 
@@ -523,10 +547,15 @@ goTo part thing = do
   -- what was written there is not left in the page
   when (before.part /= part || before.thing /= thing) do
     forgetPasswords
-    -- nor are the figures of a closing: it starts with none, however one comes
-    H.modify_ \s -> s { inputs = Object.filterKeys (not <<< ofClosing) s.inputs }
+    -- nor are the figures of a closing: it starts with none, however one comes.
+    -- What leaving would do is asked again too: it may have changed meanwhile
+    H.modify_ \s -> s { inputs = Object.filterKeys (not <<< ofClosing) s.inputs, leaving = Nothing }
   H.modify_ _ { part = part, thing = thing }
   liftEffect (Browser.toTop (if before.part == part then opened before.thing else "") (opened thing))
+  -- what others have done meanwhile is looked for now: somebody may have come
+  -- here because they were told of it. Not when the page itself stays where it
+  -- is: reading the group again would ask for another look, without end
+  when (before.part /= part || before.thing /= thing) (liftEffect Browser.atOnce)
   where
   opened = String.joinWith "/"
 
@@ -558,11 +587,16 @@ readAgain = onlyReading do
 signAmount :: forall o m. MonadAff m => (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmount done make key = do
   text <- input key
+  whose <- input "cash-member"
   case readAmount text of
+    _ | key == "cash" && whose == "" -> complain _.problem.whoseCash
     Nothing -> complain _.problem.amount
     Just v -> do
       H.modify_ \s -> s { inputs = Object.delete key s.inputs }
       sign (done v) (make v)
+      after <- H.gets _.trouble
+      -- nobody is still chosen for the cash of the next one
+      when (key == "cash" && isNothing after) $ H.modify_ \s -> s { inputs = Object.delete "cash-member" s.inputs }
 
 signAmountShown :: forall o m. MonadAff m => Still -> (Number -> Words -> String) -> (Number -> Json) -> String -> Handler o m
 signAmountShown still done make key = do
@@ -579,6 +613,15 @@ signName key done event = do
   name <- String.trim <$> input key
   if name == "" then complain _.refusals.nameMissing
   else signWritten [ key ] done (money (encodeJson { t: event, name }))
+
+-- | Tell the group the name somebody gave to be recognised by: when they asked
+-- | to join, or invited somebody. The form said that everybody will see it. If it
+-- | cannot be signed now nothing is made of it: the page goes on asking for it.
+tellName :: forall o m. MonadAff m => String -> Handler o m
+tellName name = do
+  before <- H.gets \s -> { trouble: s.trouble, said: s.said, noted: s.noted, shown: s.shown }
+  sign (const "") (money (encodeJson { t: "callMe", name }))
+  H.modify_ _ { trouble = before.trouble, said = before.said, noted = before.noted, shown = before.shown }
 
 -- | Sign what these fields say. Done, they are emptied for the next one; what is
 -- | refused stays, to be changed, and so does what was typed meanwhile.
@@ -602,17 +645,21 @@ type Handler o m = H.HalogenM State Action () o m Unit
 
 -- | Pass on a link of this page, with these words before it, and say how it
 -- | left, if it did. To be done straight from a press: browsers give
--- | their share menu and their clipboard only then.
+-- | their share menu and their clipboard only soon after one, so the link is
+-- | made short only if the server answers at once.
 passOn :: forall o m. MonadAff m => String -> (String -> String) -> H.HalogenM State Action () o m Invitation.Shared
 passOn text link = do
   address <- liftEffect Browser.pageAddress
-  let url = link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))
   H.modify_ _ { shown = Nothing }
+  url <- liftAff (Invitation.shorten (link (fromMaybe address (Array.head (String.split (String.Pattern "#") address)))))
   how <- liftAff (Invitation.share text url)
   case how of
     SentByMenu -> note _.invite.sent
     MenuClosed -> pure unit
-    Copied -> note _.invite.copied
+    Copied -> do
+      -- a short one can be read, and written by hand
+      when (String.length url < 120) $ H.modify_ _ { shown = Just url }
+      note _.invite.copied
     ToSelect -> do
       H.modify_ _ { shown = Just url }
       note _.invite.select
@@ -623,7 +670,7 @@ fresh :: forall o m. MonadAff m => (Loaded -> Handler o m) -> Handler o m
 fresh go = working do
   st <- H.get
   inView >>= traverse_ \entry -> liftAff (Server.signIn st.home.secrets entry >>>= Server.see) >>= case _ of
-    Left t -> failed t
+    Left t -> unsigned t
     Right l -> do
       H.modify_ _ { loaded = Just l }
       learnNames l
@@ -649,7 +696,8 @@ rename i name = do
   names <- H.gets _.names
   keep "names" (encodeJson names)
 
--- | Keep the names a group just read says.
+-- | Keep the names a group just read says, and that the reader is an admin of
+-- | it: who is no more is told, whether or not they had read that they were.
 learnNames :: forall o m. MonadAff m => Loaded -> Handler o m
 learnNames l = do
   names <- H.gets _.names
@@ -657,6 +705,13 @@ learnNames l = do
   when (next /= names) do
     H.modify_ _ { names = next }
     keep "names" (encodeJson next)
+  st <- H.get
+  for_ (_.identity <$> Home.entryOf st.server l.group st.home) \me -> do
+    let here = l.group <> " " <> me
+    when (Array.elem me l.view.admins && not (Array.elem here st.seenAdmin)) do
+      let seen = Array.snoc st.seenAdmin here
+      H.modify_ _ { seenAdmin = seen }
+      keep "admin-seen" (encodeJson seen)
 
 -- | Call somebody as they were called when they came, until they or this reader
 -- | say another name. Who is already here by that name is told apart.
@@ -676,6 +731,13 @@ myself i = H.gets _.names >>= \names -> unless (Object.member i names) (rename i
 input :: forall o m. String -> H.HalogenM State Action () o m String
 input key = fromMaybe "" <<< Object.lookup key <$> H.gets _.inputs
 
+-- | The language chosen here, or the browser's own.
+speakAsChosen :: forall o m. MonadAff m => Handler o m
+speakAsChosen = do
+  chosen <- liftEffect (Browser.load "language")
+  browsers <- liftEffect Browser.language
+  speak (speaking (fromMaybe browsers chosen))
+
 speak :: forall o m. MonadAff m => Words -> Handler o m
 speak words = do
   liftEffect (Browser.setLanguage words.code)
@@ -689,6 +751,10 @@ noticeWords = H.get >>= \st -> when (st.alerts == Just "on") do
   let
     called = Array.mapMaybe (\e -> Tuple e.group <<< st.words.alerts.waitsIn <$> Object.lookup (groupKey e.group) st.names) st.home.entries
   liftEffect (Alerts.remember { groups: Object.fromFoldable called, other: st.words.alerts.waits })
+
+-- | The same of something to be signed: with no answer, nothing was.
+unsigned :: forall o m. Trouble -> Handler o m
+unsigned t = if Server.unreachable t then complain _.refusals.nothingRecorded else failed t
 
 failed :: forall o m. Trouble -> Handler o m
 failed t
@@ -1113,12 +1179,14 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
         refresh
       -- what the group says now explains it better than the refusal does
       now <- H.gets _.loaded
-      maybe (failed t) complain (Array.find (\l -> l.group == entry.group) (Array.fromFoldable now) >>= against)
+      -- but not what may have been recorded: read again, the group can have it
+      if t.error == "notKnown" then failed t
+      else maybe (unsigned t) complain (Array.find (\l -> l.group == entry.group) (Array.fromFoldable now) >>= against)
     Right there -> do
       -- Who left, or took themselves out, reads the group no more
       when (isNothing there) (liftEffect (Memory.forget entry.group) *> liftAff (Kept.drop entry.group))
       stillIn entry.group do
-        when (isNothing there) (toldOut st)
+        when (isNothing there) (toldOut st *> H.modify_ \s -> s { standings = Object.insert entry.identity NotMember s.standings })
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
       say done

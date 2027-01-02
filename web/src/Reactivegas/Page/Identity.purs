@@ -26,6 +26,7 @@ import Data.Either (Either(..), either, hush, isRight)
 import Data.Foldable (for_, traverse_)
 import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
+import Reactivegas.Days (dayAfter)
 import Data.Traversable (for, traverse)
 import Data.Tuple (Tuple(..), fst, snd)
 import Data.Argonaut.Core (jsonEmptyObject)
@@ -98,7 +99,8 @@ saveFile = working $ withPassword \secret -> do
         Left t -> failed t
         Right text -> do
           liftEffect do
-            Browser.saveFile (fileName home) text
+            -- with the day: one saved before the key was replaced opens nothing
+            Browser.saveFile (fromMaybe (fileName home) (String.stripSuffix (String.Pattern ".json") (fileName home) <#> \n -> n <> "-" <> dayAfter 0 <> ".json")) text
             Home.addFiled home.secrets
           void reload
           clearPasswords
@@ -166,14 +168,14 @@ openFile = working do
 welcome :: forall m. State -> Html m
 welcome st = card w.join.title
   [ HH.p_ [ HH.text w.join.what ]
-  , row [ strong st CreateIdentity w.join.button ]
-  , note w.join.secret
-  , row [ button st (OpenHelp "index") w.help.what ]
   , folded w.join.invited
       [ explain w.join.openIt
       , field st "invitation-link" w.join.link
       , row [ keyed [ "invitation-link" ] st OpenLink w.join.openLink ]
       ]
+  , row [ strong st CreateIdentity w.join.button ]
+  , note w.join.secret
+  , row [ button st (OpenHelp "index") w.help.what ]
   ]
   where
   w = st.words
@@ -272,7 +274,7 @@ yourIdentity st = card w.identity.title
               -- another browser may have left one that this page has not heard of
               ( if st.copied == Just false then []
                 else
-                  [ note (if there then w.identity.replaceCopy else w.identity.replaceMaybeCopy), field st "identity-name" w.identity.nameOfCopy, passwordInUse st "identity-password" w.identity.itsPassword ]
+                  [ note (if there then w.identity.replaceCopy else w.identity.replaceMaybeCopy), field st "identity-name" w.identity.nameOfCopy, passwordInUse st "identity-password" w.identity.itsPassword, note w.identity.passwordSeen ]
               ) <> [ row [ button st NewKey w.identity.replaceNow ] ]
           ]
       , door "bring" w.identity.replaced "" (bring st)
@@ -444,6 +446,7 @@ withPassword go = do
   two <- input "identity-again"
   read <- input "shown identity-password"
   if one == "" then complain _.problem.writePassword
+  else if read == "" && two == "" then complain _.problem.repeatPassword
   else if read == "" && one /= two then complain _.problem.differentPasswords
   else go one
 

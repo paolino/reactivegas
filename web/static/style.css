@@ -48,6 +48,11 @@ h2.part { font-size: .92rem; font-weight: 600; color: var(--soft); margin: 1.2re
 .lines > :is(button, a)::after { content: ""; width: .5rem; height: .5rem; border: solid var(--soft); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .lines b { font-weight: 600; overflow-wrap: anywhere; }
 .lines small { display: block; color: var(--soft); font-size: .92rem; }
+/* the name and the figure share a line, and the sentence has the whole width below */
+.lines > * > span:has(> b + small) { display: contents; }
+.lines > * > span:has(> b + small) > small { grid-area: 2 / 1 / auto / 3; }
+.lines > * > span:has(> b + small) + .aside { grid-area: 1 / 2; align-self: start; }
+.lines > :has(> span > b + small)::after { grid-area: 1 / 3 / span 2; }
 .lines .standing { min-height: 1.5em; }
 .lines .aside { color: var(--soft); font-variant-numeric: tabular-nums; }
 .needs > .lines { border-color: var(--you); background: var(--you-paper); }
@@ -140,7 +145,7 @@ code.request { max-height: 6rem; overflow-y: auto; }
 .past .what { grid-column: 1 / -1; overflow-wrap: anywhere; }
 .past .amount { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .past .after { grid-column: 2; text-align: right; }
-.past .row { grid-column: 1 / -1; }
+.past .row, .past li > p, .past li > .lines { grid-column: 1 / -1; }
 /* the goods of an order, above the buttons that answer it */
 .row > .took { flex-basis: 100%; }
 .took { padding-left: 1rem; }

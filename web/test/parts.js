@@ -33,7 +33,7 @@ async (page, people, T) => {
     check(JSON.stringify(seen) === JSON.stringify(names), `${w.name} has the lines ${seen.join(", ")}`);
   };
   const waitingFor = (w, name, why) =>
-    w.p.locator(".needs .lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) }).getByText(why, { exact: true }).waitFor();
+    w.p.locator(".needs .lines > button:visible").filter({ has: w.p.locator("b").getByText(name, { exact: true }) }).getByText(why).waitFor();
   const { purchases, producers, money, group, you } = T.parts;
 
   // Anna starts a group and is in it, before its purchases
@@ -84,7 +84,7 @@ async (page, people, T) => {
   // records his cash, and opens a purchase
   await go(anna, money);
   await cards(anna, T.account.title);
-  await lists(anna, T.cash.title, T.between.title, T.fund.title, T.past.title);
+  await lists(anna, T.cash.title, T.between.title, T.fund.title, T.past.title, T.past.heldTitle);
   await line(anna, T.cash.title);
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("50");
@@ -165,7 +165,7 @@ async (page, people, T) => {
   // A proposal waits in the part of the group
   await go(anna, group);
   await line(anna, T.members.title);
-  await card(anna, T.members.title).locator("details").filter({ hasText: bruno.id.slice(0, 8) }).locator("summary").click();
+  await card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: bruno.id.slice(0, 8) }).locator("> summary").click();
   await press(anna, T.members.title, T.members.grant);
   await bar(anna).getByRole("button", { name: called(group, 1), exact: true }).waitFor();
   await back(anna);
@@ -177,7 +177,7 @@ async (page, people, T) => {
   await bar(anna).getByRole("button", { name: group, exact: true }).waitFor();
 
   // An answer that comes late takes nobody away from where they went meanwhile
-  await go(anna, purchases, 1);
+  await go(anna, purchases);
   await line(anna, T.purchase.openTitle);
   await anna.p.locator("input[name=purchase]").fill("oil");
   await anna.p.locator("select[name=purchase-producer]").selectOption({ index: 1 });
@@ -196,8 +196,8 @@ async (page, people, T) => {
   await cards(anna, T.account.title);
   await anna.p.unroute("**/groups/**", hold);
 
-  // Carla gave her name when she asked: it is ready for her to tell the group,
-  // on top of what she sees, and is asked for nowhere else
+  // Carla gave her name when she asked: the group hears it as she comes in, and
+  // it is asked for nowhere else
   const carla = await person("carla");
   await follow(carla, link);
   await carla.p.locator("input[name=your-name]").fill("Carla");
@@ -211,13 +211,10 @@ async (page, people, T) => {
   await press(anna, T.members.title, T.adding.add);
   await said(anna, T.done.added);
   await press(carla, T.invite.waiting, T.group.readAgain);
-  await go(carla, you, 1);
-  await cards(carla, T.called.title);
-  await lists(carla, ...his.slice(1));
-  await press(carla, T.called.title, T.called.save);
-  await said(carla, T.done.called);
   await go(carla, you);
   await lists(carla, ...his);
+  await line(carla, T.called.title);
+  await card(carla, T.called.title).getByText(T.called.now("Carla"), { exact: true }).waitFor();
 
   // Nothing is wider than a phone, and the bar covers no last line
   for (const w of [anna, bruno]) for (const part of [producers, money, group, you, purchases]) {
@@ -236,7 +233,7 @@ async (page, people, T) => {
   for (const [width, height] of [[768, 1024], [1024, 768], [1440, 900], [1920, 1080], [2560, 1300]]) {
     await anna.p.setViewportSize({ width, height });
     const at = width + " by " + height;
-    for (const [part, waiting] of [[purchases, 1], [producers], [money], [group], [you, 1]]) {
+    for (const [part, waiting] of [[purchases], [producers], [money], [group], [you, 1]]) {
       await go(anna, part, waiting);
       await anna.p.locator(".pick:visible").getByText(T.parts.pick, { exact: true }).waitFor();
       const name = await anna.p.locator(".lines > button:visible b").first().innerText();
@@ -261,6 +258,13 @@ async (page, people, T) => {
   await bar(bruno).getByRole("button", { name: new RegExp("^" + you + "($|, )") }).click();
   if (!(await bruno.p.locator(".lines > button:visible b").first().isVisible())) await back(bruno);
   await line(bruno, T.group.leaveTitle);
+  await press(bruno, T.group.leaveTitle, T.group.leave);
+  await card(bruno, T.group.leaveTitle).getByRole("button", { name: T.group.leaveNow, exact: true }).waitFor();
+  // who goes elsewhere and comes back is asked again: the money said before may
+  // have been given back meanwhile
+  await back(bruno);
+  await line(bruno, T.group.leaveTitle);
+  check((await card(bruno, T.group.leaveTitle).getByRole("button", { name: T.group.leaveNow, exact: true }).count()) === 0, "the money said before is still there after coming back");
   await press(bruno, T.group.leaveTitle, T.group.leave);
   await press(bruno, T.group.leaveTitle, T.group.leaveNow);
   await said(bruno, T.done.left);

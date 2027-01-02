@@ -11,10 +11,10 @@ async (page, people, T) => {
   };
   const same = (got, want, what) => check(JSON.stringify(got) === JSON.stringify(want), what + ": " + JSON.stringify(got) + " instead of " + JSON.stringify(want));
   const signed = (cents) => (cents > 0 ? "+" : "") + T.amount(cents);
-    const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+    const row = (w, name) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator(".who", { hasText: name }) });
   const call = async (w, who, name) => {
     const r = row(w, who.id.slice(0, 10));
-    await r.locator("summary").click();
+    await r.locator("> summary").click();
     await r.locator("input").fill(name);
     await r.getByRole("button", { name: T.members.save, exact: true }).click();
     await row(w, name).waitFor();
@@ -78,10 +78,16 @@ async (page, people, T) => {
   await again(anna);
   // carla's line may still be open from when the name was given
   const gone = row(anna, "carla");
-  if ((await gone.getAttribute("open")) === null) await gone.locator("summary").click();
+  if ((await gone.getAttribute("open")) === null) await gone.locator("> summary").click();
   await gone.getByRole("button", { name: T.members.remove, exact: true }).click();
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
+
+  // the cash anna holds: what came in and out of her hands, and what is left
+  await again(anna);
+  same(await lines(anna, T.past.heldTitle, ".amount"), [100, 100, -100, -2340, 1000, 3000].map(signed), "the cash anna received and gave");
+  same(await lines(anna, T.past.heldTitle, ".after"), [1760, 1660, 1560, 1660, 4000, 3000].map((c) => T.past.after(T.amount(c))), "the cash anna held after each");
+  same((await lines(anna, T.past.heldTitle, ".what")).slice(3, 4), [T.past.cashPaid("oil")], "what the cash paid for");
 
   // bruno's own, latest first: the last five show, the older ones are folded
   await again(bruno);
@@ -94,7 +100,7 @@ async (page, people, T) => {
     T.past.changed("flour")(T.you.them),
     T.past.pledge("flour"),
     T.past.restBack("oil"),
-    T.past.pledge("oil"),
+    T.past.pledgePaid("oil"),
     T.past.deposit("anna"),
   ], "what moved bruno's account");
   check((await card(bruno, T.past.title).locator("li:visible").count()) === 5, "the older ones are not folded");

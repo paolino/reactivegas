@@ -108,6 +108,7 @@ type Question =
 type Older =
   { own :: { rows :: Array Movement, count :: Int }
   , fund :: { rows :: Array Movement, count :: Int }
+  , cash :: { rows :: Array Movement, count :: Int }
   , over :: Int
   , notCounted :: Int
   -- | How many of those in the view are from there, and how many rows of each
@@ -118,7 +119,7 @@ type Older =
 
 noneOlder :: Older
 noneOlder =
-  { own: { rows: [], count: 0 }, fund: { rows: [], count: 0 }, over: 0, notCounted: 0, brought: { over: 0, notCounted: 0 }, many: latest }
+  { own: { rows: [], count: 0 }, fund: { rows: [], count: 0 }, cash: { rows: [], count: 0 }, over: 0, notCounted: 0, brought: { over: 0, notCounted: 0 }, many: latest }
 
 data Holding = Nought | Some | All
 
@@ -583,7 +584,7 @@ withOlder me many shown
         l = shown { view = shown.view { over = Array.drop brought.over shown.view.over, notCounted = Array.drop brought.notCounted shown.view.notCounted } }
         about s = if s.about.t == "purchase" then { purchase: _, time: _ } <$> s.about.name <*> s.about.time else Nothing
         talked = Array.takeEnd latest (Array.nub (Array.mapMaybe about l.view.supply.statements))
-      there <- Kept.older l.group l.base { own: me, fund: commonFund, many, talked }
+      there <- Kept.older l.group l.base { own: me, fund: commonFund, cash: me, many, talked }
       let
         rows :: forall a. DecodeJson a => Array Json -> Array a
         rows = Array.mapMaybe (hush <<< decodeJson)
@@ -596,6 +597,7 @@ withOlder me many shown
         { older =
             { own: moves there.own
             , fund: moves there.fund
+            , cash: moves there.cash
             , over: there.over.count - Array.length recent - Array.length other
             , notCounted: there.notCounted.count - Array.length uncounted
             , brought: { over: Array.length other + Array.length recent, notCounted: Array.length uncounted }
@@ -760,7 +762,7 @@ send secrets entry loaded against payload = go tries [] loaded
           sent <- case made.event of
             Just event -> request (Browser.post "/actions" (stringify event))
             Nothing -> pure (Right "")
-          after <- signIn secrets entry >>>= \a -> look a top made.signed
+          after <- settled now 2 made.signed top
           case after, sent of
             Right { recorded: true, loaded: there }, _ -> pure (Right (Right (Just there)))
             Right { loaded: there }, Left t
@@ -776,6 +778,16 @@ send secrets entry loaded against payload = go tries [] loaded
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
   tries = 12
+
+  -- It was sent, and the server cannot be read: the line may be back in a
+  -- moment, and then it is known. Not where giving up took long already
+  settled :: Number -> Int -> String -> Maybe Loaded -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+  settled began more signed top = (signIn secrets entry >>>= \a -> look a top signed) >>= case _ of
+    Left t | more > 0 && unreachable t -> do
+      now <- liftEffect Browser.now
+      if now - began > 30.0 then pure (Left t)
+      else delay (Milliseconds (if more > 1 then 2000.0 else 5000.0)) *> settled began (more - 1) signed top
+    found -> pure found
 
   -- The server took the action and shows a group without it. If it signed that
   -- it had it, that is remembered, as if the action had been seen

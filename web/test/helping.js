@@ -83,7 +83,7 @@ async (page, people, T) => {
   await line(anna, T.opinions.write);
   await anna.p.locator("input[name=producer-name]").fill("Cascina");
   await ask(anna);
-  await reads(anna, "guide/buying");
+  await reads(anna, "guide/producers");
   await anna.p.goBack();
   check((await anna.p.locator("input[name=producer-name]").inputValue()) === "Cascina", "what was being written is lost under the help");
   await go(T.parts.money);
@@ -117,10 +117,10 @@ async (page, people, T) => {
   // The question mark is where the help is in every part, on any screen
   await go(T.parts.producers);
   await ask(anna);
-  await reads(anna, "guide/buying");
+  await reads(anna, "guide/producers");
   for (const [width, height] of [[768, 1024], [1440, 900]]) {
     await anna.p.setViewportSize({ width, height });
-    await reads(anna, "guide/buying");
+    await reads(anna, "guide/producers");
   }
 
   // It stands in the frame of the other parts, on a tablet and on a computer:
@@ -142,7 +142,7 @@ async (page, people, T) => {
     check(JSON.stringify(helped) === JSON.stringify(others), `on ${at} the help is at ${helped}, and the parts at ${others}`);
     await go(T.parts.producers);
     await ask(anna);
-    await reads(anna, "guide/buying");
+    await reads(anna, "guide/producers");
   }
 
   // There is one page: whatever is on show, and on any screen, its top, its

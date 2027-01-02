@@ -17,6 +17,7 @@ module Reactivegas.Tries (
     noTries,
     most,
     spent,
+    spentOf,
     wrong,
     addressOf,
 ) where
@@ -45,7 +46,11 @@ most = 20
 
 -- | Whether this address had all it has in this hour.
 spent :: Tries -> Integer -> Text -> IO Bool
-spent (Tries tries) now from = maybe False (\t -> within now t && snd t >= most) . Map.lookup from <$> readIORef tries
+spent = spentOf most
+
+-- | The same, of so many.
+spentOf :: Int -> Tries -> Integer -> Text -> IO Bool
+spentOf n (Tries tries) now from = maybe False (\t -> within now t && snd t >= n) . Map.lookup from <$> readIORef tries
 
 -- | One more from this address. Of an hour that is over nothing is kept.
 wrong :: Tries -> Integer -> Text -> IO ()

@@ -1,4 +1,4 @@
-Usage: reactivegas money history [--fund | MEMBER]
+Usage: reactivegas money history [--fund | --cash | MEMBER]
 
 What moved your account, latest first
 
@@ -8,6 +8,9 @@ Available settings:
 
   What moved the common fund
   switch: --fund
+
+  What moved the cash of the group you hold (admins)
+  switch: --cash
 
   Whose account: a name you gave, or the first letters of an identifier (default: yours)
   argument: MEMBER

@@ -41,7 +41,7 @@ const change = (t, member) => ({ t: "group", mutation: just({ t, member: member 
 const because = (why, who) => ({ why, who: just(who) });
 // each said of the reader, and of somebody else
 const either = [reader, bruno];
-const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], othersDecide: n === 0, moot, noElection: n === 8 });
+const proposal = (n, what, moot) => ({ proposal: "p" + n, proposer: reader, change: what, approvals: [reader, bruno], due: n === 0 ? just(2000000) : nothing, mayApprove: false, awaited: [reader, bruno], needs: 1 + n % 2, othersDecide: n === 0, moot, noElection: n === 8 });
 const proposals = [
   change("remove", reader), change("remove", bruno), change("revoke", reader), change("revoke", bruno),
   change("grant", reader), change("grant", carla), change("elect", reader), change("elect", carla),
@@ -54,8 +54,8 @@ const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "withdr
   [false, true].flatMap((pointless) =>
     either.map((who) => ({ change: change("remove", who), proposer: who, pointless, why, who: just(who) }))));
 
-const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], strangers: [] });
-const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused", "restBack"].map((w) => moved(w, undefined, who))
+const moved = (what, why, who) => ({ time: 100, by: just(who), what, purchase: just("wine"), why: why ? just(why) : nothing, who: just(who), lines: [{ account: reader, amount: 100, after: 100 }, { account: "comune", amount: -100, after: 100 }], cash: [{ account: reader, amount: 100, after: 100 }, { account: reader, amount: -100, after: 0 }], strangers: [] });
+const movements = either.flatMap((who) => ["deposit", "withdrawal", "donation", "cashDonation", "share", "pledge", "pledgeChanged", "pledgeRefused", "restBack", "handed"].map((w) => moved(w, undefined, who))
   .concat([undefined, "vote", "left", "removed", "notAdmin"].map((why) => moved("cancelled", why, who)))
   .concat(["left", "removed", "notAdmin"].map((why) => moved("cashTaken", why, who)))
   .concat(["left", "removed"].map((why) => moved("accountToFund", why, who))))
@@ -65,6 +65,9 @@ const over = either.flatMap((who) => [undefined, "buyer", "vote", "left", "remov
   ({ purchase: "oil", buyer: who, time: 100, nth: 1, by: just(who), why: why ? just(why) : nothing, shares: [{ member: who, amount: 100, toFund: why !== undefined && who === bruno }], covered: either, pledged: { [reader]: 150 }, of: just({ producer: "farm", offer: just("offer0"), arrives: just("2027-01-31"), orders: either.map((member) => ({ member, lines: [{ code: "flour", quantity: 3 }] })) }) })));
 // closed when somebody had left: what was not spent of theirs went to the fund
 over.push({ ...over[0], shares: [{ member: bruno, amount: 100, toFund: true }], pledged: { [bruno]: 150 } });
+// a pledge of one that was paid, and is open no more
+over.push({ ...over[0], purchase: "salt" });
+movements.push({ ...moved("pledge", undefined, reader), purchase: just("salt") });
 
 const purchase = (name, buyer, accepted, pending) => ({ purchase: name, referente: buyer, permitted: false, accepted, pending });
 const ofPurchase = (name) => just({ t: "purchase", purchase: just(name), amount: nothing });
@@ -77,10 +80,12 @@ const view = {
   admins: [reader, bruno],
   silent: [],
   presentAdmins: [reader, bruno],
+  countsUntil: { [reader]: 1000000, [bruno]: 1000000 },
   rules: { config },
   proposals,
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),
   votedWithout: { wine: [reader, bruno], bread: [reader] },
+  takenBack: { bread: reader, wine: bruno },
   wished: { wine: { lines: [{ code: "flour", quantity: 2 }], cost: 200 } },
   endings: [{ producer: "mill", listed: true, carried: true, yes: 2, no: 1 }, { producer: "dairy", listed: false, carried: false, yes: 0, no: 2 }],
   uneven: either.flatMap((member) => [[0, 100], [300, 100], [50, 100]].map(([cost, pledged]) => ({ purchase: "wine", member, cost, pledged }))),
@@ -196,7 +201,7 @@ const every = (words, at = "") => Object.entries(words).flatMap(([k, v]) =>
 const read = (html, texts, stills, answers) => {
   if (Array.isArray(html)) return html.forEach((h) => read(h, texts, stills, answers));
   const kind = html.constructor.name;
-  if (kind === "Text") return texts.push(html.value0);
+  if (kind === "Text") return texts.push(html.value0.replace(/\u00a0/g, " "));
   assert.ok(kind === "Elem" || kind === "Keyed", "the page holds a " + kind);
   for (const prop of html.value2) {
     if (prop.constructor.name === "Handler") {
@@ -290,6 +295,8 @@ const worlds = [
 // when all that does not count is the reader's, there is nobody else to ask
 worlds.push({ ...worlds[0], name: "only the reader's actions do not count", view: { ...view, notCounted: [view.notCounted.find((n) => n.by === reader)] },
   holds: (t) => /who signed them|chi le ha firmate/.test(t) });
+// admins whose role ends with no cash and no purchase of theirs
+worlds.push({ ...worlds[0], name: "admins who hold nothing", departures: [Object.fromEntries([reader, bruno].map((who) => [who, { account: 100, cash: 0, purchases: [], pledged: [] }]))] });
 // a server that lost actions, the group that waits without them, and the group the
 // admins brought without them, once they are asked
 const gone = just({ count: 2, keys: [], since: 999000, signed: nothing });

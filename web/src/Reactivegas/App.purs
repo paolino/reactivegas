@@ -41,15 +41,15 @@ import Reactivegas.Languages (languages, speaking)
 import Reactivegas.May as May
 import Reactivegas.Page.Decisions (decisionsCard, notCountedCard)
 import Reactivegas.Page.Members (askAdd, confirmAdd, invite, inviting, membersCard, nameMember, notAdd)
-import Reactivegas.Page.Joining (arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
+import Reactivegas.Page.Joining (Opened, arrive, askerCard, copyRequest, groupOf, invitedCard, meetInviter, passRequest, readLink, remember, waitingCard)
 import Reactivegas.Page.Money (betweenCard, cashCard, collect, collectAnyway, fundCard, myAccount, notCollect)
 import Reactivegas.Page.Offers (addGood, quantityTyped, readOffer, noDraft, offerCard, removeGood, signOffer)
 import Reactivegas.Page.Orders (order, orderShown, tookIt)
 import Reactivegas.Page.Opinions as Opinions
 import Reactivegas.Page.Producers (endingSaid, listCard, producerCard, proposeCard, voteCard)
 import Reactivegas.Page.Days (arriving)
-import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, pay, purchaseCard, purchaseLine)
-import Reactivegas.Page.Requests (askCard, requestCard, requestLine)
+import Reactivegas.Page.Purchases (askVote, asksDays, hasScreen, newPurchase, partsFrom, pay, purchaseCard, purchaseLine)
+import Reactivegas.Page.Requests (askCard, latestOffer, requestCard, requestLine)
 import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Frame as Frame
@@ -63,16 +63,17 @@ import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inRequest, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, rename, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, speakAsChosen, start, stored, synced, told, working)
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf)
+import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, isAdmin, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf, wishKey)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
 import Reactivegas.Server as Server
-import Reactivegas.Talk (decoded, request, (>>>=))
+import Reactivegas.Talk (decoded, (>>>=))
+import Reactivegas.Tell (duration)
 import Reactivegas.Words (refused)
 
 -- | The page before it has read anything.
@@ -103,6 +104,8 @@ blank =
   , nameless: false
 
   , knownAdmin: []
+  , seenAdmin: []
+  , putAway: []
   , asked: Nothing
   , shown: Nothing
   , overdrawn: Nothing
@@ -117,6 +120,8 @@ blank =
   , choosing: false
   , copied: Nothing
   , busy: false
+  , linking: false
+  , unopened: false
   , task: 0
   , reading: false
   , opening: Nothing
@@ -155,6 +160,9 @@ handleAction action = do
   act action *> matchCaption *> meetInviter *> Alerts.keepTelling
   -- what was open can be gone: a purchase is paid, somebody is let in
   H.modify_ standing
+  case action of
+    Notice _ -> outdated before
+    _ -> pure unit
   attend
   showing case action of
     CloseGroup -> Browser.Backward
@@ -174,6 +182,16 @@ handleAction action = do
     Notice _ -> false
     _ -> true
 
+-- | News of what others did can close what was open, and what the page had
+-- | answered there is then of another time. And once the server is heard again
+-- | it is no longer said that it does not answer.
+outdated :: forall o m. State -> Handler o m
+outdated before = do
+  st <- H.get
+  when (st.thing /= before.thing) (H.modify_ _ { said = Nothing })
+  when (st.heard > before.heard && Array.any (\x -> (st.trouble <*> Just st.words) == Just x) [ st.words.refusals.noAnswer, st.words.refusals.nothingRecorded ])
+    (H.modify_ _ { trouble = Nothing })
+
 -- | The file named beside the file choice is the one the browser holds: the
 -- | input is replaced, or keeps its file, as the page changes around it.
 matchCaption :: forall o m. MonadAff m => Handler o m
@@ -192,7 +210,10 @@ act = case _ of
       -- reading a link takes it out of the address
       asked <- liftEffect Browser.helpAsked
       H.modify_ _ { help = if asked == "" then Nothing else Just asked }
-      opened <- liftEffect readLink
+      speakAsChosen
+      opened <- openLink
+      -- before the page writes its own address over it
+      when opened.unheard (liftEffect Browser.stays)
       remember opened
       start
       -- the answers for a new group may be from before the page was closed
@@ -209,9 +230,14 @@ act = case _ of
   Type key value -> do
     Settings.begin key
     H.modify_ \s -> s { inputs = Object.insert key value s.inputs }
+    -- a purchase from a producer goes by their latest offer, unless another is
+    -- chosen: without one everybody would work out an amount alone
+    when (key == "purchase-producer") $ H.modify_ \s -> s
+      { inputs = Object.insert "purchase-offer" (fromMaybe "" (s.loaded >>= \l -> latestOffer l.view value)) s.inputs }
     -- a page that shows nothing of a new group has read nothing of it either
     when (ofNewGroup key) keepWritten
     when (Settings.asksTime key) (Settings.askElectionTime key)
+  PartsFrom p -> partsFrom p
   Fill written -> H.modify_ \s -> s { inputs = Array.foldl (\kept (Tuple key value) -> Object.insert key value kept) s.inputs written }
   FileChosen -> pure unit
   Notice thorough -> notice thorough
@@ -244,6 +270,10 @@ act = case _ of
     H.modify_ _ { help = Nothing }
     goTo part []
     readForAi
+  Begin part thing written -> do
+    H.modify_ _ { help = Nothing }
+    goTo part thing
+    for_ written \(Tuple key value) -> act (Type key value)
   CreateIdentity -> createIdentity
   OnlyHere -> clearPasswords *> settled
   StartStep to -> forgetPasswords *> Settings.startStep to
@@ -252,11 +282,21 @@ act = case _ of
   OpenLink -> do
     written <- String.trim <$> input "invitation-link"
     let part = maybe "" (\at -> String.drop at written) (String.indexOf (String.Pattern "#") written)
-    if isNothing (Invitation.read part) || Browser.webOrigin written == "" then complain _.invite.notWhole
+    if (isNothing (Invitation.read part) && not (Invitation.isShort part)) || Browser.webOrigin written == "" then complain _.invite.notWhole
     else liftEffect (Browser.follow written)
+  TryLink -> liftEffect Browser.openAgain
+  LeaveLink -> H.modify_ _ { unopened = false }
+  PutAway away group -> do
+    H.modify_ \s -> s { putAway = (if away then flip Array.snoc group else identity) (Array.delete group s.putAway) }
+    H.gets _.putAway >>= keep "put-away" <<< encodeJson
+    when away (closeGroup *> H.modify_ _ { noted = Just { refused: false, what: _.done.putAway } })
   KnowAdmin here -> do
     H.modify_ \s -> s { knownAdmin = Array.snoc s.knownAdmin here }
     H.gets _.knownAdmin >>= keep "admin-told" <<< encodeJson
+  KnowNoAdmin here -> do
+    H.modify_ \s -> s { knownAdmin = Array.delete here s.knownAdmin, seenAdmin = Array.delete here s.seenAdmin }
+    H.gets _.knownAdmin >>= keep "admin-told" <<< encodeJson
+    H.gets _.seenAdmin >>= keep "admin-seen" <<< encodeJson
   CopyRequest asked -> copyRequest asked
   ThenTell producer first -> do
     act first
@@ -436,9 +476,11 @@ linked = do
   if st.busy && not st.reading then liftAff (delay (Milliseconds 50.0)) *> linked
   else if link.here || isJust st.owner then liftEffect Browser.openAgain
   else do
-    liftEffect Browser.opening
     asked <- liftEffect Browser.helpAsked
-    opened <- liftEffect readLink
+    opened <- openLink
+    -- only now: what was going on when the link was tapped may end while the
+    -- server is asked, and would put its own address over the link
+    liftEffect Browser.opening
     if asked /= "" then openHelp asked
     else do
       H.modify_ _ { help = Nothing }
@@ -451,6 +493,16 @@ linked = do
           refresh
           look
         arrive opened
+
+-- | What a short link says is asked of the server: until it answers, the page
+-- | says that the link is being opened.
+openLink :: forall o m. MonadAff m => H.HalogenM State Action () o m Opened
+openLink = do
+  short <- liftEffect Invitation.shortHere
+  H.modify_ _ { linking = short, unopened = false }
+  opened <- liftAff readLink
+  H.modify_ _ { linking = false }
+  pure opened
 
 -- | What was said or refused before going there is said there.
 telling :: forall o m. State -> Handler o m -> Handler o m
@@ -817,7 +869,8 @@ render :: forall m. State -> Html m
 render st = Frame.frame
   { marks: (if st.lean then [ "lean" ] else []) <> (if helped then [ "helping" ] else [])
   , back:
-      if helped then Just { label: w.help.close, kind: "", press: CloseHelp }
+      if atLink then Nothing
+      else if helped then Just { label: w.help.close, kind: "", press: CloseHelp }
       else if inside then Just { label: outside, kind: "", press: Outward }
       else if besides st && here.part == Group then Just { label: w.groups.title, kind: "to-groups", press: CloseGroup }
       else Nothing
@@ -831,7 +884,7 @@ render st = Frame.frame
           ]
       else HH.h1_ [ HH.text "Reactivegas" ]
   , corner:
-      if helped then [ language st ]
+      if helped || atLink then [ language st ]
       else
         [ if paged st then balance else if unparted st then language st else HH.text ""
         , if isJust st.owner then HH.text ""
@@ -845,7 +898,7 @@ render st = Frame.frame
         ]
   , said: answers st
   -- the parts stay beside the help too, and lead out of it
-  , menu: if unparted st then Nothing else Just (menu st (if helped then Nothing else Just here.part))
+  , menu: if unparted st || atLink then Nothing else Just (menu st (if helped then Nothing else Just here.part))
   , screens:
       -- whatever is on show, this page can do nothing more with it
       [ { shown: st.aged
@@ -856,9 +909,18 @@ render st = Frame.frame
                   [ card w.aged.title [ note w.aged.why, row [ strong st OpenNewest w.aged.open ], note w.aged.slow ] ]
               ]
         }
-      , { shown: helped, rows: maybe [] (\at -> [ helpPage st at ]) st.help }
+      , { shown: atLink
+        , rows:
+            if st.linking then [ card w.invite.openingTitle [ note w.invite.opening ] ]
+            else if st.unopened then
+              [ HH.div [ HP.attr (HH.AttrName "role") "alert" ]
+                  [ card w.invite.unheardTitle [ note w.invite.unheard, row [ strong st TryLink w.invite.tryAgain, button st LeaveLink w.invite.leaveLink ] ] ]
+              ]
+            else []
+        }
+      , { shown: helped && not atLink, rows: maybe [] (\at -> [ helpPage st at ]) st.help }
       -- it stays as it was under the help, with what was written in it
-      , { shown: not helped
+      , { shown: not helped && not atLink
         , rows: case st.group of
             Just g | paged st -> [ slot (twiceNote st), slot (groupView st g) ]
             _ -> [ slot (if unparted st then [] else twiceNote st), homePage st ]
@@ -866,6 +928,7 @@ render st = Frame.frame
       ]
   }
   where
+  atLink = st.linking || st.unopened
   w = st.words
   -- the page of the help about what is in view
   inViewHelp
@@ -955,7 +1018,7 @@ homePage st = HH.div_ (map drawn (if unparted st then [ Group ] else [ Group, Yo
   -- and who opened the request of somebody else is not invited by it
   asker = askerCard st { members: [], namesakes: const [], admin: false }
   memberAlready = if isJust st.group then [ note w.moved.memberAlready ] else []
-  already = line [ "already" ] (if invited then w.invite.member else w.join.already) "" ""
+  already = line [ "already" ] (if invited then w.invite.member else w.join.already) w.join.alreadyWhy ""
   fromFile = line [ "file" ] w.moved.startTitle "" ""
 
   listed' =
@@ -1093,32 +1156,37 @@ groupView st g = case st.untaken, st.loaded of
 
 outsideCard :: forall m. State -> Entry -> Html m
 outsideCard st entry =
-  if Home.unsent entry then card w.account.outside
+  if Home.unsent entry then card w.groups.notSentTitle
     [ note w.groups.notSent
     , row [ strong st AskToJoin w.groups.sendAgain ]
     ]
   else case entry.pending >>= _.request of
     Just asked -> waitingCard st entry asked
     Nothing -> card w.account.outside
-      ( [ note if passed then w.invite.waitingHow else w.groups.notAdded ]
-          <> maybe [] (\t -> [ note (w.lost.before (Past.onDay w.code t)) ]) st.readBefore
+      ( [ note if passed then w.invite.waitingHow else if copied then w.invite.pasteToAny else if isJust st.readBefore then w.groups.noMore else w.groups.notAdded ]
           <> heldHere st
-          <> (if passed then [ note w.groups.yourIdentifier ] else [])
+          <> (if passed || copied then [ note w.groups.yourIdentifier ] else [])
           <>
             [ HH.code_ [ HH.text entry.identity ]
             -- who founded it has no request to send
-            , slot if entry.identity == entry.group then [] else [ row [ button st AskAgain if passed then w.invite.sendAgain else w.groups.askAgain ] ]
+            , slot if entry.identity == entry.group then [] else [ row [ button st AskAgain if passed then w.invite.sendAgain else if copied then w.invite.copyAgain else w.groups.askAgain ] ]
             , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
             , row
                 [ button st (Copy _.done.identifierCopied entry.identity) w.group.copyIdentifier
                 , button st Refresh w.group.readAgain
                 ]
+            , slot if passed || copied then [] else [ row [ button st (PutAway (not away) entry.group) (if away then w.groups.putBack else w.groups.putAway) ] ]
+            -- seldom so, and said apart: whoever was removed has nothing to look for
+            , slot (maybe [] (\t -> [ folded w.groups.notRemoved [ note (w.lost.before (Past.onDay w.code t)) ] ]) st.readBefore)
             ]
       )
   where
   w = st.words
-  -- who was out and has sent the request is told to send nothing
+  -- who was out and has sent the request is told to send nothing, and who has
+  -- it copied, to paste it
   passed = (st.joining >>= _.passed) == Just true
+  copied = (st.joining >>= _.copied) == Just true
+  away = Array.elem entry.group st.putAway
 
 askToJoinCard :: forall m. State -> Html m
 askToJoinCard st = card w.groups.askTitle $
@@ -1185,7 +1253,9 @@ groupsList st = HH.section [ cls "bare" ]
   where
   w = st.words
   -- a group once, as the identity taken for it
-  mine = Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
+  mine = Array.filter onList $ Array.mapMaybe (\group -> Home.entryOf st.server group st.home) (Array.nub (map _.group (Home.here st.server st.home)))
+  -- one taken off the list is there again as soon as one is a member again
+  onList e = not (Array.elem e.group st.putAway) || Object.lookup e.identity st.standings == Just Member || st.group == Just e.group
   elsewhere = Array.nubBy (comparing _.group)
     (Array.filter (\e -> e.server /= st.server && not (Array.any (\m -> m.group == e.group) mine)) st.home.entries)
   -- an address that is none of the web's opens nothing, and is no link
@@ -1311,9 +1381,18 @@ attend = do
       opened = now <#> \n -> case st.talk.opened of
         Just o | o.key == n.key && st.talk.group == Just group -> o
         _ -> { key: n.key, from: had n.key }
-      after = maybe read (\n -> Object.insert n.key (max n.there (had n.key)) read) now
+      found = case st.help, st.loaded, st.thing of
+        Nothing, Just l, [ "purchase", name ] | Object.member name l.view.wished -> Object.insert (wishKey name (boughtTime l.view name)) 1 read
+        _, _, _ -> read
+      after = maybe found (\n -> Object.insert n.key (max n.there (had n.key)) found) now
     H.modify_ _ { talk = { group: Just group, read: after, opened } }
     when (after /= read) (keep kept (encodeJson after))
+    -- who asked is in: there is nobody to add any more, also if they leave
+    -- again. One who left may still look a member here for a moment: only who was
+    -- seen out, and then in, has been added
+    for_ st.loaded \l -> for_ st.adding \a ->
+      if not (Array.elem a.identity l.view.members) then H.modify_ _ { adding = Just a { out = true } }
+      else when (st.thing /= [ "asker" ] && a.out) (H.modify_ _ { adding = Nothing, asked = Nothing })
 
 -- | What is open can be gone: then one is back where it was opened from. A
 -- | purchase that is over is shown as it ended.
@@ -1356,6 +1435,7 @@ stands st l thing = thing == [] || case st.part of
   Money -> case thing of
     [ "cash" ] -> admin
     [ "between" ] -> admin
+    [ "held" ] -> admin
     _ -> Array.elem thing [ [ "fund" ], [ "moves" ] ]
   Group -> case thing of
     [ "asker" ] -> isJust st.asked && isJust st.adding && isNothing v.movedTo
@@ -1418,6 +1498,7 @@ groupPage kept reader l =
         -- who has just come in is told first where they are
         <> (if st.part == Purchases && not l.own && May.greeted v me then [ Tuple "welcome" welcomeCard ] else [])
         <> (if admin && not l.own && me /= l.group && not (Array.elem adminHere st.knownAdmin) then [ Tuple "newAdmin" newAdminCard ] else [])
+        <> (if not admin && Array.elem me v.members && Array.elem adminHere (st.knownAdmin <> st.seenAdmin) then [ Tuple "noMoreAdmin" noMoreAdminCard ] else [])
         <> (if v.money.stalled then [ Tuple "stalled" stalled ] else [])
         <> (if askedByName then [ Tuple "called" (HH.div [ cls "needs" ] [ calledCard ]) ] else [])
   , HK.div_ $ map (\p -> Tuple (Part.key p) (Frame.pane { key: Part.key p, shown: p == st.part, pick: if st.thing == [] then Just w.parts.pick else Nothing } (inPart p)))
@@ -1518,10 +1599,11 @@ groupPage kept reader l =
                 ( (if admin then [ line [ "cash" ] w.cash.title "" "", line [ "between" ] w.between.title "" "" ] else [])
                     <> (if waits Money then [] else [ fund "" ])
                     <> [ line [ "moves" ] w.past.title "" "" ]
+                    <> (if admin then [ line [ "held" ] w.past.heldTitle "" "" ] else [])
                 )
             ]
         ]
-          <> (if admin then [ alone [ "cash" ] (cashCard c), alone [ "between" ] (betweenCard c) ] else [])
+          <> (if admin then [ alone [ "cash" ] (cashCard c), alone [ "between" ] (betweenCard c), alone [ "held" ] (movedRows c _.cash reader Past.heldMovements) ] else [])
           <> [ alone [ "fund" ] (fundCard c), alone [ "moves" ] (movedRows c _.own reader Past.movements) ]
     Group ->
       let
@@ -1531,16 +1613,16 @@ groupPage kept reader l =
       in
         [ list "group" $
             needing
-              ( (if Array.null asker then [] else [ line [ "asker" ] w.adding.who w.why.asks "" ])
+              ( (if Array.null asker || maybe false (\a -> Array.elem a.identity v.members) st.adding then [] else [ line [ "asker" ] w.adding.who w.why.asks "" ])
                   <> (if absent then [ line [ "absent" ] w.account.presentTitle "" "" ] else [])
                   <> (if deciding then [ proposals (w.parts.waiting (Parts.deciding v me)) ] else [])
               )
               <>
                 [ lines st
                     ( [ line [ "members" ] w.members.title "" (show (Array.length v.members)) ]
-                        <> (if deciding then [] else [ proposals "" ])
+                        <> (if deciding then [] else [ proposals (if Array.any _.othersDecide v.proposals then w.proposals.oneAboutYou else "") ])
                         <> (if Array.null v.notCounted then [] else [ line [ "notCounted" ] w.unproven.title "" (show (l.older.notCounted + Array.length v.notCounted)) ])
-                        <> [ line [ "said" ] w.supply.saidGroup "" (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
+                        <> [ line [ "said" ] w.supply.saidGroup w.supply.saidGroupWhy (show (Array.length (Array.filter (\s -> s.about.t == "group") v.supply.statements))) ]
                         <> [ line [ "rules" ] w.rules.title "" "", line [ "group" ] w.group.title "" "", line [ "copy" ] w.kept.cardTitle "" "" ]
                     )
                 ]
@@ -1564,7 +1646,7 @@ groupPage kept reader l =
                           (if me == "" then [] else [ line [ "reach" ] w.reach.title "" (if Array.null (contactsOf v me) then "" else show (Array.length (contactsOf v me))) ])
                         <>
                           aboutOneself st
-                        <> [ line [ "leave" ] w.group.leaveTitle "" "" ]
+                        <> [ line [ "leave" ] w.group.leaveTitle w.group.leaveWhy "" ]
                     )
                 ]
         ]
@@ -1741,7 +1823,12 @@ groupPage kept reader l =
   adminHere = l.group <> " " <> me
   newAdminCard = card w.newAdmin.became
     [ HH.p_ [ HH.text w.newAdmin.can ]
+    , note (w.settings.silentAfter (duration w v.rules.config.silence))
     , row [ button st (KnowAdmin adminHere) w.newAdmin.understood ]
+    ]
+  noMoreAdminCard = card w.newAdmin.ended
+    [ HH.p_ [ HH.text w.newAdmin.stays ]
+    , row [ button st (KnowNoAdmin adminHere) w.newAdmin.understood ]
     ]
 
   absentCard = card w.account.presentTitle
@@ -1811,12 +1898,18 @@ groupPage kept reader l =
                 if going.account > 0.0 then w.group.leaving (w.amount going.account)
                 else w.group.leavingNothing
             ]
+              -- it is more than the account says now
+              <> (let back = going.account - at me v.money.accounts in if back > 0.0 then [ note (w.group.leavingBack (w.amount back)) ] else [])
               <> (if going.cash > 0.0 then [ note (w.group.leavingCash (w.amount going.cash)) ] else [])
               <> (if going.cash < 0.0 then [ note (w.group.leavingOwed (w.amount (negate going.cash))) ] else [])
               <> (if Array.null going.purchases then [] else [ note (w.group.leavingPurchases (String.joinWith ", " going.purchases)) ])
               <>
                 ( if Array.null going.pledged then []
-                  else [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged))) ]
+                  else
+                    [ note (w.group.leavingPledged (String.joinWith ", " (map (\pledge -> pledge.purchase <> " " <> w.amount pledge.amount) going.pledged)))
+                    , note (w.group.leavingPledgedHow (String.joinWith ", " (Array.nub (map name (buyersOf going.pledged)))))
+                    , row [ button st (GoTo Purchases) (Parts.heading w Purchases) ]
+                    ]
                 )
               <>
                 [ row
@@ -1824,9 +1917,11 @@ groupPage kept reader l =
                     , button st (Leaving Nothing) w.group.stay
                     ]
                 ]
-          Nothing -> [ row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
+          Nothing -> [ note w.group.leaveFirst, row [ danger st (Leaving (Just (departure v me))) w.group.leave ] ]
       )
       <> instead w [ May.leave v me ]
+
+  buyersOf pledged = Array.mapMaybe (\pledge -> _.referente <$> Array.find (\p -> p.purchase == pledge.purchase) v.money.purchases) pledged
 
   -- A moved group is downloaded from the card that says where it went
   download =

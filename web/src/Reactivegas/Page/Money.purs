@@ -15,6 +15,7 @@ import Prelude
 import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
+import Data.Foldable (sum)
 import Data.Int as Int
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Effect.Aff.Class (class MonadAff)
@@ -25,8 +26,8 @@ import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, movedRows, note, offered, row, slot, strong, typed, keyed)
+import Reactivegas.Model (aside, at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
+import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, listed, movedRows, note, offered, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -37,6 +38,7 @@ import Reactivegas.Words (Words)
 myAccount :: forall m. Card -> Html m
 myAccount c = card w.account.title $
   [ HH.p [ cls "big" ] [ HH.text (w.amount (at reader v.money.accounts)) ]
+  , if aside v reader > 0.0 then note (w.account.setAside (w.amount (aside v reader))) else HH.text ""
   , if isAdmin v reader then note (inHand w (at reader v.money.cashBoxes)) else HH.text ""
   , if me /= "" && Array.null v.presentAdmins && not (isAdmin v me) then note w.account.chooseAdmin
     else HH.text ""
@@ -59,13 +61,21 @@ inHand w held =
   if held < 0.0 then w.account.youOwed (w.amount (negate held))
   else w.account.youHold (w.amount held)
 
--- On an empty account with nothing open, or the purchase says it
+-- On an empty account with nothing open, or the purchase says it; and to who has
+-- some already, how to add to it or have it back
 howMoneyGetsThere :: forall m. Card -> Array (Html m)
-howMoneyGetsThere { me, admin, view: v, words: w }
+howMoneyGetsThere c@{ me, admin, view: v, words: w }
+  | me /= "" && not admin && at me v.money.accounts > 0.0 = Array.cons (explain w.account.moreOrBack) (recorders c)
   | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
-  | not admin = [ explain w.account.putMoney ]
+  | not admin = Array.cons (explain w.account.putMoney) (recorders c)
   | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
   | otherwise = [ note w.account.anotherRecords ]
+
+-- | Who can record it now: not who has been silent for too long.
+recorders :: forall m. Card -> Array (Html m)
+recorders c = case Array.filter (_ /= c.me) c.view.presentAdmins of
+  [] -> []
+  some -> [ note (c.words.account.recordedBy (listed c some)) ]
 
 -- | Where an admin records the cash that passes through their hands.
 cashCard :: forall m. Card -> Html m
@@ -95,6 +105,7 @@ cashCard c = card w.cash.title $
           )
       ]
     <> instead w [ May.deposit v me, May.giveBack v me ]
+    <> (if May.deposit v me == Offered then [ folded w.cash.mistaken [ note w.cash.putRight ] ] else [])
   where
   { st, me, name } = c
   v = c.view
@@ -106,6 +117,7 @@ betweenCard :: forall m. Card -> Html m
 betweenCard c = card w.between.title $
   [ explain w.between.what
   , HH.ul_ (map holding v.admins)
+  , slot (if Array.null others then [] else [ note w.between.gave ])
   ]
     <>
       if Array.null others then [ note w.between.onlyYou ]
@@ -134,7 +146,6 @@ betweenCard c = card w.between.title $
                   ]
             )
             st.overdrawn
-          <> [ note w.between.gave ]
   where
   { st, me, name, reader } = c
   v = c.view
@@ -209,7 +220,8 @@ fundCard c = card w.fund.title $
     [ explain w.fund.bySpending ]
       <> (if Array.null asked && Array.all short standing then now s else [])
       <> Array.concatMap
-        ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts (at' q.question) ]
+        ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts s (at' q.question) ]
+            <> stays s (at' q.question)
             <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
         )
         asked
@@ -219,7 +231,7 @@ fundCard c = card w.fund.title $
               rows = at' a.question
               may = May.fromFund v me (all rows)
             in
-              [ HH.p_ [ HH.text w.fund.saidYesSharing ], parts rows ]
+              [ HH.p_ [ HH.text w.fund.saidYesSharing ], parts s rows ]
                 <> offered may [ strong st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "paySharing", question: a.question }))) w.fund.shareOut ]
                 <> instead w [ may ]
         )
@@ -237,13 +249,21 @@ fundCard c = card w.fund.title $
     | Array.null s.parts = [ note w.fund.nothingToShare ]
     | otherwise =
         [ HH.p_ [ HH.text w.fund.sharedNow ]
-        , HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partOf (c.name r.member) (w.amount r.amount) (w.amount (spentBy s r.member))) ]) s.parts)
+        , parts s s.parts
         ]
+          <> stays s s.parts
           <>
             if admin then [ row [ button st (AskVote (Still.sharing s.parts) "share" sharingOut) w.fund.askSharing ] ]
             else [ note w.fund.adminsAsk ]
   spentBy s who = maybe 0.0 _.amount (Array.find (\r -> r.member == who) s.spent)
-  parts rows = HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partFor (c.name r.member) (w.amount r.amount)) ]) rows)
+  -- what each spent is said for as long as it is what the amounts come from
+  parts s rows = HH.ul_ $ rows <#> \r -> HH.li_
+    [ HH.text if rows == s.parts then w.fund.partOf (c.name r.member) (w.amount r.amount) (w.amount (spentBy s r.member)) else w.fund.partFor (c.name r.member) (w.amount r.amount) ]
+  stays s rows =
+    let
+      left = v.money.commonFund - sum (map _.amount rows)
+    in
+      if rows == s.parts && left > 0.0 then [ note (w.fund.stays (w.amount left)) ] else []
 
 -- said before the admins are asked; they may still be asked, for the
 -- donation that is on its way
@@ -282,14 +302,14 @@ collect from shown = do
         Just why -> complain why
         Nothing -> H.modify_ _ { overdrawn = Just { from, amount: v, held: shown } }
       else do
-        H.modify_ \s -> s { inputs = Object.delete "between-cash" s.inputs }
+        H.modify_ \s -> s { inputs = Object.delete "between-from" (Object.delete "between-cash" s.inputs) }
         signShown still (\w -> w.done.collected (w.amount v) (called (seenBy reader st.names) from)) (handedOver from v)
 
 collectAnyway :: forall o m. MonadAff m => Overdrawn -> Handler o m
 collectAnyway over = do
   reader <- inView <#> maybe "" _.identity
   names <- H.gets (seenBy reader <<< _.names)
-  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "between-cash" s.inputs }
+  H.modify_ \s -> s { overdrawn = Nothing, inputs = Object.delete "between-from" (Object.delete "between-cash" s.inputs) }
   signShown (Still.holds (called names) over.from over.held) (\w -> w.done.collected (w.amount over.amount) (called names over.from)) (handedOver over.from over.amount)
 
 -- | The cash that would have been recorded past what is held is not.

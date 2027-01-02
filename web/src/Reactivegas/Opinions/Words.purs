@@ -35,7 +35,7 @@ type Words =
   , why :: String
   , yes :: String
   , no :: String
-  , thought :: String
+  , thought :: Boolean -> String
   , yours :: String
   , unsay :: String
   , unsaid :: String
@@ -99,15 +99,15 @@ en =
   , why: "Why"
   , yes: "Say you would buy"
   , no: "Say you would rather not"
-  , thought: "You said what you think."
-  , yours: "What you said"
+  , thought: \yes -> if yes then "You said that you would buy from this producer." else "You said that you would not buy from this producer."
+  , yours: "Change or take back what you said"
   , unsay: "Take it back"
   , unsaid: "You took back what you had said."
   , opinions: "What members think"
   , isYes: "would buy"
   , isNo: "would rather not"
-  , youYes: "You would buy"
-  , youNo: "You would rather not"
+  , youYes: "You: would buy"
+  , youNo: "You: would rather not"
   , before: "before the last change"
   , change: "Propose a change"
   , changeWhy: "Change what is no longer right, the name too. The admins vote on it. Leave a line empty to take it away."
@@ -161,15 +161,15 @@ it =
   , why: "Perché"
   , yes: "Di' che compreresti"
   , no: "Di' che preferiresti di no"
-  , thought: "Hai detto cosa ne pensi."
-  , yours: "Cosa hai detto"
+  , thought: \yes -> if yes then "Hai detto che compreresti da questo produttore." else "Hai detto che non compreresti da questo produttore."
+  , yours: "Cambia o ritira quello che hai detto"
   , unsay: "Ritira quello che hai detto"
   , unsaid: "Hai ritirato quello che avevi detto."
   , opinions: "Cosa ne pensano i membri"
   , isYes: "comprerebbe"
   , isNo: "preferirebbe di no"
-  , youYes: "Compreresti"
-  , youNo: "Preferiresti di no"
+  , youYes: "Tu: compreresti"
+  , youNo: "Tu: preferiresti di no"
   , before: "prima dell'ultima modifica"
   , change: "Proponi una modifica"
   , changeWhy: "Cambia quello che non è più giusto, anche il nome. Votano i responsabili. Lascia vuota una riga per toglierla."

@@ -16,8 +16,8 @@ async (page, people, T) => {
   const shows = (w, title, text) => card(w, title).getByText(text).first().waitFor({ timeout: 3000 });
   const id = (w) => w.id.slice(0, 10);
   const propose = async (w, who, what) => {
-    const row = card(w, T.members.title).locator("details").filter({ hasText: who.id });
-    if ((await row.getAttribute("open")) === null) await row.locator("summary").click();
+    const row = card(w, T.members.title).locator("details:has(> summary .who)").filter({ hasText: who.id });
+    if ((await row.getAttribute("open")) === null) await row.locator("> summary").click();
     await row.getByRole("button", { name: what, exact: true }).click();
     await idle(w);
   };

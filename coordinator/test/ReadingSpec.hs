@@ -278,6 +278,11 @@ spec = describe "a group read by its members" $ do
             refused = signs anna (RefusePledge (idOf bruno) "oats") oats
         fmap pledgesChanged (changed bruno refused) `shouldBe` Right [PledgeChange "oats" (idOf anna) 5 0 True]
         fmap pledgesChanged (changed anna refused) `shouldBe` Right []
+        -- what they sign elsewhere does not hide it, a new pledge there does
+        let elsewhere = signs bruno (MakePledge (idOf bruno) "rice" 1) (signs anna (OpenPurchase "rice") refused)
+        fmap pledgesChanged (changed bruno elsewhere) `shouldBe` Right [PledgeChange "oats" (idOf anna) 5 0 True]
+        fmap pledgesChanged (changed bruno (signs bruno (MakePledge (idOf bruno) "oats" 4) elsewhere)) `shouldBe` Right []
+        fmap pledgesChanged (changed bruno (signs anna (FailPurchase "oats") elsewhere)) `shouldBe` Right []
         -- who left meanwhile and came back is told of nothing older: that
         -- money went to the common fund
         let gone = signs anna (RefusePledge (idOf bruno) "oats") (put bruno Leave oats)
@@ -368,6 +373,13 @@ spec = describe "a group read by its members" $ do
         fmap chosen (changed bruno (signs bruno (OpenPurchase "rice") chose))
             `shouldBe` Right []
 
+    it "tells who the admins made an admin, also the one whose approval did it" $ do
+        let proposed = put anna (Propose (Grant (idOf bruno))) (put anna (Add (idOf carla)) (with [carla] together))
+            made = put anna (Approve (end proposed)) proposed
+        fmap chosen (changed carla proposed) `shouldBe` Right []
+        for_ [anna, bruno, carla] $ \p -> fmap chosen (changed p made) `shouldBe` Right [idOf bruno]
+        fmap chosen (changed anna (put anna Present made)) `shouldBe` Right []
+
     it "says that a proposal was withdrawn only where its proposer signed that" $ do
         let why who = fmap (map goneWhy . stopped) . changed who
             ada = idOf anna
@@ -405,6 +417,17 @@ spec = describe "a group read by its members" $ do
             both = signs bruno (CastBallot "q" Assent) (signs anna (CastBallot "q" Assent) asked)
         fmap (Map.lookup "oil" . votedWithout) (changed anna alone) `shouldBe` Right (Just [idOf bruno])
         fmap (Map.lookup "oil" . votedWithout) (changed anna both) `shouldBe` Right Nothing
+
+    it "tells who took a vote back, until another is asked" $ do
+        let two = put anna (Approve (end proposed)) proposed
+            proposed = put anna (Propose (Grant (idOf bruno))) pledged
+            asked = signs anna (AskBound "q" (ClosePermission "oil")) two
+            back = signs anna (RenounceQuestion "q") asked
+            again = signs anna (AskBound "q2" (ClosePermission "oil")) back
+            taken = fmap (Map.lookup "oil" . takenBack) . changed bruno
+        taken asked `shouldBe` Right Nothing
+        taken back `shouldBe` Right (Just (idOf anna))
+        taken again `shouldBe` Right Nothing
 
     it "still tells it when the vote passed with time and somebody acted since" $ do
         let two = put anna (Approve (end proposed)) proposed

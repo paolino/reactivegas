@@ -84,6 +84,15 @@ async (page, people, T) => {
     await said(anna, T.invite.sent);
   });
   const invitation = await passed(anna);
+  // A server that keeps what links say gives a short one; an older one answers
+  // nothing of the kind, and the link goes as it is
+  const keeps = await anna.p.evaluate(async () => {
+    const answer = await fetch("links/" + "0".repeat(64));
+    return (await answer.text()).includes("noLink");
+  });
+  const isShort = (at) => /#[1-9A-HJ-NP-Za-km-z]{16}$/.test(at);
+  await must("an invitation is not as long as it should be", async () =>
+    check(isShort(invitation) === keeps && (keeps || /by=Anna/.test(invitation)), "it is " + invitation.slice(0, 90)));
 
   // Without a share menu the link is copied, and without both it is shown
   await must("without a share menu the link is not copied and said so", async () => {
@@ -107,6 +116,43 @@ async (page, people, T) => {
   await bruno.p.goto("about:blank");
   await bruno.p.goto(invitation);
   const invited = card(bruno, T.invite.invitedTo("Borgo"));
+  await invited.waitFor();
+  await must("a short link whose server does not answer is said to be cut, or is lost", async () => {
+    if (!keeps) return;
+    await bruno.p.context().route("**/links/*", (route) => route.abort());
+    await tap(bruno, invitation);
+    await bruno.p.getByRole("alert").getByText(T.invite.unheard).waitFor(short);
+    check((await bruno.p.evaluate(() => location.href)).split("#")[1] === invitation.split("#")[1], "the address is another");
+    await bruno.p.context().unroute("**/links/*");
+    // the request stopped above is what the browser complains of
+    for (let i = problems.length; i--; ) if (/^bruno: .*(ERR_FAILED|NetworkError|Load failed)/.test(problems[i])) problems.splice(i, 1);
+    // the page closed and opened again tries by itself, and so does its button
+    await bruno.p.context().route("**/links/*", (route) => route.abort());
+    await bruno.p.reload();
+    const again = bruno.p.getByRole("button", { name: T.invite.tryAgain, exact: true });
+    await again.waitFor();
+    check((await bruno.p.evaluate(() => location.href)).split("#")[1] === invitation.split("#")[1], "the address is another once the page is opened again");
+    await bruno.p.context().unroute("**/links/*");
+    for (let i = problems.length; i--; ) if (/^bruno: .*(ERR_FAILED|NetworkError|Load failed)/.test(problems[i])) problems.splice(i, 1);
+    await again.click();
+    await invited.waitFor();
+  });
+  await must("on a line that loses two questions out of three a short link does not open", async () => {
+    if (!keeps) return;
+    let lost = 0;
+    let seen;
+    const shown = new Promise((go) => (seen = go));
+    await bruno.p.context().route("**/links/*", (route) => (lost++ < 2 ? route.abort() : shown.then(() => route.continue())));
+    await bruno.p.goto("about:blank");
+    await bruno.p.goto(invitation, { waitUntil: "commit" });
+    // while it is asked for, that is what the page says
+    await bruno.p.getByRole("heading", { name: T.invite.openingTitle, exact: true }).waitFor();
+    seen();
+    await invited.waitFor();
+    check(lost === 3, "it was asked " + lost + " times");
+    await bruno.p.context().unroute("**/links/*");
+    for (let i = problems.length; i--; ) if (/^bruno: .*(ERR_FAILED|NetworkError|Load failed)/.test(problems[i])) problems.splice(i, 1);
+  });
   await must("an invitation does not name the group and who invites", async () => {
     await invited.getByText(T.invite.invitedBy("Anna")).waitFor(short);
     await invited.getByText(T.invite.unproven).waitFor(short);
@@ -121,6 +167,7 @@ async (page, people, T) => {
   await invited.getByRole("button", { name: T.invite.askOne("Anna"), exact: true }).click();
   await idle(bruno);
   const request = await passed(bruno);
+  await must("a request is not as long as it should be", async () => check(isShort(request) === keeps, "it is of " + request.length + " letters"));
   const waiting = card(bruno, T.invite.waitingFor("Anna"));
   await must("who asked is not told what happens now", async () => {
     await waiting.getByText(T.invite.waitingFrom("Anna")).waitFor(short);
@@ -170,12 +217,35 @@ async (page, people, T) => {
     check((await passed(carla)) === request, "another link was sent on");
   });
 
+  // What they wrote can be pasted too, with the words around it
+  await must("a link pasted where one adds somebody is not read", async () => {
+    await go(anna, T.parts.group);
+    const paste = async (text) => {
+      await anna.p.locator("input[name=add]").fill(text);
+      await press(anna, T.members.title, T.members.add);
+    };
+    if (!(await anna.p.locator("input[name=add]").isVisible())) await card(anna, T.members.title).locator("summary").getByText(T.invite.byHandAdd).click(short);
+    await paste("Ciao, ecco: " + invitation + ".");
+    await anna.p.getByRole("alert").getByText(T.invite.notARequest).waitFor(short);
+    await paste("Ciao, ecco: " + request + ".");
+    await card(anna, T.adding.who).getByText(T.invite.claims("Bruno")).waitFor(short);
+    await press(anna, T.adding.who, T.adding.notNow);
+  });
+
   // Anna taps the request in the page she has open: it goes to the group part
   // and shows who asks, and adds nobody yet
-  await go(anna, T.parts.purchases);
-  const members = card(anna, T.members.title).locator("details").filter({ has: anna.p.locator(".who") });
+  const members = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ has: anna.p.locator(".who") });
   await must("the request tapped by an admin does not show who asks", async () => {
+    // what was pressed just before ends while the server is asked what the link
+    // stands for, and does not take its place
+    const slow = (ms) => async (route) => { await new Promise((on) => setTimeout(on, ms)); await route.continue().catch(() => {}); };
+    await anna.p.route((url) => !url.pathname.includes("/links/"), slow(700));
+    await anna.p.route("**/links/*", slow(2000));
+    await go(anna, T.parts.purchases);
     await tap(anna, request);
+    await anna.p.waitForTimeout(2100);
+    await idle(anna);
+    await anna.p.unrouteAll({ behavior: "wait" });
     const asks = card(anna, T.adding.who);
     await asks.getByText(T.invite.claims("Bruno")).waitFor(short);
     check((await asks.locator("code").innerText(short)).startsWith(brunoId), "not the identifier of who asks");
@@ -205,7 +275,7 @@ async (page, people, T) => {
     await bruno.p.getByRole("heading", { level: 1, name: "Borgo", exact: true }).waitFor(short);
     check((await bruno.p.getByText(T.invite.sent, { exact: true }).count()) === 0, "it still says that the request was sent");
   });
-  const rows = (w) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who") });
+  const rows = (w) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator(".who") });
   await must("who joined does not read the inviter's name", async () => {
     await go(bruno, T.parts.group);
     // by the name alone: a row also has an identifier, which can spell anything
@@ -214,16 +284,15 @@ async (page, people, T) => {
     check(read.filter((n) => n.trim() === "Anna").length === 1, "the members are called " + read.join(", "));
   });
 
-  // The name he asked with is offered to be said on whichever part he opens,
-  // also after the page is loaded again
-  const offered = card(bruno, T.called.title).locator("input[name=own-name]");
-  await must("who joined is not offered to say the name they asked with", async () => {
-    for (const part of [T.parts.group, T.parts.purchases]) {
-      await go(bruno, part);
-      check((await offered.inputValue(short)) === "Bruno", "it is written: " + (await offered.inputValue()));
+  // The name he asked with, and hers, which went with her invitation, are heard
+  // by the group: nobody is asked for them again
+  await must("the name given on the way in is not heard by the group", async () => {
+    for (const [w, name] of [[bruno, "Anna"], [anna, "Bruno"]]) {
+      await again(w);
+      await go(w, T.parts.group);
+      await rows(w).locator(".who", { hasText: new RegExp("^" + name + "$") }).first().waitFor(short);
+      check((await w.p.locator("input[name=own-name]:visible").count()) === 0, w.name + " is asked what they are called");
     }
-    await again(bruno);
-    check((await offered.inputValue(short)) === "Bruno", "loaded again, it is written: " + (await offered.inputValue()));
   });
 
   // Another comes by the same name: the admin is told of the first before
@@ -276,12 +345,12 @@ async (page, people, T) => {
   });
   await must("a name is kept for who is not a member", async () => {
     const nobody = "A".repeat(44);
-    await come(fran, invitation.replace(/from=[^&]*/, "from=" + nobody).replace("by=Anna", "by=Mallory"));
+    await come(fran, url + "/#group=" + link.split("#group=")[1].split("&")[0] + "&name=Borgo&by=Mallory&from=" + nobody + "&end=1");
     check(!(nobody in (await names(fran))), "nobody is called " + (await names(fran))[nobody]);
   });
   await must("who is a member already takes a name from an invitation", async () => {
-    await tap(carla, invitation);
-    check(!(anna.id in (await names(carla))), "Anna is now " + (await names(carla))[anna.id]);
+    await tap(carla, url + "/#group=" + link.split("#group=")[1].split("&")[0] + "&name=Borgo&by=Mallory&from=" + anna.id + "&end=1");
+    check((await names(carla))[anna.id] !== "Mallory", "Anna is now Mallory");
   });
 
   // Carla, in Borgo, chooses to be recognised by it in one group, and opens the

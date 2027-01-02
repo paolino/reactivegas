@@ -87,11 +87,11 @@ async (page, flood, people, T) => {
   await hana.p.goto(link);
   await again(hana);
   await askToJoin(hana);
-  await card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
+  await card(hana, T.groups.notSentTitle).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
   await hana.p.unroute("**/kel", cutting);
   forget("hana: ");
   const hanas = await ask(onPhone, link);
-  const sendIt = () => card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true });
+  const sendIt = () => card(hana, T.groups.notSentTitle).getByRole("button", { name: T.groups.sendAgain, exact: true });
   await must("with a request that waits, the one that never left is offered", async () => {
     await again(hana);
     check((await sendIt().count()) === 0, "offered to send it");
@@ -209,8 +209,8 @@ async (page, flood, people, T) => {
   });
   const mine = ivo.id.slice(0, 10);
   const remove = async (gone) => {
-    const line = card(anna, T.members.title).locator("details").filter({ hasText: gone });
-    if ((await line.getAttribute("open")) === null) await line.locator("summary").click();
+    const line = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: gone });
+    if ((await line.getAttribute("open")) === null) await line.locator("> summary").click();
     await line.getByRole("button", { name: T.members.remove, exact: true }).click();
     await idle(anna);
     const yes = card(anna, T.proposals.title).getByRole("button", { name: T.proposals.approve, exact: true });
@@ -297,6 +297,8 @@ async (page, flood, people, T) => {
   forget("lea's phone: ");
   forget("lea's tablet: ");
 
+  // their pages would ask for their places again by themselves, sooner or later
+  for (const w of [dora, gino, fabio, early]) await w.p.close();
   await flood(anna.id);
 
   // before being added: the page asks again by itself, and says what is so
@@ -306,9 +308,11 @@ async (page, flood, people, T) => {
     check((await erin.p.getByText(said).count()) === 0, "erin is told of keys replaced elsewhere");
 
   // added from the request, which holds the first key: the new one follows
+  // the page looks by itself too, and may say it before the button is pressed
+  const sent = said(carla, T.done.olderSent);
   await add(anna, carlas, T.adding.noIntroduction);
-  await press(carla, T.invite.waiting, T.group.readAgain);
-  await said(carla, T.done.olderSent);
+  await card(carla, T.invite.waiting).getByRole("button", { name: T.group.readAgain, exact: true }).click({ timeout: 3000 }).catch(() => {});
+  await sent;
   await card(carla, T.members.title).waitFor();
   await add(anna, erins, T.adding.noIntroduction);
   await admitted(erin);

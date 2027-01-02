@@ -10,6 +10,7 @@ module Reactivegas.Past
   , movements
   , rowsOf
   , fundMovements
+  , heldMovements
   , purchasesOver
   , onDay
   , atTime
@@ -20,6 +21,7 @@ import Prelude
 
 import Data.Array as Array
 import Data.Foldable (sum)
+import Data.Tuple (Tuple(..))
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Data.String (joinWith)
 import Foreign.Object (Object)
@@ -58,6 +60,8 @@ type Movement =
   -- | Whose pledges went to the common fund, being members no more
   , strangers :: Array String
   , lines :: Array Line
+  -- | The cash admins hold that it moved, each by who holds it
+  , cash :: Array Line
   }
 
 -- | A purchase that is not open any more; no reason when it was paid.
@@ -98,6 +102,8 @@ type Reading =
   , from :: String -> String
   -- | what somebody took in a purchase, one line for each thing
   , took :: Over -> String -> Array String
+  -- | whether this purchase is over, and was paid
+  , paid :: String -> Boolean
   }
 
 -- | How many show before the rest is folded away.
@@ -134,15 +140,14 @@ type Rest w i = { many :: Int, button :: String -> HH.HTML w i }
 
 -- | What moved one account, latest first.
 rowsOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
-rowsOf r account all = Array.reverse all >>= \m ->
+rowsOf r account all = Array.reverse (Array.mapWithIndex Tuple all) >>= \(Tuple i m) ->
   Array.filter (\l -> l.account == account) m.lines <#> \l ->
-    HH.li_
-      [ HH.span [ cls "what" ] [ HH.text (happened r m <> ofStrangers m l.account) ]
-      , HH.span [ cls "note" ] [ HH.text (dayImpl r.code m.time) ]
-      , HH.span [ cls "amount" ] [ HH.text ((if l.amount > 0.0 then "+" else "") <> r.amount l.amount) ]
-      , HH.span [ cls "note after" ] [ HH.text (r.words.after (r.amount l.after)) ]
-      ]
+    moving r m.time (happened r { paid = \p -> r.paid p && not (returned i m l.amount) } m l.amount <> ofStrangers m l.account) l
   where
+  -- whether what was pledged came back whole before the purchase was paid
+  returned i m amount = Array.any (_ > -0.005) $ Array.scanl (+) amount do
+    later <- Array.drop (i + 1) all
+    if later.purchase == m.purchase && later.what /= "restBack" then map _.amount (Array.filter (\l -> l.account == account) later.lines) else []
   -- the line of the common fund says whose pledges it took
   ofStrangers m line
     | line == "comune" && m.strangers == [ r.reader ] = r.words.strangerYou
@@ -150,15 +155,42 @@ rowsOf r account all = Array.reverse all >>= \m ->
         r.words.strangers (Array.length m.strangers > 1) (joinWith ", " (map r.them m.strangers))
     | otherwise = ""
 
-happened :: Reading -> Movement -> String
-happened r m = case m.what of
+-- | What moved the cash of the group that the reader holds, latest first.
+heldOf :: forall w i. Reading -> String -> Array Movement -> Array (HH.HTML w i)
+heldOf r holder all = Array.reverse all >>= \m ->
+  Array.filter (\l -> l.account == holder) m.cash <#> \l -> moving r m.time (why m l.amount) l
+  where
+  w = r.words
+  why m amount = case m.what of
+    "deposit" -> w.cashFrom (whose m)
+    "withdrawal" -> w.cashBackTo (whose m)
+    "cashDonation" -> w.cashGiven
+    "handed"
+      | amount > 0.0 -> w.cashFrom (r.them (fromMaybe "" m.who))
+      | otherwise -> w.cashHandedTo (r.them (fromMaybe "" m.by))
+    "restBack" -> w.cashPaid (fromMaybe "" m.purchase)
+    _ -> w.cashOfNotAdminYou
+  whose m = joinWith ", " (map (r.them <<< _.account) m.lines)
+
+-- | One row: what happened, when, how much, and what was left.
+moving :: forall w i. Reading -> Number -> String -> Line -> HH.HTML w i
+moving r time what l = HH.li_
+  [ HH.span [ cls "what" ] [ HH.text what ]
+  , HH.span [ cls "note" ] [ HH.text (dayImpl r.code time) ]
+  , HH.span [ cls "amount" ] [ HH.text ((if l.amount > 0.0 then "+" else "") <> r.amount l.amount) ]
+  , HH.span [ cls "note after" ] [ HH.text (r.words.after (r.amount l.after)) ]
+  ]
+
+-- | What happened, for the account whose amount is given.
+happened :: Reading -> Movement -> Number -> String
+happened r m amount = case m.what of
   "deposit" -> w.deposit by
   "withdrawal" -> w.withdrawal by
   "donation" -> w.donation by
   "cashDonation" -> w.cashDonation by
   "share" -> w.shared by
-  "pledge" -> w.pledge purchase
-  "pledgeChanged" -> w.changed purchase by
+  "pledge" -> (if r.paid purchase then w.pledgePaid else w.pledge) purchase
+  "pledgeChanged" -> (if amount > 0.0 then w.changedLess else w.changed) purchase by
   "pledgeRefused" -> w.refused purchase by
   "restBack" -> w.restBack purchase
   "cancelled" -> case m.why of
@@ -186,6 +218,12 @@ happened r m = case m.what of
 movements :: forall w i. Reading -> Rest w i -> String -> Array Movement -> HH.HTML w i
 movements r rest reader all = card r.words.title case rowsOf r reader all of
   [] -> [ note r.words.nothing ]
+  rows -> long r rest rows
+
+-- | The card of the cash an admin holds.
+heldMovements :: forall w i. Reading -> Rest w i -> String -> Array Movement -> HH.HTML w i
+heldMovements r rest holder all = card r.words.heldTitle case heldOf r holder all of
+  [] -> [ note r.words.heldNothing ]
   rows -> long r rest rows
 
 -- | What moved the common fund, folded: for its card.

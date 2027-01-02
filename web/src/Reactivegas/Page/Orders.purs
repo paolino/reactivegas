@@ -3,13 +3,16 @@
 module Reactivegas.Page.Orders
   ( about
   , against
+  , notReached
   , beforeAccepting
   , beforePaying
   , changedSince
+  , goneSaid
   , order
   , orderShown
   , orders
   , takeOut
+  , takenAway
   , tookIt
   , yourOrder
   ) where
@@ -28,19 +31,20 @@ import Data.Foldable (for_, sum, traverse_)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
-import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, seenBy, uneven, mostPaid)
+import Reactivegas.Model (Buy, Good, Line, Offering, Purchase, View, at, buyOf, called, costOf, covered, isAdmin, offerOf, ordered, pledgedByOrder, producerCalled, seenBy, uneven, mostPaid)
 import Reactivegas.Days (dayNamed, toCome)
-import Reactivegas.Page.Days (closedWhy, dayPast)
-import Reactivegas.Page.Html (Card, Html, button, cls, folded, listed, note, reading, row, slot, strong, them, keyed, strongKeyed)
+import Reactivegas.Page.Days (closedBy, closedWhy, dayPast)
+import Reactivegas.Page.Html (Card, Html, button, cls, folded, line, lines, listed, note, row, slot, strong, them, toOthers, tookIn, keyed, strongKeyed)
 import Reactivegas.Page.Offers (chosen, picker)
 import Reactivegas.Page.Opinions (thoughts)
+import Reactivegas.Page.Part (purchaseThing)
 import Reactivegas.Page.Requests (wishesOf)
 import Reactivegas.Page.State (Action(..), Handler, complain, failed, fresh, inView, money, sign, signUnless)
 import Reactivegas.Past (dayOver)
 import Reactivegas.Past as Past
 import Reactivegas.Rules (ask)
 import Reactivegas.Still as Still
-import Reactivegas.Supply (asks, bare, boxesOf, linesOf, portion, quantity, quantityKey, totals)
+import Reactivegas.Supply (asks, bare, boxesOf, linesOf, portion, quantity, quantityKey, totals, vatSaid)
 import Reactivegas.Talk (decoded)
 import Reactivegas.Words (Words)
 
@@ -55,7 +59,7 @@ about c b =
     <> (if maybe false dayOver (b.offer >>= offerOf c.view >>= _.until) then [ note w.supply.daysOver ] else [])
     <> thoughts c b.producer
     <> case b.request >>= \r -> Array.find (\x -> x.request == r) c.view.supply.requests of
-      Just r -> [ folded w.supply.wanted ((if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ]) <> wishesOf c r) ]
+      Just r -> [ folded w.supply.wanted ((if takesNow b && not (Array.any (\x -> x.member == c.me) b.orders) then [ note w.supply.wantedHow ] else []) <> (if r.text == "" then [] else [ HH.p_ [ HH.text r.text ] ]) <> wishesOf c r) ]
       Nothing -> []
   where
   w = c.words
@@ -65,25 +69,47 @@ about c b =
 -- | refuses nothing and adds nothing to what each one pays.
 against :: forall m. Card -> Purchase -> Buy -> Offering -> Array (Html m)
 against c p b offer =
-  if Array.null said then []
+  halves <> if Array.null said then []
   else
     ( if Array.null going then []
       else
-        [ note (w.supply.against.ordered (w.amount with) (w.amount (netOf b.orders))) ]
+        [ note (if with == netOf offer b.orders then w.supply.against.orderedInAll (w.amount with) else w.supply.against.ordered (w.amount with) (w.amount (netOf offer b.orders))) ]
           <>
             if Array.length going == Array.length b.orders then []
-            else [ note (w.supply.against.notCovered (w.amount (netOf going))) ]
+            else map note (vatSaid w offer.goods [ w.supply.against.notCovered (w.amount (netOf offer going)) ])
     ) <> map note said
   where
   w = c.words
+  -- what is ordered by all, accepted or not, and would leave a box not full
+  halves = case Array.mapMaybe half (sums b.orders) of
+    [] -> []
+    some -> [ note (w.supply.against.halfBoxes (String.joinWith ", " some)) ]
+  half (Tuple g n) = g.box >>= \box ->
+    if Number.remainder n box == 0.0 then Nothing else Just (g.title <> " (" <> fromMaybe "" (boxesOf w g n) <> ")")
   with = sum (map _.cost b.costs)
   -- only what an accepted pledge covers goes to the producer
   going = Array.filter (covered c.view p <<< _.member) b.orders
   sums some = totals offer.goods (map _.lines some)
-  netOf some = sum (sums some <#> \(Tuple g n) -> Number.round (g.price * n / g.per))
-  fullOf some = sum (sums some <#> \(Tuple g n) -> maybe 0.0 (\box -> Number.floor (n / box)) g.box)
-  said = asks w w.amount offer.terms
-    (if Array.null going then Nothing else Just { net: netOf going, full: fullOf going })
+  said = vatSaid w offer.goods $ asks w w.amount offer.terms
+    (if Array.null going then Nothing else Just { net: netOf offer going, full: fullBoxes offer going })
+
+-- | The same in short, where a purchase is seen and voted on: what is missing for
+-- | the producer to take the order at all.
+notReached :: forall m. Card -> Buy -> Offering -> Array (Html m)
+notReached c b offer = map note $ Array.take asked $ vatSaid w offer.goods $ asks w w.amount offer.terms
+  (Just { net: netOf offer b.orders, full: fullBoxes offer b.orders })
+  where
+  w = c.words
+  terms = Array.length (Array.catMaybes [ offer.terms.minAmount, offer.terms.minBoxes ])
+  asked = if Array.null b.orders then 0 else terms
+
+-- | The full boxes these orders make.
+fullBoxes :: Offering -> Array { member :: String, lines :: Array Line } -> Number
+fullBoxes offer some = sum (totals offer.goods (map _.lines some) <#> \(Tuple g n) -> maybe 0.0 (\box -> Number.floor (n / box)) g.box)
+
+-- | What these orders come to without tax.
+netOf :: Offering -> Array { member :: String, lines :: Array Line } -> Number
+netOf offer some = sum (totals offer.goods (map _.lines some) <#> \(Tuple g n) -> Number.round (g.price * n / g.per))
 
 stemOf :: Purchase -> String
 stemOf p = "take " <> p.purchase
@@ -95,7 +121,7 @@ takesNow b = b.taking && maybe true toCome b.closes
 
 -- | Said in place of the order one would write.
 isClosed :: forall m. Card -> Buy -> Html m
-isClosed c b = note (fromMaybe c.words.supply.ordersClosed (closedWhy c b))
+isClosed c b = note (fromMaybe (closedBy c b) (closedWhy c b))
 
 -- | The reader's order and the button that pledges what it comes to.
 yourOrder :: forall m. Card -> Purchase -> Buy -> Offering -> Array (Html m)
@@ -103,15 +129,36 @@ yourOrder c p b offer
   | pledgedByOrder b = orderPledging c p b offer
   | otherwise = orderApart c p b offer
 
+-- | What an order does not hold: the delivery, which the group shares by itself.
+besides :: forall m. Card -> Buy -> Offering -> Array (Html m)
+besides c b offer = case offer.terms.transport of
+  Just cost | cost > 0.0 && maybe true (_ > netOf offer b.orders) offer.terms.freeFrom -> map note (vatSaid c.words offer.goods [ c.words.supply.besides (c.words.amount cost) ])
+  _ -> []
+
+-- | An order of the reader's that whoever takes care of the purchase refused or
+-- | took out, if they have not ordered there since.
+takenAway :: View -> String -> Buy -> Maybe { refused :: Boolean, buyer :: String }
+takenAway v me b
+  | b.buyer == me || not (Array.null (ordered b me)) = Nothing
+  | otherwise = { refused: _, buyer: b.buyer } <<< _.refused <$> Array.last (Array.filter (\x -> x.purchase == b.purchase && x.to == 0.0) v.pledgesChanged)
+
+goneSaid :: Card -> { refused :: Boolean, buyer :: String } -> String
+goneSaid c gone = (if gone.refused then c.words.supply.refusedBy else c.words.supply.takenOutBy) (c.name gone.buyer)
+
 -- | The reader's order where ordering is pledging: one button does both, and
 -- | there is none when the account does not hold what the order comes to.
 orderPledging :: forall m. Card -> Purchase -> Buy -> Offering -> Array (Html m)
 orderPledging c p b offer =
   if me == "" then []
   else
-    [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ] ]
+    [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ]
+    -- before what was written in it, which would seem to stand
+    , slot gone
+    ]
       <> (if open then [ slot (picker c stem offer.goods base) ] else [ isClosed c b ] <> map read standing)
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
+      <> besides c b offer
+      <> (if open then [ note (canCome w has (has - at me v.money.accounts)) ] else [])
       <> (if open then next else [])
       <> stands
   where
@@ -139,14 +186,14 @@ orderPledging c p b offer =
       | otherwise -> stood
   stood = map _.cost (Array.find (\x -> x.member == me) b.costs)
   read l = HH.p_ [ HH.text (portion w offer.goods l) ]
-  sends = OrderPledging p { standing, cost: if want == Right [] then Just 0.0 else cost }
+  sends = OrderPledging p { standing, cost: if want == Right [] then Just 0.0 else cost, none: false }
   sending = strongKeyed keys st sends
   next = case want of
     Left g -> [ row [ keyed keys st (Unwritten \x -> x.supply.problem.quantity g.title) w.supply.order ] ]
     Right [] | Array.null standing -> [ row [ keyed keys st (Unwritten _.supply.problem.nothingChosen) w.supply.order ] ]
     Right [] -> [ row [ keyed keys st sends w.supply.removeOrder ] ]
     Right _
-      | not changed -> []
+      | not changed -> [ row [ button st (OrderPledging p { standing, cost: Just 0.0, none: true }) w.supply.removeOrder ] ]
       | otherwise -> case cost of
           Nothing -> [ row [ sending w.supply.order ] ]
           Just cents
@@ -158,8 +205,10 @@ orderPledging c p b offer =
   stands
     | isJust waits = [ note (if b.buyer == me then w.supply.waitsForYou else w.supply.waitsFor (name b.buyer)) ]
     | maybe false (_ > 0.0) taken = [ note (if b.buyer == me then w.supply.acceptedByYou else (if open then w.supply.acceptedBy else w.supply.acceptedAsItIs) (name b.buyer)) ]
-    | Array.null standing && b.buyer /= me, Just gone <- Array.last (Array.filter (\x -> x.purchase == p.purchase && x.to == 0.0) v.pledgesChanged) =
-        [ note ((if gone.refused then w.supply.refusedBy else w.supply.takenOutBy) (name b.buyer) <> if open then " " <> w.supply.orderAgain else "") ]
+    | otherwise = []
+  gone
+    | isJust waits || maybe false (_ > 0.0) taken = []
+    | Just away <- takenAway v me b = [ note (goneSaid c away <> if open then " " <> w.supply.orderAgain else "") ]
     | otherwise = []
   -- nobody records their own cash
   more
@@ -189,6 +238,8 @@ orderApart c p b offer =
     [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ] ]
       <> (if open then [ choosing ] else [ isClosed c b ] <> map read standing)
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
+      <> besides c b offer
+      <> (if open then [ note (canCome w has (has - at me v.money.accounts)) ] else [])
       <> what
       <> asked
   where
@@ -278,8 +329,14 @@ beforePaying c p = case buyOf c.view p.purchase of
     let
       left = Array.filter (not <<< covered c.view p) (map _.member b.orders)
     in
-      if Array.null left then [] else [ note (c.words.supply.leftOut (listed c left)) ]
+      ( if Array.null left then [] else [ note (c.words.supply.leftOut (listed c left)) ] )
+        <> delivery b
   _ -> []
+  where
+  -- who pays the producer pays the delivery too, out of the group's books
+  delivery b = case b.offer >>= offerOf c.view of
+    Just offer | told <- besides c b offer, not (Array.null told) -> told <> [ note c.words.supply.besidesPaid ]
+    _ -> []
 
 -- | The accepted pledges that are not what the order comes to, and that nobody
 -- | set so: said to everybody, and put right by the buyer with one button.
@@ -323,6 +380,7 @@ orders :: forall m. Card -> Purchase -> Buy -> Offering -> Html m
 orders c p b offer = HH.div_ $
   if Array.null b.orders then [ note w.supply.nobodyOrdered ] <> taking
   else
+    (if Array.null left then [] else [ HH.p_ [ HH.text c.words.supply.against.toAsk ] ]) <>
     [ HH.ul [ cls "past" ] $ sums <#> \(Tuple g n) ->
         HH.li_
           [ HH.span [ cls "what" ] [ HH.text g.title ]
@@ -354,9 +412,11 @@ orders c p b offer = HH.div_ $
     in
       [ HH.p_ [ HH.text (w.supply.whoOrdered (name x.member) (w.amount cost) <> if pledged == cost then "" else " (" <> w.supply.pledgedInstead (w.amount pledged) <> ")") ] ]
         <> map (\l -> HH.p [ cls "note took" ] [ HH.text (portion w offer.goods l) ]) x.lines
-  -- once the last day is over there is nothing to stop: a later one is said
+  -- once the last day is over a later one comes first, and it is said here,
+  -- where whoever wants to take orders again is sent
   taking =
-    if me /= b.buyer || maybe false (not <<< toCome) b.closes then []
+    if me /= b.buyer then []
+    else if dayPast b then [ note w.days.moveFirst, lines st [ line (purchaseThing b.purchase "until") w.days.lastTitle "" "" ] ]
     else
       [ row
           [ if b.taking then button st (Sign _.supply.stopped (event "stopOrders")) w.supply.stop
@@ -366,7 +426,7 @@ orders c p b offer = HH.div_ $
   event t = money (encodeJson { t, purchase: b.purchase })
   list = String.joinWith "\n" $ sums <#> \(Tuple g n) ->
     (if g.code == g.title then "" else g.code <> "  ") <> g.title <> ": " <> quantity w g.measure n
-  shares = sharesText w p.purchase b.arrives (map (\x -> { who: name x.member, took: map (portion w offer.goods) x.lines }) paidFor)
+  shares = sharesText w p.purchase b.arrives (map (\x -> { who: toOthers c x.member, took: map (portion w offer.goods) x.lines }) paidFor)
 
 -- | Who takes what, to be sent to the group when the goods arrive.
 sharesText :: Words -> String -> Maybe String -> Array { who :: String, took :: Array String } -> String
@@ -378,7 +438,7 @@ arrival w = maybe [] \day -> [ w.days.arrival (dayNamed w.code day) ]
 
 -- | Sign the order the fields say, where that is pledging: only over the order
 -- | the button was drawn on, and only for the amount it said.
-orderShown :: forall o m. MonadAff m => Purchase -> { standing :: Array Line, cost :: Maybe Number } -> Handler o m
+orderShown :: forall o m. MonadAff m => Purchase -> { standing :: Array Line, cost :: Maybe Number, none :: Boolean } -> Handler o m
 orderShown p shown = fresh \l -> do
   st <- H.get
   inView >>= traverse_ \entry -> do
@@ -388,7 +448,8 @@ orderShown p shown = fresh \l -> do
       Just why, _ -> complain why
       _, Just (Tuple b offer) -> do
         let base = maybe shown.standing _.lines (Object.lookup p.purchase l.view.wished)
-        case linesOf st.inputs stem offer.goods base of
+        -- taking it away asks for no quantity to be written
+        case if shown.none then Right [] else linesOf st.inputs stem offer.goods base of
           Left g -> complain \w -> w.supply.problem.quantity g.title
           Right lines
             | not b.taking -> complain _.refusals.ordersStopped
@@ -477,7 +538,15 @@ tookIt :: forall m. Card -> Past.Over -> Array (Html m)
 tookIt c o =
   if isJust o.why then []
   else map note (arrival c.words arrives)
-    <> if Array.null each then [] else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText c.words o.purchase arrives each)) c.words.supply.copyShares ] ]
+    <> if Array.null each then [] else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText c.words o.purchase arrives each)) c.words.supply.copyShares ], note c.words.supply.sharesAsOrdered ]
+      <> if o.buyer == c.me && isJust arrives then [ note c.words.supply.sayArrived ] else []
   where
   arrives = o.of >>= _.arrives
-  each = Array.filter (not <<< Array.null <<< _.took) (map (\s -> { who: c.name s.member, took: (reading c).took o s.member }) o.shares)
+  each = Array.filter (not <<< Array.null <<< _.took) (map (\s -> { who: toOthers c s.member, took: tookIn (portion c.words) c o s.member }) o.shares)
+
+-- | How much an order can come to: what is pledged here already, and what is
+-- | left on the account.
+canCome :: Words -> Number -> Number -> String
+canCome w has pledged =
+  if pledged > 0.0 then w.supply.canPledgeMore (w.amount pledged) (w.amount (max 0.0 (has - pledged))) (w.amount (max 0.0 has))
+  else w.supply.canPledge (w.amount (max 0.0 has))

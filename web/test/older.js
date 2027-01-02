@@ -26,7 +26,7 @@ async (page, people, T, old, file) => {
     localStorage.setItem("group:" + identity, JSON.stringify({ order: 1, entry }));
   }, { identity: old.joining.identity, group: anna.id, pending: pending(old.joining, old.joining.request) });
   await follow(bruno, link);
-  await press(bruno, T.account.outside, T.groups.sendAgain);
+  await press(bruno, T.groups.notSentTitle, T.groups.sendAgain);
   await said(bruno, T.done.olderRequest);
   const waiting = card(bruno, T.invite.waiting);
   const asked = await waiting.locator("code.request").textContent();

@@ -14,7 +14,7 @@ async (page, asking, allow, people, T) => {
     try {
       await check();
     } catch (e) {
-      failed.push(what + " (" + String(e.message).split("\n")[0].slice(0, 120) + ")");
+      failed.push(what + " (" + String(e.stack).replace(/\n\s*/g, " ").slice(0, 900) + ")");
     }
   };
   const shows = (w, title, text) => card(w, title).getByText(text, { exact: true }).first().waitFor({ timeout: 8000 });
@@ -159,8 +159,8 @@ async (page, asking, allow, people, T) => {
     shows(anna, T.cash.title, T.account.anotherRecords));
 
   // She makes a second admin: her own proposal waits for her own approval
-  const row = card(anna, T.members.title).locator("details").filter({ hasText: bruno.id });
-  await row.locator("summary").click();
+  const row = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: bruno.id });
+  await row.locator("> summary").click();
   await row.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(anna);
   await must("nothing says her own approval counts", () => shows(anna, T.proposals.title, T.proposals.yoursCounts));
@@ -174,7 +174,11 @@ async (page, asking, allow, people, T) => {
   await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await anna.p.locator("input[name=cash]").fill("10");
   await press(anna, T.cash.title, T.cash.deposit);
+  // nobody is still chosen for the cash of the next one
   await anna.p.locator("input[name=cash]").fill("500");
+  await press(anna, T.cash.title, T.cash.withdraw);
+  await must("cash of nobody is not stopped with a word", () => anna.p.getByRole("alert").getByText(T.problem.whoseCash).waitFor({ timeout: 8000 }));
+  await anna.p.locator("select[name=cash-member]").selectOption(bruno.id);
   await press(anna, T.cash.title, T.cash.withdraw);
   await must("giving back more than a member has sends the admin to another admin", short);
   await again(bruno);
@@ -214,10 +218,17 @@ async (page, asking, allow, people, T) => {
     await gone(outside().getByText(T.groups.notAdded, { exact: true }), "still says to send the identifier");
     await gone(outside().getByRole("button", { name: T.groups.askAgain, exact: true }), "still offered as not sent");
   };
+  // with no way of its own to send, the device copies it: that is said where it
+  // was pressed
+  await must("a request to come back is copied and nothing says so", async () => {
+    await press(carla, T.account.outside, T.groups.askAgain);
+    await shows(carla, T.account.outside, T.invite.pasteToAny);
+    await outside().getByRole("button", { name: T.invite.copyAgain, exact: true }).waitFor({ timeout: 4000 });
+  });
   await must("after a request to come back has left, the page still says to send something", async () => {
     await carla.p.evaluate(() =>
       Object.defineProperty(navigator, "share", { value: async () => {}, configurable: true }));
-    await press(carla, T.account.outside, T.groups.askAgain);
+    await press(carla, T.account.outside, T.invite.copyAgain);
     await hasGone();
   });
   await must("after a reload, a request to come back that has left is forgotten", async () => {
@@ -260,8 +271,8 @@ async (page, asking, allow, people, T) => {
       card(carla, T.groups.title).getByText(standing, { exact: true }).waitFor({ timeout: 8000 });
     await carla.p.reload();
     await listed(T.groups.member);
-    const theirs = card(anna, T.members.title).locator("details").filter({ hasText: carla.id.slice(0, 10) });
-    await theirs.locator("summary").click();
+    const theirs = card(anna, T.members.title).locator("details:has(> summary .who)").filter({ hasText: carla.id.slice(0, 10) });
+    await theirs.locator("> summary").click();
     await theirs.getByRole("button", { name: T.members.remove, exact: true }).click();
     await idle(anna);
     // the other admin's yes is what is waited for
@@ -273,6 +284,15 @@ async (page, asking, allow, people, T) => {
     await openGroup(carla);
     await shows(carla, T.account.outside, T.groups.notAdded);
     await outside().getByRole("button", { name: T.groups.askAgain, exact: true }).waitFor({ timeout: 4000 });
+  });
+
+  // a group one is in no more is taken off the list, and stays off it
+  await must("a group one has left cannot be taken off one's list", async () => {
+    await press(carla, T.account.outside, T.groups.putAway);
+    await said(carla, T.done.putAway);
+    await card(carla, T.groups.title).getByText(T.groups.none).waitFor({ timeout: 4000 });
+    await carla.p.reload();
+    await card(carla, T.groups.title).getByText(T.groups.none).waitFor({ timeout: 8000 });
   });
 
   // Opened on another phone before any admin has added: the request can be sent
@@ -379,9 +399,9 @@ async (page, asking, allow, people, T) => {
   const hugo = await person("hugo");
   await add(gia, await ask(hugo, theirs), T.adding.noIntroduction);
   await admitted(hugo);
-  const hugos = card(gia, T.members.title).locator("details").filter({ hasText: hugo.id });
+  const hugos = card(gia, T.members.title).locator("details:has(> summary .who)").filter({ hasText: hugo.id });
   await again(gia);
-  await hugos.locator("summary").click();
+  await hugos.locator("> summary").click();
   await hugos.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(gia);
   await press(gia, T.proposals.title, T.proposals.approve);
@@ -416,9 +436,9 @@ async (page, asking, allow, people, T) => {
   const vera = await person("vera");
   await add(phone, await ask(vera, phone.p.url()), T.adding.noIntroduction);
   await admitted(vera);
-  const veras = card(phone, T.members.title).locator("details").filter({ hasText: vera.id });
+  const veras = card(phone, T.members.title).locator("details:has(> summary .who)").filter({ hasText: vera.id });
   await again(phone);
-  await veras.locator("summary").click();
+  await veras.locator("> summary").click();
   await veras.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(phone);
   await press(phone, T.proposals.title, T.proposals.approve);
@@ -513,9 +533,9 @@ async (page, asking, allow, people, T) => {
   const olmo = await visitor("olmo", root + "#group=" + once);
   await add(other, await ask(olmo, root + "#group=" + once), T.adding.noIntroduction);
   await admitted(olmo);
-  const olmos = card(other, T.members.title).locator("details").filter({ hasText: olmo.id });
+  const olmos = card(other, T.members.title).locator("details:has(> summary .who)").filter({ hasText: olmo.id });
   await again(other);
-  await olmos.locator("summary").click();
+  await olmos.locator("> summary").click();
   await olmos.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(other);
   await press(other, T.proposals.title, T.proposals.approve);
@@ -557,9 +577,9 @@ async (page, asking, allow, people, T) => {
   const mina = await visitor("mina", direct);
   await add(lea, await ask(mina, direct), T.adding.noIntroduction);
   await admitted(mina);
-  const minas = card(lea, T.members.title).locator("details").filter({ hasText: mina.id });
+  const minas = card(lea, T.members.title).locator("details:has(> summary .who)").filter({ hasText: mina.id });
   await again(lea);
-  await minas.locator("summary").click();
+  await minas.locator("> summary").click();
   await minas.getByRole("button", { name: T.members.grant, exact: true }).click();
   await idle(lea);
   await press(lea, T.proposals.title, T.proposals.approve);

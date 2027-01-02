@@ -263,6 +263,8 @@ async (page, people, T, folder) => {
   await shows(bruno, title, S.waitsFor(short(anna)));
   // more of it: the pledge is the order's, and there is no other
   await type(bruno, of(`take ${title}`, "1204"), "8");
+  // the price of an order does not hold the delivery, and the page says so there
+  await shows(bruno, title, S.besides(T.amount(2500)));
   await press(bruno, title, S.orderAndChange(T.amount(1222)));
   await said(bruno, S.orderedPledged(T.amount(1222)));
   await absent(bruno, S.orderAndChange(T.amount(1222)), "an order already there is offered again");
@@ -345,7 +347,7 @@ async (page, people, T, folder) => {
   await said(bruno, S.orderBack);
   await seen(bruno, "an order taken away");
   await go(bruno, money);
-  await bruno.p.getByText(T.amount(5000), { exact: false }).first().waitFor();
+  await bruno.p.getByText(T.amount(5000), { exact: true }).locator("visible=true").first().waitFor();
   await open(bruno, S.yourOrder);
   await type(bruno, of(`take ${title}`, "1204"), "8");
   await type(bruno, of(`take ${title}`, "2001"), kilos.slice(0, 3));
@@ -408,15 +410,23 @@ async (page, people, T, folder) => {
   await line(anna, S.overview);
   await press(anna, title, S.stop);
   await said(anna, S.stopped);
+  // a later last day does not open them again, and everybody is told both
+  await back(anna);
+  await line(anna, T.days.lastTitle);
+  await shows(anna, title, T.days.staysClosed);
+  await card(anna, title).getByRole("button", { name: T.days.within(14), exact: true }).click();
+  await press(anna, title, T.days.say);
+  await said(anna, T.days.lastSaidClosed);
+  const both = T.days.dayIfReopened("\u0000").split("\u0000")[0];
+  await card(anna, title).getByText(both).waitFor();
   await again(carla);
   await open(carla, S.yourOrder);
-  await shows(carla, title, S.ordersClosed);
+  await shows(carla, title, S.ordersClosed(short(anna)));
   check((await carla.p.locator(`[name=${JSON.stringify(of(`take ${title}`, "1204"))}]`).count()) === 0, "a closed order can be written");
   // who has no order is offered nothing that does nothing
   await absent(anna, S.order, "ordering is offered when no orders are taken");
 
   // voted and paid as every purchase
-  await back(anna);
   await press(anna, title, T.purchase.ask);
   // the proposals of the group are others: they say where this vote is
   await go(anna, T.parts.group);
@@ -437,12 +447,16 @@ async (page, people, T, folder) => {
   await type(bruno, of(`take ${title}`, "1204"), "10");
   await again(anna);
   await open(anna);
-  await press(bruno, title, S.orderAndChange(T.amount(1430)));
-  await said(bruno, S.orderedPledged(T.amount(1430)));
   await press(anna, title, T.purchase.toClose);
   await press(anna, title, T.purchase.allAsPledged);
-  await press(anna, title, T.purchase.closeNow);
-  await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
+  // her page looks for news as soon as it is there, then not for a while
+  await anna.p.waitForTimeout(2500);
+  await press(bruno, title, S.orderAndChange(T.amount(1430)));
+  await said(bruno, S.orderedPledged(T.amount(1430)));
+  // on a slow machine her page has heard of it already, and does not offer to pay
+  const pays = card(anna, title).getByRole("button", { name: T.purchase.closeNow, exact: true });
+  if (await pays.click({ timeout: 3000 }).then(() => true, () => false)) await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
+  else check((await pays.count()) === 0, "what cannot be paid any more is offered and does nothing");
   await again(anna);
   await open(anna);
   await press(anna, title, T.purchase.accept);

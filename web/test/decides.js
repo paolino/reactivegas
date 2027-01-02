@@ -23,14 +23,16 @@ async (page, past, cli, people, T, E) => {
     if (!ok) throw new Error(what);
   };
   const none = async (locator, what) => check((await locator.count()) === 0, what + " is there");
-  const has = (text, want) => check(text.includes(want), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
+  // a figure and its sign are kept together on the page
+  const plain = (text) => text.replace(/\u00a0/g, " ");
+  const has = (text, want) => check(plain(text).includes(plain(want)), "it does not say «" + want + "»: " + text.replace(/\n/g, " | "));
   // what a sentence says around the part that varies
   const around = (sentence) => sentence("§").split("§");
   const id = (w) => (typeof w === "string" ? w : w.id).slice(0, 10);
   const last = (text) => text.trim().split("\n").pop();
   const row = async (w, who) => {
-    const found = card(w, T.members.title).locator("details").filter({ hasText: who.id });
-    if ((await found.getAttribute("open")) === null) await found.locator("summary").click();
+    const found = card(w, T.members.title).locator("details:has(> summary .who)").filter({ hasText: who.id });
+    if ((await found.getAttribute("open")) === null) await found.locator("> summary").click();
     return found;
   };
   const propose = async (admin, who, what) => {
@@ -141,6 +143,8 @@ async (page, past, cli, people, T, E) => {
   await follow(anna, oil);
   await must("another admin does not see the purchase as it was", () =>
     card(anna, "rice").getByRole("button", { name: T.purchase.ask, exact: true }).waitFor(short));
+  await must("who took the vote back is not named to the others", () => shows(anna, "rice", T.purchase.voteTaken(id(bruno))));
+  await must("who took the vote back is not told so", () => shows(bruno, "rice", T.purchase.voteTakenYou));
   await must("a vote taken back lets another admin cancel the purchase", () =>
     none(card(anna, "rice").getByRole("button", { name: T.why.stop }), "the way to it"));
   await must("the command line lets another admin cancel it", async () => {
@@ -156,6 +160,7 @@ async (page, past, cli, people, T, E) => {
   // what a removal does, said before anybody approves it
   await follow(bruno, oil);
   await propose(bruno, anna, T.members.remove);
+  await must("who proposes a removal is not told whose", () => said(bruno, T.done.proposedThis(T.proposals.remove(id(anna)))));
   const removal = T.proposals.remove(id(anna));
   await follow(carla, oil);
   const consequences = (words) => [
@@ -190,7 +195,7 @@ async (page, past, cli, people, T, E) => {
     proposal(anna, T.proposals.removeYou).getByText(T.proposals.aboutYou).waitFor(short));
   await follow(bruno, oil);
   await must("a proposal says it waits for the admin concerned", () =>
-    proposal(bruno, removal).getByText(T.proposals.waitsFor(id(hugo)), { exact: true }).waitFor(short));
+    proposal(bruno, removal).getByText(T.proposals.waitsFor(1)(id(hugo)), { exact: true }).waitFor(short));
   await propose(bruno, hugo, T.members.revoke);
   const shown = await cli(hugo.home, "group", "show");
   await must("the command line does not tell the admin concerned that the others decide", async () =>
@@ -238,6 +243,8 @@ async (page, past, cli, people, T, E) => {
   await press(bruno, T.group.leaveTitle, T.group.leave);
   await must("leaving does not say that pledges in others' purchases stay", () =>
     shows(bruno, T.group.leaveTitle, T.group.leavingPledged("beans " + T.amount(300))));
+  await must("leaving does not say who can reopen the orders", () =>
+    shows(bruno, T.group.leaveTitle, T.group.leavingPledgedHow(id(anna))));
   await press(bruno, T.group.leaveTitle, T.group.stay);
 
   // the rules change: said once to who reads
@@ -341,7 +348,7 @@ async (page, past, cli, people, T, E) => {
   await must("a choice that takes effect later also says it waits for somebody", async () => {
     const said = await proposal(member, T.proposals.electYou).innerText();
     has(said, around(T.proposals.takesEffect)[1]);
-    check(!said.includes(around(T.proposals.waitsFor)[0]), "it says: " + said.replace(/\n/g, " | "));
+    check(!said.includes(T.proposals.waitsFor(1)("").slice(0, 12)), "it says: " + said.replace(/\n/g, " | "));
   });
   await follow(early, `${url}#group=${hushed}`);
   await press(early, T.account.presentTitle, T.account.present);

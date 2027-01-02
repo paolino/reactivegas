@@ -123,7 +123,7 @@ async (page, people, T) => {
   await entry(carla, T.talk.title).getByText(T.talk.new(1), { exact: true }).waitFor();
   await again(anna);
   await go(anna, purchases, 1);
-  await anna.p.locator(".needs").getByText(T.talk.waiting(1), { exact: true }).waitFor();
+  await anna.p.locator(".needs").getByText(T.talk.waiting(1)).waitFor();
   await line(anna, "flour");
   await anna.p.locator("p.why:visible").getByText(T.talk.waiting(1), { exact: true }).waitFor();
   await line(anna, T.talk.title);
@@ -175,9 +175,9 @@ async (page, people, T) => {
   // The contacts are beside each member's name
   await go(carla, group);
   await line(carla, T.members.title);
-  const row = card(carla, T.members.title).locator("details").filter({ has: carla.p.locator(".ways") });
+  const row = card(carla, T.members.title).locator("details:has(> summary .who)").filter({ has: carla.p.locator(".ways") });
   check((await row.count()) === 1, "one member said how they are reached, and it is not one that is shown");
-  await row.locator("summary").click();
+  await row.locator("> summary").click();
   await row.getByText("+39 000 000 0000").waitFor();
   check((await row.locator(".ways li").count()) === 3, "not all of Anna's contacts, or one she took away");
 

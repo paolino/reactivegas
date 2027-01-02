@@ -7,42 +7,49 @@ const SILENCE = 60000;
 // Up to where this page reads, as the server asks of whoever signs or reads a
 // group there (Reactivegas.Reads): it goes up in both places together.
 const READS = "9";
+// On a bad line one question is easily lost. What only reads is asked again,
+// twice, before saying that the server does not answer; what is sent is not.
+const AGAIN = [700, 1500];
 export const fetchImpl = (method) => (url) => (session) => (body) => (fail) => (done) => () => {
   // named only of what is sent: another server answers a plain question alone
   const headers = body === "" ? {} : { "Content-Type": "application/json", "Reactivegas-Reads": READS };
   if (session !== "") headers.Authorization = "Bearer " + session;
-  const silent = new AbortController();
-  let timer;
-  const wait = (ms) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
-  };
-  wait(SILENCE + body.length / 2);
+  const ask = (lost) => {
+    const silent = new AbortController();
+    let timer;
+    const wait = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => silent.abort(new Error("no answer in time")), ms);
+    };
+    wait(SILENCE + body.length / 2);
 
-  fetch(url, {
-    method,
-    headers,
-    body: body === "" ? undefined : body,
-    signal: silent.signal,
-  }).then(async (r) => {
-    hear(r);
-    let text = "";
-    if (r.body) {
-      const reader = r.body.getReader(), decoder = new TextDecoder();
-      for (;;) {
-        wait(SILENCE);
-        const { done: ended, value } = await reader.read();
-        if (ended) break;
-        text += decoder.decode(value, { stream: true });
+    fetch(url, {
+      method,
+      headers,
+      body: body === "" ? undefined : body,
+      signal: silent.signal,
+    }).then(async (r) => {
+      hear(r);
+      let text = "";
+      if (r.body) {
+        const reader = r.body.getReader(), decoder = new TextDecoder();
+        for (;;) {
+          wait(SILENCE);
+          const { done: ended, value } = await reader.read();
+          if (ended) break;
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
       }
-      text += decoder.decode();
-    }
-    clearTimeout(timer);
-    done({ status: r.status, body: text })();
-  }).catch((e) => {
-    clearTimeout(timer);
-    fail(e)();
-  });
+      clearTimeout(timer);
+      done({ status: r.status, body: text })();
+    }).catch((e) => {
+      clearTimeout(timer);
+      if (method === "GET" && !silent.signal.aborted && navigator.onLine !== false && lost < AGAIN.length) setTimeout(() => ask(lost + 1), AGAIN[lost]);
+      else fail(e)();
+    });
+  };
+  ask(0);
 };
 
 export const loadImpl = (key) => () => localStorage.getItem(key) ?? "";
@@ -124,6 +131,10 @@ const same = (one, other) => one.group === other.group && one.screen === other.s
 // the entry in view, whether the page itself is going back to another, and
 // whether a link was followed in the page and is being opened
 let entry, returning = false, linked = false;
+// a short link whose server did not answer: it stays in the address, where
+// loading the page again opens it, until somebody goes elsewhere
+let unheard = "";
+export const stays = () => { unheard = location.href; };
 // the address of the entry in view, as it was when it came into view
 let address;
 const inView = (n) => {
@@ -140,6 +151,8 @@ const ofOwner = () => /^#allow=([A-Za-z0-9_-]{44})$/.exec(location.hash) ?? (loc
 export const showingImpl = (way) => ({ group, screen }) => () => {
   if (returning || elsewhere() || ofOwner() !== null) return;
   const at = ofScreen(), to = { group, screen };
+  if (way === "here" && unheard === location.href) return;
+  unheard = "";
   // the address is that of a link still to be read. The same one asked for
   // again is no link: a browser may only have dropped what the entry said
   if (at === null && entry !== undefined && !linked && location.href !== address) return;
@@ -318,12 +331,12 @@ export const persist = () => {
   navigator.storage?.persist?.().catch(() => {});
 };
 
-// While the page is in view, look for news: every twenty seconds, and at once
-// when somebody comes back to it. Not while they are doing something: a card
+// While the page is in view, look for news: every ten seconds, as soon as
+// another screen has been opened, and at once when somebody comes back to it. Not while they are doing something: a card
 // that arrives would move the button they are about to press. `thorough` is
 // true when time alone may have changed what is shown. The time since the page
 // was opened is what counts: the clock of the computer may be set back.
-const HANDS_OFF = 3000, EVERY = 20000, THOROUGH = 600000;
+const HANDS_OFF = 3000, EVERY = 10000, THOROUGH = 600000;
 const LONG_AGO = -Infinity;
 let touched = LONG_AGO, looked = LONG_AGO;
 export const still = () => performance.now() - touched >= HANDS_OFF;
@@ -372,10 +385,14 @@ addEventListener("click", (e) => {
 }, true);
 // What was found could not be shown now: look again as soon as nobody is busy.
 export const soon = () => { looked = LONG_AGO; };
+// Another screen has just been opened: nobody has begun anything on it yet, and
+// the page going to its top is not somebody's hand
+let ours = LONG_AGO;
+export const atOnce = () => { looked = touched = LONG_AGO; ours = performance.now() + 200; };
 export const whileSeen = (look) => () => {
   let thorough = looked = performance.now(), back = false;
   for (const what of ["pointerdown", "keydown", "scroll", "input"])
-    addEventListener(what, () => { touched = performance.now(); }, { passive: true, capture: true });
+    addEventListener(what, () => { if (what !== "scroll" || performance.now() > ours) touched = performance.now(); }, { passive: true, capture: true });
   const due = () => {
     if (document.visibilityState !== "visible") return;
     const now = performance.now();
@@ -386,9 +403,14 @@ export const whileSeen = (look) => () => {
     if (all) thorough = now;
     look(all)();
   };
-  setInterval(due, 5000);
+  setInterval(due, 300);
   document.addEventListener("visibilitychange", () => {
     back = document.visibilityState === "visible";
+    due();
+  });
+  // the line is there again: no need to wait for the next look
+  addEventListener("online", () => {
+    back = true;
     due();
   });
 };

@@ -29,6 +29,21 @@ end
 local drawn = 0
 return {
   {
+    -- commands, and what is for who runs a server, are for the site
+    Pandoc = function(doc)
+      local kept, out = {}, nil
+      for _, block in ipairs(doc.blocks) do
+        if block.t == "Header" then
+          if out and block.level <= out then out = nil end
+          if block.identifier == "commands" or block.identifier == "for-servers" then out = block.level end
+        end
+        if not out then table.insert(kept, block) end
+      end
+      doc.blocks = kept
+      return doc
+    end,
+  },
+  {
     Header = function(h)
       if h.identifier == "" then h.identifier = slug(pandoc.utils.stringify(h.content)) end
       return h

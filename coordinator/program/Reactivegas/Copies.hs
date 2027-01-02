@@ -44,6 +44,7 @@ import KelGroups.Kel.Store (MemberKels)
 import Network.HTTP.Types
 import Network.Wai
 import Reactivegas.Limits (identityNow, neverActed, refusal, skew)
+import Reactivegas.Links (links)
 import Reactivegas.Locked (Change (..), ListChange (..), signedChange, signedListChange)
 import Reactivegas.Sentences (Own (..))
 import Reactivegas.Tries (Tries, addressOf, noTries, spent, wrong)
@@ -57,11 +58,13 @@ withCopies histories clock access kels use =
         execute_ c "PRAGMA busy_timeout = 30000"
         execute_ c "CREATE TABLE IF NOT EXISTS copies (identity TEXT PRIMARY KEY, time INTEGER NOT NULL, place TEXT UNIQUE, copy TEXT, stranger INTEGER NOT NULL)"
         execute_ c "CREATE TABLE IF NOT EXISTS lists (place TEXT PRIMARY KEY, time INTEGER NOT NULL, list TEXT NOT NULL, stranger INTEGER NOT NULL, writer TEXT)"
+        execute_ c "CREATE TABLE IF NOT EXISTS links (place TEXT PRIMARY KEY, time INTEGER NOT NULL, content TEXT NOT NULL)"
         lock <- newMVar ()
         tries <- noTries
+        left <- noTries
         let alone :: forall x. IO x -> IO x
             alone = withMVar lock . const
-        use (copies c alone clock tries kels . lists c alone clock access kels)
+        use (copies c alone clock tries kels . lists c alone clock access kels . links c alone clock left)
 
 copies :: Connection -> (forall a. IO a -> IO a) -> IO Integer -> Tries -> MemberKels s -> Middleware
 copies c alone clock tries kels app req respond = case (requestMethod req, pathInfo req) of

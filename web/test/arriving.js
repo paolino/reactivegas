@@ -81,10 +81,10 @@ async (page, people, T) => {
   await card(anna, "oil").getByRole("button", { name: T.purchase.accept, exact: true }).waitFor();
 
   // with nothing new, only the newest action is asked for, in the same session:
-  // once or twice in this while, which begins anywhere between two looks
+  // two or three times in this while, which begins anywhere between two looks
   await pass(anna, 25);
   const quiet = await asks(anna, () => pass(anna, 25));
-  check([1, 2].includes(quiet.length) && quiet.every((u) => /\/groups\/[^/]+$/.test(u)), "with nothing new it asked for " + JSON.stringify(quiet));
+  check([2, 3].includes(quiet.length) && quiet.every((u) => /\/groups\/[^/]+$/.test(u)), "with nothing new it asked for " + JSON.stringify(quiet));
 
   // under the hands of somebody nothing moves; it comes when they stop
   await card(anna, T.purchase.openTitle).locator("input[name=purchase]").fill("salt");
@@ -123,14 +123,26 @@ async (page, people, T) => {
 
   // a server that is silent is said, and no more once it answers
   const silent = (route) => route.abort();
+  const everything = /\/(groups|sessions|challenges|actions)\b/;
   const said = bruno.p.getByText(T.problem.unanswered);
-  await bruno.p.route("**/groups/**", silent);
+  await bruno.p.route(everything, silent);
   await pass(bruno, 25);
   await said.waitFor();
   await card(bruno, "oil").waitFor();
-  await bruno.p.unroute("**/groups/**", silent);
+  // what was pressed meanwhile was not taken, and that too is said only until then
+  await press(bruno, T.group.leaveTitle, T.group.leave);
+  await press(bruno, T.group.leaveTitle, T.group.leaveNow);
+  const untold = bruno.p.getByRole("alert").getByText(T.refusals.nothingRecorded);
+  // it asks again by itself before it gives up, by the clock of the page
+  for (let round = 0; round < 10 && !(await untold.count()); round++) {
+    await bruno.p.clock.runFor(2000);
+    await bruno.p.waitForTimeout(200);
+  }
+  await untold.waitFor();
+  await bruno.p.unroute(everything, silent);
   await pass(bruno, 25);
   await said.waitFor({ state: "detached" });
+  await untold.waitFor({ state: "detached" });
 
   // one look is never answered and the later ones are: when the first gives
   // up, nothing is said

@@ -22,7 +22,7 @@ async (page, loader, sweeping, people, T) => {
     await press(w, name, paying);
     await press(w, name, T.purchase.allAsPledged);
   };
-  const row = (w, id) => card(w, T.members.title).locator("details").filter({ has: w.p.locator("code", { hasText: id }) });
+  const row = (w, id) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator("code", { hasText: id }) });
   const check = (ok, what) => {
     if (!ok) throw new Error(what);
   };
@@ -109,7 +109,7 @@ async (page, loader, sweeping, people, T) => {
     await says(ada, T.group.leaveTitle, lastAdmin, "why the only admin cannot leave");
     await again(bo);
     check(await offered(bo, T.group.leaveTitle, T.group.leave, leave), "a member may not leave");
-    await row(ada, bo.id).locator("summary").click();
+    await row(ada, bo.id).locator("> summary").click();
     await press(ada, T.members.title, T.members.grant);
     // the only admin is not told to wait for the others
     same(await ada.p.getByRole("status").getByText(/others|altri/).count(), 0, "the only admin told to wait for the others");
@@ -382,7 +382,7 @@ async (page, loader, sweeping, people, T) => {
     await said(pia, paid);
 
     // leaving says what else goes with it, also to an admin who holds nothing
-    await row(pia, quin.id).locator("summary").click();
+    await row(pia, quin.id).locator("> summary").click();
     await press(pia, T.members.title, T.members.grant);
     await press(pia, T.proposals.title, T.proposals.approve);
     await again(quin);

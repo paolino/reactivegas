@@ -186,7 +186,7 @@ writeOffer c producer = folded w.supply.addOffer $
                 , longField st (at "offer-paste") w.supply.paste
                 , row [ button st (if String.trim (typed st (at "offer-paste")) == "" then Unwritten _.supply.problem.paste else ReadOffer producer) w.supply.readPaste ]
                 ]
-            , folded w.supply.byHand byHand
+            , folded w.supply.byHand ([ note w.supply.byHandFirst, field st (at "offer-name") w.supply.offerName ] <> byHand)
             ]
           Just o ->
             [ HH.p_ [ HH.strong_ [ HH.text w.supply.understood ] ]
@@ -203,6 +203,7 @@ writeOffer c producer = folded w.supply.addOffer $
                 , field st (at "offer-free") w.supply.offerFree
                 , field st (at "offer-least") w.supply.offerLeast
                 , field st (at "offer-boxes") w.supply.offerBoxes
+                , note w.supply.termsUntaxed
                 ]
             , field st (at "offer-name") w.supply.offerName
             , longField st (at "offer-note") w.supply.offerNote
@@ -248,10 +249,13 @@ writeOffer c producer = folded w.supply.addOffer $
     , field st (at "good-price") w.supply.goodPrice
     , pick st (at "good-per") w.supply.goodPer w.supply.choose
         [ { value: "piece", label: w.supply.piece }, { value: "gram", label: w.supply.kilo }, { value: "millilitre", label: w.supply.litre } ]
-    , field st (at "good-tax") w.supply.goodTax
     , pick st (at "good-taxin") w.supply.goodTaxIn w.supply.choose
         [ { value: "in", label: w.supply.withTax }, { value: "out", label: w.supply.withoutTax } ]
-    , field st (at "good-box") w.supply.goodBox
+    , field st (at "good-tax") w.supply.goodTax
+    , field st (at "good-box") case typed st (at "good-per") of
+        "gram" -> w.supply.goodBoxKilos
+        "millilitre" -> w.supply.goodBoxLitres
+        _ -> w.supply.goodBox
     , row [ keyed (map at [ "good-title", "good-price", "good-tax", "good-box" ]) st (AddGood producer) w.supply.addGood ]
     ]
 
@@ -279,8 +283,9 @@ addGood producer = do
   title <- String.trim <$> input (at "good-title")
   priced <- readAmount <$> input (at "good-price")
   measure <- input (at "good-per")
-  tax <- readAmount <<< String.replace (String.Pattern "%") (String.Replacement "") <$> input (at "good-tax")
   included <- input (at "good-taxin")
+  -- who wrote a price with the tax in it need not know how much of it is tax
+  tax <- (\t -> if String.trim t == "" && included == "in" then Just 0.0 else readAmount (String.replace (String.Pattern "%") (String.Replacement "") t)) <$> input (at "good-tax")
   boxed <- String.trim <$> input (at "good-box")
   st <- H.get
   let
@@ -303,10 +308,10 @@ addGood producer = do
           { drafts = Object.insert producer
               (so { goods = Array.snoc so.goods { code, title: String.take 200 title, measure, price: net, per, tax: percent, box: some } })
               s.drafts
-          -- the measure, the tax and whether it was in are often the same for
-          -- the next one
+          -- the tax and whether it was in are often the same for the next one;
+          -- what the price is for is asked again, or a jar goes by the kilo
           , inputs = Object.insert (at "by-hand") "yes"
-              (Object.delete (at "good-title") (Object.delete (at "good-price") (Object.delete (at "good-box") s.inputs)))
+              (Object.delete (at "good-title") (Object.delete (at "good-price") (Object.delete (at "good-box") (Object.delete (at "good-per") s.inputs))))
           }
   where
   at = fieldOf producer

@@ -42,7 +42,7 @@ async (page, people, T) => {
     await keep(w, T.identity.replace);
     await press(w, T.identity.title, T.identity.replaceNow);
   };
-  const row = (w, name) => card(w, T.members.title).locator("details").filter({ has: w.p.locator(".who", { hasText: name }) });
+  const row = (w, name) => card(w, T.members.title).locator("details:has(> summary .who)").filter({ has: w.p.locator(".who", { hasText: name }) });
   const inRow = async (w, r, name) => {
     await r.getByRole("button", { name, exact: true }).click();
     await idle(w);
@@ -59,7 +59,7 @@ async (page, people, T) => {
     await noEnglish(w);
     await add(anna, request, T.adding.noIntroduction);
     const r = row(anna, w.id.slice(0, 10));
-    await r.locator("summary").click();
+    await r.locator("> summary").click();
     await r.locator("input").fill(w.name);
     await inRow(anna, r, T.members.save);
     await admitted(w);
@@ -77,7 +77,7 @@ async (page, people, T) => {
   await said(anna, T.done.approved);
   await again(bruno);
   const carlaAtBruno = row(bruno, carla.id.slice(0, 10));
-  await carlaAtBruno.locator("summary").click();
+  await carlaAtBruno.locator("> summary").click();
   await inRow(bruno, carlaAtBruno, T.members.grant);
   await again(anna);
   await press(anna, T.proposals.title, T.proposals.approve);
@@ -194,7 +194,7 @@ async (page, people, T) => {
   await add(anna, await ask(carla, club), T.adding.noIntroduction);
   const gone = row(anna, carla.id.slice(0, 10));
   await admitted(carla);
-  await gone.locator("summary").click();
+  await gone.locator("> summary").click();
   await inRow(anna, gone, T.members.remove);
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
@@ -235,7 +235,7 @@ async (page, people, T) => {
   // refuses it for its group: nothing of it stays, here or in the list
   await follow(emma, link);
   await once(emma, "**/kel", refusal(410, "movedAway", moved));
-  await press(emma, T.account.outside, T.groups.sendAgain);
+  await press(emma, T.groups.notSentTitle, T.groups.sendAgain);
   await refused(emma, T.problem.movedTo(moved));
   await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group is kept");
@@ -245,7 +245,7 @@ async (page, people, T) => {
   // with room again it is sent, and sent again if it did not arrive
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
   await askToJoin(emma);
-  await press(emma, T.account.outside, T.groups.sendAgain);
+  await press(emma, T.groups.notSentTitle, T.groups.sendAgain);
   await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
   // a web server in front answers for itself, and the page says what it means
   const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];
@@ -302,7 +302,7 @@ async (page, people, T) => {
   await anna.p.unroute("**/lists/*", noList);
   await anna.p.unroute("**/groups/**", stillReading);
   // a second admin, whose cash Anna can collect
-  await row(anna, "bruno").locator("summary").click();
+  await row(anna, "bruno").locator("> summary").click();
   await inRow(anna, row(anna, "bruno"), T.members.grant);
   await press(anna, T.proposals.title, T.proposals.approve);
   await said(anna, T.done.approved);
@@ -388,6 +388,8 @@ async (page, people, T) => {
   await again(bruno);
   await bruno.p.route("**/groups/**", refusal(403, "notAMember", ""));
   await again(bruno);
+  await card(bruno, T.account.outside).getByText(T.groups.noMore, { exact: true }).waitFor();
+  await card(bruno, T.account.outside).locator("summary").getByText(T.groups.notRemoved, { exact: true }).click();
   await card(bruno, T.account.outside).getByText(before).waitFor();
   await noEnglish(bruno);
   // a group that moved says where it went
