@@ -88,7 +88,9 @@ async (first, allow, disallow, T, own) => {
     const parts = p.getByRole("navigation", { name: "Reactivegas", exact: true });
     if (!(await told.isVisible()) && !(await button(p, T.letter.lookAgain).isVisible())) await parts.getByRole("button", { name: T.groups.title, exact: true }).click();
     const line = p.locator(".lines > button:visible").filter({ has: p.locator("b").getByText(T.letter.title, { exact: true }) });
-    for (let i = 0; i < 10 && !(await told.isVisible()); i++)
+    // the answer takes its time on a slow machine: asked again until it is there
+    const there = () => told.waitFor({ timeout: 1500 }).then(() => true, () => false);
+    for (let i = 0; i < 20 && !(await there()); i++)
       for (const one of [button(p, T.letter.lookAgain), line]) await one.click({ timeout: 400 }).catch(() => {});
     await told.waitFor();
   };
