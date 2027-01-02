@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 globalThis.addEventListener ??= () => {};
 const load = (module) => import(pathToFileURL(path.join(path.resolve(process.argv[2]), module, "index.js")));
-const { told, proposed, sentence, priced, unpriced } = await load("Reactivegas.Assistant");
+const { alike, told, proposed, sentence, priced, unpriced } = await load("Reactivegas.Assistant");
 const { speaking } = await load("Reactivegas.Languages");
 const { Just, Nothing } = await load("Data.Maybe");
 const { Right } = await load("Data.Either");
@@ -30,7 +30,7 @@ const view = {
   proposals: [{ proposal: "p1", proposer: anna, change: { t: "group", mutation: just({ t: "grant", member: just(carla), config: nothing, to: nothing, key: nothing }) }, approvals: [], due: nothing, mayApprove: true, awaited: [], needs: 1, othersDecide: false, moot: nothing, noElection: false }],
   over: [], uneven: [], departures: {}, recordVotes: {}, sharing: nothing, producerNames: { mill: "The Mill" },
   supply: {
-    written: nothing, nextProducer: nothing,
+    written: nothing, nextProducer: nothing, contacts: [{ member: bruno, ways: [{ kind: "phone", value: "1" }] }],
     producers: [{ producer: "mill", about: "", listed: true, vote: nothing }], offers: [offer], buys: [buy], openings: [{ purchase: "Bread", times: 2 }],
     requests: [{ request: "Oil", asker: carla, producer: "mill", text: "good oil", wishes: [], offer: nothing, purchase: nothing }],
   },
@@ -92,7 +92,8 @@ for (const code of ["en", "it"]) {
   const accepting = says({ t: "acceptPledge", member: "Bruno", purchase: "Bread" }, { ...reader, me: anna });
   assert.equal(accepting[0], A.accept("Bruno")("Bread")(words.amount(200)));
   assert(accepting[1].includes("Eggs"));
-  assert.equal(says({ t: "acceptPledge", member: "Anna", purchase: "Bread" }), A.noOrderWaits("Anna")("Bread"));
+  assert.equal(says({ t: "acceptPledge", member: "member-3", purchase: "Bread" }, { ...reader, me: anna }), A.noOrderWaits("Gio")("Bread"));
+  assert.equal(says({ t: "acceptPledge", member: "Bruno", purchase: "Bread" }), A.notForYou);
   assert(says({ t: "approve", proposal: "p1" })[1].includes("Gio"));
   assert.equal(says({ t: "leaveRequest", request: "Oil" })[0], A.leaveRequest("Oil"));
   assert.equal(says({ t: "leaveRequest", request: "Salt" }), A.noRequest("Salt"));
@@ -110,18 +111,52 @@ for (const code of ["en", "it"]) {
   assert.equal(says({ t: "proposeAdmin", member: "Bruno" }, boss), A.changesNothing);
   assert.equal(says({ t: "proposeAdmin", member: "member-3" }, boss), A.proposedAlready);
   assert.equal(says({ t: "proposeNoAdmin", member: "Bruno" }, boss)[0], A.propose);
-  assert.deepEqual(one({ t: "proposeRules", silenceDays: 10, purchaseNeeds: "everyone" }), propose({ t: "configure", config: { ...c, rules: undefined, silence: 864000, threshold: { t: "atLeast", num: 1, den: 1 } } }));
+  assert.deepEqual(one({ t: "proposeRules", silenceDays: 10, purchaseNeeds: "everyone" }), propose({ t: "configure", config: { wait: 1, silence: 864000, threshold: { t: "atLeast", num: 1, den: 1 } } }));
   assert(one({ t: "proposeRules", newest: true }).mutation.config.rules >= 5);
   assert.equal(says({ t: "proposeRules" }, boss), A.changesNothing);
   assert.equal(says({ t: "withdrawProposal", proposal: "p1" }, boss)[0], A.withdrawProposal);
   assert.equal(says({ t: "withdrawProposal", proposal: "p1" }), A.notYourProposal);
-  assert.deepEqual(says({ t: "present" }), [A.present]);
+  assert.equal(why({ t: "proposeRules", newest: true, silenceDays: 10 }), A.newestAlone);
+  assert.deepEqual(says({ t: "present" }, { ...reader, view: { ...view, silent: [bruno], presentAdmins: [] } }), [A.present]);
+  assert.equal(says({ t: "present" }), A.changesNothing);
+  assert.deepEqual(event({ t: "addContact", kind: "email", value: "b" }).contacts, [{ kind: "phone", value: "1" }, { kind: "email", value: "b" }]);
+  assert.deepEqual(event({ t: "removeContact", kind: "phone", value: "1" }).contacts, []);
+  assert.equal(says({ t: "callGroup", name: "Us" }, boss)[0], A.callGroup("Us"));
+  assert.equal(says({ t: "writeOffer", producer: "mill", name: "spring", goods: [] })[0], A.writeOffer("spring")("The Mill"));
+  assert.equal(says({ t: "look", page: "alerts" })[0], A.look);
+  // what a button signs is what was prepared, also once an amount is changed
+  const app = (data) => ({ t: "app", data });
+  assert(alike(one(cash("Anna")))(app({ t: "deposit", member: anna, amount: 0 })));
+  assert(!alike(one(cash("Anna")))(app({ t: "withdraw", member: anna, amount: 2000 })));
+  assert(!alike(one(cash("Anna")))(app({ t: "deposit", member: carla, amount: 2000 })));
+  const ballot = (b) => one({ t: "vote", question: "Bread-1", ballot: b });
+  assert(alike(ballot("yes"))(ballot("yes")) && !alike(ballot("yes"))(ballot("no")));
+  const putOut = (who) => one({ t: "proposeRemoval", member: who });
+  assert(alike(putOut("Bruno"))(putOut("member-2")) && !alike(putOut("Bruno"))(putOut("Anna")));
   assert.equal(says({ t: "takeBackVote", question: "Bread-1" }, boss)[0], A.takeBackVote(A.thePurchase("Bread")));
   assert.equal(says({ t: "takeBackVote", question: "Bread-1" }), A.noVote);
   assert.equal(why({ t: "payOutFund" }), A.noSharing);
   assert.equal(says({ t: "askSharing" }, boss), A.noSharing);
   assert.deepEqual(event({ t: "writeProducer", name: "Farm", about: "eggs", entries: [{ title: "Phone", text: "1" }] }), { t: "proposeProducer", producer: "Farm", about: "eggs\nPhone: 1" });
   assert.equal(says({ t: "voteProducer", producer: "mill", ballot: "yes" }), A.noVote);
+
+  // who has no form for it is told why: a member, who did not open the purchase,
+  // one's own cash, a day that is earlier, and what older rules have not
+  const gio = { ...reader, me: carla };
+  for (const step of [cash("Anna"), { t: "withdraw", member: "Anna", amount: 1 }, { t: "openPurchase", purchase: "Cake", producer: "mill" }, { t: "proposeRules", silenceDays: 10 },
+    { t: "vote", question: "Bread-1", ballot: "no" }, { t: "askVote", purchase: "Bread" }]) assert.equal(says(step, gio), A.onlyAdmins, step.t);
+  for (const t of ["closeOn", "arriveOn", "stopOrders"]) assert.equal(says({ t, purchase: "Bread", closes: "2027-01-31", arrives: "2027-02-01" }), A.notForYou, t);
+  assert.equal(says({ t: "stopOrders", purchase: "Bread" }, boss)[0], A.stopOrders("Bread"));
+  assert.equal(says(cash("Anna"), boss), A.ownCash);
+  const until = { ...boss, view: { ...view, supply: { ...view.supply, buys: [{ ...buy, closes: just(new Date(2027, 1, 1).getTime() / 1000) }] } } };
+  const last = (closes) => says({ t: "closeOn", purchase: "Bread", closes }, until);
+  assert.equal(last("2027-01-30"), words.days.onlyLater);
+  assert.equal(last("2027-01-31"), words.days.onlyLater);
+  assert.equal(typeof last("2027-02-01")[0], "string");
+  assert.equal(last("2027-02-01").length, 1);
+  assert.equal(says({ t: "think", producer: "mill", wouldBuy: true }), A.olderRules);
+  const settled = { ...view, proposals: view.proposals.map((p) => ({ ...p, mayApprove: false })) };
+  assert.equal(says({ t: "approve", proposal: "p1" }, { ...reader, view: settled }), A.notYourYes);
 
   // a purchase is paid, in the two things it takes, or cancelled
   const agreed = (rules, pending = {}) => ({ ...view, rules: { config: { ...c, rules } }, money: { ...view.money, questions: [],

@@ -12,8 +12,7 @@ import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
-import Data.String as String
+import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
 import Halogen.HTML as HH
 import Reactivegas.Days (instant)
 import Reactivegas.Gone as Gone
@@ -67,6 +66,10 @@ decisionsCard c = card w.proposals.title $
                       if me /= "" && not (gone p) && isNothing p.due && p.needs > 0 && Array.elem p.proposer v.admins && not (Array.elem p.proposer p.awaited) && not (Array.elem p.proposer p.approvals) then [ note w.proposals.proposerApart ]
                       else []
                   , slot (if me == "" || gone p || isJust p.due then [] else map note (quiet c (\who day -> w.proposals.quiet who day (Tell.whole w v.rules.config.wait)) p.awaited))
+                  -- where only who proposed it is left, it is not the end: they will do
+                  , slot
+                      if p.proposer == me && isNothing p.due && not (gone p) && p.needs > 0 && Array.elem me v.admins && not (Array.null p.awaited) && Array.all (\who -> who == me || Array.elem who p.awaited && not (Array.null (quiet c const [ who ]))) v.presentAdmins then [ note (w.proposals.thenYours (voters c p.awaited)) ]
+                      else []
                   , slot if may && p.proposer /= me then [ note w.proposals.sayingNo ] else []
                   -- what was about to pass may need another yes again
                   , slot if not (gone p) && more p && Array.any (\x -> x.proposal /= p.proposal && isNothing x.moot) v.proposals then [ note w.proposals.oneMore ] else []

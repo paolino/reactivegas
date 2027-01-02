@@ -429,6 +429,18 @@ export const whileSeen = (look) => () => {
   });
 };
 
+export const showFilled = (keys) => () => {
+  // once the page is drawn, and has gone to the top of it
+  setTimeout(() => {
+    const shown = (all) => [...all].find((e) => e.closest("[hidden]") === null);
+    const field = keys.map((key) => shown(document.getElementsByName(key))).find((e) => e);
+    const button = shown(document.querySelectorAll("button.suggested"));
+    for (const at of [field, button])
+      for (let fold = at?.closest("details"); fold; fold = fold.parentElement.closest("details")) fold.open = true;
+    (field ?? button)?.scrollIntoView({ block: "center" });
+  }, 50);
+};
+
 export const toTop = (was) => (is) => () => {
   scrollTo(0, 0);
   if (was === is) return;

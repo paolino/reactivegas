@@ -6,6 +6,8 @@ module Reactivegas.Assistant
   ( Reader
   , Said
   , Step
+  , alike
+  , eventOf
   , numbers
   , orderOf
   , priced
@@ -36,7 +38,7 @@ import Reactivegas.Days as Days
 import Reactivegas.Gone as Gone
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
-import Reactivegas.Model (Good, Line, Names, Part, ProducerRecord, Purchase, Settings, View, aside, at, boughtTime, buyOf, bySpending, called, closing, costOf, isAdmin, mostPaid, newestRules, offerOf, officialName, ordered, producerCalled, questionsOn, uneven)
+import Reactivegas.Model (Good, Line, Names, Part, ProducerRecord, Purchase, Settings, View, aside, at, boughtTime, buyOf, contactsOf, bySpending, called, closing, costOf, isAdmin, mostPaid, newestRules, offerOf, officialName, ordered, producerCalled, questionsOn, uneven)
 import Reactivegas.Supply (bare, portion)
 import Reactivegas.Tell as Tell
 import Reactivegas.Words (Words)
@@ -167,12 +169,15 @@ completed :: Reader -> Json -> Either (Words -> String) (Array Json)
 completed r json = do
   o <- note _.assistant.unreadable (toObject (bare json) >>= \x -> if textIn x "t" == Just "app" then Object.lookup "data" x >>= toObject else Just x)
   t <- note _.assistant.unreadable (textIn o "t")
-  let people = if Array.elem t [ "deposit", "withdraw", "acceptPledge", "refusePledge", "proposeAdmin", "proposeNoAdmin", "proposeRemoval" ] && not (Object.member "proposal" o) then [ "member" ] else if t == "transferCash" then [ "from" ] else []
+  let people = if Array.elem t [ "deposit", "withdraw", "takeOutOrder", "acceptPledge", "refusePledge", "proposeAdmin", "proposeNoAdmin", "proposeRemoval" ] && not (Object.member "proposal" o) then [ "member" ] else if t == "transferCash" then [ "from" ] else []
   named <- foldM person o people
   let
     text key = note _.assistant.unreadable (textIn named key)
     number key = traverse (note _.assistant.unreadable <<< toNumber) (Object.lookup key named)
     one = Right <<< Array.singleton
+    -- where something is done by hand, for what the page is not to fill
+    reach change = { kind: _, value: _ } <$> text "kind" <*> text "value" <#> \x ->
+      [ app (encodeJson { t: "reachMe", contacts: change x (Array.filter (_ /= x) (contactsOf v r.me)) }) ]
     about change = text "member" <#> \m -> [ encodeJson { t: "propose", mutation: { t: change m, member: m } } ]
     written = do
       name <- text "name"
@@ -180,6 +185,19 @@ completed r json = do
       Right ({ name, about: fromMaybe "" (textIn named "about"), entries } :: ProducerRecord)
   case t of
     _ | Array.elem t [ "approve", "propose", "present" ] || (t == "withdraw" && Object.member "proposal" named) -> one (fromObject named)
+    "look" -> one (fromObject named)
+    "takeOutOrder" -> do
+      member' <- text "member"
+      purchase <- text "purchase"
+      one (app (encodeJson { t: "correctPledge", member: member', purchase, amount: 0 }))
+    "writeOffer" -> do
+      offer <- text "name"
+      one $ app $ fromObject $ Object.insert "t" (fromString "addOffer") $ Object.insert "offer" (fromString offer)
+        $ Object.union (Object.delete "name" named)
+        $ Object.fromHomogeneous { note: fromString "", terms: fromObject Object.empty }
+    "addContact" -> reach \x others -> others <> [ x ]
+    "removeContact" -> reach \_ others -> others
+    "withdrawProducerChange" -> text "producer" <#> \producer -> [ app (encodeJson { t: "withdrawRecord", producer }) ]
     "withdrawProposal" -> text "proposal" <#> \proposal -> [ encodeJson { t: "withdraw", proposal } ]
     "proposeAdmin" -> about \m -> if May.elect v r.me m then "elect" else "grant"
     "proposeNoAdmin" -> about (const "revoke")
@@ -187,6 +205,9 @@ completed r json = do
     "proposeRules" -> do
       silence <- number "silenceDays"
       wait <- number "waitDays"
+      let newest = (Object.lookup "newest" named >>= decodeJson >>> hush) == Just true
+      -- the newest rules are taken by a button of their own, as the others are now
+      when (newest && Array.any (flip Object.member named) [ "silenceDays", "waitDays", "purchaseNeeds" ]) (Left _.assistant.newestAlone)
       threshold <- traverse (\x -> note _.assistant.unreadable (Object.lookup x thresholds)) (textIn named "purchaseNeeds")
       let
         was = v.rules.config
@@ -194,7 +215,7 @@ completed r json = do
           { silence = maybe was.silence (_ * 86400.0) silence
           , wait = maybe was.wait (_ * 86400.0) wait
           , threshold = fromMaybe was.threshold threshold
-          , rules = if (Object.lookup "newest" named >>= decodeJson >>> hush) == Just true then Just newestRules else was.rules
+          , rules = if newest then Just newestRules else was.rules
           }
       one (encodeJson { t: "propose", mutation: { t: "configure", config: bare (encodeJson new) } })
     "pay" -> do
@@ -291,6 +312,35 @@ textIn o key = Object.lookup key o >>= toString
 eventOf :: Json -> Maybe (Object Json)
 eventOf payload = toObject payload >>= \o -> if textIn o "t" == Just "app" then Object.lookup "data" o >>= toObject else Just o
 
+-- | Whether two actions are the same thing to do. An amount, a day or a text may
+-- | differ: who was given a form filled can change them in it.
+alike :: Json -> Json -> Boolean
+alike a b = same a == same b && isJust (same a)
+  where
+  same json = do
+    o <- eventOf json
+    t <- textIn o "t"
+    let
+      inside key = fromMaybe Object.empty (Object.lookup key o >>= toObject)
+      kind = if Array.elem t [ "grantPermission", "closePurchase" ] then "settle" else t
+      on = case t of
+        "openPurchase" -> []
+        "request" -> []
+        "introduce" -> []
+        "addOffer" -> [ "producer" ]
+        "askMoney" -> []
+        "askSharing" -> []
+        _ -> [ "purchase", "proposal", "request", "producer", "question", "member", "from", "ballot" ]
+    pure
+      { kind
+      , on: map (textIn o) on
+      , target: textIn (inside "target") "purchase"
+      , mutation: map (textIn (inside "mutation")) [ "t", "member" ]
+      , rules: bare <$> (Object.lookup "config" (inside "mutation") >>= toObject >>= Object.lookup "rules")
+      , about: map (textIn (inside "about")) [ "t", "name" ]
+      , wouldBuy: Object.lookup "wouldBuy" o
+      }
+
 -- | The order an action places.
 orderOf :: Json -> Maybe { purchase :: String, lines :: Array Line }
 orderOf payload = do
@@ -316,7 +366,7 @@ priced cost = _ { cost = Just cost }
 -- | cannot be said. Before it is signed the group is read again and this is said
 -- | anew: if it comes out different, it is read by the person first.
 sentence :: Reader -> Step -> Either (Words -> String) Said
-sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
+sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o -> theirs o *>
   let
     text key = note _.assistant.unreadable (textIn o key)
     amount = map w.amount (note _.assistant.unreadable (Object.lookup "amount" o >>= toNumber))
@@ -377,6 +427,7 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
       Just "closeOn" -> do
         p <- bought
         t <- note _.assistant.unreadable (Object.lookup "closes" o >>= toNumber)
+        when (maybe false (t <= _) (buyOf v p >>= _.closes)) (Left _.days.onlyLater)
         Right (only (w.assistant.closeOn p (Days.lastDay w.code t)))
       Just "arriveOn" -> bought <#> \p -> only (maybe (w.assistant.arrivesUnknown p) (w.assistant.arriveOn p <<< Days.dayNamed w.code) (textIn o "arrives"))
       Just "stopOrders" -> only <<< w.assistant.stopOrders <$> bought
@@ -429,7 +480,24 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
         else if not can then Left _.assistant.changesNothing
         else if Array.any (\p -> Tell.change w r.names r.me p.change == said) v.proposals then Left _.assistant.proposedAlready
         else Right { does: w.assistant.propose, more: [ said ] <> goes kind who' }
-      Just "present" -> Right (only w.assistant.present)
+      Just "present" ->
+        if Array.elem r.me v.silent && (isAdmin v r.me || Array.null v.presentAdmins) then Right (only w.assistant.present) else Left _.assistant.changesNothing
+      Just "correctPledge" -> do
+        p <- purchaseIn o
+        i <- text "member"
+        if not (May.owner v r.me p) then Left _.assistant.notForYou
+        else note (\l -> l.assistant.noPart (name i) p.purchase) (Object.lookup i p.accepted) <#> only <<< w.assistant.takeOut (name i) p.purchase <<< w.amount
+      Just "addOffer" -> do
+        producer <- text "producer"
+        offer <- text "offer"
+        if Array.any (\x -> x.producer == producer) v.supply.producers then Right (only (w.assistant.writeOffer offer (producerCalled v producer)))
+        else Left \l -> l.assistant.noProducer producer
+      Just "callMe" -> only <<< w.assistant.callMe <$> text "name"
+      Just "callGroup" -> if isAdmin v r.me then only <<< w.assistant.callGroup <$> text "name" else Left _.assistant.notForYou
+      Just "reachMe" -> Right (only w.assistant.reachMe)
+      Just "withdrawRecord" -> text "producer" >>= producerKnown >>= \k ->
+        if map _.proposer k.change == Just r.me then Right (only (w.assistant.withdrawRecord (producerCalled v k.producer))) else Left _.assistant.notYourProposal
+      Just "look" -> Right (only w.assistant.look)
       Just "grantPermission" -> payable \p -> Right (only (w.assistant.permit p.purchase))
       Just "settle" -> payable \p -> do
         spent <- note _.assistant.unreadable (Object.lookup "spent" o >>= decodeJson >>> hush) :: Either (Words -> String) (Array Part)
@@ -480,7 +548,9 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
         p <- note (\l -> l.assistant.noProducer i) (Array.find (\x -> x.producer == i) v.supply.producers)
         if isNothing p.vote then Left _.assistant.noVote
         else Right (only ((if ballot == "yes" then w.assistant.voteYes else w.assistant.voteNo) ((if p.listed then w.assistant.theDelisting else w.assistant.theListing) (producerCalled v i))))
-      Just "takeOff" -> text "producer" >>= producerKnown <#> \k -> { does: w.assistant.removeProducer (producerCalled v k.producer), more: [ w.opinions.removeThink ] }
+      Just "takeOff" -> text "producer" >>= producerKnown >>= \k ->
+        if Array.any (\b -> b.producer == k.producer) v.supply.buys then Left _.opinions.inUse
+        else Right { does: w.assistant.removeProducer (producerCalled v k.producer), more: [ w.opinions.removeThink ] }
       Just "request" -> do
         q <- text "request"
         producer <- text "producer"
@@ -497,7 +567,7 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
         about <- note _.assistant.unreadable (Object.lookup "about" o >>= toObject)
         Right { does: maybe w.assistant.sayGroup w.assistant.say (textIn about "name" <#> \n -> if textIn about "t" == Just "producer" then producerCalled v n else n), more: [ said ] }
       Just "think" -> do
-        producer <- text "producer"
+        producer <- _.producer <$> (text "producer" >>= producerKnown)
         why <- text "why"
         would <- note _.assistant.unreadable (Object.lookup "wouldBuy" o >>= decodeJson >>> hush)
         Right { does: (if would then w.assistant.wouldBuy else w.assistant.wouldNotBuy) (producerCalled v producer), more: if why == "" then [] else [ why ] }
@@ -513,6 +583,19 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
     "remove", Just i | Array.elem i v.members -> Gone.withRemoval seen i
     "revoke", Just i | isAdmin v i -> Gone.withRole seen i
     _, _ -> []
+  -- who has no button for it in the page is told why, and not taken there
+  theirs o = case fromMaybe "" (textIn o "t") of
+    "deposit" -> admin *> ready (May.deposit v r.me) *> notOwn o "member"
+    "withdraw" | isNothing (textIn o "proposal") -> admin *> ready (May.giveBack v r.me) *> notOwn o "member"
+    "transferCash" -> admin *> notOwn o "from"
+    "propose" -> if (Object.lookup "mutation" o >>= toObject >>= flip textIn "t") == Just "elect" then Right unit else admin
+    "approve" -> if Array.any (\x -> Just x.proposal == textIn o "proposal" && not x.mayApprove) v.proposals then Left _.assistant.notYourYes else Right unit
+    t | Array.elem t [ "openPurchase", "askMoney", "vote", "voteRecord", "takeOff", "askSharing", "paySharing" ] -> admin
+      | Array.elem t [ "closeOn", "arriveOn", "stopOrders", "takeOrders", "acceptPledge", "refusePledge" ] ->
+          purchaseIn o >>= \p -> if May.owner v r.me p then Right unit else Left _.assistant.notForYou
+      | otherwise -> Right unit
+  notOwn o key = if textIn o key == Just r.me then Left _.assistant.ownCash else Right unit
+  admin = if isAdmin v r.me then Right unit else Left _.assistant.onlyAdmins
   ready = case _ of
     Offered -> Right unit
     Lacking m -> Left \l -> Tell.lacking l m
@@ -521,7 +604,7 @@ sentence r step = note _.assistant.unreadable (eventOf step.payload) >>= \o ->
     n <- note _.assistant.unreadable (textIn o "purchase")
     note (\l -> l.assistant.notOpen n) (Array.find (\x -> x.purchase == n) v.money.purchases)
   parts = map \x -> w.assistant.part (name x.member) (w.amount x.amount)
-  producerKnown i = note (\l -> l.assistant.noProducer i) (Array.find (\k -> k.producer == i) (fromMaybe [] v.supply.written))
+  producerKnown i = if isNothing v.supply.written then Left _.assistant.olderRules else note (\l -> l.assistant.noProducer i) (Array.find (\k -> k.producer == i) (fromMaybe [] v.supply.written))
   reads :: ProducerRecord -> Array String
   reads x = Array.filter (_ /= "") [ x.about ] <> map (\e -> e.title <> ": " <> e.text) x.entries
   -- what somebody wishes: their words, and how much of what

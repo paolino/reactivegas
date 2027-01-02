@@ -653,6 +653,7 @@ en =
       , oneMore: "With one admin more, the other open proposals may need one yes more, those about to take effect too."
       , waitsFor: \n names -> (if n == 1 then "Needs 1 more approval. It can come from: " else "Needs " <> show n <> " more approvals. They can come from: ") <> names <> "."
       , quiet: \who day wait -> who <> " has done nothing in the group for more than a day. If it goes on, after " <> day <> " they are waited for no more: the decision takes some time more, " <> wait <> ", and then passes if those who are left are enough."
+      , thenYours: \who -> "If " <> who <> " does not come back before then, you can approve it yourself: the button appears here. Leave it open."
       , remove: \name -> "Remove " <> name
       , grant: \name -> "Make " <> name <> " an admin"
       , revoke: \name -> "End the admin role of " <> name
@@ -998,6 +999,7 @@ en =
       }
   , parts:
       { title: "Parts of the group"
+      , assistant: "Assistant"
       , purchases: "Purchases"
       , producers: "Producers"
       , money: "Money"

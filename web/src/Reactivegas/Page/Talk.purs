@@ -10,8 +10,8 @@ import Data.Maybe (Maybe(..), fromMaybe)
 import Data.String as String
 import Foreign.Object as Object
 import Halogen.HTML as HH
-import Reactivegas.Contacts (contactsOf, reached)
-import Reactivegas.Model (talkKey, talkedOf, unread)
+import Reactivegas.Contacts (reached)
+import Reactivegas.Model (contactsOf, talkKey, talkedOf, unread)
 import Reactivegas.Page.Html (Card, Entry, Html, cls, line, longField, note, row, strong, typed)
 import Reactivegas.Page.Part (Thing)
 import Reactivegas.Page.State (Action(..), money)

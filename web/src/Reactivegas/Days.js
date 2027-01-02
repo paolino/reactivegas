@@ -15,6 +15,9 @@ export const dayAfter = (n) => {
   return written(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n, 12));
 };
 
+// The day that ends at an instant.
+export const dayOf = (seconds) => written(new Date(seconds * 1000 - 1000));
+
 // When a day is over, in seconds; nothing for what is no day.
 export const overAtImpl = (nothing) => (just) => (day) => {
   const said = /^(\d{4})-(\d\d)-(\d\d)$/.exec(day);

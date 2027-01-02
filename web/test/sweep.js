@@ -94,8 +94,8 @@ async (page, url, loader, T) => {
 
   // Buttons that sign nothing, and cards that are not the group's
   const local = [T.group.readAgain, T.group.copyIdentifier, T.members.save, T.moved.download, T.invite.somebody,
-    T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.assistant.own.check, T.assistant.own.begin, T.assistant.own.beginWithNames, T.assistant.own.send, T.assistant.own.anew, T.assistant.own.forget, T.assistant.own.another,
-    T.assistant.copy, T.assistant.copyWithNames, T.assistant.read, T.assistant.change, T.assistant.leaveOut, T.assistant.leaveAll, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
+    T.supply.goPropose, T.supply.copyForAi, T.supply.readPaste, T.assistant.own.check, T.assistant.own.begin, T.assistant.own.beginWithNames, T.assistant.own.send, T.assistant.own.anew, T.assistant.own.forget, T.assistant.own.another, T.identity.showIt,
+    T.assistant.copy, T.assistant.copyWithNames, T.assistant.read, T.assistant.goThere, T.assistant.again, T.assistant.leaveOut, T.assistant.leaveAll, T.supply.addGood, T.supply.removeGood, T.supply.startAgain,
     T.supply.copyList, T.newAdmin.understood, T.join.openLink, T.purchase.toClose, T.purchase.allAsPledged,
     // on to the next question about a purchase to open
     T.start.next, T.supply.openForIt, T.supply.buyFrom];

@@ -52,6 +52,7 @@ import Prelude
 
 import Control.Alt ((<|>))
 import Data.Argonaut.Core (Json)
+import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Maybe (Maybe(..), fromMaybe, isNothing, maybe)
 import Data.String as String
@@ -62,6 +63,7 @@ import Halogen.HTML as HH
 import Halogen.HTML.Elements.Keyed as HK
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
+import Reactivegas.Assistant (alike)
 import Reactivegas.Browser as Browser
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
@@ -162,7 +164,7 @@ longField st key label = HH.label_
 
 button :: forall m. State -> Action -> String -> Html m
 button st action label =
-  HH.button [ HP.type_ HP.ButtonButton, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+  HH.button ([ HP.type_ HP.ButtonButton, HE.onClick (const action), HP.disabled st.busy ] <> marked st action []) [ HH.text label ]
 
 -- | What says of a button that the keyboard's key presses it, in these fields
 -- | and in no other: where no button names a field, the key does nothing there.
@@ -172,11 +174,11 @@ pressedBy = HP.attr (HH.AttrName "data-enter") <<< String.joinWith "\n"
 -- | A button that the keyboard's key presses too.
 keyed :: forall m. Array String -> State -> Action -> String -> Html m
 keyed fields st action label =
-  HH.button [ pressedBy fields, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+  HH.button ([ pressedBy fields, HE.onClick (const action), HP.disabled st.busy ] <> marked st action []) [ HH.text label ]
 
 strongKeyed :: forall m. Array String -> State -> Action -> String -> Html m
 strongKeyed fields st action label =
-  HH.button [ cls "strong", pressedBy fields, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+  HH.button ([ pressedBy fields, HE.onClick (const action), HP.disabled st.busy ] <> marked st action [ "strong" ]) [ HH.text label ]
 
 -- | The one thing a card is there for.
 strong :: forall m. State -> Action -> String -> Html m
@@ -188,7 +190,39 @@ danger = weighed "danger"
 
 weighed :: forall m. String -> State -> Action -> String -> Html m
 weighed weight st action label =
-  HH.button [ cls weight, HE.onClick (const action), HP.disabled st.busy ] [ HH.text label ]
+  HH.button ([ HE.onClick (const action), HP.disabled st.busy ] <> marked st action [ weight ]) [ HH.text label ]
+
+-- | How a button looks: the one that does what an assistant prepared shows it.
+marked :: forall r i. State -> Action -> Array String -> Array (HP.IProp (class :: String | r) i)
+marked st action looks = case looks <> (if does then [ "suggested" ] else []) of
+  [] -> []
+  some -> [ cls (String.joinWith " " some) ]
+  where
+  does = fromMaybe false (alike <$> (_.payload <$> Array.head st.steps) <*> signs action)
+
+-- | What pressing this signs, as far as it takes to know it for the same thing:
+-- | an amount is not said, as it can still be changed.
+signs :: Action -> Maybe Json
+signs = case _ of
+  Sign _ payload -> Just payload
+  SignShown _ _ payload -> Just payload
+  SignWritten _ _ payload -> Just payload
+  SignWrittenIf _ _ _ payload -> Just payload
+  ProposeRules _ payload -> Just payload
+  SignAmount _ make _ -> Just (make 0.0)
+  SignAmountShown _ _ make _ -> Just (make 0.0)
+  ThenOpen _ action -> signs action
+  ThenTell _ action -> signs action
+  SignName _ _ t -> Just (encodeJson { t })
+  SignOffer producer -> Just (encodeJson { t: "addOffer", producer })
+  Collect from _ -> Just (encodeJson { t: "transferCash", from })
+  OrderPledging p _ -> Just (encodeJson { t: "order", purchase: p.purchase })
+  Order p _ -> Just (encodeJson { t: "order", purchase: p.purchase })
+  Pay p _ -> Just (encodeJson { t: "settle", purchase: p.purchase })
+  AskVote _ _ target
+    | target.t == "sharing" -> Just (encodeJson { t: "askSharing" })
+    | otherwise -> Just (encodeJson { t: "askMoney", target: { purchase: target.purchase } })
+  _ -> Nothing
 
 -- | A place of its own for what may be there or not, or be more or fewer: what
 -- | stands below it keeps its own place, so a field there is not drawn again
@@ -310,12 +344,12 @@ people { words: w } called = case _ of
   [] -> w.nobody
   some -> String.joinWith ", " (map called some)
 
--- | Those a decision waits for who have signed nothing for a day, and for half of
--- | the time they have: nobody is blamed for a night's sleep. Each with the
--- | day from which they are waited for no more.
+-- | Those a decision waits for who have signed nothing for a day: nobody is
+-- | blamed for a night's sleep. Each with the day from which they are waited for
+-- | no more.
 quiet :: Card -> (String -> String -> String) -> Array String -> Array String
 quiet c say = Array.mapMaybe \who -> case Object.lookup who v.countsUntil of
-  Just until | who /= c.reader && v.time - (until - v.rules.config.silence) > max 86400.0 (v.rules.config.silence / 2.0) -> Just (say (c.name who) (Past.onDay c.words.code until))
+  Just until | who /= c.reader && v.time - (until - v.rules.config.silence) > 86400.0 -> Just (say (c.name who) (Past.onDay c.words.code until))
   _ -> Nothing
   where
   v = c.view

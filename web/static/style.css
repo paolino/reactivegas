@@ -159,12 +159,12 @@ p.took { margin: .1rem 0; }
 .question { margin-top: 1.1rem; }
 .question > p { font-weight: 600; margin: 0; }
 .question details { border-top: 0; padding: 0; font-size: .92rem; color: var(--soft); }
-/* the five parts of a group, always at hand */
+/* the parts of a group, always at hand */
 nav { position: fixed; z-index: 2; inset: auto 0 0; background: var(--card); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 nav div { max-width: 34rem; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); }
-/* five names stand side by side on a phone: larger text makes them larger only
+/* six names stand side by side on a phone, the smallest too: larger text makes them larger only
    as far as there is room */
-nav button { position: relative; display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: var(--bar); padding: .3rem .1rem; border: 0; border-radius: 0; color: var(--soft); font-size: min(.84rem, max(13.44px, 3.4vw)); font-weight: 500; }
+nav button { position: relative; display: grid; justify-items: center; align-content: center; gap: .1rem; min-height: var(--bar); padding: .3rem .1rem; border: 0; border-radius: 0; color: var(--soft); font-size: min(.84rem, max(11px, 3.3vw)); font-weight: 500; }
 nav button[aria-current=page] { color: var(--act); font-weight: 650; }
 nav button:focus-visible { outline-offset: -3px; }
 nav svg { width: min(1.5rem, max(24px, 7vw)); height: min(1.5rem, max(24px, 7vw)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -182,7 +182,7 @@ label.good input { flex: none; width: 5.5rem; margin-left: auto; text-align: rig
 .goods { list-style: none; padding: 0; margin: .5rem 0 0; border-bottom: 1px solid var(--line); }
 li.good { grid-template-columns: 1fr auto; }
 /* with more room than a phone's, what is opened stands beside its list. First
-   a tablet, then a computer, where the five parts go to the side too */
+   a tablet, then a computer, where the parts go to the side too */
 /* little room for the text there is: what stands on top goes away with the page */
 @media (max-height: 30rem) {
   header { position: static; }
@@ -226,8 +226,12 @@ li.good { grid-template-columns: 1fr auto; }
   nav .count { position: static; grid-column: 3; }
 }
 @media (min-width: 110rem) { :root { --whole: 104rem; } }
+/* there is no list beside the assistant */
+@media (min-width: 46rem) { [data-part=assistant] > div { display: block; max-width: 46rem; margin: 0 auto; } }
 /* without the sentences that only explain */
 .lean .explain { display: none; }
+/* the button that does what an assistant prepared */
+button.suggested { outline: 3px solid var(--you); outline-offset: 3px; }
 .top .ask { flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; font-weight: 700; }
 /* the help: the documentation, a page at a time, and all the pages after it, or
    beside it where there is room */

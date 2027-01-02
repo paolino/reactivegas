@@ -1,16 +1,17 @@
 -- | The assistant of a member: the group is copied for it, and what it answers is
--- | read back here as things to sign, one at a time and in plain words.
+-- | read back here. For each thing in it the page goes to the form where it is done
+-- | by hand, and fills it; the person signs there.
 module Reactivegas.Page.Assistant
   ( askOwn
   , assistantCards
-  , changeStep
   , checkOwn
   , forgetOwn
   , forgetTalk
   , keepOwn
   , leaveStep
   , leaveSteps
-  , signStep
+  , showStep
+  , stepCard
   , readAnswer
   , takeIn
   , tellAssistant
@@ -18,66 +19,80 @@ module Reactivegas.Page.Assistant
 
 import Prelude
 
-import Data.Argonaut.Core (stringify)
+import Data.Argonaut.Core (Json, stringify, toString)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
 import Data.Bifunctor (lmap)
-import Data.Either (Either(..))
+import Data.Either (Either(..), isRight)
 import Data.Foldable (for_, traverse_)
-import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
 import Data.String as String
 import Data.Traversable (for)
+import Data.Tuple (Tuple(..), fst)
 import Effect.Aff.Class (class MonadAff, liftAff)
 import Effect.Class (liftEffect)
 import Foreign.Object as Object
 import Halogen as H
 import Halogen.HTML as HH
 import Halogen.HTML.Properties as HP
-import Reactivegas.Assistant (Reader, Said, Step, numbers, orderOf, priced, proposed, renumbered, sentence, told, unpriced)
+import Reactivegas.Assistant (Reader, Step, eventOf, numbers, orderOf, priced, proposed, renumbered, sentence, told, unpriced)
 import Reactivegas.Assistant.Asking as Asking
 import Reactivegas.Browser as Browser
-import Reactivegas.Model (seenBy)
+import Reactivegas.Model (offerOf, seenBy)
 import Reactivegas.Page.Html (Card, Html, button, card, cls, explain, field, folded, longField, note, pick, row, secret, slot, strong, typed)
+import Reactivegas.Page.Filled (Place, place)
+import Reactivegas.Page.Offers (fieldOf, inBox, quantityTyped, readOffer)
 import Reactivegas.Page.Orders (fill)
-import Reactivegas.Page.Part (Part(..), purchaseThing)
-import Reactivegas.Page.State (Action(..), Handler, State, complain, copy, goTo, inView, keep, keepSteps, ownKey, signShown, stillIn)
+import Reactivegas.Page.State (Action(..), Handler, State, complain, copy, goTo, inView, keep, keepSteps, ownKey, stillIn)
 import Reactivegas.Rules (ask)
-import Reactivegas.Supply (bare)
+import Reactivegas.Supply (bare, quantityKey)
 import Reactivegas.Talk (decoded)
 
--- | What waits to be signed; then the talk with one's own assistant, if there is
--- | one, or the two ways to ask an assistant for it.
+-- | The talk with one's own assistant, if there is one, or the two ways to ask an
+-- | assistant.
 assistantCards :: forall m. Card -> Array (Html m)
-assistantCards c = case Array.uncons st.steps, st.own of
-  Just { head, tail }, own -> [ stepCard c head tail ] <> maybe [] (\o -> [ talkCard c o ]) own
-  Nothing, Just own -> [ talkCard c own, folded w.own.byCopying (copying c) ]
-  Nothing, Nothing -> [ card w.title (copying c), folded w.own.title (bringOwn c) ]
+assistantCards c = case st.own of
+  Just own -> [ talkCard c own, folded w.own.byCopying (copying c) ]
+  Nothing -> [ card w.title (copying c), folded w.own.title (bringOwn c) ]
   where
   st = c.st
   w = c.words.assistant
 
-stepCard :: forall m. Card -> Step -> Array Step -> Html m
-stepCard c step after = card (w.toSign (Array.length st.steps)) $
-  ( case sentence { view: c.view, me: c.me, names: st.names, words: c.words } step of
-      Right said ->
-        [ HH.p_ [ HH.strong_ [ HH.text said.does ] ]
-        , slot (if Array.null said.more then [] else [ HH.ul_ (map (\l -> HH.li_ [ HH.text l ]) said.more) ])
-        , row $
-            [ strong st (SignStep step said) w.sign ]
-              <> (if isJust (orderOf step.payload) then [ button st (ChangeStep step) w.change ] else [])
-              <> [ button st (LeaveStep step) w.leaveOut ]
-        ]
-      Left why ->
-        [ HH.p_ [ HH.strong_ [ HH.text w.cannot ] ]
-        , HH.p [ cls "trouble" ] [ HH.text (why c.words) ]
-        , row [ button st (LeaveStep step) w.leaveOut ]
-        ]
-  )
-    <> [ note (w.first (Array.length after)) ]
-    <> (if Array.null after then [] else [ row [ button st LeaveSteps w.leaveAll ] ])
+-- | The first thing prepared, above whatever part is open: what it does, where it
+-- | is done, and the way to do without it.
+stepCard :: forall m. Card -> Array (Html m)
+stepCard c = case Array.uncons st.steps of
+  Nothing -> []
+  Just { head: step, tail: after } -> Array.singleton $ HH.section [ cls "needs prepared" ] $
+    [ HH.h2_ [ HH.text (w.toSign (Array.length st.steps)) ] ]
+      <>
+        ( case sentence reader step of
+            Right said ->
+              let there = st.group >>= \g -> place reader g step.payload in
+              [ HH.p_ [ HH.strong_ [ HH.text said.does ] ]
+              , slot (if (shown there && inForm step) || Array.null said.more then [] else [ HH.ul_ (map (\l -> HH.li_ [ HH.text l ]) said.more) ])
+              , slot (if shown there then [ note w.filled ] else [])
+              , row
+                  [ if shown there then button st ShowStep w.again else strong st ShowStep w.goThere
+                  , button st (LeaveStep step) w.leaveOut
+                  ]
+              ]
+            Left why ->
+              [ HH.p_ [ HH.strong_ [ HH.text w.cannot ] ]
+              , HH.p [ cls "trouble" ] [ HH.text (why c.words) ]
+              , row [ button st (LeaveStep step) w.leaveOut ]
+              ]
+        )
+      <> (if Array.null after then [] else [ note (w.first (Array.length after)), row [ button st LeaveSteps w.leaveAll ] ])
   where
   st = c.st
   w = c.words.assistant
+  reader = { view: c.view, me: c.me, names: st.names, words: c.words } :: Reader
+  shown :: Maybe Place -> Boolean
+  shown = maybe false \p -> p.part == st.part && p.thing == st.thing
+  -- what the form itself shows is not said twice
+  inForm step = maybe false (\t -> Array.elem t (map encodeJson [ "order", "settle", "closePurchase", "addOffer", "introduce", "proposeRecord", "proposeProducer", "voteRecord", "request", "joinRequest", "say", "think" ]))
+    (eventOf step.payload >>= Object.lookup "t")
 
 -- | The group is copied into a chat, and its answer pasted back.
 copying :: forall m. Card -> Array (Html m)
@@ -88,7 +103,7 @@ copying c =
       Just _ -> [ strong st (TellAssistant false) w.copy, button st (TellAssistant true) w.copyWithNames ]
       Nothing -> [ HH.a [ cls "button", HP.href "assistant.txt", HP.target "_blank" ] [ HH.text w.copy ] ]
   , longField st answerKey w.answer
-  , row [ button st (if String.trim (typed st answerKey) == "" then Unwritten _.assistant.nothingPasted else ReadAnswer) w.read ]
+  , row [ (if isJust st.assistantHow then button else strong) st (if String.trim (typed st answerKey) == "" then Unwritten _.assistant.nothingPasted else ReadAnswer) w.read ]
   , explain w.onlyYou
   ]
   where
@@ -99,6 +114,7 @@ copying c =
 talkCard :: forall m. Card -> Asking.Own -> Html m
 talkCard c own = card w.title
   [ HH.div_ (map turn st.chat)
+  , slot (if Array.null st.chat || Array.null st.steps then [] else [ row [ strong st ShowStep w.goThere ] ])
   , longField st lineKey (if Array.null st.chat then w.own.ask else w.own.more)
   , row
       [ strong st (if String.trim (typed st lineKey) == "" then Unwritten _.assistant.own.nothingAsked else AskOwn) w.own.send
@@ -242,22 +258,28 @@ tellAssistant withNames = reading \r -> do
 readAnswer :: forall o m. MonadAff m => Handler o m
 readAnswer = H.gets (flip typed answerKey) >>= takeIn
 
--- | Put what an assistant wrote among the things to sign, in the place of what
--- | was there. The rules read it as they would if it came signed.
+-- | Take what an assistant wrote, in the place of what was there, and go where the
+-- | first thing of it is done. The rules read it as they would if it came signed.
 takeIn :: forall o m. MonadAff m => String -> Handler o m
-takeIn = putIn (goTo Purchases [ "assistant" ])
+takeIn = putIn showStep
 
 -- | The same, and then this.
 putIn :: forall o m. MonadAff m => Handler o m -> String -> Handler o m
 putIn next text = reading \r -> case proposed r text of
   Left why -> complain why
-  Right payloads -> liftAff (ask (encodeJson { ask: "drafted", text: stringify (encodeJson { steps: map bare payloads }) })) >>= case _ of
-    Left _ -> complain _.assistant.unreadable
-    Right _ -> do
-      H.modify_ \s -> s { steps = map { payload: _, cost: Nothing } payloads, inputs = Object.delete answerKey s.inputs }
+  Right payloads -> liftAff (understood (Array.filter (not <<< onlyLooks) payloads)) >>= if _ then do
+      H.modify_ \s -> s { steps = map { payload: _, cost: Nothing } payloads, inputs = Object.delete answerKey s.inputs, trouble = Nothing, noted = Nothing }
       price
       next
-      H.modify_ _ { trouble = Nothing, noted = Just { refused: false, what: \w -> w.assistant.ready (Array.length payloads) } }
+    else complain _.assistant.unreadable
+  where
+  understood = case _ of
+    [] -> pure true
+    some -> isRight <$> ask (encodeJson { ask: "drafted", text: stringify (encodeJson { steps: map bare some }) })
+
+-- | One that only opens a page, where something is done by hand.
+onlyLooks :: Json -> Boolean
+onlyLooks payload = (eventOf payload >>= Object.lookup "t") == Just (encodeJson "look")
 
 -- | Have the rules say what the orders come to, and keep all of it on this device.
 price :: forall o m. MonadAff m => Handler o m
@@ -272,28 +294,36 @@ price = do
     H.modify_ _ { steps = steps }
     keepSteps l.group
 
--- | Sign the first of them, if in the group as it is now it would still do what
--- | was read.
-signStep :: forall o m. MonadAff m => Step -> Said -> Handler o m
-signStep step said = reading \r -> do
-  left <- H.gets (Array.length <<< _.steps)
-  let
-    still v = case sentence r { view = v } step of
-      Right now | now == said -> Nothing
-      _ -> Just _.assistant.changedMeanwhile
-  signShown still (\w -> (if left == 1 then w.assistant.signedLast else w.assistant.signed) said.does) step.payload
-  after <- H.get
-  when (isNothing after.trouble) (without step *> price)
-
--- | An order can be put in the boxes of its purchase, to be changed by hand.
-changeStep :: forall o m. MonadAff m => Step -> Handler o m
-changeStep step = for_ (orderOf step.payload) \order -> do
-  without step
-  goTo Purchases (purchaseThing order.purchase "order")
-  fill order.purchase order.lines
+-- | Go where the first of them is done by hand, with its form filled. Where it
+-- | cannot be done now, what is above every part says why.
+showStep :: forall o m. MonadAff m => Handler o m
+showStep = reading \r -> do
+  price
+  st <- H.get
+  for_ (Array.head st.steps) \step -> case sentence r step, st.group >>= \g -> place r g step.payload of
+    Right _, Just there -> do
+      goTo there.part there.thing
+      H.modify_ \s -> s { inputs = Object.union (Object.fromFoldable there.fields) s.inputs }
+      for_ there.goods \some -> for_ (offerOf r.view some.offer) \offer ->
+        quantityTyped some.stem offer.goods [] $ Object.fromFoldable $ offer.goods <#> \g ->
+          Tuple (quantityKey some.stem g.code) (maybe "" (inBox r.words g <<< _.quantity) (Array.find (\l -> l.code == g.code) some.lines))
+      for_ (orderOf step.payload) \order -> fill order.purchase order.lines
+      for_ (eventOf step.payload) \o -> case Object.lookup "t" o == Just (encodeJson "addOffer"), textOf "producer" o of
+        true, Just producer -> do
+          H.modify_ \s -> s { inputs = Object.insert (fieldOf producer "offer-paste") (stringify (encodeJson (Object.filterKeys (\k -> not (Array.elem k [ "t", "offer", "producer" ])) o))) s.inputs }
+          readOffer producer
+          H.modify_ \s -> s { inputs = Object.insert (fieldOf producer "offer-name") (fromMaybe "" (textOf "offer" o)) s.inputs }
+        _, _ -> pure unit
+      -- what the button before this one did stays said
+      H.modify_ _ { noted = st.noted }
+      when (onlyLooks step.payload) (without step)
+      liftEffect (Browser.showFilled (map fst there.fields))
+    _, _ -> pure unit
+  where
+  textOf key = Object.lookup key >=> toString
 
 leaveStep :: forall o m. MonadAff m => Step -> Handler o m
-leaveStep step = without step *> H.modify_ _ { noted = Just { refused: false, what: _.assistant.leftOut } }
+leaveStep step = without step *> H.modify_ _ { onward = true, noted = Just { refused: false, what: _.assistant.leftOut } }
 
 leaveSteps :: forall o m. MonadAff m => Handler o m
 leaveSteps = do

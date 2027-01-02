@@ -13,7 +13,6 @@ import Data.String as String
 type Words =
   { title :: String
   , toSign :: Int -> String
-  , toSignWhy :: String
   -- giving it the group, and taking its answer
   , how :: String
   , sees :: String
@@ -25,22 +24,21 @@ type Words =
   , answer :: String
   , read :: String
   , nothingPasted :: String
-  , ready :: Int -> String
+  , goThere :: String
+  , again :: String
+  , filled :: String
+  , onlyMembers :: String
   -- one step
   , first :: Int -> String
-  , sign :: String
-  , signed :: String -> String
-  , signedLast :: String -> String
-  , change :: String
   , leaveOut :: String
   , leftOut :: String
   , leaveAll :: String
   , cannot :: String
-  , changedMeanwhile :: String
   -- why one cannot be read, or be done
   , unreadable :: String
   , nothingThere :: String
   , unsaid :: String
+  , newestAlone :: String
   , noMember :: String -> String
   , twoMembers :: String -> String
   , noDay :: String -> String
@@ -90,12 +88,23 @@ type Words =
   , noProducer :: String -> String
   , noSharing :: String
   , notForYou :: String
+  , onlyAdmins :: String
+  , ownCash :: String
+  , notYourYes :: String
+  , olderRules :: String
   , notYourProposal :: String
   , changesNothing :: String
   , proposedAlready :: String
   , propose :: String
   , withdrawProposal :: String
   , present :: String
+  , takeOut :: String -> String -> String -> String
+  , writeOffer :: String -> String -> String
+  , callMe :: String -> String
+  , callGroup :: String -> String
+  , reachMe :: String
+  , withdrawRecord :: String -> String
+  , look :: String
   , permit :: String -> String
   , pay :: String -> String -> String
   , part :: String -> String -> String
@@ -157,8 +166,7 @@ en :: Words
 en =
   { title: "Let an assistant prepare it"
   , toSign: \n -> if n == 1 then "To sign: one thing" else "To sign: " <> show n <> " things"
-  , toSignWhy: "your assistant prepared it"
-  , how: "Copy the group and paste it in the chat you already use: ChatGPT, Claude, Gemini or another. Tell it what you want, in your own words. When you agree, copy its answer and paste it here: you read each thing in plain words, and nothing happens until you sign it."
+  , how: "Copy the group and paste it in the chat you already use: ChatGPT, Claude, Gemini or another. Ask it how things stand, what you can do, what it would cost. When you have decided, copy its answer and paste it here: you find the right form, already filled."
   , sees: "What you copy has the purchases, the prices, the accounts and the requests. The members are numbers in it, without names, and messages and contacts are not in it. The company that runs the chat can read what you paste."
   , copyWithNames: "Copy it with the names too"
   , onlyYou: "Without the names the assistant can still prepare things about somebody: call them in the chat as you call them here, and this page finds them."
@@ -166,22 +174,21 @@ en =
   , copied: "You copied the group. Paste it in your chat and say what you want. Then bring the answer back here."
   , savedForIt: "The group is long, so you saved it in a file, reactivegas-assistant.txt. Attach it in your chat and say what you want. Then bring the answer back here."
   , answer: "The answer of the assistant"
-  , read: "Show me what to sign"
+  , read: "Fill the form for me"
   , nothingPasted: "Paste the answer of the assistant first."
-  , ready: \n -> if n == 1 then "Nothing is signed yet. Read it, and sign it if it is what you want." else "Nothing is signed yet. Read them one at a time, and sign the ones you want."
+  , goThere: "Take me to the form"
+  , again: "Fill it in again"
+  , filled: "The form is filled. Read it, change what you want, and press its button: nothing is signed before."
+  , onlyMembers: "An assistant helps whoever is in the group and can sign here."
   , first: \n -> if n == 0 then "This is the only one." else if n == 1 then "After this there is one more." else "After this there are " <> show n <> " more."
-  , sign: "Sign"
-  , signed: \what -> "Signed. " <> what
-  , signedLast: \what -> "Signed. " <> what <> " There is nothing else to sign."
-  , change: "Change it first"
   , leaveOut: "Leave it out"
   , leftOut: "You left it out. Nothing was signed for it."
   , leaveAll: "Leave all of them out"
-  , cannot: "This cannot be signed now"
-  , changedMeanwhile: "Something changed in the group meanwhile, and nothing was signed. Read it again: it says what it would do now."
+  , cannot: "This cannot be done now"
   , unreadable: "There is nothing to sign that can be read in this. Ask the assistant to answer again as the instructions say, and paste its new answer."
   , nothingThere: "The assistant proposes nothing in this answer."
   , unsaid: "The page cannot show in words what this would do, so it does not let you sign it. Do it from its own page."
+  , newestAlone: "The newest rules are proposed alone, without changing the others in the same proposal. Tell the assistant to do one at a time."
   , noMember: \who -> "Nobody in the group is called “" <> who <> "”. Tell the assistant who it is, and ask again."
   , twoMembers: \who -> "More than one member is called “" <> who <> "”. Tell the assistant which, and ask again."
   , noDay: \day -> "“" <> day <> "” is not a day. Ask the assistant to answer again."
@@ -230,12 +237,23 @@ en =
   , noProducer: \p -> "There is no producer “" <> p <> "” here."
   , noSharing: "The common fund cannot be shared out now: the admins have to vote for it first, and the group needs the rules that allow it."
   , notForYou: "This is not for you to do, or not yet: it takes the one who opened the purchase, or the vote of the admins."
+  , onlyAdmins: "Only an admin can do this: ask one of them."
+  , ownCash: "An admin does not record their own cash: another admin does it."
+  , notYourYes: "This proposal does not wait for your yes: you gave it already, or it is not for you to decide."
+  , olderRules: "The rules this group has now do not have this yet. The admins can vote for the newest ones: in Group, under Rules."
   , notYourProposal: "Only who made a proposal can take it back."
   , changesNothing: "This would change nothing: it is so already."
   , proposedAlready: "Somebody has proposed this already, and it is still open. Say yes to that proposal instead."
   , propose: "You propose to the group:"
   , withdrawProposal: "You take your proposal back:"
   , present: "You sign that you are taking part."
+  , takeOut: \who p much -> "You take the order of " <> who <> " out of “" <> p <> "”: " <> much <> " go back to that account."
+  , writeOffer: \offer producer -> "You write down the offer “" <> offer <> "” of " <> producer <> "."
+  , callMe: \who -> "You tell the group that you are called " <> who <> "."
+  , callGroup: \what -> "You give the group the name “" <> what <> "” for everybody."
+  , reachMe: "You change how the group can reach you."
+  , withdrawRecord: \p -> "You take back the change you proposed of “" <> p <> "”."
+  , look: "This one is done by hand, on its own page."
   , permit: \p -> "You record that the admins said yes to the purchase “" <> p <> "”: now it can be paid."
   , pay: \p much -> "You record that you paid “" <> p <> "”: " <> much <> " in all."
   , part: \who much -> who <> ": " <> much
@@ -279,7 +297,7 @@ en =
       , anew: "Start over"
       , you: "You"
       , it: "Assistant"
-      , prepared: "I prepared it: read it above, and sign it if it is what you want."
+      , prepared: "I filled the form for you. Read it there, and sign it if it is what you want."
       , sees: "It reads the purchases, the prices, the accounts and the requests. The members are numbers for it, without names, and it does not get messages and contacts. Nothing happens in the group until you sign."
       , seesNames: "It reads the purchases, the prices, the accounts, the requests and the names of the members. It does not get messages and contacts. Nothing happens in the group until you sign."
       , which: "Which assistant this is"
@@ -304,8 +322,7 @@ it :: Words
 it =
   { title: "Fai preparare a un assistente"
   , toSign: \n -> if n == 1 then "Da firmare: una cosa" else "Da firmare: " <> show n <> " cose"
-  , toSignWhy: "l'ha preparata il tuo assistente"
-  , how: "Copia il gruppo e incollalo nella chat che usi già: ChatGPT, Claude, Gemini o un'altra. Dille cosa vuoi, con parole tue. Quando siete d'accordo, copia la risposta e incollala qui: leggi ogni cosa in parole semplici, e non succede niente finché non firmi."
+  , how: "Copia il gruppo e incollalo nella chat che usi già: ChatGPT, Claude, Gemini o un'altra. Chiedile come stanno le cose, cosa puoi fare, quanto costerebbe. Quando hai deciso, copia la risposta e incollala qui: trovi il modulo giusto, già compilato."
   , sees: "Quello che copi contiene gli acquisti, i prezzi, i conti e le richieste. I membri sono dei numeri, senza nomi, e i messaggi e i contatti non ci sono. L'azienda che gestisce la chat può leggere quello che incolli."
   , copyWithNames: "Copialo anche con i nomi"
   , onlyYou: "Anche senza i nomi l'assistente può preparare cose che riguardano qualcuno: nella chat chiamalo come lo chiami qui, e questa pagina lo trova."
@@ -313,22 +330,21 @@ it =
   , copied: "Hai copiato il gruppo. Incollalo nella tua chat e di' cosa vuoi. Poi riporta qui la risposta."
   , savedForIt: "Il gruppo è lungo, e l'hai salvato in un file, reactivegas-assistant.txt. Allegalo nella tua chat e di' cosa vuoi. Poi riporta qui la risposta."
   , answer: "La risposta dell'assistente"
-  , read: "Mostrami cosa firmare"
+  , read: "Compila il modulo"
   , nothingPasted: "Prima incolla la risposta dell'assistente."
-  , ready: \n -> if n == 1 then "Non hai ancora firmato niente. Leggi, e firma se è quello che vuoi." else "Non hai ancora firmato niente. Leggile una alla volta, e firma quelle che vuoi."
+  , goThere: "Portami al modulo"
+  , again: "Compilalo di nuovo"
+  , filled: "Il modulo è compilato. Leggilo, cambia quello che vuoi e premi il suo pulsante: prima di allora non firmi niente."
+  , onlyMembers: "Un assistente aiuta chi è nel gruppo e può firmare qui."
   , first: \n -> if n == 0 then "È l'unica." else if n == 1 then "Dopo questa ce n'è un'altra." else "Dopo questa ce ne sono altre " <> show n <> "."
-  , sign: "Firma"
-  , signed: \what -> "Firmato. " <> what
-  , signedLast: \what -> "Firmato. " <> what <> " Non c'è altro da firmare."
-  , change: "Prima cambialo"
   , leaveOut: "Lascia perdere"
   , leftOut: "Hai lasciato perdere. Non hai firmato niente."
   , leaveAll: "Lasciale perdere tutte"
-  , cannot: "Questa adesso non si può firmare"
-  , changedMeanwhile: "Nel frattempo nel gruppo è cambiato qualcosa, e non hai firmato niente. Rileggi: dice cosa farebbe adesso."
+  , cannot: "Questo adesso non si può fare"
   , unreadable: "Qui non c'è niente da firmare che si possa leggere. Chiedi all'assistente di rispondere di nuovo come dicono le istruzioni, e incolla la nuova risposta."
   , nothingThere: "In questa risposta l'assistente non propone niente."
   , unsaid: "La pagina non sa dire a parole cosa farebbe questa cosa, quindi non te la fa firmare. Falla dalla sua pagina."
+  , newestAlone: "Le regole più nuove si propongono da sole, senza cambiare le altre nella stessa proposta. Di' all'assistente di fare una cosa alla volta."
   , noMember: \who -> "Nel gruppo nessuno si chiama “" <> who <> "”. Di' all'assistente chi è, e chiedi di nuovo."
   , twoMembers: \who -> "Più di un membro si chiama “" <> who <> "”. Di' all'assistente quale, e chiedi di nuovo."
   , noDay: \day -> "“" <> day <> "” non è un giorno. Chiedi all'assistente di rispondere di nuovo."
@@ -377,12 +393,23 @@ it =
   , noProducer: \p -> "Il produttore “" <> p <> "” qui non c'è."
   , noSharing: "Adesso la cassa comune non si può dividere: prima i responsabili devono votarlo, e il gruppo deve avere le regole che lo permettono."
   , notForYou: "Questo non spetta a te, o non ancora: serve chi ha aperto l'acquisto, o il voto dei responsabili."
+  , onlyAdmins: "Questo può farlo solo un responsabile: chiedi a uno di loro."
+  , ownCash: "Un responsabile non registra i propri contanti: lo fa un altro responsabile."
+  , notYourYes: "Questa proposta non aspetta il tuo sì: l'hai già dato, o non spetta a te decidere."
+  , olderRules: "Le regole che il gruppo ha adesso non lo prevedono ancora. I responsabili possono votare quelle più nuove: in Gruppo, sotto Regole."
   , notYourProposal: "Una proposta la ritira solo chi l'ha fatta."
   , changesNothing: "Questo non cambierebbe niente: è già così."
   , proposedAlready: "Qualcuno l'ha già proposto, e la proposta è ancora aperta. Piuttosto, di' sì a quella."
   , propose: "Proponi al gruppo:"
   , withdrawProposal: "Ritiri la tua proposta:"
   , present: "Firmi che partecipi."
+  , takeOut: \who p much -> "Togli l'ordine di " <> who <> " da “" <> p <> "”: " <> much <> " tornano su quel conto."
+  , writeOffer: \offer producer -> "Scrivi l'offerta “" <> offer <> "” di " <> producer <> "."
+  , callMe: \who -> "Dici al gruppo che ti chiami " <> who <> "."
+  , callGroup: \what -> "Dai al gruppo il nome “" <> what <> "” per tutti."
+  , reachMe: "Cambi come il gruppo può raggiungerti."
+  , withdrawRecord: \p -> "Ritiri il cambiamento che hai proposto per “" <> p <> "”."
+  , look: "Questo si fa a mano, sulla sua pagina."
   , permit: \p -> "Registri che i responsabili hanno detto sì all'acquisto “" <> p <> "”: ora si può pagare."
   , pay: \p much -> "Registri che hai pagato “" <> p <> "”: " <> much <> " in tutto."
   , part: \who much -> who <> ": " <> much
@@ -426,7 +453,7 @@ it =
       , anew: "Ricomincia"
       , you: "Tu"
       , it: "Assistente"
-      , prepared: "L'ho preparato: leggilo qui sopra, e firma se è quello che vuoi."
+      , prepared: "Ti ho compilato il modulo. Leggilo là, e firma se è quello che vuoi."
       , sees: "Legge gli acquisti, i prezzi, i conti e le richieste. Per lui i membri sono dei numeri, senza nomi, e non riceve i messaggi e i contatti. Nel gruppo non succede niente finché non firmi."
       , seesNames: "Legge gli acquisti, i prezzi, i conti, le richieste e i nomi dei membri. Non riceve i messaggi e i contatti. Nel gruppo non succede niente finché non firmi."
       , which: "Quale assistente è"

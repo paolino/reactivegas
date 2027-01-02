@@ -113,7 +113,7 @@ import Foreign.Object as Object
 import Halogen as H
 import Halogen.Subscription as HS
 import Reactivegas.Alerts as Alerts
-import Reactivegas.Assistant (Said, Step)
+import Reactivegas.Assistant (Step, alike)
 import Reactivegas.Assistant.Asking as Asking
 import Reactivegas.Browser as Browser
 import Reactivegas.Carry as Carry
@@ -244,6 +244,8 @@ type State =
   , assistantHow :: Maybe String
   -- | What an assistant prepared for this person to sign in the group in view
   , steps :: Array Step
+  -- | One of them is done with, and the next is to be shown
+  , onward :: Boolean
   -- | The assistant this person brought with their key, the models of the one
   -- | being brought, and the talk with it about the group in view
   , own :: Maybe Asking.Own
@@ -421,9 +423,9 @@ data Action
   | TellAssistant Boolean
   -- | Read its pasted answer as things to sign: nothing is signed
   | ReadAnswer
-  -- | Sign one of them, that says this
-  | SignStep Step Said
-  | ChangeStep Step
+  -- | Show where the first of them is done, with its form filled
+  | ShowStep
+  -- | Do without one, or without all of them
   | LeaveStep Step
   | LeaveSteps
   -- | Bring one's own assistant: see what its key opens, then keep it here, to be
@@ -608,8 +610,8 @@ readForAi :: forall o m. MonadAff m => Handler o m
 readForAi = do
   st <- H.get
   when (st.part == Producers && isNothing st.forAi) $ fetched "/offer-for-ai.txt" \text -> _ { forAi = Just text }
-  when (st.part == Purchases && isNothing st.own) $ stored ownKey >>= \own -> H.modify_ _ { own = own }
-  when (st.part == Purchases && isNothing st.assistantHow) $ fetched "/assistant.txt" \text -> _ { assistantHow = Just text }
+  when (st.part == Assistant && isNothing st.own) $ stored ownKey >>= \own -> H.modify_ _ { own = own }
+  when (st.part == Assistant && isNothing st.assistantHow) $ fetched "/assistant.txt" \text -> _ { assistantHow = Just text }
   where
   fetched file with = liftAff (request (Browser.get file)) >>= either (const (pure unit)) (H.modify_ <<< with)
 
@@ -747,6 +749,14 @@ keep key = liftEffect <<< Browser.save key <<< stringify
 keepSteps :: forall o m. MonadAff m => String -> Handler o m
 keepSteps group = H.gets _.steps >>= \steps ->
   if Array.null steps then liftEffect (Browser.remove (stepsKey group)) else keep (stepsKey group) (encodeJson steps)
+
+-- | What was signed is prepared no more, whoever wrote it in the end.
+settledStep :: forall o m. MonadAff m => String -> Json -> Handler o m
+settledStep group payload = do
+  steps <- H.gets _.steps
+  for_ (Array.findIndex (\s -> alike s.payload payload) steps) \n -> do
+    H.modify_ _ { steps = fromMaybe steps (Array.deleteAt n steps), onward = true }
+    keepSteps group
 
 -- | Whose assistant this person brought, on this device alone.
 ownKey :: String
@@ -1268,6 +1278,7 @@ signUnless against done payload = working $ inView >>= traverse_ \entry -> do
         when (isNothing there) (toldOut st *> H.modify_ \s -> s { standings = Object.insert entry.identity NotMember s.standings })
         H.modify_ \s -> s { loaded = there, outside = isNothing there, leaving = Nothing, readBefore = if isNothing there then Nothing else st.readBefore, unanswered = false, heard = s.looks }
         traverse_ learnNames there
+        for_ there \_ -> settledStep entry.group payload
       say \w -> String.joinWith " " (Array.cons (done w) (foldMap (broughtAbout w st.names entry.identity st.loaded) there))
       for_ (Array.zip (Array.fromFoldable st.loaded) (Array.fromFoldable there)) \(Tuple before now) ->
         tellOthers entry (Alerts.newlyAwaited entry.identity before.view now.view)

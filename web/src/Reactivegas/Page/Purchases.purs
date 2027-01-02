@@ -2,6 +2,7 @@
 module Reactivegas.Page.Purchases
   ( askVote
   , asksDays
+  , bareAmount
   , hasScreen
   , newPurchase
   , openAgain
@@ -397,7 +398,7 @@ parts p = Array.filter (\(Tuple _ a) -> a > 0.0) (pairs p.accepted)
 
 -- | An amount as one writes it, without the sign of the money.
 bareAmount :: Words -> Number -> String
-bareAmount w a = let whole = w.amount a in fromMaybe whole (String.stripSuffix (String.Pattern " €") whole)
+bareAmount w a = let whole = w.amount a in fromMaybe whole (String.stripSuffix (String.Pattern "\x00a0€") whole)
 
 -- | What each part came to, as it is signed, or the first member whose figure is
 -- | missing or above the pledge.

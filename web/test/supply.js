@@ -289,10 +289,7 @@ async (page, people, T, folder) => {
   // Bruno asks an assistant: it is given the group and his part of it, and
   // nobody's name. What it answers waits to be signed, each thing by itself
   const A = T.assistant;
-  const assistant = async (w, name = A.title) => {
-    await go(w, T.parts.purchases);
-    await line(w, name);
-  };
+  const assistant = (w) => go(w, T.parts.assistant);
   await assistant(bruno);
   const holds = (w) => w.p.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text) => void (window.copied = text) }, configurable: true });
@@ -315,6 +312,7 @@ async (page, people, T, folder) => {
   const named = await given(A.copyWithNames);
   check(Object.keys(named.group.names).length === named.group.members.length && !named.text.includes(anna.id), "the names are not there when he chose to give them");
   const answers = async (text, w = bruno) => {
+    await assistant(w);
     await type(w, "assistant answer", text);
     await press(w, A.title, A.read);
   };
@@ -332,40 +330,50 @@ async (page, people, T, folder) => {
   for (const [step, why] of [[wants([{ code: "9999", quantity: 1 }]), S.unknownCodes("9999")], [wants([], "Flour"), A.notOpen("Flour")], [{ t: "cancelPurchase", purchase: title }, A.notForYou]]) {
     await answers(steps(step));
     await does(why);
-    check((await card(bruno, one).getByRole("button", { name: A.sign, exact: true }).count()) === 0, "what cannot be said can be signed");
+    check((await card(bruno, one).getByRole("button", { name: A.goThere, exact: true }).count()) === 0, "what cannot be done has a form");
     await press(bruno, one, A.leaveOut);
     await said(bruno, A.leftOut);
   }
-  // two things: each is read and signed by itself, and they wait for him also
-  // after the page was closed
+  // two things: each has its form, and they wait for him also after the page was
+  // closed. The button that does what was prepared is marked
+  const half = T.code === "it" ? "1,5" : "1.5";
+  const marked = (w) => w.p.locator("button.suggested:visible");
+  const named_ = (w, key) => w.p.locator(`[name=${JSON.stringify(key)}]:visible`);
+  const box = (code) => named_(bruno, of(`take ${title}`, code));
   await answers(steps(wants([{ code: "2001", quantity: 1500 }]), { t: "say", about: { t: "purchase", name: title }, text: "Meno spaghetti" }));
-  await said(bruno, A.ready(2));
-  await again(bruno);
-  await assistant(bruno, A.toSign(2));
   await shows(bruno, A.toSign(2), A.order(title)(T.amount(234)));
-  await shows(bruno, A.toSign(2), S.replaces("|").split("|")[0]);
-  await seen(bruno, "the first of two things to sign");
-  await press(bruno, A.toSign(2), A.sign);
-  await said(bruno, A.signed(A.order(title)(T.amount(234))));
+  await shows(bruno, A.toSign(2), A.filled);
+  check((await box("2001").inputValue()) === half && (await box("1204").inputValue()) === "", "the order is not in the boxes: " + (await box("2001").inputValue()));
+  await marked(bruno).waitFor();
+  await seen(bruno, "the order his assistant filled in");
+  await again(bruno);
+  await go(bruno, T.parts.money);
+  await shows(bruno, A.toSign(2), A.order(title)(T.amount(234)));
+  await press(bruno, A.toSign(2), A.goThere);
+  await marked(bruno).click();
+  // signed, the next one is open
   await does(A.say(title));
-  await does("Meno spaghetti");
-  await press(bruno, one, A.sign);
-  await said(bruno, A.signedLast(A.say(title)));
-  // an order can go in the boxes, to be changed by hand
-  const box = (code) => bruno.p.locator(`[name=${JSON.stringify(of(`take ${title}`, code))}]`);
+  check((await named_(bruno, "say purchase 1 " + title).inputValue()) === "Meno spaghetti", "the message is not in its place");
+  await marked(bruno).click();
+  await said(bruno, T.talk.done);
+  check((await card(bruno, one).count()) === 0, "what is signed is still prepared");
+  // what was prepared can be changed, and it is still the same thing
   await answers(steps(wants([{ code: "1204", quantity: 3 }])));
-  await press(bruno, one, A.change);
-  await said(bruno, S.filled);
+  await marked(bruno).waitFor();
   check((await box("1204").inputValue()) === "3" && (await box("2001").inputValue()) === "", "the order is not in the boxes");
+  await box("1204").fill("8");
+  await box("2001").fill(half);
+  await marked(bruno).waitFor();
+  await press(bruno, one, A.leaveOut);
   // or the assistant gives him a link, which opens what it prepared
   const byLink = { steps: [{ t: "app", data: wants([{ code: "1204", quantity: 8 }, { code: "2001", quantity: 2500 }]) }] };
   const group = new URLSearchParams(new URL(bruno.p.url()).hash.slice(1)).get("group");
   await bruno.p.goto("about:blank");
   await bruno.p.goto(new URL(page.url()).origin + "/#group=" + group + "&draft=" + encodeURIComponent(JSON.stringify(byLink)));
-  await said(bruno, A.ready(1));
+  await does(A.order(title)(T.amount(1222)));
   check(!bruno.p.url().includes("draft="), "the draft stays in the address");
-  await press(bruno, one, A.sign);
-  await said(bruno, A.signedLast(A.order(title)(T.amount(1222))));
+  await marked(bruno).click();
+  await card(bruno, one).waitFor({ state: "detached" });
 
   // for an admin it prepares also what only admins do: it is read and signed in
   // the same way, and with no yes it changes nothing
@@ -376,19 +384,63 @@ async (page, people, T, folder) => {
   await shows(anna, A.toSign(2), A.propose);
   await shows(anna, A.toSign(2), T.proposals.grant(short(carla)));
   await seen(anna, "what an admin signs");
-  await press(anna, A.toSign(2), A.sign);
+  await marked(anna).click();
+  await shows(anna, one, A.propose);
+  check((await named_(anna, "silence").inputValue()) === "11", "the rules are not in their form");
+  await marked(anna).waitFor();
+  await seen(anna, "the rules filled in");
   await press(anna, one, A.leaveOut);
   await said(anna, A.leftOut);
+  await assistant(anna);
   const open_ = (await given(A.copy, anna)).group.proposals;
   check(open_.length === 1 && open_[0].by === (await given(A.copy, anna)).group.you.who, "the assistant is not told what is proposed: " + JSON.stringify(open_));
   await answers(steps({ t: "withdrawProposal", proposal: open_[0].proposal }), anna);
   await shows(anna, one, A.withdrawProposal);
-  await press(anna, one, A.sign);
+  await marked(anna).click();
+  await card(anna, one).waitFor({ state: "detached" });
+  await assistant(anna);
   check((await given(A.copy, anna)).group.proposals.length === 0, "what was withdrawn is still open");
+  // every form of a group is filled, and its own button signs it
+  const inDays = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+  const maker = buying.producer;
+  for (const [step, fields] of [
+    [{ t: "deposit", member: bruno.id, amount: 1200 }, { "cash-member": bruno.id, cash: T.amount(1200).replace(/\s€$/, "") }],
+    [{ t: "openPurchase", purchase: "Torta", producer: maker, closes: inDays(5), arrives: inDays(9) }, {}],
+    [{ t: "closeOn", purchase: title, closes: inDays(40) }, {}],
+    [{ t: "arriveOn", purchase: title, arrives: inDays(12) }, {}],
+    [{ t: "stopOrders", purchase: title }, {}],
+    [{ t: "proposeRemoval", member: carla.id }, {}],
+    [{ t: "writeProducer", name: "Orto", about: "verdura", entries: [{ title: "Telefono", text: "055" }] }, { producer: "Orto", "producer-about": "verdura\nTelefono: 055" }],
+    [{ t: "writeOffer", producer: maker, name: "Primavera", note: "fresca", goods: [{ code: "x", title: "Farro", measure: "gram", price: 300, per: 1000, tax: 400 }] }, { ["offer-name " + maker]: "Primavera", ["offer-note " + maker]: "fresca" }],
+    [{ t: "request", request: "Farro", producer: maker, text: "per tutti", wish: { text: "due chili", lines: [] } }, { request: "Farro", "request-producer": maker, "request-text": "per tutti", "request-wish": "due chili" }],
+    [{ t: "say", about: { t: "group" }, text: "Ciao" }, { "say group ": "Ciao" }],
+    [{ t: "callMe", name: "Annina" }, { "own-name": "Annina" }],
+    [{ t: "callGroup", name: "Noi" }, { "group-name": "Noi" }],
+    [{ t: "addContact", kind: "email", value: "a@example.org" }, { "reach-value": "a@example.org" }],
+  ]) {
+    await answers(steps(step), anna);
+    await shows(anna, one, A.filled);
+    await marked(anna).waitFor().catch(() => { throw new Error("no button does " + step.t); });
+    for (const [key, value] of Object.entries(fields)) {
+      const there = await named_(anna, key).inputValue();
+      check(there === value, step.t + ": " + key + " is " + there);
+    }
+    await press(anna, one, A.leaveOut);
+  }
+  // what the rules of this group have not is said, and so is a day that is earlier
+  for (const [step, why] of [[{ t: "think", producer: maker, wouldBuy: true, why: "buona pasta" }, A.olderRules], [{ t: "closeOn", purchase: title, closes: inDays(1) }, T.days.onlyLater]]) {
+    await answers(steps(step), anna);
+    await shows(anna, one, why);
+    await press(anna, one, A.leaveOut);
+  }
+  // what nobody else can do is shown where it is
+  await answers(steps({ t: "look", page: "leave" }), anna);
+  await card(anna, T.group.leaveTitle).waitFor();
+  check((await card(anna, one).count()) === 0, "a page to look at waits to be signed");
 
   // or he talks with one of his own in the page, with his key. Who answers for
   // the maker here is this test: the key goes there and nowhere else
-  const O = A.own, asked = [];
+  const O = A.own, asked = [], other = Object.keys(named.group.names).find((k) => k !== his);
   let fails = { error: { message: "User not found.", code: 401 } };
   await bruno.p.route("https://openrouter.ai/**", async (route) => {
     const q = route.request();
@@ -400,10 +452,10 @@ async (page, people, T, folder) => {
     if (q.url().endsWith("/model/far/exotic")) return route.fulfill({ headers: open, json: { data: { id: "far/exotic", name: "Exotic", pricing: { prompt: "0", completion: "0" } } } });
     if (q.url().includes("/model/")) return route.fulfill({ status: 404, headers: open, json: { error: { message: "Model not found", code: 404 } } });
     const turns = q.postDataJSON().messages.slice(1);
-    const text = turns.length === 1 ? "Lo scrivo a tutto il gruppo, o solo a " + his + "?" : steps({ t: "say", about: { t: "group" }, text: "Porto io il furgone" });
+    const text = turns.length === 1 ? "Lo scrivo a tutto il gruppo, o solo a " + other + "?" : steps({ t: "say", about: { t: "group" }, text: "Porto io il furgone" });
     return route.fulfill({ headers: open, json: { choices: [{ finish_reason: "stop", message: { content: text } }] } });
   });
-  const here = bruno.p.locator("[data-thing=assistant]");
+  const here = bruno.p.locator("[data-part=assistant]");
   const tap = (name) => here.getByRole("button", { name, exact: true }).click();
   await assistant(bruno);
   await here.locator("summary", { hasText: O.title }).click();
@@ -431,7 +483,7 @@ async (page, people, T, folder) => {
   await type(bruno, "own line", "Scrivi che porto io il furgone");
   await tap(O.send);
   // the number it has for him is his name when he reads it
-  await here.getByText("Lo scrivo a tutto il gruppo, o solo a " + short(bruno) + "?", { exact: true }).waitFor();
+  await here.getByText("Lo scrivo a tutto il gruppo, o solo a " + named.group.names[other] + "?", { exact: true }).waitFor();
   await type(bruno, "own line", "A tutti");
   await seen(bruno, "the talk with the assistant");
   await tap(O.send);
@@ -439,8 +491,10 @@ async (page, people, T, folder) => {
   await does("Porto io il furgone");
   await here.getByText("Ecco cosa ho preparato.", { exact: true }).waitFor();
   await seen(bruno, "what it prepared, and the talk");
-  await press(bruno, one, A.sign);
-  await said(bruno, A.signedLast(A.sayGroup));
+  await tap(A.goThere);
+  await marked(bruno).click();
+  await card(bruno, one).waitFor({ state: "detached" });
+  await assistant(bruno);
   const last = asked.at(-1);
   check(last.key === "Bearer his-key" && last.body.model === "far/exotic" && last.body.messages.length === 4, "the assistant is not asked as he chose: " + JSON.stringify(last.body.messages));
   check([anna, bruno, carla].every((w) => !last.body.messages[0].content.includes(w.id)), "the assistant is given who they are");

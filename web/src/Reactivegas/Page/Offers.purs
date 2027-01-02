@@ -11,6 +11,7 @@ module Reactivegas.Page.Offers
   , offerRow
   , picker
   , quantityTyped
+  , fieldOf
   , readOffer
   , removeGood
   , signOffer
