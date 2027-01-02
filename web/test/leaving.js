@@ -27,7 +27,7 @@ async (page, [old, fresh, forged], people, T) => {
       const shelves = await caches.keys();
       return shelves.length ? (await (await caches.open(shelves[shelves.length - 1])).keys()).length : 0;
     };
-    for (let tries = 0; tries < 100 && (await files()) !== 9; tries++) await new Promise((done) => setTimeout(done, 100));
+    for (let tries = 0; tries < 100 && (await files()) !== 12; tries++) await new Promise((done) => setTimeout(done, 100));
     return files();
   });
 
@@ -101,7 +101,7 @@ async (page, [old, fresh, forged], people, T) => {
 
   await again(dora);
   await again(carla);
-  check((await settled(bruno)) === 11 && (await settled(dora)) === 11, "the page is not kept whole");
+  check((await settled(bruno)) === 12 && (await settled(dora)) === 12, "the page is not kept whole");
   await again(anna);
   await card(anna, T.identity.title).getByText(T.identity.adminWhy).waitFor();
   check((await card(dora, T.identity.title).getByText(T.identity.adminWhy).count()) === 0, "a member who is no admin is told what admins do");
