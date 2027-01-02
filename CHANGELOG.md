@@ -1,5 +1,49 @@
 # Changelog
 
+## [2.0.0-alpha.22](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.21...v2.0.0-alpha.22) (2027-01-02)
+
+
+### Features
+
+* a name of one's own stands beside the official one, which can be hidden ([d8ed38f](https://github.com/paolino/reactivegas/commit/d8ed38f0d5f9730492df7f56c7ea6cb99d3dab76))
+* a name of one's own stands beside the official one, which can be hidden ([670df19](https://github.com/paolino/reactivegas/commit/670df193cca644e039de4881b9d022e6f46f130b))
+* an admin reads what moved the cash they hold, on the page and on the command line ([a4e35cc](https://github.com/paolino/reactivegas/commit/a4e35ccc3b32ace3fe20fefc1cbb34ef253f7890))
+* short links, and what the players of five groups found ([e24bbe1](https://github.com/paolino/reactivegas/commit/e24bbe142618c411437bf7d2de561e19fa6328a0))
+* short links, and what the players of three rounds found ([0e19f4d](https://github.com/paolino/reactivegas/commit/0e19f4d477d95b08ed1f8500f27ef48d4c048703))
+* **web:** open a purchase that is over once more, and order the same again ([99d896b](https://github.com/paolino/reactivegas/commit/99d896b6063844e6c8d1e23d833791eea16db2fc))
+* **web:** open a purchase that is over once more, and order the same again ([596469f](https://github.com/paolino/reactivegas/commit/596469f51a30fbb3e9355d3139730e5675eb8a83))
+
+
+### Bug Fixes
+
+* a decision says the day and hour it takes effect, and a wait can be started ([2c38bc2](https://github.com/paolino/reactivegas/commit/2c38bc258380eca1824edc02da9212600d694c77))
+* a decision says the day and hour it takes effect, and a wait can be started ([badbd0c](https://github.com/paolino/reactivegas/commit/badbd0c2fa9847a9cb49a2aba3b3de1bd036d871))
+* a purchase closed by hand says that a later last day does not reopen it, and who was removed reads it first ([4754483](https://github.com/paolino/reactivegas/commit/4754483c404fb3c5727233fb3431f28d296a7374))
+* a tapped short link is not lost, and what the first days of a sixth group found ([636d087](https://github.com/paolino/reactivegas/commit/636d087fad46cd59bbf7f9dda3af4112f19f9b95))
+* an identity's file says what it is, and the common fund which purchases count ([55561dd](https://github.com/paolino/reactivegas/commit/55561ddce72086dd8bbb477784a8240820fa153a))
+* an identity's file says what it is, and the common fund which purchases count ([c999671](https://github.com/paolino/reactivegas/commit/c999671a3ca25c1d2781beee52d754d1b5b6f139))
+* **coordinator:** an admin elected by the passing of time lets people in at once ([e5e789a](https://github.com/paolino/reactivegas/commit/e5e789abfa63fd6963b544b661aedecbb1138d4d))
+* **coordinator:** an admin elected by the passing of time lets people in at once ([4835160](https://github.com/paolino/reactivegas/commit/483516058947ced51c0f81ad7aa88cf4454d8398))
+* three hundred short links an hour from one address, for people who share one network ([32f0ae4](https://github.com/paolino/reactivegas/commit/32f0ae4c444ba67763033509875bb36961ccd85c))
+* **web:** a cancelled purchase says what you had ordered in it ([352dd88](https://github.com/paolino/reactivegas/commit/352dd882e19324ad0dbf0ce933fdbaa38b05b831))
+* **web:** a long group name whole in the invitation, and what a decided vote leaves to do ([f35b9ad](https://github.com/paolino/reactivegas/commit/f35b9ad39614ac23f4be1f7046ff19968bd2a8bb))
+* **web:** after a no, say what becomes of the purchase and of the money in it ([3ece8a2](https://github.com/paolino/reactivegas/commit/3ece8a2eb218dda6a6a3c4d67c8d264aa5c14ae4))
+* **web:** keep the sentence of a no whole ([cde5f46](https://github.com/paolino/reactivegas/commit/cde5f46f93409bfd5463f9fc2236885997f35b95))
+* **web:** offer again the order of the purchase of the same name ([73c7ffb](https://github.com/paolino/reactivegas/commit/73c7ffbb5d186e542166f934c6a1f2f774fc8bc8))
+* **web:** on an iPhone the clock stands on the page's colour, and nothing covers the parts at the bottom ([d218666](https://github.com/paolino/reactivegas/commit/d218666cd63629bde7006b555f30538ccaaa75a5))
+* **web:** starting a group is offered as soon as the server answers, and a new key never looks lost ([53670c9](https://github.com/paolino/reactivegas/commit/53670c93e0776d5304d9f140616501427f7a6f9b))
+* **web:** the icon has nothing behind it ([797cea9](https://github.com/paolino/reactivegas/commit/797cea978e710f1bea48147e262d78a402db56b3))
+* **web:** what a week with a silent admin, a new phone and a bad line found ([0cc7ae3](https://github.com/paolino/reactivegas/commit/0cc7ae344eeeb5f29fe3a5dbc6903f2c2640fad6))
+* **web:** what the eighth round of the game found ([6167352](https://github.com/paolino/reactivegas/commit/6167352a578fbd44c51d08a944bbb33e6ac91b66))
+* **web:** what the eighth round of the game found ([4b8b8c9](https://github.com/paolino/reactivegas/commit/4b8b8c9c116c335958dec45627c94afbb90f7e27))
+* **web:** what the seventh rehearsal found: a vote held by a no, who can do what, a purchase that ends meanwhile ([964997b](https://github.com/paolino/reactivegas/commit/964997b7ec11bc375ac2a369a5b8b6318de64229))
+* what a page left open says, and what ends by one's own act ([5fcd66f](https://github.com/paolino/reactivegas/commit/5fcd66f011f1b7dfa9799b28ed73f3b131ab9f48))
+* what a page left open says, and what ends by one's own act ([ab5e503](https://github.com/paolino/reactivegas/commit/ab5e503ea76975d90e35599d418ebbcf956f6c55))
+* what the middle of a sixth group found ([175b75d](https://github.com/paolino/reactivegas/commit/175b75df85bb0135db881ff95ab84f8c17440fae))
+* what the players of the fourth and fifth rounds found ([e3cfa14](https://github.com/paolino/reactivegas/commit/e3cfa1439a4900a5f09c063bbe950e2c07715510))
+* what the players of the ninth round found, and the icon without its white square ([b8cd2ea](https://github.com/paolino/reactivegas/commit/b8cd2ea70ebcd40d1ede97be91f699afb19f9420))
+* who proposes something about a member reads back whose name it is ([2da274c](https://github.com/paolino/reactivegas/commit/2da274ce6bfd52fb9cdede2310803f6c34bff745))
+
 ## [2.0.0-alpha.21](https://github.com/paolino/reactivegas/compare/v2.0.0-alpha.20...v2.0.0-alpha.21) (2027-01-01)
 
 
