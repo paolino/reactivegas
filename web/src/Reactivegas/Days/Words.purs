@@ -42,6 +42,7 @@ type Words =
   , youMove :: String
   , buyerMoves :: String -> String
   , arrives :: String -> String
+  , arrivesShort :: String -> String
   -- the same once it is paid, before that day or after it
   , arrival :: String -> String
   , arrivalUnknown :: String
@@ -97,6 +98,7 @@ en =
   , youMove: "You can choose a later one."
   , buyerMoves: \buyer -> buyer <> " can choose a later one."
   , arrives: \day -> "The goods are expected on " <> day <> "."
+  , arrivesShort: \day -> "Delivery " <> day <> "."
   , arrival: \day -> "The day the goods arrive: " <> day <> "."
   , arrivalUnknown: "The day the goods arrive is not known yet."
   , lastTitle: "The last day to order"
@@ -151,6 +153,7 @@ it =
   , youMove: "Puoi sceglierne uno più avanti."
   , buyerMoves: \buyer -> buyer <> " può sceglierne uno più avanti."
   , arrives: \day -> "La merce è attesa per " <> day <> "."
+  , arrivesShort: \day -> "Consegna " <> day <> "."
   , arrival: \day -> "Il giorno in cui arriva la merce: " <> day <> "."
   , arrivalUnknown: "Non si sa ancora quando arriva la merce."
   , lastTitle: "L'ultimo giorno per ordinare"

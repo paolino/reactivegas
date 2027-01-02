@@ -119,6 +119,8 @@ async (page, there, allow, past, cli, later, people, T) => {
   await press(anna, "beans", T.purchase.ask);
   await press(anna, "beans", T.vote.yes);
   await follow(bruno, oil);
+  await must("an admin is not told who pays or cancels the purchase", () =>
+    shows(bruno, "beans", T.purchase.onlyOpener(oilId.slice(0, 10))));
   await press(bruno, "beans", T.vote.yes);
   await follow(anna, oil);
   await follow(carla, oil);
@@ -130,6 +132,7 @@ async (page, there, allow, past, cli, later, people, T) => {
     shows(anna, "beans", T.missing.pledgesWaiting));
   await press(anna, "beans", T.purchase.accept);
   await press(anna, "beans", T.purchase.toClose);
+  await must("nothing says to wait for the bill", () => shows(anna, "beans", T.purchase.billInHand));
   await press(anna, "beans", T.purchase.allAsPledged);
   await must("closing does not say what is spent", () =>
     shows(anna, "beans", T.purchase.spentSoFar(T.amount(2300))(T.amount(0))));

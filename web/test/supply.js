@@ -482,6 +482,10 @@ async (page, people, T, folder) => {
   const day = await anna.p.evaluate(([day, code]) => new Date(day + "T12:00:00").toLocaleDateString(code, {
     weekday: "long", day: "numeric", month: "long", ...(day.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: "numeric" }),
   }), [comes, T.code === "en" ? "en-GB" : T.code]);
+  // the list says it too: two purchases can have the same name
+  const inShort = new Date(comes + "T12:00:00").toLocaleDateString(T.code === "en" ? "en-GB" : T.code, { day: "numeric", month: "short" });
+  await go(anna, purchases);
+  await anna.p.getByText(T.days.arrivesShort(inShort)).locator("visible=true").first().waitFor();
   await open(anna);
   const itsPlace = anna.p.url();
   // one packet was missing: what it costs is not paid, and goes back

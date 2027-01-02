@@ -38,7 +38,8 @@ chi ha aperto l'acquisto può annullarlo.
 Lo propone un responsabile. Se non lo sei, chiedilo a uno di loro: sulla tua pagina quei
 pulsanti non ci sono.
 
-1. In **Gruppo**, apri **Membri** e poi il nome della persona.
+1. In **Gruppo**, apri **Membri** e poi il nome della persona. Lì tutti trovano anche come
+   trovarla, se l'ha scritto.
 2. Premi **Proponi come responsabile**, oppure **Proponi di revocare il ruolo**.
 3. Gli altri responsabili aprono **Proposte** e premono **Approva**.
 
@@ -96,7 +97,9 @@ risposta, poi **Proponi il cambiamento**. I responsabili lo approvano in **Propo
 allora valgono le regole di prima.
 
 Ogni proposta porta tutte le regole insieme. Se ce ne sono due aperte e passano tutte e due, valgono
-quelle dell'ultima: meglio ritirarne una, e farne una sola con tutti i cambiamenti.
+quelle dell'ultima: meglio ritirarne una, e farne una sola con tutti i cambiamenti. Quando due
+differiscono solo per le regole più nuove sui soldi, le più nuove comprendono le altre: la proposta
+più vecchia lo dice, e chi l'ha fatta può ritirarla.
 
 ## Regole più nuove per i soldi {#new-rules}
 

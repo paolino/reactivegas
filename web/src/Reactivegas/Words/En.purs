@@ -281,6 +281,7 @@ en =
   , groups:
       { title: "Your groups"
       , nameForAll: "The official name of the group, everybody in it sees it"
+      , whoNames: "Any admin can change the official name, without a vote, and it holds for everybody at once."
       , nowCalled: \name -> "It is called " <> name <> " now."
       , sayName: "Tell the group"
       , none: "You are in no group yet."
@@ -487,6 +488,8 @@ en =
       , acceptedAgain: \buyer -> "Your pledge is accepted. If you change it, " <> buyer <> " has to accept it again."
       , fromYourCash: \held -> "You pay from the group's cash you hold: now " <> held <> ". If that is not enough, have another admin give you some; what you put in yourself, the group owes you."
       , toClose: "Pay, and write what each part came to"
+      , billInHand: "Pay once you have the producer's bill: a payment cannot be corrected, and the prices may not be those of the offer."
+      , onlyOpener: \name -> "Only who opened it can pay or cancel it: ask " <> name <> "."
       , closeWhy: "Write what was spent for each member, never more than their pledge. For example, a piece of cheese pledged at 15.00 that cost 13.40: write 13.40, and 1.60 goes back to them at once. If nothing came for somebody, write 0."
       , part: \name pledged -> name <> ", pledged " <> pledged
       , otherPrices: "Did it cost more or less than the offer says? Write the real prices"
@@ -586,7 +589,7 @@ en =
       , whose: "This money belongs to the whole group, not to one member."
       , tooMuch: \total fund -> "That is " <> total <> " in all, and the common fund holds " <> fund <> ". You can still ask the admins, but nothing is returned until the fund holds it."
       , bySpending: "It can be shared out among the members: all of it, and to each in proportion to what they spent on paid purchases since it was last shared out. Who left and came back starts again from nothing."
-      , stays: \amount -> amount <> " would stay in the fund: cents that cannot be divided."
+      , stays: \amount -> amount <> " would stay in the fund for the next time it is shared out: cents that cannot be divided."
       , youNotIn: "You are not in it: you have spent nothing yet in purchases that are paid."
       , sharedNow: "If it were shared out now:"
       , partOf: \name amount spent -> name <> ": " <> amount <> " (spent " <> spent <> ")"
@@ -698,6 +701,8 @@ en =
       , mootAdmin: \name -> name <> " is an admin already: approving this changes nothing."
       , mootNotAdminYou: "You are no admin any more: approving this changes nothing."
       , mootAdminYou: "You are an admin already: approving this changes nothing."
+      , overtaken: "Another proposal here brings newer rules, and these are in it: approving that one is enough."
+      , overtakenYours: "Another proposal here brings newer rules, and these are in it. This one is not needed any more: you can withdraw it."
       , stopped: \what by why -> "Stopped: " <> what <> ", proposed by " <> by <> ". " <> why
       , nothingChanged: \what why -> "Nothing changed: " <> what <> ". " <> why
       , notMember: \name -> name <> " is not in the group any more."

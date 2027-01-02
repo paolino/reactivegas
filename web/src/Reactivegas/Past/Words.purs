@@ -27,6 +27,7 @@ type Words =
   , cashBackTo :: String -> String
   , cashGiven :: String
   , cashHandedTo :: String -> String
+  , cashHandedBy :: String -> String
   , cashPaid :: String -> String
   , earlier :: Int -> String
   , evenEarlier :: Int -> String
@@ -94,6 +95,7 @@ en =
   , cashBackTo: \who -> "Cash given back to " <> who
   , cashGiven: "Cash for the common fund"
   , cashHandedTo: \who -> "Cash handed to " <> who
+  , cashHandedBy: \who -> "Cash handed over by " <> who
   , cashPaid: \purchase -> "Paid for " <> purchase
   , earlier: \n -> "Earlier (" <> show n <> ")"
   , evenEarlier: \n -> "Show earlier ones (" <> show n <> " left)"
@@ -157,6 +159,7 @@ it =
   , cashBackTo: \who -> "Contanti restituiti a " <> who
   , cashGiven: "Contanti per la cassa comune"
   , cashHandedTo: \who -> "Contanti passati a " <> who
+  , cashHandedBy: \who -> "Contanti passati da " <> who
   , cashPaid: \purchase -> "Pagato " <> purchase
   , earlier: \n -> "Precedenti (" <> show n <> ")"
   , evenEarlier: \n -> "Mostra i precedenti (altri " <> show n <> ")"

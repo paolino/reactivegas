@@ -85,7 +85,8 @@ outside they see the group no more.
 
 ## Paying {#paying}
 
-Whoever opened the purchase pays it, and nobody else. When you know the bill, open the purchase and press **Pay, and write what each part came
+Whoever opened the purchase pays it, and nobody else. Wait until you have the producer's bill, even if the vote passed
+before: a payment cannot be corrected, and the prices may not be those of the offer. Then open the purchase and press **Pay, and write what each part came
 to**. There is one field for each member who ordered, and under it what they take:
 
 - if everything cost what was pledged, one button writes all the full amounts;

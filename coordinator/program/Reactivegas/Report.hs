@@ -221,6 +221,11 @@ report day reader name changes gone fixed seen@Seen{latest = g, money = whole, s
                | Just why' <- [moot g mutation]
                , let (about, x) = pointless why'
                ]
+            <> [ "Another proposal here brings newer rules, and these are in it"
+                    <> (if proposer p == reader then ". This one is not needed any more: you can withdraw it." else ": approving that one is enough.")
+               | Configure these <- [mutation]
+               , or [rulesVersion those > rulesVersion these && those{rulesVersion = rulesVersion these} == these | Proposal{mutation = Configure those} <- proposals g]
+               ]
             <> fst (afterwards reader name g m mutation)
             -- who approves these periods reads what whoever proposed them read
             <> [noElection | Configure c <- [mutation], electionsStall c]
@@ -584,7 +589,7 @@ cashHistory reader name day k h = case rows of
         Withdrawn -> "cash given back to " <> whose entries
         DonatedCash -> "cash for the common fund"
         Handed from
-            | amount l > 0 -> "cash from " <> who from
+            | amount l > 0 -> "cash handed over by " <> who from
             | otherwise -> "cash handed to " <> maybe "" who movedBy
         RestBack p -> "paid for " <> p
         CashTaken _ _ -> "taken out of the common fund, as you are no admin any more"

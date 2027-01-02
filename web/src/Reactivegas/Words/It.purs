@@ -281,6 +281,7 @@ it =
   , groups:
       { title: "I tuoi gruppi"
       , nameForAll: "Il nome ufficiale del gruppo, lo vedono tutti quelli che ne fanno parte"
+      , whoNames: "Il nome ufficiale lo cambia qualunque responsabile, senza voto, e vale subito per tutti."
       , nowCalled: \name -> "Adesso si chiama " <> name <> "."
       , sayName: "Dillo al gruppo"
       , none: "Non sei ancora in nessun gruppo."
@@ -492,6 +493,8 @@ it =
       , acceptedAgain: \buyer -> "Il tuo impegno è accettato. Se lo cambi, " <> buyer <> " deve accettarlo di nuovo."
       , fromYourCash: \held -> "Paghi con i contanti del gruppo che tieni: ora " <> held <> ". Se non bastano, fattene dare da un altro responsabile; se li anticipi tu, il gruppo te li deve."
       , toClose: "Paga, e scrivi quanto è costata ogni parte"
+      , billInHand: "Paga quando hai il conto del produttore: un pagamento non si corregge, e i prezzi possono non essere quelli del listino."
+      , onlyOpener: \name -> "Lo può pagare o annullare solo chi l'ha aperto: chiedi a " <> name <> "."
       , closeWhy: "Scrivi quanto si è speso per ogni membro, mai più del suo impegno. Per esempio, per un pezzo di formaggio con un impegno di 15,00 che è costato 13,40 scrivi 13,40: 1,60 tornano subito sul suo conto. Se per qualcuno non è arrivato niente, scrivi 0."
       , part: \name pledged -> name <> ", impegnati " <> pledged
       , otherPrices: "È costato più o meno di quanto dice l'offerta? Scrivi i prezzi veri"
@@ -591,7 +594,7 @@ it =
       , whose: "Questi soldi sono di tutto il gruppo, non di un membro."
       , tooMuch: \total fund -> "In tutto sono " <> total <> ", e la cassa comune ha " <> fund <> ". Puoi ancora chiedere ai responsabili, ma non si restituisce nulla finché la cassa non li ha."
       , bySpending: "Si può dividere fra i membri: tutta, e a ognuno in proporzione a quanto ha speso negli acquisti già pagati, dall'ultima volta che è stata divisa. Chi è uscito e poi tornato ricomincia da zero."
-      , stays: \amount -> amount <> " resterebbero in cassa: centesimi che non si possono dividere."
+      , stays: \amount -> amount <> " resterebbero in cassa per la prossima divisione: centesimi che non si possono dividere."
       , youNotIn: "Tu non ci sei: non hai ancora speso niente in acquisti pagati."
       , sharedNow: "Se si dividesse ora:"
       , partOf: \name amount spent -> name <> ": " <> amount <> " (spesi " <> spent <> ")"
@@ -703,6 +706,8 @@ it =
       , mootAdmin: \name -> name <> " è già responsabile: approvare non cambia niente."
       , mootNotAdminYou: "Non sei più responsabile: approvare non cambia niente."
       , mootAdminYou: "Sei già responsabile: approvare non cambia niente."
+      , overtaken: "Un'altra proposta qui porta regole più nuove, che comprendono queste: basta approvare quella."
+      , overtakenYours: "Un'altra proposta qui porta regole più nuove, che comprendono queste. Questa non serve più: puoi ritirarla."
       , stopped: \what by why -> "Fermata: " <> what <> ", proposta da " <> by <> ". " <> why
       , nothingChanged: \what why -> "Non è cambiato niente: " <> what <> ". " <> why
       , notMember: \name -> name <> " non è più nel gruppo."

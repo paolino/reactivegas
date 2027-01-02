@@ -56,7 +56,7 @@ sua: quanto hai pagato in tutto è sotto **Acquisti conclusi**, in **Acquisti**.
 
 Un responsabile ha anche **Cosa ha mosso i contanti che tieni**: da chi li ha ricevuti, a chi li ha
 passati o restituiti, che cosa ha pagato, e quanti ne restavano dopo. L'ultima cifra è quello che deve
-avere in mano.
+avere in mano. Si vede finché è responsabile: chi sta per smettere può prima copiarlo.
 
 La somma dei conti di tutti, degli impegni e della cassa comune è sempre uguale ai contanti che
 i responsabili tengono: quanto ha ognuno è sotto **Membri**, in **Gruppo**.

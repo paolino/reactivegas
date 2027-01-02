@@ -17,6 +17,11 @@ spiegata. Le regole sui soldi cambiano solo in un gruppo i cui responsabili
 - **Una decisione che aspetta** dice il giorno e l'ora in cui vale.
   [Come decide il gruppo](decisions.md)
 - **Link corti** per gli inviti e per le richieste di entrare.
+- **La pagina dice da sola** chi può cambiare il nome del gruppo, chi può pagare o annullare un
+  acquisto, quanto chiede il produttore prima che qualcuno ordini, e quando i giorni delle
+  regole non lascerebbero ai membri il tempo di scegliere un responsabile.
+- **Le regole dicono di chi manca il sì**, e una proposta dice quando delle regole più nuove,
+  proposte accanto, la comprendono già: allora si può ritirare.
 
 ## 1 gennaio 2027
 
