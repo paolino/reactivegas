@@ -87,11 +87,11 @@ async (page, flood, people, T) => {
   await hana.p.goto(link);
   await again(hana);
   await askToJoin(hana);
-  await card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
+  await card(hana, T.groups.notSentTitle).getByRole("button", { name: T.groups.sendAgain, exact: true }).waitFor();
   await hana.p.unroute("**/kel", cutting);
   forget("hana: ");
   const hanas = await ask(onPhone, link);
-  const sendIt = () => card(hana, T.account.outside).getByRole("button", { name: T.groups.sendAgain, exact: true });
+  const sendIt = () => card(hana, T.groups.notSentTitle).getByRole("button", { name: T.groups.sendAgain, exact: true });
   await must("with a request that waits, the one that never left is offered", async () => {
     await again(hana);
     check((await sendIt().count()) === 0, "offered to send it");

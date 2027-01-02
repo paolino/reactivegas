@@ -861,6 +861,8 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
                , "admins" .= admins (groupRoster g)
                , "silent" .= silentMembers g
                , "presentAdmins" .= presentAdmins g
+               , -- until when each of them is waited for, if they sign nothing more
+                 "countsUntil" .= Map.fromList [(x, Map.findWithDefault 0 x (Group.seen g) + Group.silence (config g)) | x <- presentAdmins g]
                , "rules" .= encodePayload (Genesis (config g) (Group.acceptedKey g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m

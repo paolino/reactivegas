@@ -4,6 +4,7 @@
 module Reactivegas.Page.Decisions
   ( decisionsCard
   , ifRemoved
+  , ifRevoked
   , notCountedCard
   ) where
 
@@ -15,7 +16,7 @@ import Data.Maybe (Maybe(..), isJust, maybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (Change, departure, isAdmin)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, note, rest, row, strong, them, voters)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, note, quiet, rest, row, slot, strong, them, voters)
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.State (Action(..))
@@ -45,8 +46,15 @@ decisionsCard c = card w.proposals.title $
                 <> (if p.noElection then [ note w.settings.electionNever ] <> map (\r -> note (w.settings.bothPeriods (Tell.duration w r.silence) (Tell.duration w r.wait))) (Array.fromFoldable (p.change.mutation >>= _.config)) else [])
                 <>
                   [ if may && p.proposer == me then note w.proposals.yoursCounts else HH.text ""
+                  -- theirs counts only while no other admin is there: one who came
+                  -- back can undo it
+                  , slot
+                      if p.needs > 0 && Array.elem p.proposer p.approvals && Array.any (_ /= p.proposer) v.presentAdmins then
+                        [ note (if p.proposer == reader then w.proposals.yoursNotCounted else w.proposals.proposerNotCounted (name p.proposer)) ]
+                      else []
                   -- what takes effect with time waits for nobody
                   , if me == "" || isJust p.due || Array.null p.awaited then HH.text "" else note (w.proposals.waitsFor p.needs (voters c p.awaited))
+                  , slot (if me == "" || isJust p.due then [] else map note (quiet c (\who day -> w.proposals.quiet who day (Tell.whole w v.rules.config.wait)) p.awaited))
                   , if me == "" || not (may || p.proposer == me) then HH.text ""
                     else row
                       ( (if may then [ strong st (Sign _.done.approved (encodeJson { t: "approve", proposal: p.proposal })) w.proposals.approve ] else [])
@@ -74,9 +82,7 @@ consequences c p = case p.change.mutation of
   Just { t: "remove", member: Just x } | Array.elem x v.members ->
     ifRemoved c x
   Just { t: "revoke", member: Just x } | isAdmin v x ->
-    map note case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
-      [] -> [ if x == c.reader then w.proposals.nothingHeldYou else w.proposals.nothingHeld (c.name x) ]
-      some -> some
+    ifRevoked c x
   Just { t: "move" } -> [ note w.proposals.compareKey ]
   _ -> []
   where
@@ -86,6 +92,14 @@ consequences c p = case p.change.mutation of
 -- | What becomes of somebody's money, cash and purchases once they are removed.
 ifRemoved :: forall m. Card -> String -> Array (Html m)
 ifRemoved c x = map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x)
+  where
+  w = c.words
+
+-- | What ending their role does: the account and the pledges stay theirs.
+ifRevoked :: forall m. Card -> String -> Array (Html m)
+ifRevoked c x = map note case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
+  [] -> [ if x == c.reader then w.proposals.nothingHeldYou else w.proposals.nothingHeld (c.name x) ]
+  some -> some
   where
   w = c.words
 

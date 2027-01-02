@@ -237,6 +237,7 @@ type Words =
   , listCopied :: String
   , copyShares :: String
   , sharesCopied :: String
+  , sharesAsOrdered :: String
   -- an accepted pledge that is not what the order comes to
   , orderGone :: String -> String -> String
   , orderGoneYours :: String -> String
@@ -359,7 +360,7 @@ en =
   , kilo: "a kilo"
   , litre: "a litre"
   , goodTax: "Tax, in percent. If it is in the price, you can leave it empty"
-  , goodBox: "How many in a box, if it comes in boxes"
+  , goodBox: "How many in a box, only if it is sold by whole boxes: for example 12"
   , addGood: "Add this"
   , understood: "The offer, to check"
   , checkIt: "Check it against the price list before you sign. Prices here have the tax in them."
@@ -455,7 +456,7 @@ en =
       { ordered: \with net -> "Ordered now: " <> with <> " with tax, " <> net <> " without."
       , notCovered: \a -> "Not all of it is covered by an accepted pledge: the producer is asked only for what is, " <> a <> " without tax."
       , free: "Delivery is free."
-      , halfBoxes: \some -> "Boxes not full yet: " <> some <> "."
+      , halfBoxes: \some -> "Boxes not full yet: " <> some <> ". Orders can be closed all the same: whoever looks after the purchase asks the producer whether they send them like that."
       , orderedInAll: \all -> "Ordered now: " <> all <> "."
       , toAsk: "What goes to the producer:"
       , least: \a -> "Least order " <> a <> " without tax:"
@@ -498,6 +499,7 @@ en =
   , listCopied: "You copied the order. Paste it into your message to the producer."
   , copyShares: "Copy who takes what"
   , sharesCopied: "You copied who takes what."
+  , sharesAsOrdered: "It lists what was ordered, also what did not arrive: say in the questions of the purchase what is missing."
   , orderGone: \name pledged -> name <> " orders nothing, and has " <> pledged <> " pledged."
   , orderGoneYours: \pledged -> "You order nothing, and have " <> pledged <> " pledged."
   , orderChanged: \name cost pledged -> name <> ": the order comes to " <> cost <> ", and " <> pledged <> " are pledged."
@@ -618,7 +620,7 @@ it =
   , kilo: "un chilo"
   , litre: "un litro"
   , goodTax: "IVA, in percentuale. Se è già nel prezzo, puoi lasciarla vuota"
-  , goodBox: "Quanti in un cartone, se è in cartoni"
+  , goodBox: "Quanti in un cartone, solo se si compra a cartoni interi: per esempio 12"
   , addGood: "Aggiungi"
   , understood: "L'offerta, da controllare"
   , checkIt: "Confrontala con il listino prima di firmare. Qui i prezzi hanno già l'IVA."
@@ -714,7 +716,7 @@ it =
       { ordered: \with net -> "Ordinato finora: " <> with <> " con IVA, " <> net <> " senza."
       , notCovered: \a -> "Non tutto è coperto da un impegno accettato: al produttore si chiede solo la parte coperta, " <> a <> " senza IVA."
       , free: "Il trasporto è gratis."
-      , halfBoxes: \some -> "Cartoni non ancora pieni: " <> some <> "."
+      , halfBoxes: \some -> "Cartoni non ancora pieni: " <> some <> ". Gli ordini si possono chiudere lo stesso: chi tiene l'acquisto chiede al produttore se li manda così."
       , orderedInAll: \all -> "Ordinato finora: " <> all <> "."
       , toAsk: "Al produttore si chiede:"
       , least: \a -> "Ordine minimo " <> a <> " senza IVA:"
@@ -757,6 +759,7 @@ it =
   , listCopied: "Hai copiato l'ordine. Incollalo nel messaggio al produttore."
   , copyShares: "Copia chi prende cosa"
   , sharesCopied: "Hai copiato chi prende cosa."
+  , sharesAsOrdered: "Elenca quello che è stato ordinato, anche se non è arrivato: scrivi nelle domande dell'acquisto che cosa manca."
   , orderGone: \name pledged -> name <> " non ordina niente, e ha " <> pledged <> " impegnati."
   , orderGoneYours: \pledged -> "Non ordini niente, e hai " <> pledged <> " impegnati."
   , orderChanged: \name cost pledged -> name <> ": l'ordine fa " <> cost <> ", e gli impegnati sono " <> pledged <> "."

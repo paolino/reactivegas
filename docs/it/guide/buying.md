@@ -23,6 +23,7 @@ torna sul tuo conto, o ne esce. **Togli il tuo ordine** ti restituisce tutto, an
 già stato accettato. Solo tu puoi cambiare il tuo ordine.
 
 Chi ha aperto l'acquisto poi **accetta** il tuo ordine, e di nuovo ogni volta che lo cambi.
+**Il tuo ordine** dice se aspetta, se è accettato o se è stato rifiutato, e da chi.
 Non devi fare altro. Se lo rifiuta i soldi tornano sul tuo conto, e puoi ordinare ancora.
 
 Se un acquisto non ha un elenco di cose, scrivi una cifra e premi **Impegna**: che cosa si

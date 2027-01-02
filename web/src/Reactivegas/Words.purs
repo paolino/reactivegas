@@ -118,6 +118,7 @@ type Words =
       , explain :: String
       , button :: String
       , already :: String
+      , alreadyWhy :: String
       -- what all this is for, and the other way in
       , what :: String
       , invited :: String
@@ -157,7 +158,10 @@ type Words =
       , select :: String
       , notWhole :: String
       , notARequest :: String
+      , unheardTitle :: String
       , unheard :: String
+      , tryAgain :: String
+      , leaveLink :: String
       , openingTitle :: String
       , opening :: String
       , onlyAdmin :: String
@@ -305,6 +309,7 @@ type Words =
       , copyRequest :: String
       , notAdded :: String
       , askAgain :: String
+      , notSentTitle :: String
       , notSent :: String
       , sendAgain :: String
       }
@@ -449,6 +454,7 @@ type Words =
       -- once there is some: how more gets there, and how it comes back
       , moreOrBack :: String
       , putMoney :: String
+      , recordedBy :: String -> String
       , anotherRecords :: String
       , secondAdmin :: String
       , silent :: String
@@ -516,6 +522,7 @@ type Words =
       , no :: String
       , missing :: Int -> String
       , stillToVote :: String -> String
+      , quiet :: String -> String -> String
       , notCounted :: String -> String
       , countedSilent :: String -> String
       , removeSilent :: String -> String
@@ -544,6 +551,8 @@ type Words =
       , save :: String
       , remove :: String
       , removing :: String
+      , revoking :: String
+      , adminsPropose :: String
       , revoke :: String
       , grant :: String
       , elect :: String
@@ -639,7 +648,10 @@ type Words =
       , takesEffect :: String -> String
       , approve :: String
       , yoursCounts :: String
+      , yoursNotCounted :: String
+      , proposerNotCounted :: String -> String
       , waitsFor :: Int -> String -> String
+      , quiet :: String -> String -> String -> String
       -- before the names of the parts where something else is voted on
       , elsewhere :: String
       , remove :: String -> String
@@ -680,6 +692,7 @@ type Words =
       , revoking :: { cash :: String -> String -> String, owed :: String -> String -> String }
       , revokingYou :: { cash :: String -> String, owed :: String -> String }
       , aboutYou :: String
+      , oneAboutYou :: String
       , mootGone :: String -> String
       , mootGoneYou :: String
       , mootNotAdmin :: String -> String
@@ -708,6 +721,7 @@ type Words =
       , changed :: String
       , change :: String
       , voted :: String
+      , pending :: String
       , propose :: String
       -- the newer rules for the money, while the group is on older ones
       , newer :: String
@@ -762,6 +776,7 @@ type Words =
       , leaveNow :: String
       , stay :: String
       , leavingNothing :: String
+      , leavingBack :: String -> String
       , sameIdentifier :: String
       }
   , missing ::
@@ -1140,6 +1155,7 @@ type Refusals =
   , wrongPassword :: String
   , answerNotUnderstood :: String
   , noAnswer :: String
+  , nothingRecorded :: String
   , rulesFailed :: String
   , notRecorded :: String
   , notKnown :: String

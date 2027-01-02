@@ -27,9 +27,9 @@ can recover a password you forget.
 ## On a new phone {#new-phone}
 
 1. On the old phone, save it to a file or leave a copy on the server, as above.
-2. On the new phone open the group's address. Under **You already have an identity**, open **Bring
-   here the identity you have elsewhere** and choose the file, or write the name and the password of
-   the copy.
+2. On the new phone open the page of Reactivegas you usually use, and press **You already have an
+   identity**. Choose the file, or write the name and the password of the copy: your groups are
+   there again.
 
 You are the same member, in all your groups, with the names you gave to the others. You can use the
 two phones together.
@@ -53,7 +53,12 @@ the key before you do.
    key.
 3. Press **Replace it now**.
 
-From then on the lost device signs nothing. A file saved earlier no longer works: save it again. Your
+If somebody may know the password of the copy, change that first: under **With a name and a
+password** leave the copy again, with the same name and a new password. Then replace the key, and
+write the new password.
+
+From then on the lost device signs nothing, and receives nothing new from the groups. Whoever can
+open it can still read what was there. A file saved earlier no longer works: save it again. Your
 other browsers must open the copy, or the new file, once more. If it was not possible in one of your
 groups, the page says which: do it again later.
 

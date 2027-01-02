@@ -150,7 +150,10 @@ orderPledging :: forall m. Card -> Purchase -> Buy -> Offering -> Array (Html m)
 orderPledging c p b offer =
   if me == "" then []
   else
-    [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ] ]
+    [ HH.p_ [ HH.strong_ [ HH.text w.supply.yourOrder ] ]
+    -- before what was written in it, which would seem to stand
+    , slot gone
+    ]
       <> (if open then [ slot (picker c stem offer.goods base) ] else [ isClosed c b ] <> map read standing)
       <> maybe [] (\cents -> if cents > 0.0 then [ note (w.supply.total (w.amount cents)) ] else []) cost
       <> besides c b offer
@@ -201,7 +204,10 @@ orderPledging c p b offer =
   stands
     | isJust waits = [ note (if b.buyer == me then w.supply.waitsForYou else w.supply.waitsFor (name b.buyer)) ]
     | maybe false (_ > 0.0) taken = [ note (if b.buyer == me then w.supply.acceptedByYou else (if open then w.supply.acceptedBy else w.supply.acceptedAsItIs) (name b.buyer)) ]
-    | Just gone <- takenAway v me b = [ note (goneSaid c gone <> if open then " " <> w.supply.orderAgain else "") ]
+    | otherwise = []
+  gone
+    | isJust waits || maybe false (_ > 0.0) taken = []
+    | Just away <- takenAway v me b = [ note (goneSaid c away <> if open then " " <> w.supply.orderAgain else "") ]
     | otherwise = []
   -- nobody records their own cash
   more
@@ -523,7 +529,7 @@ tookIt :: forall m. Card -> Past.Over -> Array (Html m)
 tookIt c o =
   if isJust o.why then []
   else map note (arrival c.words arrives)
-    <> if Array.null each then [] else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText c.words o.purchase arrives each)) c.words.supply.copyShares ] ]
+    <> if Array.null each then [] else [ row [ button c.st (Copy _.supply.sharesCopied (sharesText c.words o.purchase arrives each)) c.words.supply.copyShares ], note c.words.supply.sharesAsOrdered ]
   where
   arrives = o.of >>= _.arrives
   each = Array.filter (not <<< Array.null <<< _.took) (map (\s -> { who: toOthers c s.member, took: tookIn (portion c.words) c o s.member }) o.shares)

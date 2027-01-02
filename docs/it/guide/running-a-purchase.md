@@ -1,6 +1,8 @@
 # Tenere un acquisto
 
-Per il responsabile che apre un acquisto: da lì in poi lo segue lui. Cerchi una cosa precisa?
+Per il responsabile che apre un acquisto: da lì in poi lo segue lui, fino al pagamento. Non si può
+passare a un altro: se non puoi più seguirlo, [annullalo](#cancelling) e un altro lo riapre.
+Cerchi una cosa precisa?
 
 - [Aprirlo](#opening) e [farlo votare](#vote)
 - [Accettare gli ordini](#accepting)
@@ -59,8 +61,8 @@ copiare. Chi resta fuori è nominato.
 
 Tutti leggono nell'acquisto **l'ultimo giorno per ordinare** e **il giorno in cui arriva la
 merce**. Passato l'ultimo giorno, nessuno può più fare, cambiare o togliere un ordine, nemmeno tu.
-Puoi spostarlo più avanti, anche quando è già passato: allora si ordina di nuovo. Mai prima,
-perché gli altri contano su quello che hai detto. Il giorno di arrivo si cambia quando si vuole.
+Puoi spostarlo più avanti, anche quando è già passato: allora si ordina di nuovo. Anticiparlo
+non si può, perché gli altri contano sul giorno che hai detto. Il giorno di arrivo si cambia quando si vuole.
 
 ## Se qualcuno lascia il gruppo {#somebody-leaves}
 
@@ -78,7 +80,7 @@ da fuori non vede più il gruppo.
 
 ## Pagare {#paying}
 
-Quando conosci il conto, apri l'acquisto e premi **Paga, e scrivi quanto è costata ogni
+Paga chi ha aperto l'acquisto, e nessun altro. Quando conosci il conto, apri l'acquisto e premi **Paga, e scrivi quanto è costata ogni
 parte**. C'è un campo per ogni membro che ha ordinato, e sotto che cosa prende:
 
 - se tutto è costato come previsto, un pulsante scrive tutte le cifre intere;

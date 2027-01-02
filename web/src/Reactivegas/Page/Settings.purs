@@ -471,6 +471,7 @@ rulesCard st v may = card w.rules.title $
   -- always in its place, so that what is open below stays open when it comes
   [ slot if v.rulesChanged then [ note w.rules.changed ] else [] ]
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
+    <> [ slot if Array.any (\p -> isJust (p.change.mutation >>= _.config)) v.proposals then [ note w.rules.pending, row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
     <> (if may then [ folded w.rules.change form ] else [])
     <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where

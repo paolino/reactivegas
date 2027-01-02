@@ -14,9 +14,9 @@ conto di chi esce vanno alla cassa comune, e non tornano indietro da soli.
 4. In **Tu**, apri **Tu in questo gruppo** e premi **Lascia il gruppo**. La pagina dice
    prima che cosa succede ai tuoi soldi, e poi chiede conferma.
 
-Chi è responsabile consegna prima a un altro responsabile i contanti che tiene, e chi li riceve li
-registra. Poi paga gli acquisti che ha aperto: quelli non pagati, quando esce, sono annullati, e gli
-impegni tornano sui conti.
+Chi è responsabile prima paga o annulla gli acquisti che ha aperto, perché si pagano con i contanti che
+tiene: quelli non pagati, quando esce, sono annullati, e gli impegni tornano sui conti. Poi consegna i
+contanti rimasti a un altro responsabile, che li registra.
 
 Chi se n'è andato o è stato tolto non legge niente di quello che si scrive dopo. Quello che
 era scritto prima lo poteva leggere, e può averlo tenuto.
@@ -24,6 +24,8 @@ era scritto prima lo poteva leggere, e può averlo tenuto.
 ## Se restano soldi {#money}
 
 - Quello che resta sul conto passa alla cassa comune.
+- Nella prossima divisione della cassa comune non ha una parte, nemmeno se nel frattempo torna:
+  conta solo quello che spende dopo essere tornato.
 - Un impegno in un acquisto aperto resta in quell'acquisto. Se torna indietro, perché
   l'acquisto è annullato o costa meno, va alla cassa comune; a chi nel frattempo è tornato
   membro va sul suo conto.

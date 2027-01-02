@@ -235,7 +235,7 @@ async (page, people, T) => {
   // refuses it for its group: nothing of it stays, here or in the list
   await follow(emma, link);
   await once(emma, "**/kel", refusal(410, "movedAway", moved));
-  await press(emma, T.account.outside, T.groups.sendAgain);
+  await press(emma, T.groups.notSentTitle, T.groups.sendAgain);
   await refused(emma, T.problem.movedTo(moved));
   await card(emma, T.invite.invited).waitFor();
   check((await kept(emma)) === 0, "a request refused for its group is kept");
@@ -245,7 +245,7 @@ async (page, people, T) => {
   // with room again it is sent, and sent again if it did not arrive
   await once(emma, "**/kel", refusal(429, "tooManyWaiting", ""));
   await askToJoin(emma);
-  await press(emma, T.account.outside, T.groups.sendAgain);
+  await press(emma, T.groups.notSentTitle, T.groups.sendAgain);
   await card(emma, T.invite.waiting).locator("code.request").waitFor({ state: "attached" });
   // a web server in front answers for itself, and the page says what it means
   const front = [[429, "status429"], [503, "status503"], [413, "status413"], [502, "status502"]];

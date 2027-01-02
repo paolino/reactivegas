@@ -10,6 +10,7 @@ be done. The most common cases:
 | that something changed since you read it | read again and press again: somebody else signed in the meantime |
 | that the device's clock is ahead | set the right time in the phone's settings |
 | that the server does not answer | look at the connection and press **Read again**: what was not recorded does not count |
+| that the line went down while you were sending | look in the group whether it is there: an order or a vote sent twice counts once |
 
 ## Recorded and not counted
 

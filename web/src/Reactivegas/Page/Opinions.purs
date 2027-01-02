@@ -311,8 +311,12 @@ rows st stem r = Array.range 0 (upTo (Array.length r.entries))
   where
   upTo n
     | n >= 19 = 19
-    | typed st (titleKey stem n) == "" && typed st (textKey stem n) == "" = n
+    | blank n = n
+    -- another pair comes once the one before is whole
+    | half n && Array.all blank (Array.range (n + 1) 19) = n
     | otherwise = upTo (n + 1)
+  half n = (typed st (titleKey stem n) == "") /= (typed st (textKey stem n) == "")
+  blank n = typed st (titleKey stem n) == "" && typed st (textKey stem n) == ""
 
 recordKeys :: State -> String -> ProducerRecord -> Array String
 recordKeys st stem r = [ stem <> "name", stem <> "about" ] <> (rows st stem r >>= \n -> [ titleKey stem n, textKey stem n ])

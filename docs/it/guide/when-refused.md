@@ -10,6 +10,7 @@ motivo e che cosa si può fare. I casi più comuni:
 | che qualcosa è cambiato da quando l'hai letto | rileggi e premi di nuovo: nel frattempo ha firmato qualcun altro |
 | che l'orologio del dispositivo è avanti | mettilo all'ora giusta nelle impostazioni del telefono |
 | che il server non risponde | guarda la connessione e premi **Rileggi**: quello che non è stato registrato non vale |
+| che la linea è caduta mentre mandavi | guarda nel gruppo se c'è: un ordine o un voto mandato due volte conta una volta sola |
 
 ## Registrato, ma non conta
 

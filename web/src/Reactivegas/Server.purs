@@ -760,7 +760,7 @@ send secrets entry loaded against payload = go tries [] loaded
           sent <- case made.event of
             Just event -> request (Browser.post "/actions" (stringify event))
             Nothing -> pure (Right "")
-          after <- signIn secrets entry >>>= \a -> look a top made.signed
+          after <- settled now 2 made.signed top
           case after, sent of
             Right { recorded: true, loaded: there }, _ -> pure (Right (Right (Just there)))
             Right { loaded: there }, Left t
@@ -776,6 +776,16 @@ send secrets entry loaded against payload = go tries [] loaded
             Right _, _ -> pure (Left notThere)
             Left _, _ -> pure (Left notKnown)
   tries = 12
+
+  -- It was sent, and the server cannot be read: the line may be back in a
+  -- moment, and then it is known. Not where giving up took long already
+  settled :: Number -> Int -> String -> Maybe Loaded -> Aff (Either Trouble { loaded :: Loaded, recorded :: Boolean })
+  settled began more signed top = (signIn secrets entry >>>= \a -> look a top signed) >>= case _ of
+    Left t | more > 0 && unreachable t -> do
+      now <- liftEffect Browser.now
+      if now - began > 30.0 then pure (Left t)
+      else delay (Milliseconds (if more > 1 then 2000.0 else 5000.0)) *> settled began (more - 1) signed top
+    found -> pure found
 
   -- The server took the action and shows a group without it. If it signed that
   -- it had it, that is remembered, as if the action had been seen

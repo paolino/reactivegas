@@ -218,10 +218,17 @@ async (page, asking, allow, people, T) => {
     await gone(outside().getByText(T.groups.notAdded, { exact: true }), "still says to send the identifier");
     await gone(outside().getByRole("button", { name: T.groups.askAgain, exact: true }), "still offered as not sent");
   };
+  // with no way of its own to send, the device copies it: that is said where it
+  // was pressed
+  await must("a request to come back is copied and nothing says so", async () => {
+    await press(carla, T.account.outside, T.groups.askAgain);
+    await shows(carla, T.account.outside, T.invite.pasteToAny);
+    await outside().getByRole("button", { name: T.invite.copyAgain, exact: true }).waitFor({ timeout: 4000 });
+  });
   await must("after a request to come back has left, the page still says to send something", async () => {
     await carla.p.evaluate(() =>
       Object.defineProperty(navigator, "share", { value: async () => {}, configurable: true }));
-    await press(carla, T.account.outside, T.groups.askAgain);
+    await press(carla, T.account.outside, T.invite.copyAgain);
     await hasGone();
   });
   await must("after a reload, a request to come back that has left is forgotten", async () => {

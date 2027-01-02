@@ -27,7 +27,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (aside, at, called, commonFund, isAdmin, readAmount, share, sharingOut, showAmount, seenBy)
-import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, movedRows, note, offered, row, slot, strong, typed, keyed)
+import Reactivegas.Page.Html (Card, Html, explain, amountButton, button, card, cls, folded, field, inOrder, instead, listed, movedRows, note, offered, row, slot, strong, typed, keyed)
 import Reactivegas.Page.Purchases (voting)
 import Reactivegas.Page.State (Action(..), Handler, Overdrawn, complain, fresh, input, money, signShown, inView)
 import Reactivegas.Past as Past
@@ -64,12 +64,18 @@ inHand w held =
 -- On an empty account with nothing open, or the purchase says it; and to who has
 -- some already, how to add to it or have it back
 howMoneyGetsThere :: forall m. Card -> Array (Html m)
-howMoneyGetsThere { me, admin, view: v, words: w }
-  | me /= "" && not admin && at me v.money.accounts > 0.0 = [ explain w.account.moreOrBack ]
+howMoneyGetsThere c@{ me, admin, view: v, words: w }
+  | me /= "" && not admin && at me v.money.accounts > 0.0 = Array.cons (explain w.account.moreOrBack) (recorders c)
   | me == "" || at me v.money.accounts > 0.0 || not (Array.null v.money.purchases) = []
-  | not admin = [ explain w.account.putMoney ]
+  | not admin = Array.cons (explain w.account.putMoney) (recorders c)
   | v.admins == [ me ] = [ note w.account.anotherRecords, note w.account.secondAdmin ]
   | otherwise = [ note w.account.anotherRecords ]
+
+-- | Who can record it now: not who has been silent for too long.
+recorders :: forall m. Card -> Array (Html m)
+recorders c = case Array.filter (_ /= c.me) c.view.presentAdmins of
+  [] -> []
+  some -> [ note (c.words.account.recordedBy (listed c some)) ]
 
 -- | Where an admin records the cash that passes through their hands.
 cashCard :: forall m. Card -> Html m
@@ -214,7 +220,8 @@ fundCard c = card w.fund.title $
     [ explain w.fund.bySpending ]
       <> (if Array.null asked && Array.all short standing then now s else [])
       <> Array.concatMap
-        ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts (at' q.question) ]
+        ( \q -> [ HH.p_ [ HH.text w.fund.voteSharing ], parts s (at' q.question) ]
+            <> stays s (at' q.question)
             <> voting c q.proposer (Still.voting q.question) Nothing q.question q.yes q.no
         )
         asked
@@ -224,7 +231,7 @@ fundCard c = card w.fund.title $
               rows = at' a.question
               may = May.fromFund v me (all rows)
             in
-              [ HH.p_ [ HH.text w.fund.saidYesSharing ], parts rows ]
+              [ HH.p_ [ HH.text w.fund.saidYesSharing ], parts s rows ]
                 <> offered may [ strong st (SignShown (Still.returning a.question) _.done.shared (money (encodeJson { t: "paySharing", question: a.question }))) w.fund.shareOut ]
                 <> instead w [ may ]
         )
@@ -242,14 +249,21 @@ fundCard c = card w.fund.title $
     | Array.null s.parts = [ note w.fund.nothingToShare ]
     | otherwise =
         [ HH.p_ [ HH.text w.fund.sharedNow ]
-        , HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partOf (c.name r.member) (w.amount r.amount) (w.amount (spentBy s r.member))) ]) s.parts)
+        , parts s s.parts
         ]
-          <> (let stays = v.money.commonFund - sum (map _.amount s.parts) in if stays > 0.0 then [ note (w.fund.stays (w.amount stays)) ] else [])
+          <> stays s s.parts
           <>
             if admin then [ row [ button st (AskVote (Still.sharing s.parts) "share" sharingOut) w.fund.askSharing ] ]
             else [ note w.fund.adminsAsk ]
   spentBy s who = maybe 0.0 _.amount (Array.find (\r -> r.member == who) s.spent)
-  parts rows = HH.ul_ (map (\r -> HH.li_ [ HH.text (w.fund.partFor (c.name r.member) (w.amount r.amount)) ]) rows)
+  -- what each spent is said for as long as it is what the amounts come from
+  parts s rows = HH.ul_ $ rows <#> \r -> HH.li_
+    [ HH.text if rows == s.parts then w.fund.partOf (c.name r.member) (w.amount r.amount) (w.amount (spentBy s r.member)) else w.fund.partFor (c.name r.member) (w.amount r.amount) ]
+  stays s rows =
+    let
+      left = v.money.commonFund - sum (map _.amount rows)
+    in
+      if rows == s.parts && left > 0.0 then [ note (w.fund.stays (w.amount left)) ] else []
 
 -- said before the admins are asked; they may still be asked, for the
 -- donation that is on its way

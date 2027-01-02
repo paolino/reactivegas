@@ -123,7 +123,7 @@ arrive { unheard, cut, link } = do
   when cut (complain _.invite.notWhole)
   when unheard do
     liftEffect Browser.stays
-    complain _.invite.unheard
+    H.modify_ _ { unopened = true }
 
 -- | Pass on a request to be added, to whoever can add.
 passRequest :: forall o m. MonadAff m => Request -> Handler o m

@@ -313,6 +313,8 @@ type View =
   , admins :: Array String
   , silent :: Array String
   , presentAdmins :: Array String
+  -- | Until when each of those is waited for, if they sign nothing more
+  , countsUntil :: Object Number
   , rules :: { config :: Settings }
   , proposals :: Array Proposal
   , notCounted :: Array NotCounted

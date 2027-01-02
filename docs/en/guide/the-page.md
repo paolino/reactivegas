@@ -206,7 +206,7 @@ A new member reads first **You are in**: the group, and what to do next. They re
 everything from the start. The key to read it was handed to you by the one admin who let
 you in, and the other admins confirm it with the next thing they sign, whatever it is.
 Until more than half of the admins have, **Money** has, folded, **1 of 3 admins has
-confirmed what you see**, with who is still missing.
+confirmed that you read the true accounts**, with who is still missing.
 Nothing is held back meanwhile. In a group with one admin nothing is said: that
 admin is the majority.
 

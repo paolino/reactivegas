@@ -14,7 +14,8 @@ Chi decide che cosa:
 | Aggiungere un membro | un responsabile, da solo |
 | Andarsene | ognuno per sé; l'ultimo responsabile non può finché ci sono altri membri |
 | Togliere un membro, nominare o revocare un responsabile, cambiare le regole | almeno metà dei responsabili: due su tre o su quattro, tre su cinque |
-| Pagare un acquisto, dividere la cassa comune | la parte di responsabili scelta dal gruppo nelle **Regole** |
+| Dire sì a un acquisto, dividere la cassa comune | la parte di responsabili scelta dal gruppo nelle **Regole** |
+| Pagare un acquisto, dopo quel sì | chi l'ha aperto, e nessun altro |
 
 ## Votare un acquisto {#votes}
 
@@ -31,17 +32,30 @@ chi ha aperto l'acquisto può annullarlo.
 
 ## Nominare o revocare un responsabile {#admins}
 
+Lo propone un responsabile. Se non lo sei, chiedilo a uno di loro: sulla tua pagina quei
+pulsanti non ci sono.
+
 1. In **Gruppo**, apri **Membri** e poi il nome della persona.
 2. Premi **Proponi come responsabile**, oppure **Proponi di revocare il ruolo**.
 3. Gli altri responsabili aprono **Proposte** e premono **Approva**.
 
+Chi diventa responsabile può, da subito, [registrare i contanti degli altri](money.md), rispondere
+a quello che aspetta in **Proposte**, votare gli acquisti e [aprirne](running-a-purchase.md). Gli
+altri contano su di lui: se non firma niente per i giorni fissati dal gruppo, non è più aspettato.
+
 Proporre non è approvare: approvano gli altri. Solo se non c'è un altro responsabile attivo
 approva chi ha proposto, e quindi un responsabile unico apre **Proposte** e preme **Approva**
-lui stesso.
+lui stesso. Se intanto un altro responsabile torna a firmare, il sì di chi ha proposto non conta
+più, e ne serve uno degli altri.
 
 Quando i responsabili diventano di più, servono più approvazioni: una proposta aperta si
 giudica sui responsabili che il gruppo ha in quel momento. Se ne nomini due, la seconda
 proposta può aver bisogno del primo.
+
+**Che cosa cambia se finisce il suo ruolo**, sotto il nome di un responsabile, lo dice prima.
+Prima di revocare un ruolo, fate pagare o annullare gli acquisti aperti, e poi passare i contanti a
+un altro responsabile: quando il ruolo finisce, quegli acquisti si annullano e i contanti che chi lo
+aveva tiene ancora restano a carico della [cassa comune](leaving.md).
 
 Con tre o più responsabili, chi verrebbe tolto o revocato non decide su di sé: la pagina gli
 dice che decidono gli altri. Con due, l'altro deve essere d'accordo finché è attivo.
@@ -55,7 +69,7 @@ nessuno risponde resta aperta.
 Per aggiungere basta un responsabile: [come si invita](start-a-group.md#bring-in) è spiegato a parte.
 
 Per togliere, un responsabile apre il nome della persona in **Membri**, sotto **Gruppo**, e preme
-**Proponi di toglierlo**. Lì sotto, **Che cosa cambia se viene tolto** dice che cosa succede ai soldi
+**Proponi di toglierlo**. Lì sotto, **Che cosa cambia se viene tolto dal gruppo** dice che cosa succede ai soldi
 e agli acquisti di quella persona. Gli altri responsabili rispondono in **Proposte**, dove lo
 rileggono prima di approvare.
 
@@ -108,6 +122,9 @@ ognuno in **Soldi**. In **Gruppo**, sotto **Membri**, un membro apre il nome di 
 anche il suo, e preme **Proponi come nuovo responsabile**. Gli altri premono **Approva** in
 **Proposte**: ne serve almeno metà dei membri attivi, e poi si aspettano i giorni scelti.
 Qualunque cosa un responsabile faccia nel gruppo nel frattempo annulla la scelta.
+
+Quando qualcuno che si aspetta non firma niente da un giorno, la pagina dice fino a che giorno lo si
+aspetta.
 
 Se per un acquisto servono tutti, un responsabile che tace ferma ogni acquisto fino alla fine dei
 giorni del silenzio: con 14 giorni, fino a due settimane.

@@ -32,6 +32,8 @@ più posti](identity.md). Se il gruppo lo tieni tu, manda questa pagina a chi in
 
 ## Se non riesci a entrare
 
+- **La pagina dice che il link non si è ancora aperto, o che la richiesta non è ancora pronta.** È
+  la linea, o il server: il link è buono. Premi **Riprova ad aprirlo**, o **Riprova**.
 - **La pagina dice "Manda la richiesta, poi aspetta".** Se non l'hai ancora mandata, premi **Manda la
   richiesta**. Se il link è stato solo copiato, incollalo in un messaggio e mandalo. Se
   l'hai già mandato, è fatta: aspetta che una persona ti aggiunga.

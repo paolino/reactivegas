@@ -27,8 +27,8 @@ recuperare una password che dimentichi.
 ## Su un telefono nuovo {#new-phone}
 
 1. Sul telefono vecchio, salvala in un file o lasciane una copia sul server, come qui sopra.
-2. Sul telefono nuovo apri l'indirizzo del gruppo. Sotto **Hai già un'identità**, apri **Porta
-   qui l'identità che hai altrove** e scegli il file, o scrivi il nome e la password della copia.
+2. Sul telefono nuovo apri la pagina di Reactivegas che usi di solito, e premi **Hai già
+   un'identità**. Scegli il file, o scrivi il nome e la password della copia: ritrovi i tuoi gruppi.
 
 Sei lo stesso membro, in tutti i tuoi gruppi, con i nomi che hai dato agli altri. Puoi usare i
 due telefoni insieme.
@@ -53,7 +53,12 @@ sostituire la chiave prima di te.
    chiave nuova.
 3. Premi **Sostituiscila adesso**.
 
-Da quel momento il dispositivo perso non firma più nulla. Un file salvato prima non funziona più:
+Se qualcuno può conoscere la password della copia, cambia prima quella: sotto **Con un nome e una
+password** lascia di nuovo la copia, con lo stesso nome e una password nuova. Poi sostituisci la
+chiave, e scrivi la password nuova.
+
+Da quel momento il dispositivo perso non firma più nulla, e dai gruppi non riceve più nulla di nuovo.
+Chi riesce ad aprirlo può ancora leggere quello che c'era dentro. Un file salvato prima non funziona più:
 salvalo di nuovo. I tuoi altri browser devono aprire ancora una volta la copia, o il file nuovo.
 Se in un gruppo non è stato possibile, la pagina dice quale: ripetilo più tardi.
 

@@ -14,9 +14,9 @@ of whoever goes is the common fund's, and does not come back by itself.
 4. In **You**, open **You in this group** and press **Leave the group**. The page first says
    what happens to your money, and then asks you to confirm.
 
-An admin first hands the cash they hold to another admin, and whoever receives it records it. Then
-they pay the purchases they opened: those not paid are cancelled when they leave, and the pledges go
-back to the accounts.
+An admin first pays or cancels the purchases they opened, for they are paid with the cash they hold:
+those not paid are cancelled when they leave, and the pledges go back to the accounts. Then they hand
+the cash that is left to another admin, who records it.
 
 Somebody who left or was removed reads nothing that is written afterwards. What was written
 before, they could read, and may have kept.
@@ -24,6 +24,8 @@ before, they could read, and may have kept.
 ## If money is left {#money}
 
 - What is left on the account goes to the common fund.
+- They have no part the next time the common fund is shared out, not even if they have come back by
+  then: only what they spend after coming back counts.
 - A pledge in an open purchase stays in that purchase. If it comes back, because the purchase
   is cancelled or costs less, it goes to the common fund; to somebody who has become a member
   again by then, it goes on their account.

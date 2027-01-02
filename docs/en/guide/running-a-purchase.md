@@ -1,7 +1,8 @@
 # Running a purchase
 
 For the admin who opens a purchase: the page calls them its **buyer**, and from then on they
-look after it. Looking for one thing?
+look after it, up to the payment. It cannot be handed to another admin: if you can look after it no
+more, [cancel it](#cancelling) and another one opens it again. Looking for one thing?
 
 - [Opening it](#opening) and [having it voted](#vote)
 - [Accepting the orders](#accepting)
@@ -60,8 +61,8 @@ left out is named.
 
 Everybody reads in the purchase **the last day to order** and **the day the goods are expected**.
 After the last day nobody can place, change or take away an order, you neither. You can move
-it later, also once it is over: then people order again. Never earlier, because the others
-count on the one you said. The day of arrival can be changed any time.
+it later, also once it is over: then people order again. You cannot move it earlier, because the
+others count on the day you said. The day of arrival can be changed any time.
 
 ## If somebody leaves the group {#somebody-leaves}
 
@@ -79,7 +80,7 @@ outside they see the group no more.
 
 ## Paying {#paying}
 
-When you know the bill, open the purchase and press **Pay, and write what each part came
+Whoever opened the purchase pays it, and nobody else. When you know the bill, open the purchase and press **Pay, and write what each part came
 to**. There is one field for each member who ordered, and under it what they take:
 
 - if everything cost what was pledged, one button writes all the full amounts;

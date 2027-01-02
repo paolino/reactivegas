@@ -83,7 +83,10 @@ each in proportion to what they spent on purchases since it was last shared out:
 Anna spent 300 €, Bruno 200 € and Carla 100 €, and the fund holds 60 €, they get 30 €,
 20 € and 10 €. Who has bought nothing gets nothing. Everybody sees under **If it were
 shared out now** what each would get. The amounts are fixed when the admins are asked,
-and what comes into the fund after that stays in it.
+and what comes into the fund after that stays in it. So do the cents that do not divide.
+
+Who leaves the group has no part any more, and if they come back the count starts again from
+nothing: what they spent before leaving counts no more.
 
 A group on older rules gives the same amount back to every member instead, until its
 admins take the newer ones: see [Newer rules for the money](decisions.md#new-rules).

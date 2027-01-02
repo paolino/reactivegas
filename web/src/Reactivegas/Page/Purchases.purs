@@ -35,7 +35,7 @@ import Reactivegas.May as May
 import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven, wishKey)
 import Reactivegas.Days (lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
-import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
+import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, quiet, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
 import Reactivegas.Page.Orders (about, against, beforeAccepting, beforePaying, changedSince, goneSaid, notReached, orders, takeOut, takenAway, yourOrder)
 import Reactivegas.Page.Part (Part(..), purchaseThing)
@@ -417,6 +417,7 @@ voting c asker shown buyer question yes no =
   still lacks = map note
     ( map w.vote.missing (Array.fromFoldable lacks.missing)
         <> (if Array.null lacks.toVote then [] else [ w.vote.stillToVote (listed c lacks.toVote) ])
+        <> quiet c w.vote.quiet lacks.toVote
         <> (if Array.null lacks.silentCounted then [] else [ w.vote.countedSilent (listed c lacks.silentCounted) ])
         <> (if Array.null lacks.uncounted then [] else [ w.vote.notCounted (listed c lacks.uncounted) ])
         <> (if Array.null lacks.silentCanReturn then [] else [ w.vote.silentCanReturn (listed c lacks.silentCanReturn) ])

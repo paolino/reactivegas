@@ -80,6 +80,7 @@ const view = {
   admins: [reader, bruno],
   silent: [],
   presentAdmins: [reader, bruno],
+  countsUntil: { [reader]: 1000000, [bruno]: 1000000 },
   rules: { config },
   proposals,
   notCounted: either.map((by) => ({ by, time: 999000, why: "sawOther" })),

@@ -14,7 +14,8 @@ Who decides what:
 | Adding a member | one admin alone |
 | Leaving | each for themselves; the last admin cannot while there are other members |
 | Removing a member, making or unmaking an admin, changing the rules | at least half of the admins: two of three or of four, three of five |
-| Paying for a purchase, sharing out the common fund | the part of the admins the group chose in its **Rules** |
+| Saying yes to a purchase, sharing out the common fund | the part of the admins the group chose in its **Rules** |
+| Paying for a purchase, after that yes | whoever opened it, and nobody else |
 
 ## Voting on a purchase {#votes}
 
@@ -31,17 +32,30 @@ mind, and whoever opened the purchase can cancel it.
 
 ## Making or unmaking an admin {#admins}
 
+An admin proposes it. If you are not one, ask one of them: your page does not have those
+buttons.
+
 1. In **Group**, open **Members** and then the person's name.
 2. Press **Propose as admin**, or **Propose to end the admin role**.
 3. The other admins open **Proposals** and press **Approve**.
 
+Who becomes an admin can at once [record the cash of the others](money.md), answer what waits in
+**Proposals**, vote on purchases and [open them](running-a-purchase.md). The others count on them:
+if they sign nothing for the days the group has set, they are waited for no more.
+
 Proposing is not approving: the others approve. Only when no other admin is active does the
 person who proposed approve, so a sole admin opens **Proposals** and presses **Approve**
-themselves.
+themselves. If another admin signs again in the meantime, the yes of who proposed it counts no
+more, and one of the others is needed.
 
 As the admins become more, more approvals are needed: an open proposal is judged against the
 admins the group has at that moment. If you make two, the second proposal may need the first
 of them.
+
+**What changes if their role ends**, under the name of an admin, says it beforehand. Before you
+end a role, have the open purchases paid or cancelled, and then the cash taken over by another
+admin: when the role ends those purchases are cancelled, and the cash that person still holds
+is borne by the [common fund](leaving.md).
 
 With three or more admins, the one who would be removed or unmade has no say on it: the page
 tells them that the others decide. With two, the other one must agree while they are active.
@@ -55,7 +69,7 @@ nobody answers stays open.
 One admin is enough to add: [how to invite](start-a-group.md#bring-in) is told apart.
 
 To remove, an admin opens the person's name in **Members**, under **Group**, and presses
-**Propose to remove**. Below it, **What changes if they are removed** says what happens to that
+**Propose to remove**. Below it, **What changes if they are removed from the group** says what happens to that
 person's money and purchases. The other admins answer in **Proposals**, where they read it again
 before they approve.
 
@@ -105,6 +119,9 @@ in **Money**. In **Group**, under **Members**, a member opens the name of whoeve
 themselves included, and presses **Propose as the new admin**. The others press **Approve** in
 **Proposals**: at least half of the active members are needed, and then the days chosen go by.
 Anything an admin does in the group in the meantime cancels the choice.
+
+When somebody who is waited for has signed nothing for a day, the page says until which day they
+are waited for.
 
 If a purchase needs everybody, a silent admin stops every purchase until the days of silence are
 over: with 14 days, for up to two weeks.

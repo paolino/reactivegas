@@ -126,17 +126,28 @@ async (page, people, T) => {
     await bruno.p.context().unroute("**/links/*");
     // the request stopped above is what the browser complains of
     for (let i = problems.length; i--; ) if (/^bruno: .*(ERR_FAILED|NetworkError|Load failed)/.test(problems[i])) problems.splice(i, 1);
+    // the page closed and opened again tries by itself, and so does its button
+    await bruno.p.context().route("**/links/*", (route) => route.abort());
     await bruno.p.reload();
+    const again = bruno.p.getByRole("button", { name: T.invite.tryAgain, exact: true });
+    await again.waitFor();
+    check((await bruno.p.evaluate(() => location.href)).split("#")[1] === invitation.split("#")[1], "the address is another once the page is opened again");
+    await bruno.p.context().unroute("**/links/*");
+    for (let i = problems.length; i--; ) if (/^bruno: .*(ERR_FAILED|NetworkError|Load failed)/.test(problems[i])) problems.splice(i, 1);
+    await again.click();
     await invited.waitFor();
   });
   await must("on a line that loses two questions out of three a short link does not open", async () => {
     if (!keeps) return;
     let lost = 0;
-    await bruno.p.context().route("**/links/*", (route) => (lost++ < 2 ? route.abort() : route.continue()));
+    let seen;
+    const shown = new Promise((go) => (seen = go));
+    await bruno.p.context().route("**/links/*", (route) => (lost++ < 2 ? route.abort() : shown.then(() => route.continue())));
     await bruno.p.goto("about:blank");
     await bruno.p.goto(invitation, { waitUntil: "commit" });
     // while it is asked for, that is what the page says
-    await card(bruno, T.invite.openingTitle).waitFor(short);
+    await bruno.p.getByRole("heading", { name: T.invite.openingTitle, exact: true }).waitFor();
+    seen();
     await invited.waitFor();
     check(lost === 3, "it was asked " + lost + " times");
     await bruno.p.context().unroute("**/links/*");

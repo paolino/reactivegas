@@ -31,6 +31,8 @@ place](identity.md). If you run the group, send this page to the people you invi
 
 ## If you cannot get in
 
+- **The page says that the link is not open yet, or that the request is not ready yet.** It is the
+  line, or the server: the link is good. Press **Try to open it again**, or **Try again**.
 - **The page says "Send the request, then wait".** If you have not sent it yet, press **Send the
   request**. If the link was only copied, paste it into a message and send it. If you have
   sent it already, that is all: wait until somebody adds you.

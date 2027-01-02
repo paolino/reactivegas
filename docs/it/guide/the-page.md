@@ -213,7 +213,7 @@ Un nuovo membro legge per prima cosa **Sei dentro**: il gruppo, e che cosa fare.
 Legge tutto dall'inizio. La chiave per leggere te l'ha data il responsabile che ti ha
 fatto entrare, e gli altri responsabili la confermano con la prossima cosa che firmano,
 qualunque sia. Finché non lo ha fatto più della metà dei responsabili, in **Soldi** c'è,
-chiuso, **1 responsabile su 3 ha confermato quello che vedi**, con chi manca ancora. Intanto puoi fare tutto. In un gruppo con un solo
+chiuso, **1 responsabile su 3 ha confermato che leggi i conti veri**, con chi manca ancora. Intanto puoi fare tutto. In un gruppo con un solo
 responsabile non si dice niente: basta quello.
 
 A chi diventa responsabile la pagina dice in cima che cosa può fare adesso: **Ora

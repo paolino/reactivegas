@@ -24,6 +24,7 @@ difference goes back to your account, or comes from it. **Take your order away**
 of it back, also when it was accepted already. Only you can change your order.
 
 Whoever opened the purchase then **accepts** your order, and again each time you change it.
+**Your order** says whether it waits, is accepted or was refused, and by whom.
 There is nothing else for you to do. If they refuse it the money goes back to your account,
 and you can order again.
 

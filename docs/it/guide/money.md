@@ -83,7 +83,11 @@ ognuno in proporzione a quanto ha speso negli acquisti dall'ultima volta che è 
 divisa: se Anna ha speso 300 €, Bruno 200 € e Carla 100 €, e la cassa ha 60 €,
 ricevono 30 €, 20 € e 10 €. Chi non ha comprato niente non riceve niente. Sotto **Se
 si dividesse ora** tutti vedono quanto riceverebbe ognuno. Gli importi sono fissati
-quando si chiede ai responsabili, e quello che entra nella cassa dopo ci resta.
+quando si chiede ai responsabili, e quello che entra nella cassa dopo ci resta. Ci
+restano anche i centesimi che non si possono dividere.
+
+Chi esce dal gruppo non ha più una parte, e se poi torna il conto riparte da zero: quello che aveva
+speso prima di uscire non conta più.
 
 Un gruppo con le regole di prima restituisce invece la stessa cifra a ogni membro,
 finché i responsabili non adottano le nuove: vedi

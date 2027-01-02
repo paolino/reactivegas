@@ -408,6 +408,11 @@ export const whileSeen = (look) => () => {
     back = document.visibilityState === "visible";
     due();
   });
+  // the line is there again: no need to wait for the next look
+  addEventListener("online", () => {
+    back = true;
+    due();
+  });
 };
 
 export const toTop = (was) => (is) => () => {

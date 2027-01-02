@@ -439,12 +439,12 @@ async (page, people, T, folder) => {
   await type(bruno, of(`take ${title}`, "1204"), "10");
   await again(anna);
   await open(anna);
+  await press(anna, title, T.purchase.toClose);
+  await press(anna, title, T.purchase.allAsPledged);
   // her page looks for news as soon as it is there, then not for a while
   await anna.p.waitForTimeout(2500);
   await press(bruno, title, S.orderAndChange(T.amount(1430)));
   await said(bruno, S.orderedPledged(T.amount(1430)));
-  await press(anna, title, T.purchase.toClose);
-  await press(anna, title, T.purchase.allAsPledged);
   await press(anna, title, T.purchase.closeNow);
   await alert(anna, T.changed.total(T.amount(0))(T.amount(1326)));
   await again(anna);
