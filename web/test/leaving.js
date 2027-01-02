@@ -185,8 +185,9 @@ async (page, [old, fresh, forged], people, T) => {
   await idle(dora);
   await card(dora, T.supply.askFor).waitFor();
 
-  unheard();
+  // a page asks the stopped server for news until it is closed
   await close();
+  unheard();
   if (problems.length) throw new Error(JSON.stringify(problems));
   return "the group goes on without its server, and another file of it is told apart";
 }
