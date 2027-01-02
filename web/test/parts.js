@@ -45,7 +45,7 @@ async (page, people, T) => {
   const link = anna.p.url();
   // alone, she is shown first how to call the others
   await cards(anna, T.invite.alone);
-  await lists(anna, T.supply.askFor, T.assistant.title, T.purchase.openTitle, T.past.overTitle);
+  await lists(anna, T.supply.askFor, T.purchase.openTitle, T.past.overTitle);
 
   // A purchase is from a producer: the page leads to where one is proposed
   await line(anna, T.supply.askFor);
@@ -100,7 +100,7 @@ async (page, people, T) => {
   // to his money
   // a page that has heard already has no button for it any more
   await press(bruno, T.invite.waiting, T.group.readAgain).catch(() => {});
-  await lists(bruno, "flour", T.supply.askFor, T.assistant.title, T.past.overTitle);
+  await lists(bruno, "flour", T.supply.askFor, T.past.overTitle);
   await bruno.p.getByRole("button", { name: T.parts.yourMoney }).click();
   await cards(bruno, T.account.title);
   await lists(bruno, T.fund.title, T.past.title);

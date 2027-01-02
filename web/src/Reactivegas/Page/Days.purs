@@ -4,6 +4,7 @@
 module Reactivegas.Page.Days
   ( arriving
   , askArrival
+  , arrivalKey
   , askLast
   , closedBy
   , closedWhy
@@ -11,7 +12,9 @@ module Reactivegas.Page.Days
   , daysOf
   , daysLines
   , moveArrival
+  , lastKey
   , moveLast
+  , unknown
   ) where
 
 import Prelude

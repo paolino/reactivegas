@@ -1,6 +1,7 @@
 -- | Sentences put together from a language's words.
 module Reactivegas.Tell
   ( change
+  , lacking
   , duration
   , moot
   , stopped
@@ -21,6 +22,7 @@ import Data.Maybe (Maybe(..), fromMaybe, maybe)
 import Data.Number ((%))
 import Data.String as String
 import Data.Tuple (Tuple(..))
+import Reactivegas.May (Missing(..))
 import Reactivegas.Model (Change, Names, Reason, Settings, Stopped, byOpinion, bySpending, called, mostPaid, newestRules)
 import Reactivegas.Words (Words)
 
@@ -143,3 +145,17 @@ changeFrom ruled w names reader proposed = case proposed.mutation of
   _ -> w.proposals.unknown
   where
   about m you they = if m == reader then you else they (called names m)
+
+-- | What something one could do lacks now.
+lacking :: Words -> Missing -> String
+lacking w = case _ of
+  PledgesWaiting -> w.missing.pledgesWaiting
+  CancelWaiting -> w.missing.cancelWaiting
+  FundNegative -> w.missing.fundNegative
+  FundShort total -> w.missing.fundShort (w.amount total)
+  LastAdmin -> w.missing.lastAdmin
+  EmptyAccount -> w.missing.emptyAccount
+  EmptyAccountAdmin -> w.missing.emptyAccountAdmin
+  EmptyAccountOnlyAdmin -> w.missing.emptyAccountOnlyAdmin
+  NobodyElse -> w.missing.nobodyElse
+  NothingHeld -> w.missing.nothingHeld

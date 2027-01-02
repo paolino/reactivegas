@@ -16,9 +16,13 @@ spiegata. Le regole sui soldi cambiano solo in un gruppo i cui responsabili
   cosa, anche quando è finito. [Come decide il gruppo](decisions.md)
 - **Una decisione che aspetta** dice il giorno e l'ora in cui vale.
   [Come decide il gruppo](decisions.md)
-- **Fai preparare a un assistente.** Copi il gruppo nella chat che usi già, dici che cosa vuoi e
-  incolli la risposta: leggi ogni cosa in parole semplici e la firmi.
-  [Comprare](buying.md#assistant)
+- **Un assistente.** In **Assistente** chiedi come stanno le cose, cosa puoi fare e quanto
+  costerebbe. Quando hai deciso scrive la tua decisione nel modulo giusto, e la pagina ti porta lì:
+  la leggi e la firmi. Lo fa per tutti i moduli di un gruppo. Usa la chat che hai già, copiando e
+  incollando, oppure parlaci nella pagina con una tua chiave di OpenRouter.
+  [L'assistente](assistant.md)
+- **Una proposta che aspetta un responsabile che non c'è** dice da quale giorno non lo si aspetta
+  più, e quando poi la puoi approvare tu. [Come decide il gruppo](decisions.md#silence)
 - **Link corti** per gli inviti e per le richieste di entrare.
 - **La pagina dice da sola** chi può cambiare il nome del gruppo, chi può pagare o annullare un
   acquisto, quanto chiede il produttore prima che qualcuno ordini, e quando i giorni delle

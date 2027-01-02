@@ -658,6 +658,7 @@ it =
       , oneMore: "Con un responsabile in più può servire un sì in più anche per le altre proposte aperte, comprese quelle che stanno per avere effetto."
       , waitsFor: \n names -> (if n == 1 then "Serve ancora 1 approvazione. Può venire da: " else "Servono ancora " <> show n <> " approvazioni. Possono venire da: ") <> names <> "."
       , quiet: \who day wait -> who <> " non fa niente nel gruppo da più di un giorno. Se continua così, dopo " <> Past.theDay day <> " non si aspetta più: la decisione prende altro tempo, " <> wait <> ", e poi passa se basta chi resta."
+      , thenYours: \who -> "Se " <> who <> " non torna prima, la potrai approvare tu: il pulsante compare qui. Lasciala aperta."
       , remove: \name -> "Togliere " <> name <> " dal gruppo"
       , grant: \name -> "Nominare " <> name <> " responsabile"
       , revoke: \name -> "Revocare il ruolo di responsabile a " <> name
@@ -1003,6 +1004,7 @@ it =
       }
   , parts:
       { title: "Parti del gruppo"
+      , assistant: "Assistente"
       , purchases: "Acquisti"
       , producers: "Produttori"
       , money: "Soldi"

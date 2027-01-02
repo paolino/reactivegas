@@ -167,7 +167,7 @@ orderPledging c p b offer =
       <> [ slot (if open && changed && not (Array.null standing) then [ note (w.supply.replaces (String.joinWith ", " (map (portion w offer.goods) standing))) ] else []) ]
       <> (if open then next else [])
       <> stands
-      <> (if open then [ row [ button st (Begin Purchases [ "assistant" ] []) w.assistant.title ] ] else [])
+      <> (if open then [ row [ button st (GoTo Assistant) w.assistant.title ] ] else [])
   where
   { st, me, name } = c
   v = c.view

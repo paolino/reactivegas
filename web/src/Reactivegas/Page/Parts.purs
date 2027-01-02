@@ -1,4 +1,4 @@
--- | The five parts of a group's page, the bar that goes from one to another,
+-- | The parts of a group's page, the bar that goes from one to another,
 -- | and what in each waits for the person who reads.
 module Reactivegas.Page.Parts
   ( absent
@@ -29,12 +29,13 @@ import Reactivegas.Days (toCome)
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Producer, Purchase, Question, View, boughtTime, buyOf, closing, isAdmin, overTime, pledgedByOrder, questionsOn, saysCalled, talkedOf, uneven, unread, wishKey)
-import Reactivegas.Page.Part (Part(..))
+import Reactivegas.Page.Part (Part(..), parts)
 import Reactivegas.Past as Past
 import Reactivegas.Words (Words)
 
 heading :: Words -> Part -> String
 heading w = case _ of
+  Assistant -> w.parts.assistant
   Purchases -> w.parts.purchases
   Producers -> w.parts.producers
   Money -> w.parts.money
@@ -101,6 +102,7 @@ toShareOut v me = Array.any (\a -> a.target.t == "sharing" && a.result == "yes" 
 -- | How many things in a part wait for the reader; nobody is named by "".
 waiting :: View -> Object Int -> String -> Part -> Int
 waiting v seen me = case _ of
+  Assistant -> 0
   Purchases -> count (needsMe v seen me) v.money.purchases + min 1 (Array.length (overTalked v seen me))
   Producers -> count (undecided me) v.supply.producers + count (Array.elem me <<< _.toVote) (Object.values v.recordVotes)
   Money -> count (\q -> (map _.t q.target == pure "share" || map _.t q.target == pure "sharing") && unvoted v me q) v.money.questions
@@ -111,6 +113,7 @@ waiting v seen me = case _ of
 -- | Whether anything in a part is being voted on, whoever still has to say.
 voting :: View -> Part -> Boolean
 voting v = case _ of
+  Assistant -> false
   Purchases -> Array.any (asks (_ == "purchase")) v.money.questions
   Producers -> not (Object.isEmpty v.recordVotes) || Array.any (isJust <<< _.vote) v.supply.producers
   Money -> Array.any (asks (_ /= "purchase")) v.money.questions
@@ -134,7 +137,7 @@ absent v me = Array.elem me v.silent && (isAdmin v me || Array.null v.presentAdm
 
 -- | The bar at the bottom: where one is, and where something waits.
 bar :: forall w i. Words -> Maybe Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
-bar w here howMany go = barOf w.parts.title (heading w) [ Purchases, Producers, Money, Group, You ] w here howMany go
+bar w here howMany go = barOf w.parts.title (heading w) parts w here howMany go
 
 -- | The same bar outside a group: one's groups, and oneself.
 homeBar :: forall w i. Words -> Maybe Part -> (Part -> i) -> HH.HTML w i
@@ -143,7 +146,7 @@ homeBar w here go = barOf "Reactivegas" name [ Group, You ] w here (const 0) go
   name part = if part == Group then w.groups.title else heading w part
 
 barOf :: forall w i. String -> (Part -> String) -> Array Part -> Words -> Maybe Part -> (Part -> Int) -> (Part -> i) -> HH.HTML w i
-barOf title name parts w here howMany go = HH.nav [ said "aria-label" title ] [ HH.div_ (map one parts) ]
+barOf title name some w here howMany go = HH.nav [ said "aria-label" title ] [ HH.div_ (map one some) ]
   where
   one part = HH.button
     ( [ HE.onClick (const (go part)) ]
@@ -163,6 +166,7 @@ barOf title name parts w here howMany go = HH.nav [ said "aria-label" title ] [ 
   svg which = HH.elementNS (HH.Namespace "http://www.w3.org/2000/svg") (HH.ElemName which)
 
   lines = case _ of
+    Assistant -> [ "M6 5h12a2 2 0 012 2v7a2 2 0 01-2 2h-6l-4 4v-4H6a2 2 0 01-2-2V7a2 2 0 012-2z", "M9 10.500h.01M12 10.500h.01M15 10.500h.01" ]
     Purchases -> [ "M4 9h16l-1.5 10h-13z", "M8 9l3-5M16 9l-3-5" ]
     Producers -> [ "M12 20v-9", "M12 11c0-4-3-6-7-6 0 4 3 6 7 6z", "M12 14c0-3 3-5 7-5 0 3-3 5-7 5z" ]
     Money -> [ "M5 6h14a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z", "M3 10h18M16 15h2" ]

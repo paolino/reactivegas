@@ -63,6 +63,7 @@ module Reactivegas.Model
   , Statement
   , Contact
   , boughtTime
+  , contactsOf
   , overTime
   , commonFund
   , talkKey
@@ -776,6 +777,10 @@ wishKey name time = "wish " <> talkKey name time
 
 talkKey :: String -> Int -> String
 talkKey name time = show time <> " " <> name
+
+-- | How a member said that they can be reached.
+contactsOf :: View -> String -> Array Contact
+contactsOf v who = maybe [] _.ways (Array.find (\c -> c.member == who) v.supply.contacts)
 
 -- | What others wrote there since this browser last showed it.
 unread :: View -> Object Int -> String -> String -> Int -> Int

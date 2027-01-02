@@ -5,6 +5,7 @@ module Reactivegas.Browser
   , getAs
   , post
   , postAs
+  , showFilled
   , toTop
   , toSection
   , helpTarget
@@ -246,6 +247,10 @@ foreign import stays :: Effect Unit
 
 -- | Look now: another screen has just been opened.
 foreign import atOnce :: Effect Unit
+
+-- | Show the button that does what was prepared, or else the first of these
+-- | fields, opening what folds it away.
+foreign import showFilled :: Array String -> Effect Unit
 
 -- | Another screen is seen from its beginning, and who goes by keyboard or
 -- | listens goes on from its title; back in a list, from the line one had

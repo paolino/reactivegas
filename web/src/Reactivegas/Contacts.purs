@@ -1,27 +1,23 @@
 -- | How members say they can be reached outside the group. Each writes their
 -- | own, and nothing checks that it is theirs.
-module Reactivegas.Contacts (contactsOf, linkOf, reached, reachMe) where
+module Reactivegas.Contacts (kinds, linkOf, reached, reachMe) where
 
 import Prelude
 
 import Data.Argonaut.Core (Json)
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (maybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Halogen.HTML.Events as HE
 import Halogen.HTML.Properties as HP
-import Reactivegas.Model (Contact, View)
+import Reactivegas.Model (Contact, contactsOf)
 import Reactivegas.Page.Html (Card, Html, card, cls, explain, field, note, row, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), money)
 import Reactivegas.Words (Words)
 
 -- | The address a contact opens, or nothing.
 foreign import linkOf :: String -> String -> String
-
-contactsOf :: View -> String -> Array Contact
-contactsOf v who = maybe [] _.ways (Array.find (\c -> c.member == who) v.supply.contacts)
 
 -- | What the page offers to choose from. They are signed in one language, so
 -- | that everybody reads them in their own.

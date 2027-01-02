@@ -702,6 +702,7 @@ type Words =
       , oneMore :: String
       , waitsFor :: Int -> String -> String
       , quiet :: String -> String -> String -> String
+      , thenYours :: String -> String
       -- before the names of the parts where something else is voted on
       , elsewhere :: String
       , remove :: String -> String
@@ -1048,6 +1049,7 @@ type Words =
       }
   , parts ::
       { title :: String
+      , assistant :: String
       , purchases :: String
       , producers :: String
       , money :: String

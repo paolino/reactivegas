@@ -1,6 +1,7 @@
 -- | The days of a purchase, as this browser's calendar and clock have them.
 module Reactivegas.Days
   ( dayAfter
+  , dayOf
   , stamp
   , dayNamed
   , dayShort
@@ -17,6 +18,9 @@ import Effect (Effect)
 
 -- | The day this many days from today, written 2027-01-31.
 foreign import dayAfter :: Int -> String
+
+-- | The day that is over at this instant, written in the same way.
+foreign import dayOf :: Number -> String
 
 -- | This moment, as a part of a file's name.
 foreign import stamp :: Effect String
