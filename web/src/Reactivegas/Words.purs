@@ -286,6 +286,12 @@ type Words =
       , name :: String
       , save :: String
       , proves :: String
+      , officialTitle :: String
+      , officialWhat :: String
+      , officialOn :: String
+      , officialOff :: String
+      , officialShow :: String
+      , officialHide :: String
       }
   , groups ::
       { title :: String
@@ -565,6 +571,8 @@ type Words =
       , silent :: String
       , name :: String
       , save :: String
+      , official :: String -> String
+      , useOfficial :: String
       , remove :: String
       , removing :: String
       , revoking :: String

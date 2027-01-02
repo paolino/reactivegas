@@ -76,7 +76,7 @@ import Numeric.Natural (Natural)
 import Reactivegas.Amount (showAmount, showSum)
 import Reactivegas.Backup (backup)
 import Reactivegas.Buying qualified as Buying
-import Reactivegas.Called (alike, learned)
+import Reactivegas.Called (alike, beside, calling, learned, showOfficial)
 import Reactivegas.Changes (changesNow)
 import Reactivegas.Client
 import Reactivegas.Founders (Founder (Founder), Recovery (..), allow, anIdentifier, disallow, founders, letGo, putAway, recovering, withFounders)
@@ -177,6 +177,12 @@ run (Options folder' command) = do
         Name "me" name -> known folder >>= current >>= \(_, a) -> sayName a Supply.CallMe name (\n -> "You are now called " <> n <> " in this group, by everybody who did not give you a name of their own.")
         Name "group" name -> known folder >>= current >>= \(_, a) -> sayName a Supply.CallGroup name (\n -> "The group is now called " <> n <> ", for everybody who did not give it a name of their own.")
         Name who name -> nameSomebody folder who name
+        OfficialNames yes -> do
+            _ <- keep folder $ \k -> k{names = showOfficial yes (names k)}
+            T.putStrLn $
+                if yes
+                    then "The official names are shown in brackets beside those you gave."
+                    else "The official names are hidden where you gave one of your own."
         InIdentity c -> inIdentity folder c
         -- whoever has the file starts it, with no identity
         InGroup (Options.Start file at) -> startFrom file at
@@ -1577,7 +1583,7 @@ resolve h candidates who
             _ -> stop (who <> " fits more than one member; write more letters.")
 
 called :: Home -> Text -> Text
-called h i = Map.findWithDefault (T.take 10 i) i (names h)
+called h i = fromMaybe (T.take 10 i) (beside (names h) i)
 
 {- | A group is named after its founder, so what a person calls it is kept
 apart from what they call that member.
@@ -1586,7 +1592,7 @@ groupKey :: Text -> Text
 groupKey = ("group " <>)
 
 groupCalled :: Home -> Text -> Text
-groupCalled h g = Map.findWithDefault (T.take 10 g) (groupKey g) (names h)
+groupCalled h g = fromMaybe (T.take 10 g) (beside (names h) (groupKey g))
 
 -- | An identifier typed later means that identifier: no name can stand for it.
 notAnIdentifier :: Text -> IO ()
@@ -1662,7 +1668,7 @@ nameSomebody folder who name = do
                 (_, a) <- current h
                 seen <- see a
                 somebody h seen who
-    _ <- keep folder $ \k -> k{names = Map.insert i name (names k)}
+    _ <- keep folder $ \k -> k{names = calling i name (names k)}
     T.putStrLn (name <> " is " <> i)
 
 -- --------------------------------------------------------
@@ -1682,7 +1688,7 @@ inGroup folder h = \case
         if asJson
             then everyUncounted a seen >>= TL.putStrLn . encodeToLazyText . asValue seen
             else do
-                T.putStrLn ("Group " <> gid seen <> maybe "" (\n -> " (" <> n <> ")") (Map.lookup (groupKey (gid seen)) (names with)) <> "\n")
+                T.putStrLn ("Group " <> gid seen <> maybe "" (" called " <>) (beside (names with) (groupKey (gid seen))) <> "\n")
                 for_ (moved seen) $ \there -> T.putStrLn (hasMoved (addressText there) <> "\n")
                 for_ (waits seen) $ \there -> do
                     said <- waitingLines (called with) seen there "reactivegas group come"
@@ -1701,7 +1707,7 @@ inGroup folder h = \case
     NameGroup name -> do
         notAnIdentifier name
         g <- groupInUse h
-        _ <- keep folder $ \k -> k{names = Map.insert (groupKey g) name (names k)}
+        _ <- keep folder $ \k -> k{names = calling (groupKey g) name (names k)}
         T.putStrLn (name <> " is the group " <> g)
     Create rules -> create folder h rules
     Use which -> do
@@ -2423,7 +2429,7 @@ listGroups folder h0 = do
         let theirs = sortOn fst [s | (of', s) <- standings, of' == g]
             members = takeWhile ((== (0 :: Int)) . fst) theirs
             mark = if inUse h == Just g then "* " else "  "
-            named = maybe "" ("  " <>) (Map.lookup (groupKey g) (names h))
+            named = maybe "" ("  " <>) (beside (names h) (groupKey g))
         for_ (if null members then take 1 theirs else members) $ \(_, standing) ->
             T.putStrLn (mark <> g <> named <> "  " <> standing)
 

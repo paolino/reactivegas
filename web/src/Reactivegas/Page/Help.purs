@@ -1,6 +1,6 @@
 -- | The help: the repository's documentation as pages of this one, and whether
 -- | the sentences that explain are shown in all the others.
-module Reactivegas.Page.Help (explained, helpPage) where
+module Reactivegas.Page.Help (explained, helpPage, officialNames) where
 
 import Prelude
 
@@ -12,6 +12,7 @@ import Halogen.HTML.Properties as HP
 import Reactivegas.Browser as Browser
 import Reactivegas.Manual as Manual
 import Reactivegas.Page.Frame as Frame
+import Reactivegas.Model (showsOfficial)
 import Reactivegas.Page.Html (Html, card, cls, note)
 import Reactivegas.Page.State (Action(..), State)
 
@@ -42,13 +43,24 @@ helpPage st at = HH.div [ cls "manual" ]
 
 -- | Whether the sentences that explain are shown.
 explained :: forall m. State -> Html m
-explained st = card w.explained
-  [ note w.explainedWhat
-  , HH.div [ cls "choices", HP.attr (HH.AttrName "role") "group", HP.attr (HH.AttrName "aria-label") w.explained ]
-      [ choice (not st.lean) true w.show, choice st.lean false w.hide ]
-  ]
+explained st = shownOrNot { title: w.explained, what: w.explainedWhat, show: w.show, hide: w.hide, shown: not st.lean, choose: Explained }
   where
   w = st.words.help
+
+-- | Whether the official names are beside the reader's own.
+officialNames :: forall m. State -> Html m
+officialNames st = shownOrNot
+  { title: w.officialTitle, what: w.officialWhat, show: w.officialShow, hide: w.officialHide, shown: showsOfficial st.names, choose: OfficialNames }
+  where
+  w = st.words.called
+
+shownOrNot :: forall m. { title :: String, what :: String, show :: String, hide :: String, shown :: Boolean, choose :: Boolean -> Action } -> Html m
+shownOrNot c = card c.title
+  [ note c.what
+  , HH.div [ cls "choices", HP.attr (HH.AttrName "role") "group", HP.attr (HH.AttrName "aria-label") c.title ]
+      [ choice c.shown true c.show, choice (not c.shown) false c.hide ]
+  ]
+  where
   choice pressed to text = HH.button
-    [ HP.type_ HP.ButtonButton, HP.attr (HH.AttrName "aria-pressed") (if pressed then "true" else "false"), HE.onClick (const (Explained to)) ]
+    [ HP.type_ HP.ButtonButton, HP.attr (HH.AttrName "aria-pressed") (if pressed then "true" else "false"), HE.onClick (const (c.choose to)) ]
     [ HH.text text ]

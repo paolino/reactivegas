@@ -77,16 +77,21 @@ gruppo**. Da lì tutti nel gruppo ti vedono con quel nome. Finché non lo fai, g
 identificativo; il responsabile che ti ha aggiunto dal tuo link vede il nome con cui
 hai chiesto di entrare. Puoi cambiarlo quando vuoi, in **Tu**. Un responsabile dice
 allo stesso modo come si chiama il gruppo, sotto **Questo gruppo** in **Gruppo**: in meno
-di un minuto il nome nuovo compare in cima alla pagina di tutti, tranne di chi ne ha scritto uno suo.
+di un minuto il nome nuovo compare in cima alla pagina di tutti.
 
 Ognuno scrive il proprio nome e nessuno lo controlla, quindi un nome non prova chi è
 una persona. Due persone con lo stesso nome compaiono con alcune lettere del loro
 identificativo tra parentesi, come `Maria (FKgLcp)`, e così chi si fa chiamare "io",
 "tu", "me" o "you". Chi è responsabile viene avvisato prima di aggiungere la
-seconda. Se preferisci vedere qualcuno con un nome tuo,
-premi la sua riga sotto **Membri**, scrivilo e premi **Salva**: lo vedi solo tu, e
-resta comunque si chiami dopo. Chi non è responsabile può fare lo stesso con il nome
-del gruppo, sotto **Questo gruppo**.
+seconda.
+
+Quello che ognuno dice di sé, e quello che i responsabili dicono del gruppo, sono i
+**nomi ufficiali**. Puoi comunque chiamare chiunque con un nome tuo: premi la sua riga
+sotto **Membri**, scrivilo e premi **Salva**. Lo vedi solo tu, e resta comunque si
+chiami dopo. Puoi fare lo stesso con il gruppo, sotto **Questo gruppo**. Il nome
+ufficiale resta accanto al tuo tra parentesi, come `Zia (Maria)`, così sai sempre di
+chi parlano gli altri. **Usa il nome ufficiale** toglie il tuo. Se preferisci non
+vedere le parentesi, vai in **Tu**, **Nomi ufficiali**, e premi **Nascondili**.
 
 ## Come trovarti {#reach}
 

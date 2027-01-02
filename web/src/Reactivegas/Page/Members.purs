@@ -31,9 +31,9 @@ import Reactivegas.Home as Home
 import Reactivegas.Invitation as Invitation
 import Reactivegas.Contacts (contactsOf, reached)
 import Reactivegas.May as May
-import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, membersChoose, saysCalled, seenBy)
+import Reactivegas.Model (aside, at, called, groupCalled, groupKey, isAdmin, membersChoose, officialName, saysCalled, seenBy)
 import Reactivegas.Page.Decisions (ifRemoved, ifRevoked)
-import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, listed, note, row, shownLink, slot, strong, keyed, strongKeyed, typed)
+import Reactivegas.Page.Html (Card, Html, button, card, cls, danger, field, folded, inOrder, listed, note, ownName, row, shownLink, slot, strong, keyed, strongKeyed, typed)
 import Reactivegas.Page.State (Action(..), Handler, State, complain, failed, heard, input, inView, passOn, rename, settle, sign, tellName)
 import Reactivegas.Rules (ask)
 import Reactivegas.Server as Server
@@ -104,7 +104,8 @@ invite = do
         if typedName /= "" then Just typedName
         else (st.loaded >>= \l -> saysCalled l.view mine)
           <|> (Object.lookup mine st.names >>= \kept -> if kept == "me" then Nothing else Just kept)
-      name = Object.lookup (groupKey entry.group) st.names
+      -- who comes reads the name everybody knows, not the one given to it here
+      name = officialName st.names (groupKey entry.group) <|> Object.lookup (groupKey entry.group) st.names
     void $ passOn st.words.invite.invitationText \page -> Invitation.invitation page { group: entry.group, name, by, from: Just mine }
     when (typedName /= "") do
       rename mine typedName
@@ -131,7 +132,7 @@ memberRow c i = HH.details_
       ]
   , slot (if i /= c.reader && Array.null (contactsOf v i) then [ note w.reach.notSaid ] else reached c i)
   , HH.code_ [ HH.text i ]
-  , row [ field st ("name-" <> i) w.members.name, keyed [ "name-" <> i ] st (NameMember i) w.members.save ]
+  , if i == c.reader then HH.text "" else ownName st i w.members.name
   , if admin && i /= me then HH.div_
       [ row
           [ if proposed "remove" then HH.text "" else danger st (propose "remove" i (w.proposals.remove (name i))) w.members.remove

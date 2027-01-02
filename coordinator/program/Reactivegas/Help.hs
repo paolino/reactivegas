@@ -188,6 +188,7 @@ examples =
     , (["name"], ["me", "Bruno"])
     , (["name"], ["group", "\"The choir\""])
     , (["name"], ["FIQoTLVdsj", "bruno"])
+    , (["official-names"], ["hide"])
     , (["whoami"], [])
     , (["new-key"], [])
     , (["identity", "save"], ["anna.identity"])

@@ -52,6 +52,7 @@ module Reactivegas.Page.State
   , refresh
   , reload
   , rename
+  , renaming
   , say
   , founder
   , identityOf
@@ -120,7 +121,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Kept as Kept
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupKey, invitedTo, learned, readAmount, cameAs, seenBy)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupCalled, groupKey, invitedTo, learned, readAmount, cameAs, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Manual as Manual
 import Reactivegas.Page.Part (Part(..))
@@ -357,6 +358,8 @@ data Action
   | Hush
   | SaveProof Json
   | NameMember String
+  | UseOfficialName String
+  | OfficialNames Boolean
   -- | Say to the group the name written in a field
   | SignName String (Words -> String) String
   | CreateGroup
@@ -701,9 +704,19 @@ keep key = liftEffect <<< Browser.save key <<< stringify
 
 rename :: forall o m. MonadAff m => String -> String -> Handler o m
 rename i name = do
-  H.modify_ \s -> s { names = Object.insert i name s.names }
-  names <- H.gets _.names
-  keep "names" (encodeJson names)
+  renaming (Object.insert i name)
+
+-- | Change the names kept here. The official ones of the group in view are
+-- | looked up again beside them.
+renaming :: forall o m. MonadAff m => (Names -> Names) -> Handler o m
+renaming change = do
+  H.modify_ \s ->
+    let
+      names = change s.names
+    in
+      s { names = maybe names (\l -> learned l.group l.view names) s.loaded }
+  H.gets _.names >>= keep "names" <<< encodeJson
+  noticeWords
 
 -- | Keep the names a group just read says, and that the reader is an admin of
 -- | it: who is no more is told, whether or not they had read that they were.
@@ -760,7 +773,7 @@ speak words = do
 noticeWords :: forall o m. MonadAff m => Handler o m
 noticeWords = H.get >>= \st -> when (st.alerts == Just "on") do
   let
-    called = Array.mapMaybe (\e -> Tuple e.group <<< st.words.alerts.waitsIn <$> Object.lookup (groupKey e.group) st.names) st.home.entries
+    called = Array.mapMaybe (\e -> Tuple e.group <<< st.words.alerts.waitsIn <$> (if Object.member (groupKey e.group) st.names then Just (groupCalled st.names e.group) else Nothing)) st.home.entries
   liftEffect (Alerts.remember { groups: Object.fromFoldable called, other: st.words.alerts.waits })
 
 -- | The same of something to be signed: with no answer, nothing was.
@@ -947,7 +960,7 @@ atHome st
   | paged st = st
   | Array.null st.home.secrets = inPart Group ([ [ "already" ] ] <> if isJust st.joining then [] else [ [ "file" ] ]) st
   | firstly st = inPart Group [ [ "already" ] ] st
-  | st.part == You = inPart You [ [ "identity" ], [ "alerts" ], [ "language" ], [ "explained" ] ] st
+  | st.part == You = inPart You [ [ "identity" ], [ "alerts" ], [ "language" ], [ "names" ], [ "explained" ] ] st
   | isJust st.group = inPart Group [] st
   | starting st = st { part = Group, thing = [ "start" ] }
   | otherwise = inPart Group ([ [ "ask" ], [ "file" ] ] <> if isJust st.founding then [ [ "start" ] ] else []) st

@@ -54,20 +54,20 @@ import Reactivegas.Page.Statements (statements)
 import Reactivegas.Page.Talk (talk, talkLine)
 import Reactivegas.Page.Frame as Frame
 import Reactivegas.Page.Alerts as Alerts
-import Reactivegas.Page.Help (explained, helpPage)
+import Reactivegas.Page.Help (explained, helpPage, officialNames)
 import Reactivegas.Page.Identity (bring, createIdentity, deleteCopy, leaveCopy, newKey, openCopy, openFile, saveFile, suggestPassword, keeping, welcome, firstStep, keptElsewhere, settled, yourIdentity)
 import Reactivegas.Page.Owner as Owner
-import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, movedLink, movedRows, note, offered, only, outermost, reading, rest, row, shownLink, slot, strong, thereLink, typed, keyed, strongKeyed)
+import Reactivegas.Page.Html (Html, explain, ownName, button, card, cls, danger, field, folded, instead, line, lines, listed, longField, movedLink, movedRows, note, offered, only, outermost, reading, rest, row, shownLink, slot, strong, thereLink, typed, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Part (Part(..))
 import Reactivegas.Page.Part as Part
 import Reactivegas.Page.Parts as Parts
 import Reactivegas.Page.Settings as Settings
-import Reactivegas.Page.State (Action(..), Handler, State, atHome, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, signWrittenIf, speakAsChosen, start, stored, synced, told, working)
+import Reactivegas.Page.State (Action(..), Handler, State, atHome, renaming, besides, canStart, firstly, paged, screenOf, starting, startSteps, chooseGroup, chooseLanguage, clearPasswords, complain, copy, failed, forgetPasswords, forgetWritten, goTo, inView, input, keep, keepWritten, learnNames, look, madeBefore, money, notice, ofNewGroup, onlyReading, openHelp, prepare, readAgain, readForAi, refresh, reload, say, settle, showing, sign, signAmount, signAmountShown, signShown, signUnless, signName, signWritten, signWrittenIf, speakAsChosen, start, stored, synced, told, working)
 
 import Reactivegas.Contacts (contactsOf, reachMe)
 import Reactivegas.Manual as Manual
-import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, invitedTo, isAdmin, membersChoose, namesakes, overTime, producerCalled, saysCalled, seenBy, talkKey, talkedOf, wishKey)
+import Reactivegas.Model (View, at, boughtTime, called, departure, groupCalled, groupKey, invitedTo, isAdmin, membersChoose, namesakes, offName, overTime, producerCalled, saysCalled, seenBy, showOfficial, showsOfficial, talkKey, talkedOf, wishKey)
 import Reactivegas.Moving as Moving
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server (Holding(..), Loaded, Stopped(..))
@@ -396,6 +396,8 @@ act = case _ of
       liftEffect (Memory.agree l.group key)
       readAgain
   NameMember i -> nameMember i
+  UseOfficialName key -> renaming (offName key)
+  OfficialNames shown -> renaming (showOfficial shown)
   SignName key done event -> signName key done event
   CreateGroup -> working createGroup
   AskAgain -> askAgain
@@ -1061,6 +1063,7 @@ aboutOneself st =
   [ line [ "identity" ] w.identity.title (if keptElsewhere st then "" else w.identity.onlyHereShort) ""
   , line [ "alerts" ] w.alerts.title "" (Alerts.short st)
   , line [ "language" ] w.language "" ""
+  , line [ "names" ] w.called.officialTitle "" (if showsOfficial st.names then w.called.officialOn else w.called.officialOff)
   , line [ "explained" ] w.help.explained "" (if st.lean then w.help.off else w.help.on)
   ]
   where
@@ -1071,6 +1074,7 @@ oneselfCards st =
   [ { name: "identity", card: \_ -> yourIdentity st }
   , { name: "alerts", card: \_ -> Alerts.tellMe st }
   , { name: "language", card: \_ -> card st.words.language [ language st ] }
+  , { name: "names", card: \_ -> officialNames st }
   , { name: "explained", card: \_ -> explained st }
   ]
 
@@ -1485,7 +1489,7 @@ stands st l thing = thing == [] || case st.part of
   You -> case thing of
     [ "called" ] -> me /= "" && not (nameAsked st v me)
     [ "reach" ] -> me /= ""
-    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "alerts" ], [ "language" ], [ "explained" ] ]
+    _ -> Array.elem thing [ [ "leave" ], [ "identity" ], [ "alerts" ], [ "language" ], [ "names" ], [ "explained" ] ]
   where
   purchase name = Array.find (\p -> p.purchase == name) v.money.purchases
   request name = Array.any (\r -> r.request == name && isNothing r.purchase) v.supply.requests
@@ -1879,17 +1883,13 @@ groupPage kept reader l =
     , row [ strong st (Sign _.done.present (encodeJson { t: "present" })) w.account.present ]
     ]
 
-  -- an admin says it to everybody; the others write one for themselves
+  -- an admin says the official one to everybody, and each can write their own
   groupName =
-    if admin then HH.div_
+    HH.div_ ((if admin then
       [ slot (maybe [] (\now -> [ note (w.groups.nowCalled now) ]) v.supply.groupName)
       , row [ field st "group-name" w.groups.nameForAll
       , keyed [ "group-name" ] st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
-      ] ]
-    else row
-      [ field st ("name-" <> groupKey l.group) w.groups.name
-      , keyed [ "name-" <> groupKey l.group ] st (NameMember (groupKey l.group)) w.members.save
-      ]
+      ] ] else []) <> [ ownName st (groupKey l.group) w.groups.name ])
 
   calledCard = card w.called.title
     [ case saysCalled v me of

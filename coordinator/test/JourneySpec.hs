@@ -343,8 +343,12 @@ main = hspec $ do
             says w "carla" ["money", "history", "Bruno B"] "The account of Bruno B"
             _ <- output w "anna" ["name", bruno, "brunello"]
             mine <- output w "anna" ["group", "show"]
-            mine `shouldSatisfy` isInfixOf "brunello"
-            mine `shouldNotSatisfy` isInfixOf "Bruno B"
+            mine `shouldSatisfy` isInfixOf "brunello (Bruno B)"
+            says w "anna" ["official-names", "hide"] "hidden"
+            alone <- output w "anna" ["group", "show"]
+            alone `shouldSatisfy` isInfixOf "brunello"
+            alone `shouldNotSatisfy` isInfixOf "Bruno B"
+            says w "anna" ["official-names", "show"] "in brackets"
             says w "anna" ["money", "deposit", "brunello", "5"] "deposited"
 
             says w "carla" ["name", "me", "Ann"] "You are now called Ann"
@@ -368,6 +372,16 @@ main = hspec $ do
             says w "bruno" ["group", "show"] "The choir"
             says w "bruno" ["group", "list"] "The choir"
             refuses w "bruno" ["name", "group", "Mine"] "signerNotAdmin"
+            says w "bruno" ["group", "name", "Singers"] "Singers"
+            says w "bruno" ["group", "show"] "Singers (The choir)"
+            says w "anna" ["name", "group", "The great choir"] "The group is now called The great choir"
+            _ <- output w "bruno" ["group", "show"]
+            says w "bruno" ["group", "list"] "Singers (The great choir)"
+            -- its official name takes his away, and he hears of the next
+            says w "bruno" ["group", "name", "The great choir"] "The great choir"
+            says w "anna" ["name", "group", "The choir of May"] "The group is now called The choir of May"
+            again <- output w "bruno" ["group", "show"]
+            again `shouldSatisfy` isInfixOf "called The choir of May"
 
         it "keeps out a stranger and a removed member" $ withServer $ \w -> do
             [_, _, _] <- start w "anna" ["bruno", "carla"]
