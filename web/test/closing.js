@@ -134,6 +134,7 @@ async (page, people, T) => {
   await line(bruno, S.askFor);
   await bruno.p.locator("input[name=request]").fill("jam");
   await bruno.p.locator("select[name=request-producer]").selectOption("Mulino");
+  await bruno.p.locator("select[name=request-offer]").selectOption("");
   await press(bruno, S.askFor, S.askIt);
   await go(bruno, T.parts.money);
   await line(bruno, T.cash.title);
@@ -150,9 +151,9 @@ async (page, people, T) => {
   await anna.p.reload();
   await button(anna, S.openForIt).waitFor(short);
   check((await seen(anna, D.askLast).count()) + (await seen(anna, D.askLastPledges).count()) === 0, "the day is asked of a request whose offer is forgotten");
-  // left as it is, it is called like the request
+  // left as it is, it is called like the request, and goes by the latest offer
   await push(anna, S.openForIt);
-  await shows(anna, D.askLastPledges);
+  await shows(anna, D.askLast);
 
   // The buyer orders too, and it is accepted as it is signed
   await go(anna, T.parts.purchases);

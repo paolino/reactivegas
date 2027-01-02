@@ -24,7 +24,7 @@ wait for you: open it and press **Vote yes** or **Vote no**. You can change your
 is open.
 
 The vote ends as soon as there are enough yeses, even if not everybody has voted: if the
-buttons are gone, the purchase says what the vote decided. While it is open it says how many
+buttons are gone, the purchase says what the vote decided, who said yes and who said no. While it is open it says how many
 yeses are missing, and who can still vote.
 
 If the vote is asked another time it starts from nothing: a yes or a no given before counts no more,
@@ -50,6 +50,11 @@ Proposing is not approving: the others approve. Only when no other admin is acti
 person who proposed approve, so a sole admin opens **Proposals** and presses **Approve**
 themselves. If another admin signs again in the meantime, the yes of who proposed it counts no
 more, and one of the others is needed.
+
+If somebody who stops being an admin, or leaves, has already voted on a purchase still being voted on,
+that vote stays, while the votes needed are counted on the admins who are left: the vote can end at that
+moment, also with a result that was not there before. Before approving, it is better to end the votes
+that are open. A silent admin's vote goes with them instead.
 
 As the admins become more, more approvals are needed: an open proposal is judged against the
 admins the group has at that moment. If you make two, the second proposal may need the first

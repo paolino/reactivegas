@@ -124,12 +124,14 @@ async (page, there, allow, people, T) => {
   await anna.p.locator("input[name=move]").fill(` HTTP://${address}/ `);
   await press(anna, T.group.title, T.moved.propose);
   await card(anna, T.group.title).getByText(T.moved.before(moved)).waitFor();
+  await card(anna, T.group.title).getByText(T.moved.theirKey("|").split("|")[0], { exact: false }).waitFor();
   await press(anna, T.group.title, T.moved.notNow);
   check(await card(anna, T.proposals.title).locator(".proposal").count() === 1, "the move is proposed already");
   await press(anna, T.group.title, T.moved.propose);
   await press(anna, T.group.title, T.moved.confirm);
   await said(anna, T.done.proposed);
   await card(anna, T.proposals.title).getByText(T.proposals.move(address)).waitFor();
+  await card(anna, T.group.title).getByText(T.moved.already).waitFor();
   // who approves reads whose key they approve
   await card(anna, T.proposals.title).getByText(T.proposals.signsWith("")).waitFor();
   await card(anna, T.proposals.title).getByText(T.proposals.compareKey, { exact: true }).waitFor();
@@ -146,7 +148,7 @@ async (page, there, allow, people, T) => {
   const gone = async (w) => {
     await card(w, T.moved.title).getByText(T.moved.gone(moved)).waitFor();
     const to = await card(w, T.moved.title).getByRole("link", { name: T.moved.openThere }).getAttribute("href");
-    check(to === `${moved}/#group=${group}`, "the link does not open the group there: " + to);
+    check(to === `${moved}/#group=${group}&moved`, "the link does not open the group there: " + to);
     for (const title of [T.purchase.openTitle, T.cash.title, T.between.title])
       check(await card(w, title).count() === 0, w.name + " is offered " + title + " on a group that moved");
     check(await w.p.locator("input[name=add]").count() === 0, "a member can be added to a group that moved");
@@ -163,6 +165,10 @@ async (page, there, allow, people, T) => {
   const late = await file(bruno, T.moved.title, T.moved.download);
   const brunos = await saveIdentity(bruno);
   const annas = await saveIdentity(anna);
+
+  // who follows its link without an identity there is asked for the one they had
+  const follower = await visitor("follower", `${moved}/#group=${group}&moved`);
+  await card(follower, T.moved.wereIn).locator("input[name=open-file]").waitFor({ state: "attached" });
 
   // at the new address before the group: the identity is taken, and the page
   // says what is missing and starts the group from its file

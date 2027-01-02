@@ -12,7 +12,7 @@ import Prelude
 
 import Data.Argonaut.Encode (encodeJson)
 import Data.Array as Array
-import Data.Maybe (Maybe(..), isJust, isNothing, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Halogen.HTML as HH
 import Reactivegas.Model (Change, departure, isAdmin)
@@ -25,6 +25,8 @@ import Reactivegas.Tell as Tell
 -- | What waits for the admins' approval, and what became of what did.
 decisionsCard :: forall m. Card -> Html m
 decisionsCard c = card w.proposals.title $
+  -- who finds nothing to press here is told why
+  ( if me == "" || isAdmin v me || Array.null v.proposals || Array.any _.mayApprove v.proposals then [] else [ note w.proposals.adminsDecide ] ) <>
   ( if Array.null v.proposals then [ note w.proposals.none ]
     else map
       ( \p ->
@@ -102,13 +104,13 @@ consequences c p = case p.change.mutation of
 
 -- | What becomes of somebody's money, cash and purchases once they are removed.
 ifRemoved :: forall m. Card -> String -> Array (Html m)
-ifRemoved c x = map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x)
+ifRemoved c x = map note (accountOf c x <> cashOf c x w.proposals.removing w.proposals.removingYou <> notesOf c x <> purchasesOf c x <> pledgesOf c x <> votesOf c x)
   where
   w = c.words
 
 -- | What ending their role does: the account and the pledges stay theirs.
 ifRevoked :: forall m. Card -> String -> Array (Html m)
-ifRevoked c x = map note case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
+ifRevoked c x = map note $ (_ <> votesOf c x) case cashOf c x w.proposals.revoking w.proposals.revokingYou <> notesOf c x <> purchasesOf c x of
   [] -> [ if x == c.reader then w.proposals.nothingHeldYou else w.proposals.nothingHeld (c.name x) ]
   some -> some
   where
@@ -170,6 +172,18 @@ purchasesOf c x =
   { reader, name } = c
   v = c.view
   w = c.words
+
+-- | The votes still open they have answered: a silent admin's answer goes with
+-- | them, any other stays, and the vote can end there and then.
+votesOf :: Card -> String -> Array String
+votesOf c x =
+  if Array.null about || not (Array.elem x v.presentAdmins) then []
+  else [ if x == c.reader then w.proposals.ballotsStayYou (String.joinWith ", " about) else w.proposals.ballotsStay (c.name x) (String.joinWith ", " about) ]
+  where
+  v = c.view
+  w = c.words
+  about = map (\q -> fromMaybe w.fund.title (q.target >>= _.purchase))
+    (Array.filter (\q -> Array.elem x (q.yes <> q.no)) v.money.questions)
 
 -- | What they have pledged.
 pledgesOf :: Card -> String -> Array String

@@ -46,7 +46,8 @@ offer has a **Name of the offer**, press **Publish the offer**: until then nothi
 An offer binds nobody, can be used for as many purchases as you like and cannot be changed.
 If the prices change, add another.
 
-What is bought only by whole boxes says how many pieces are in one. Each orders as much as they want,
+What is bought only by whole boxes says how many pieces, kilos or litres are in one: 10 for
+a crate of 10 kilos priced by the kilo. Each orders as much as they want,
 also less than a box: the group fills them together.
 
 ### VAT

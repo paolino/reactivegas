@@ -121,6 +121,9 @@ check("the address of what is open in a group is the group's", () => {
     assert.deepEqual(read(whole.slice(0, n)), { invited: true, group, name: undefined, by: undefined }, "cut at " + n);
   }
   assert.equal(read("#group=" + group + "&view=money&by=Anna"), undefined);
+  // nor is the mark of a group that moved here, whole or cut
+  for (const mark of ["moved", "moved=", "mov"]) assert.deepEqual(read("#group=" + group + "&" + mark), read("#group=" + group));
+  assert.equal(read("#group=" + group + "&moved&by=Anna"), undefined);
 });
 
 check("a name is one short line of plain text", () => {

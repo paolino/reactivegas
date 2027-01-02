@@ -103,6 +103,16 @@ export const chance = () => Math.random();
 export const addressGroup = () =>
   new URLSearchParams(location.hash.slice(1)).get("group") ?? "";
 
+// Whether the page was opened by the link of a group that moved here: who comes
+// by it was a member where the group stood.
+// The address keeps the group alone, so it is read as the page opens.
+const followed = (() => {
+  // the checks run outside a page have no address
+  const said = new URLSearchParams(globalThis.location?.hash.slice(1));
+  return said.has("moved") ? said.get("group") : null;
+})();
+export const addressMoved = () => followed !== null && addressGroup() === followed;
+
 // What is open in the group is in the address too, so that a link sent to
 // another member opens the same purchase: the names of a screen, parted by `/`.
 // The group's first screen has none, and the help beside it is not said.

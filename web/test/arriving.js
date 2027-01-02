@@ -119,8 +119,8 @@ async (page, people, T) => {
   // but it does not pass for what is so now
   await leaving.getByText(T.group.leavingStale).waitFor();
   check((await leaving.getByText(T.group.leavingBack("|").split("|")[1]).count()) === 0, "money that came in is said to be pledged");
-  await press(bruno, T.group.leaveTitle, T.group.leaveNow);
-  await bruno.p.getByRole("alert").getByText(T.group.leaveChanged).waitFor();
+  check((await leaving.getByRole("button", { name: T.group.leaveNow, exact: true }).count()) === 0, "a yes is offered beside what is no longer so");
+  await press(bruno, T.group.leaveTitle, T.group.leavingReread);
   await leaving.getByText(T.group.leaving(T.amount(7000))).waitFor();
   await press(bruno, T.group.leaveTitle, T.group.stay);
 
@@ -132,7 +132,8 @@ async (page, people, T) => {
   await pass(bruno, 25);
   await said.waitFor();
   await card(bruno, "oil").waitFor();
-  // what was pressed meanwhile was not taken, and that too is said only until then
+  // what was pressed meanwhile was not taken, and once it answers one is told to
+  // press again
   await press(bruno, T.group.leaveTitle, T.group.leave);
   await press(bruno, T.group.leaveTitle, T.group.leaveNow);
   const untold = bruno.p.getByRole("alert").getByText(T.refusals.nothingRecorded);
@@ -146,6 +147,7 @@ async (page, people, T) => {
   await pass(bruno, 25);
   await said.waitFor({ state: "detached" });
   await untold.waitFor({ state: "detached" });
+  await bruno.p.getByRole("alert").getByText(T.refusals.pressLost).waitFor();
 
   // one look is never answered and the later ones are: when the first gives
   // up, nothing is said

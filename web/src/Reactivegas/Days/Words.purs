@@ -8,6 +8,8 @@ module Reactivegas.Days.Words
 
 import Prelude
 
+import Reactivegas.Past.Words (toDay)
+
 type Words =
   -- the last day to order
   { askLast :: String
@@ -139,7 +141,7 @@ it =
   , sameArrival: "L'acquisto lo dice già."
   , until: \day whole -> "Si ordina fino a " <> day <> if whole then " compreso." else "."
   , untilPledges: \day whole -> "Ci si impegna fino a " <> day <> if whole then " compreso." else "."
-  , untilShort: \day -> "fino al " <> day
+  , untilShort: \day -> "fino " <> toDay "al" day
   , over: \day -> "L'ultimo giorno per ordinare era " <> day <> "."
   , overPledges: \day -> "L'ultimo giorno per impegnarsi era " <> day <> "."
   , closed: "chiuso"

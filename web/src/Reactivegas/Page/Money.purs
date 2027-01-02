@@ -246,6 +246,7 @@ fundCard c = card w.fund.title $
   asked = Array.filter (\q -> map _.t q.target == Just "sharing") v.money.questions
   agreed = Array.filter (\a -> a.target.t == "sharing" && a.result == "yes") v.money.authorizations
   now s
+    | Array.null s.parts && v.money.commonFund > 0.0 && Array.any (\r -> r.amount > 0.0) s.spent = [ note (w.fund.tooLittle (w.amount v.money.commonFund)) ]
     | Array.null s.parts = [ note w.fund.nothingToShare ]
     | otherwise =
         [ HH.p_ [ HH.text w.fund.sharedNow ]

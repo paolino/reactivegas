@@ -179,6 +179,7 @@ import KelGroups.Reading (Stopped (TooOld), Unwritten (..))
 import KelGroups.Reading qualified as Reading (Stopped (BadCheckpoint, Broken, NoKeyYet))
 import KelGroups.ServerKey (serverKey, serverKeyText)
 import KelGroups.Vote.State (VoteState (openQuestions))
+import KelGroups.Vote.State qualified as Vote
 import Keri.Event (eventDigest, eventPrefix)
 import Keri.Kel (SignedEvent)
 import Keri.Kel qualified as Keri
@@ -867,6 +868,7 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
                , "rules" .= encodePayload (Genesis (config g) (Group.acceptedKey g))
                , "proposals" .= map proposal (proposals g)
                , "money" .= encodeMoney m
+               , "voted" .= votedOf m
                , "sharing" .= sharing
                , "supply" .= withWritten (encodeSupply supply)
                , "producerNames" .= names
@@ -1044,3 +1046,15 @@ encodeGroup reader Seen{time, latest = g, money = whole, supply, notebook, shari
             , "approvals" .= approvals
             , "due" .= due
             ]
+
+{- | Who answered the vote about each purchase, once it is over and until what it
+decided is used.
+-}
+votedOf :: Money.Money -> Map Text Value
+votedOf m =
+    Map.fromList
+        [ (p, object ["yes" .= Vote.questionAssents q, "no" .= Vote.questionDissents q])
+        | Money.Authorization i (Money.ClosePermission p) _ <- Money.authorizations m
+        , Vote.ClosureRecord{Vote.closureQuestionId = closedId, Vote.closureQuestion = q} <- Vote.closed (Money.votes m)
+        , closedId == i
+        ]

@@ -19,6 +19,7 @@ module Reactivegas.Browser
   , now
   , chance
   , addressGroup
+  , addressMoved
   , addressView
   , Screen
   , Way(..)
@@ -89,6 +90,9 @@ foreign import chance :: Effect Number
 
 -- | The group named in the page's address, or nothing in it.
 foreign import addressGroup :: Effect String
+
+-- | Whether the page was opened by the link of a group that moved here.
+foreign import addressMoved :: Effect Boolean
 
 -- | The name of the screen the address says, or nothing.
 foreign import addressView :: Effect String

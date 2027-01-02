@@ -26,7 +26,8 @@ list**. If you come back to it some day, it returns by itself.
 
 ## If money is left {#money}
 
-- What is left on the account goes to the common fund.
+- What is left on the account goes to the common fund. From there it cannot be given back to one
+  person alone: whoever wants their money takes it back in cash before leaving.
 - They have no part the next time the common fund is shared out, not even if they have come back by
   then: only what they spend after coming back counts.
 - A pledge in an open purchase stays in that purchase. If it comes back, because the purchase

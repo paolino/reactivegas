@@ -119,7 +119,7 @@ import Reactivegas.Invitation as Invitation
 import Reactivegas.Kept as Kept
 import Reactivegas.Languages (speaking)
 import Reactivegas.Memory as Memory
-import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupKey, learned, readAmount, cameAs, seenBy)
+import Reactivegas.Model (Departure, Good, Line, Names, Offered, Purchase, Settled, Target, departure, groupKey, invitedTo, learned, readAmount, cameAs, seenBy)
 import Reactivegas.Moving as Moving
 import Reactivegas.Manual as Manual
 import Reactivegas.Page.Part (Part(..))
@@ -149,6 +149,8 @@ type State =
   -- | keeps a copy
   , held :: Maybe Number
   , removingCopy :: Boolean
+  -- | Whether the page was opened by the link of a group that moved here
+  , following :: Boolean
   -- | How many looks for news have begun, and the last of them that had begun
   -- | when the server was last heard: one that gives up later says nothing
   , looks :: Int
@@ -466,6 +468,7 @@ start = do
   putAway <- stored "put-away"
   kept <- liftEffect (Browser.load "group")
   named <- liftEffect Browser.addressGroup
+  following <- liftEffect Browser.addressMoved
   -- A link cut in the middle of the group names none
   left <- liftEffect Browser.leftAt
   view <- liftEffect Browser.addressView
@@ -479,7 +482,7 @@ start = do
     screen = Manual.unframed <<< _.screen <$> left
     -- a link, or a bookmark, says what to open as well
     at = maybe (if group == Just named then Part.called view else Nothing) (Part.called <<< _.screen) screen
-  H.modify_ \s -> s { group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin, seenAdmin = fromMaybe [] seenAdmin, putAway = fromMaybe [] putAway }
+  H.modify_ \s -> s { following = following, group = group, part = maybe s.part _.part at, thing = maybe [] _.thing at, knownAdmin = fromMaybe [] knownAdmin, seenAdmin = fromMaybe [] seenAdmin, putAway = fromMaybe [] putAway }
   lean <- liftEffect (Browser.load "lean")
   H.modify_ \s -> s { lean = lean == Just "1", help = s.help <|> (_.help =<< screen) }
   choosing <- isJust <$> liftEffect (Browser.load "choosing")
@@ -701,7 +704,9 @@ rename i name = do
 learnNames :: forall o m. MonadAff m => Loaded -> Handler o m
 learnNames l = do
   names <- H.gets _.names
-  let next = learned l.group l.view names
+  -- who came by an invitation in an earlier version has its name as their own
+  called <- H.gets (_.joining >=> _.name)
+  let next = learned l.group l.view (invitedTo l.group called names)
   when (next /= names) do
     H.modify_ _ { names = next }
     keep "names" (encodeJson next)

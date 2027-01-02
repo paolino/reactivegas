@@ -139,7 +139,7 @@ memberRow c i = HH.details_
             else if isAdmin v i then danger st (propose role i (w.proposals.revoke (name i))) w.members.revoke
             else button st (propose role i (w.proposals.grant (name i))) w.members.grant
           ]
-      , slot (if proposed "remove" || proposed role then [ note w.members.already ] else [])
+      , slot (if proposed "remove" || proposed role then [ note w.members.already, row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [])
       -- what it does is read before it is proposed, not only by who approves it
       , if proposed "remove" then HH.text "" else folded w.members.removing (ifRemoved c i)
       , if isAdmin v i && not (proposed role) then folded w.members.revoking (ifRevoked c i) else HH.text ""

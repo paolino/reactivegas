@@ -284,6 +284,19 @@ async (page, people, T) => {
     check(read.filter((n) => n.trim() === "Anna").length === 1, "the members are called " + read.join(", "));
   });
 
+  // The name the invitation gave the group gives way to the one it has now
+  await must("who came by an invitation does not see the group's new name", async () => {
+    await go(anna, T.parts.group);
+    await anna.p.locator("input[name=group-name]").fill("Borgo Nuovo");
+    await press(anna, T.group.title, T.groups.sayName);
+    await said(anna, T.done.groupNamed);
+    await again(bruno);
+    await bruno.p.getByRole("heading", { level: 1, name: "Borgo Nuovo", exact: true }).waitFor(short);
+    await anna.p.locator("input[name=group-name]").fill("Borgo");
+    await press(anna, T.group.title, T.groups.sayName);
+    await said(anna, T.done.groupNamed);
+  });
+
   // The name he asked with, and hers, which went with her invitation, are heard
   // by the group: nobody is asked for them again
   await must("the name given on the way in is not heard by the group", async () => {

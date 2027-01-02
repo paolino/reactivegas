@@ -22,6 +22,7 @@ module Reactivegas.Page.Html
   , lines
   , listed
   , longField
+  , movedLink
   , movedRows
   , note
   , offered
@@ -246,9 +247,17 @@ folded title = HH.details_ <<< Array.cons (HH.summary_ [ HH.text title ])
 -- | The way to the group on another server. The address was kept or received:
 -- | it is a link only if it is a web address.
 thereLink :: forall m. Words -> String -> String -> Html m
-thereLink w address group = case Browser.webOrigin address of
+thereLink w address group = linkTo w address ("#group=" <> group)
+
+-- | The same from the address a group left: who follows it was a member, and is
+-- | asked first for the identity they had.
+movedLink :: forall m. Words -> String -> String -> Html m
+movedLink w address group = linkTo w address ("#group=" <> group <> "&moved")
+
+linkTo :: forall m. Words -> String -> String -> Html m
+linkTo w address at = case Browser.webOrigin address of
   "" -> HH.text ""
-  server -> HH.a [ cls "button", HP.href (server <> "/#group=" <> group) ] [ HH.text w.moved.openThere ]
+  server -> HH.a [ cls "button", HP.href (server <> "/" <> at) ] [ HH.text w.moved.openThere ]
 
 -- | What is shown only where the rules would accept it.
 offered :: forall a. Offer -> Array a -> Array a

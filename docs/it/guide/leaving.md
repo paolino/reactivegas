@@ -26,7 +26,8 @@ elenco**. Se un giorno ci rientri, torna da solo.
 
 ## Se restano soldi {#money}
 
-- Quello che resta sul conto passa alla cassa comune.
+- Quello che resta sul conto passa alla cassa comune. Da lì non si può ridare a una persona sola:
+  chi vuole i suoi soldi se li fa restituire in contanti prima di uscire.
 - Nella prossima divisione della cassa comune non ha una parte, nemmeno se nel frattempo torna:
   conta solo quello che spende dopo essere tornato.
 - Un impegno in un acquisto aperto resta in quell'acquisto. Se torna indietro, perché

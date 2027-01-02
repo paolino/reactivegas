@@ -9,6 +9,7 @@ module Reactivegas.Supply.Words
 import Prelude
 
 import Data.String as String
+import Reactivegas.Past.Words (toDay)
 
 type Words =
   -- the producers
@@ -133,6 +134,7 @@ type Words =
   , leaveIt :: String
   , left :: String
   , takeBack :: String
+  , takeBackOthers :: String -> String
   , takenBack :: String
   , openForIt :: String
   , needsListed :: String
@@ -407,6 +409,7 @@ en =
   , leaveIt: "Leave the request"
   , left: "You left the request."
   , takeBack: "Take the request back"
+  , takeBackOthers: \others -> "If you take the request back, what these people asked for goes with it: " <> others <> ". Tell them first."
   , takenBack: "You took the request back."
   , openForIt: "Open the purchase"
   , needsListed: "The producer is not on the list: the members have to vote it in before a purchase can be opened."
@@ -424,7 +427,7 @@ en =
   , howMany: \n -> if n == 1 then "One thing on the list." else show n <> " things on the list."
   , quantity: "Quantity"
   , total: \amount -> "It comes to " <> amount <> "."
-  , besides: \amount -> "These amounts leave out the delivery: " <> amount <> " without tax for the whole purchase, to share among those who order."
+  , besides: \amount -> "These amounts leave out the delivery: " <> amount <> " without tax for the whole purchase. Agree among those who order how to share it, and pay it by hand: no account pays it."
   , besidesPaid: "What you pay here does not count it: whoever ordered gives you their share of the delivery by hand."
   , canPledgeMore: \here left most -> "You have " <> here <> " pledged here and " <> left <> " still on your account: this order can come to " <> most <> " in all."
   , canPledge: \amount -> "With the money you have, this order can come to " <> amount <> " in all."
@@ -590,9 +593,9 @@ it =
   , sayDone: "L'hai detto al gruppo."
   , offers: "Offerte"
   , offerBy: \name -> "Scritta da " <> name <> "."
-  , valid: \from until -> "Vale dal " <> from <> " al " <> until <> "."
-  , validFrom: \from -> "Vale dal " <> from <> "."
-  , validUntil: \until -> "Vale fino al " <> until <> "."
+  , valid: \from until -> "Vale " <> toDay "dal" from <> " " <> toDay "al" until <> "."
+  , validFrom: \from -> "Vale " <> toDay "dal" from <> "."
+  , validUntil: \until -> "Vale fino " <> toDay "al" until <> "."
   , daysOver: "I suoi giorni sono passati: chiedi al produttore se questi prezzi valgono ancora."
   , goods: \n -> if n == 1 then "Un articolo" else show n <> " articoli"
   , at: \price -> ", a " <> price
@@ -675,6 +678,7 @@ it =
   , leaveIt: "Esci dalla richiesta"
   , left: "Non sei più nella richiesta."
   , takeBack: "Ritira la richiesta"
+  , takeBackOthers: \others -> "Se ritiri la richiesta, sparisce anche quello che hanno chiesto: " <> others <> ". Avvisali prima."
   , takenBack: "Hai ritirato la richiesta."
   , openForIt: "Apri l'acquisto"
   , needsListed: "Il produttore non è nella lista: prima di aprire un acquisto i membri devono votarlo."
@@ -692,7 +696,7 @@ it =
   , howMany: \n -> if n == 1 then "Una voce nel listino." else show n <> " voci nel listino."
   , quantity: "Quantità"
   , total: \amount -> "Fanno " <> amount <> "."
-  , besides: \amount -> "Queste cifre non comprendono il trasporto: " <> amount <> " senza IVA per tutto l'acquisto, da dividere fra chi ordina."
+  , besides: \amount -> "Queste cifre non comprendono il trasporto: " <> amount <> " senza IVA per tutto l'acquisto. Chi ordina si accorda su come dividerlo e lo paga a mano: non esce da nessun conto."
   , besidesPaid: "Quello che paghi qui non lo conta: chi ha ordinato ti dà a mano la sua parte di trasporto."
   , canPledgeMore: \here left most -> "Hai già impegnato qui " <> here <> " e sul conto ti restano " <> left <> ": questo ordine può arrivare a " <> most <> " in tutto."
   , canPledge: \amount -> "Con i soldi che hai questo ordine può arrivare a " <> amount <> " in tutto."

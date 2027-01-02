@@ -879,7 +879,7 @@ main = hspec $ do
             says w "anna" ["purchase", "open", "oil", "--from", "mill", "--until", "2099-12-31"] "open for pledges"
             says w "anna" ["purchase", "ask", "oil"] "can vote now"
             says w "bruno" ["purchase", "vote", "oil", "no"] "still open"
-            says w "bruno" ["group", "show"] "It can pass only if a no is changed. Said no: you."
+            says w "bruno" ["group", "show"] "With the admins there are now, it can pass only if a no is changed. Said no: you."
             says w "bruno" ["group", "show"] "anna, who opened it, can cancel the purchase."
             says w "anna" ["group", "show"] "You can cancel the purchase."
             says w "anna" ["money", "deposit", "bruno", "1"] "1.00 € deposited"

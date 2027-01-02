@@ -437,7 +437,7 @@ replaceKeys spare copy = do
   lookForCopy
   lookForStandings
   refresh
-  if Array.null failures then say _.done.keyReplaced
+  if Array.null failures then say \w -> w.done.keyReplaced <> if isJust copy && whole then " " <> w.done.copyHasKey else ""
   else complain \w -> String.joinWith " "
     (map (_ $ w) failures <> if Array.all settled left then [] else [ w.problem.pressAgain ])
   unless whole $ complain _.problem.copyWithoutKey

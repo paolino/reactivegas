@@ -219,8 +219,10 @@ async (page, past, cli, people, T, E) => {
   const ended = (words) => [
     words.proposals.revoking.cash(id(anna))(words.amount(11000)),
     words.proposals.removing.purchases(id(anna))("beans"),
+    // her yes stays there, and the vote is counted on those who are left
+    words.proposals.ballotsStay(id(anna))("beans"),
   ];
-  for (const [i, what] of ["the cash", "the purchases"].entries())
+  for (const [i, what] of ["the cash", "the purchases", "the votes still open"].entries())
     await must("approving the end of a role does not say what becomes of " + what, () =>
       proposal(carla, ending).getByText(ended(T)[i]).waitFor(short));
   await must("approving the end of a role speaks of what stays theirs", async () => {
@@ -234,7 +236,7 @@ async (page, past, cli, people, T, E) => {
   });
   await follow(anna, oil);
   await must("the admin whose role would end is not told what it does", async () => {
-    for (const sentence of [T.proposals.revokingYou.cash(T.amount(11000)), T.proposals.removingYou.purchases("beans")])
+    for (const sentence of [T.proposals.revokingYou.cash(T.amount(11000)), T.proposals.removingYou.purchases("beans"), T.proposals.ballotsStayYou("beans")])
       await proposal(anna, T.proposals.revokeYou).getByText(sentence).waitFor(short);
   });
 
@@ -325,13 +327,24 @@ async (page, past, cli, people, T, E) => {
   // a proposal about somebody gone says so, and says that approving did nothing
   await follow(bruno, oil);
   await propose(bruno, dan, T.members.remove);
+  const moot = T.proposals.remove(id(dan));
+  const counted = async () => {
+    const button = anna.p.locator("nav button").filter({ hasText: T.parts.group });
+    return (await button.locator(".count").count()) ? Number(await button.locator(".count").innerText()) : 0;
+  };
+  await follow(anna, oil);
+  await proposal(anna, moot).waitFor(short);
+  const waited = await counted();
   await follow(dan, oil);
   await press(dan, T.group.leaveTitle, T.group.leave);
   await press(dan, T.group.leaveTitle, T.group.leaveNow);
   await follow(anna, oil);
-  const moot = T.proposals.remove(id(dan));
   await must("a proposal about somebody gone does not say so", () =>
     proposal(anna, moot).getByText(T.proposals.mootGone(id(dan))).waitFor(short));
+  await must("what can change nothing is counted among what waits", async () => {
+    const now = await counted();
+    check(now === waited - 1, waited + " before, " + now + " after");
+  });
   await approve(anna, moot);
   await must("a proposal that changed nothing just vanishes", () =>
     shows(anna, T.proposals.title,

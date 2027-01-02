@@ -3274,7 +3274,7 @@ inOffer h a = \case
             pure (Supply.AddOffer n i from until' note terms goods)
         day <- today
         mapM_ T.putStrLn (Listing.daysOver day until')
-        T.putStrLn ("The offer " <> n <> " is added. Open a purchase by it with: reactivegas purchase open PURCHASE --from " <> Listing.quoted producer <> " --by " <> Listing.quoted n)
+        T.putStrLn ("The offer " <> n <> " is added. An admin opens a purchase by it with: reactivegas purchase open PURCHASE --from " <> Listing.quoted producer <> " --by " <> Listing.quoted n <> " --until DAY")
     CheckOffer path -> checkOffer path
 
 -- | The offer written in a file, which the rules would take.

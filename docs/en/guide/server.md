@@ -25,6 +25,15 @@ admins are one or two and one of them runs the server, the others cannot reach
 more than half without them: whoever runs another server starts the group from the
 copy, as in [If the old server is gone](#if-the-old-server-is-gone).
 
+## What to keep ready
+
+Three things are enough to start again, even if the server is lost tonight:
+
+- the file of the group, downloaded by an admin after the latest news: **Download the
+  whole group**, in **Group**, under **This group**;
+- the file with your identity, and its password: [You, Your identity](identity.md);
+- a way to reach the others outside this page.
+
 ## If the server stops helping you
 
 Dora buys with her neighbours. Their group is on a server that a friend of theirs
@@ -73,7 +82,8 @@ $ reactivegas group start choir.group --server https://new.example.org
 $ reactivegas group come --server https://new.example.org
 ```
 
-Give the longest copy there is, before anybody signs. Until then a longer one can
+Before you sign, compare the copies: who saved the group last, and after which
+movement. Give the longest copy there is, before anybody signs. Until then a longer one can
 still be given; after the first signature no other copy is taken. What was signed
 on the old server after the copy is not in it: sign it again.
 
@@ -237,6 +247,11 @@ it a newer copy of the group with `recover`.
 
 ### Move it
 
+If the old server still works, vote there. Agree on who proposes: two proposals alike
+split the approvals. Everybody saves their own identity to a file. After the vote one
+person alone downloads the group and brings it to the new address; the others go there
+with their identity.
+
 The admins decide, as for every proposal. In the page an admin opens **Move the group
 to another server**, a line under **This group** in **Group**, writes the new
 address, presses **Move the group**, reads what will happen and presses **Propose
@@ -251,7 +266,8 @@ $ reactivegas group move https://gas.example.org
 The vote names the new server by its address and by the key it signs with, which the
 page and the command ask it for. If it does not answer from where you are, whoever
 runs it reads the key at `https://gas.example.org/server`: write it where the page
-asks, or give it with `--key KEY`.
+asks, or give it with `--key KEY`. Also when it answers, ask whoever runs it whether
+the key is theirs: it is the one the page and the proposal show.
 
 Before the admins vote to go back to a server the group once left, compare what
 that server holds of each member with your copy: somebody who changed their key
@@ -265,7 +281,9 @@ tells its members where it went.
 
 Somebody gives the new server the group. In the page, open the new address, open
 **Start a group from its file**, choose the file and press **Start the group here**.
-Give a file downloaded after the vote: the old server still gives it. A file from
+Give a file downloaded after the vote: the old server still gives it. The file of the
+group begins with `reactivegas-group`: the one with your identity is another, and does
+not do here. A file from
 before the vote leaves the group waiting until the admins sign, as in [If the
 server stops helping you](#if-the-server-stops-helping-you).
 With the commands, the first member who follows the group does it:
