@@ -197,7 +197,11 @@ async (page, past, people, T, E) => {
   const opening = (w) => card(w, T.purchase.openTitle).locator("input[name=purchase]");
   await opening(anna).fill("barley");
   await opening(bruno).fill("rye");
+  // his page hears nothing by itself in between, however long hers takes
+  const deaf = (route) => route.abort();
+  await bruno.p.route("**/groups/**", deaf);
   await press(anna, T.purchase.openTitle, T.purchase.open);
+  await bruno.p.unroute("**/groups/**", deaf);
   await press(bruno, T.purchase.openTitle, T.purchase.open);
   await must("a purchase opened meanwhile from the same producer is not said", () =>
     told(bruno, T.changed.openedMeanwhile("barley")(id(anna))));

@@ -24,7 +24,7 @@ import Control.Alt ((<|>))
 import Data.Array as Array
 import Data.Either (Either(..), either, hush, isRight)
 import Data.Foldable (for_, traverse_)
-import Data.Maybe (Maybe(..), fromMaybe, isJust, maybe)
+import Data.Maybe (Maybe(..), fromMaybe, isJust, isNothing, maybe)
 import Data.String as String
 import Reactivegas.Days (stamp)
 import Data.Traversable (for, traverse)
@@ -52,7 +52,7 @@ import Reactivegas.Model (groupCalled)
 import Reactivegas.Page.Html (Html, explain, button, card, cls, danger, field, folded, note, password, passwordInUse, row, slot, strong, keyed, strongKeyed)
 import Reactivegas.Page.Html as Html
 import Reactivegas.Page.Settings (choice)
-import Reactivegas.Page.State (Action(..), Handler, State, busily, clearPasswords, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
+import Reactivegas.Page.State (Action(..), Handler, State, busily, clearPasswords, complain, failed, founder, givenYes, identityOf, inRequest, input, keep, look, lookForFounding, setAside, signers, stored, toFoundWith, waitingFor, lookForCopy, lookForStandings, refresh, reload, say, synced, working)
 import Reactivegas.Rules (Trouble, ask, randomHex)
 import Reactivegas.Server as Server
 import Reactivegas.Talk ((>>>=))
@@ -140,6 +140,9 @@ leaveCopy = working $ withPassword \secret -> do
               clearPasswords
               say if before == Just true then _.done.copyUpdated else _.done.copyLeft
               settled
+              -- asked when the page opened, and perhaps without an answer then
+              unasked <- H.gets (isNothing <<< _.founding)
+              when unasked lookForFounding
 
 deleteCopy :: forall o m. MonadAff m => Handler o m
 deleteCopy = working do
@@ -260,7 +263,8 @@ passwords st =
 yourIdentity :: forall m. State -> Html m
 yourIdentity st = card w.identity.title
   [ explain w.identity.secret
-  , HH.p_ [ HH.text (if kept then w.identity.safe else w.identity.onlyHere) ]
+  -- a new key is here a moment before it is in the copy
+  , HH.p_ [ HH.text (if kept || st.busy && st.copied == Just true then w.identity.safe else w.identity.onlyHere) ]
   , HH.div [ cls "doors" ] $ Array.concat
       [ door "copy" w.first.copy
           ( case st.copied of

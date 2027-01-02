@@ -102,6 +102,8 @@ type Reading =
   , from :: String -> String
   -- | what somebody took in a purchase, one line for each thing
   , took :: Over -> String -> Array String
+  -- | what the reader had ordered in one that was cancelled
+  , had :: Over -> Array String
   -- | whether this purchase is over, and was paid
   , paid :: String -> Boolean
   }
@@ -253,6 +255,9 @@ purchasesOver r left more all = card w.overTitle
   -- nobody took anything from one that was cancelled
   taken o who
     | isNothing o.why = map (\t -> HH.span [ cls "what note took" ] [ HH.text t ]) (r.took o who)
+    | who == r.reader = case r.had o of
+        [] -> []
+        some -> [ HH.span [ cls "what note took" ] [ HH.text (w.hadOrdered (joinWith ", " some)) ] ]
     | otherwise = []
   -- what was not spent of a pledge
   rest o s = case o.why, Object.lookup s.member o.pledged of

@@ -158,12 +158,14 @@ purchaseCard c p =
                   <>
                     if p.permitted || outcome == Just "yes" then w.purchase.votedYes
                     else if not (Array.null questions) then w.purchase.voting
-                    else if outcome == Just "no" then w.purchase.votedNo
+                    else if outcome == Just "no" then w.supply.votedNo
                     else if over then ""
                     else w.purchase.collecting
               )
           ]
             <> (if isJust outcome && Array.null questions then maybe [] (ballots c) (Object.lookup p.purchase v.voted) else [])
+            -- an admin who was asked to vote looks for the buttons
+            <> (if isJust outcome && not over && Array.null questions && isAdmin v reader && maybe false (\x -> not (Array.elem reader (x.yes <> x.no))) (Object.lookup p.purchase v.voted) then [ note w.vote.decidedAlready ] else [])
             <> map (note <<< without)
               (Array.fromFoldable (Object.lookup p.purchase v.votedWithout))
             -- whoever was about to vote is told where the buttons went
@@ -189,7 +191,7 @@ purchaseCard c p =
           (pairs p.pending)
       , slot (changedSince c p)
       , slot (fromMaybe [] (notReached c <$> buy <*> offer))
-      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p || over then "" else " " <> w.purchase.meanwhile)) ] else [])
+      , slot (if c.admin && (not (Array.null questions) || May.askVote v me p == May.Offered) then [ note (w.purchase.whatVoted <> (if pledgesOver v p || over || outcome == Just "no" && Array.null questions then "" else " " <> w.purchase.meanwhile)) ] else [])
       , slot $
           Array.concatMap
               ( \q -> voting c q.proposer (Still.voting q.question)

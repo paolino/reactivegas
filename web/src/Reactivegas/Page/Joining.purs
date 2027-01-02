@@ -182,6 +182,10 @@ invitedCard st introduce after = card (maybe w.invite.invited w.invite.invitedTo
   by = st.joining >>= _.by
 
 
+-- | An identifier with the letters two people read to each other set apart.
+toCheck :: forall m. String -> Array (Html m)
+toCheck identity = [ HH.strong_ [ HH.text (String.take 8 identity) ], HH.text (String.drop 8 identity) ]
+
 -- | What somebody sees who has asked, until they are added.
 waitingCard :: forall m. State -> Entry -> String -> Html m
 waitingCard st entry asked = card title
@@ -190,7 +194,7 @@ waitingCard st entry asked = card title
   , slot (maybe [] (\link -> [ shownLink link ]) st.shown)
   , note w.groups.willBeAsked
   , note w.groups.yourIdentifier
-  , HH.code [ cls "mine" ] [ HH.text entry.identity ]
+  , HH.code [ cls "mine" ] (toCheck entry.identity)
   , folded w.invite.byHandSend
       [ note w.groups.sendRequest
       , HH.code [ cls "request" ] [ HH.text asked ]
@@ -223,7 +227,7 @@ askerCard st reader = case st.asked, st.adding of
       <>
       if Array.elem a.identity reader.members then [ note w.invite.already ]
       else if reader.admin then
-        [ HH.code_ [ HH.text a.identity ]
+        [ HH.code_ (toCheck a.identity)
         -- the name in the link has asked for the same check already
         , slot if isJust a.claimed && a.shown w == w.adding.noIntroduction then [] else [ HH.p_ [ HH.text (a.shown w) ] ]
         , row [ strong st ConfirmAdd w.adding.add, button st NotAdd w.adding.notNow ]

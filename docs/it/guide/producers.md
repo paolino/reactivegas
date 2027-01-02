@@ -54,7 +54,9 @@ vuole, anche meno di un cartone: il gruppo li riempie insieme.
 ### L'IVA
 
 Di ogni prezzo devi dire se ha già l'IVA dentro o se va aggiunta. Se è già dentro, chi
-ordina paga quello che hai scritto, e la percentuale puoi lasciarla vuota.
+ordina paga quello che hai scritto, e la percentuale puoi lasciarla vuota. Se il listino non
+lo dice, scegli che c'è già, perché i prezzi scritti per le famiglie ce l'hanno, e chiedilo al
+produttore.
 
 ### Giorni, trasporto e ordine minimo
 

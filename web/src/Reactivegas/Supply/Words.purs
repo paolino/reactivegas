@@ -147,6 +147,7 @@ type Words =
   , ordersClosed :: String -> String
   , ordersClosedByYou :: String
   , yourOrder :: String
+  , votedNo :: String
   , chooseGoods :: String
   , find :: String
   , more :: Int -> String
@@ -356,7 +357,7 @@ en =
   , goodTaxIn: "The price you wrote"
   , withTax: "has the tax in it"
   , withoutTax: "is without tax: add it"
-  , taxUnsure: "If the price list does not say, ask the producer: what everybody pays depends on it."
+  , taxUnsure: "If the price list does not say, choose that it is already in: prices written for families have it. Then ask the producer, because what everybody pays depends on it."
   , byHandTerms: "Days, delivery and least order"
   , offerFrom: "Holds from"
   , offerUntil: "Holds until"
@@ -425,6 +426,7 @@ en =
   , ordersClosedByYou: "You closed the orders. In All the orders you can take them again, until you have paid."
   , ordersClosed: \buyer -> buyer <> " closed the orders. If you still want to order, ask " <> buyer <> " to take them again: one can until it is paid."
   , yourOrder: "Your order"
+  , votedNo: "The vote said no. It is paid only if a new vote says yes. If it is cancelled, what you pledged is back on your account."
   , chooseGoods: "Choose what you want"
   , find: "Find by name"
   , more: \n -> show n <> " more: write part of a name to find them."
@@ -629,7 +631,7 @@ it =
   , goodTaxIn: "Il prezzo che hai scritto"
   , withTax: "ha già l'IVA dentro"
   , withoutTax: "è senza IVA: va aggiunta"
-  , taxUnsure: "Se il listino non lo dice, chiedilo al produttore: da questo dipende quanto paga ognuno."
+  , taxUnsure: "Se il listino non lo dice, scegli che c'è già: i prezzi scritti per le famiglie ce l'hanno. Poi chiedilo al produttore, perché da questo dipende quanto paga ognuno."
   , byHandTerms: "Giorni, trasporto e ordine minimo"
   , offerFrom: "Vale dal"
   , offerUntil: "Vale fino al"
@@ -698,6 +700,7 @@ it =
   , ordersClosedByYou: "Hai chiuso gli ordini. In Tutti gli ordini puoi riaprirli, finché non hai pagato."
   , ordersClosed: \buyer -> buyer <> " ha chiuso gli ordini. Se vuoi ancora ordinare, chiedi a " <> buyer <> " di riaprirli: si può finché non è pagato."
   , yourOrder: "Il tuo ordine"
+  , votedNo: "Il voto ha detto no. Si paga solo se un nuovo voto dice sì. Se viene annullato, quello che hai impegnato torna sul tuo conto."
   , chooseGoods: "Scegli cosa vuoi"
   , find: "Cerca per nome"
   , more: \n -> "Altri " <> show n <> ": scrivi una parte del nome per trovarli."
