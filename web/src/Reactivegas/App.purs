@@ -1916,7 +1916,7 @@ groupPage kept reader l =
       [ slot (maybe [] (\now -> [ note (w.groups.nowCalled now) ]) v.supply.groupName)
       , row [ field st "group-name" w.groups.nameForAll
       , keyed [ "group-name" ] st (SignName "group-name" _.done.groupNamed "callGroup") w.groups.sayName
-      ] ] else []) <> [ ownName st (groupKey l.group) w.groups.name ])
+      ] ] else []) <> [ note w.groups.whoNames, ownName st (groupKey l.group) w.groups.name ])
 
   calledCard = card w.called.title
     [ case saysCalled v me of

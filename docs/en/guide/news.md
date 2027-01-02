@@ -20,6 +20,11 @@ explained. The rules about money change only in a group whose admins
   and paste its answer: you read each thing in plain words and sign it.
   [Buying](buying.md#assistant)
 - **Short links** for invitations and for requests to join.
+- **The page says by itself** who can change the group's name, who can pay or cancel a
+  purchase, how much the producer asks for before anybody has ordered, and when the days in
+  the rules would leave the members no time to choose an admin.
+- **Rules say whose yes is missing**, and a proposal says when newer rules proposed beside it
+  hold it already: then it can be withdrawn.
 
 ## 1 January 2027
 

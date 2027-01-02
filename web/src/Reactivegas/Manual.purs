@@ -78,7 +78,7 @@ about part thing = case part, thing of
   Group, [ "asker" ] -> "guide/start-a-group#bring-in"
   Group, [ "said" ] -> "guide/the-page#board"
   Group, [ "notCounted" ] -> "guide/when-refused"
-  Group, [ "group" ] -> "guide/server"
+  Group, [ "group" ] -> "guide/the-page#names"
   Group, [ "copy" ] -> "guide/server"
   Group, [ "rules" ] -> "guide/decisions#rules"
   Group, _ -> "guide/decisions"

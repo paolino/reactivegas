@@ -85,7 +85,8 @@ da fuori non vede più il gruppo.
 
 ## Pagare {#paying}
 
-Paga chi ha aperto l'acquisto, e nessun altro. Quando conosci il conto, apri l'acquisto e premi **Paga, e scrivi quanto è costata ogni
+Paga chi ha aperto l'acquisto, e nessun altro. Aspetta di avere il conto del produttore, anche se il voto è già
+passato: un pagamento non si corregge, e i prezzi possono non essere quelli del listino. Poi apri l'acquisto e premi **Paga, e scrivi quanto è costata ogni
 parte**. C'è un campo per ogni membro che ha ordinato, e sotto che cosa prende:
 
 - se tutto è costato come previsto, un pulsante scrive tutte le cifre intere;

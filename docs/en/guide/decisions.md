@@ -38,7 +38,8 @@ mind, and whoever opened the purchase can cancel it.
 An admin proposes it. If you are not one, ask one of them: your page does not have those
 buttons.
 
-1. In **Group**, open **Members** and then the person's name.
+1. In **Group**, open **Members** and then the person's name. There everybody also finds how to
+   reach that person, if they have said so.
 2. Press **Propose as admin**, or **Propose to end the admin role**.
 3. The other admins open **Proposals** and press **Approve**.
 
@@ -96,7 +97,9 @@ questions asked when the group was made, with the answers of now: press another 
 as they were.
 
 Each proposal carries all the rules together. If two are open and both pass, those of the last
-one hold: better to withdraw one, and make a single one with all the changes.
+one hold: better to withdraw one, and make a single one with all the changes. When two differ only
+by newer rules for the money, the newer ones hold the older: the older proposal says so, and whoever
+made it can withdraw it.
 
 ## Newer rules for the money {#new-rules}
 

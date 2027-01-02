@@ -488,12 +488,16 @@ rulesCard st v me = card w.rules.title $
     <> map (\t -> HH.p_ [ HH.text t ]) (Tell.settingsText w v.rules.config)
     <> [ slot if maybe false (\t -> t.seconds <= 0.0 && t.asked == { silence: v.rules.config.silence, wait: v.rules.config.wait }) st.rulesTime then [ note w.settings.electionNever ] else [] ]
     <> [ note w.settings.peopleNeed ]
-    <> [ slot if not (Array.null waiting) then [ note (if me /= "" && Array.all (\p -> p.proposer == me) waiting then w.rules.pendingYours else w.rules.pending), row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
+    <> [ slot if not (Array.null waiting) then [ note (if me /= "" && Array.all (\p -> p.proposer == me) waiting then w.rules.pendingYours else w.rules.pending) ] <> map awaits waiting <> [ row [ button st (Open [ "proposals" ]) w.proposals.title ] ] else [] ]
     <> (if may then [ folded w.rules.change form ] else if me == "" || Array.null v.presentAdmins then [] else [ note (w.rules.adminsChange (String.joinWith ", " (map (called st.names) v.presentAdmins))) ])
     <> (if isNewest v.rules.config then [] else [ folded w.rules.newer newer ])
   where
   may = isAdmin v me
   waiting = Array.filter (\p -> isJust (p.change.mutation >>= _.config)) v.proposals
+  -- who proposed cannot approve it: whose yes it takes is said here, not only there
+  awaits p
+    | me == "" || isJust p.due || Array.null p.awaited = HH.text ""
+    | otherwise = note (w.proposals.waitsFor p.needs (String.joinWith ", " (map (Tell.them w (called st.names) me) p.awaited)))
 
   -- the money rules this page knows and the group is not on yet
   newer = map explain ((if mostPaid v.rules.config then [] else w.rules.newerPledges) <> (if bySpending v.rules.config then [] else [ w.rules.newerSharing ]) <> [ w.rules.newerProducers, w.rules.newerKept ])

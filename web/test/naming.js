@@ -121,6 +121,7 @@ async (page, people, T) => {
       await again(w);
       await w.p.getByRole("heading", { level: 1, name: "Borgo e Valle", exact: true }).waitFor();
       check((await w.p.locator("input[name=group-name]").count()) === 0, "a member is offered to name it");
+      await card(w, T.group.title).getByText(T.groups.whoNames).waitFor();
     }
   });
   await must("a group called otherwise hides what the others call it", async () => {

@@ -34,7 +34,7 @@ import Halogen.HTML.Elements.Keyed as HK
 import Reactivegas.May (Offer(..))
 import Reactivegas.May as May
 import Reactivegas.Model (Good, Purchase, Settled, Target, View, boughtTime, buyOf, called, closing, costOf, decided, isAdmin, offerOf, onTheList, ordered, pledgedByOrder, producerCalled, mostPaid, questionsOn, readAmount, seenBy, settled, uneven, wishKey)
-import Reactivegas.Days (lastDayShort, toCome)
+import Reactivegas.Days (dayShort, lastDayShort, toCome)
 import Reactivegas.Page.Days (arriving, askArrival, askLast, closedWhy, dayPast, daysLines, daysOf, moveArrival, moveLast)
 import Reactivegas.Page.Html (Card, Html, Entry, button, card, cls, danger, explain, field, folded, inOrder, instead, lacking, line, lines, listed, note, offered, only, pick, quiet, row, shownAmountButton, slot, strong, them, typed, voters, keyed, strongKeyed)
 import Reactivegas.Page.Opinions (thoughts)
@@ -58,7 +58,7 @@ import Reactivegas.Words (Words)
 -- | The line of an open purchase: why it waits for the reader, or how it stands
 -- | with them.
 purchaseLine :: Card -> Purchase -> Entry
-purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> refused <> said) till
+purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> arriving <> refused <> said) till
   where
   { me, words: w, view: v } = c
   till
@@ -68,7 +68,8 @@ purchaseLine c p = line (purchaseThing p.purchase "") p.purchase (from <> refuse
   buy = buyOf v p.purchase
   target = closing p.purchase
   refused = if decided v target == Just "no" && not p.permitted && Array.null (questionsOn v target) then w.purchase.votedNo <> " " else ""
-  -- two open purchases can have much the same name
+  -- two purchases can have much the same name, or the same one after the other
+  arriving = maybe "" (\day -> w.days.arrivesShort (dayShort w.code day) <> " ") (buy >>= _.arrives)
   from = maybe "" (\b -> w.supply.from (producerCalled v b.producer) <> " ") buy
   said = case reasons v c.st.talk.read me p of
     [] -> w.why.openedBy (them c p.referente) <> if me == "" then "" else " " <> standing
@@ -213,6 +214,7 @@ purchaseCard c p =
                 else row [ strong st (Pay p (settled v p)) (w.purchase.pay (w.amount total)) ]
               ]
             <> instead w [ accepting, paying ]
+            <> (if c.admin && not isOwner then [ note (w.purchase.onlyOpener (them c p.referente)) ] else [])
       , lines st
           ( ( if not (hasScreen v me p "order") then []
               else [ line (at' "order") (if isJust offer then w.supply.yourOrder else w.why.yourPledge) (if isJust offer && over then w.days.closed else "") (if mine == 0.0 then "" else w.amount mine) ]
@@ -320,6 +322,7 @@ closingScreen :: forall m. Card -> Purchase -> Array (Html m)
 closingScreen c p =
   [ HH.p_ [ HH.strong_ [ HH.text w.purchase.toClose ] ]
   , explain w.purchase.closeWhy
+  , note w.purchase.billInHand
   , note (w.purchase.fromYourCash (w.amount (fromMaybe 0.0 (Object.lookup c.reader c.view.money.cashBoxes))))
   ]
     -- what the producer asks for is read where the money goes out too

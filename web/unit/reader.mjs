@@ -48,7 +48,12 @@ const proposals = [
   change("configure"), change("move"), change("accept"),
 ].map((what, n) => proposal(n, what, nothing))
   .concat(["notMember", "notAdmin", "alreadyAdmin"].flatMap((why, n) =>
-    either.map((who, m) => proposal(11 + 2 * n + m, change("grant", who), just(because(why, who))))));
+    either.map((who, m) => proposal(11 + 2 * n + m, change("grant", who), just(because(why, who))))))
+  // rules that somebody else's newer ones hold already
+  .concat([config, { ...config, rules: just(9) }].map((rules, n) => ({
+    ...proposal(17 + n, { ...change("configure"), mutation: just({ t: "configure", member: nothing, config: just(rules), to: nothing, key: nothing }) }, nothing),
+    proposer: bruno,
+  })));
 
 const stopped = ["notMember", "notAdmin", "alreadyAdmin", "adminCounts", "withdrawn", "notDone"].flatMap((why) =>
   [false, true].flatMap((pointless) =>
